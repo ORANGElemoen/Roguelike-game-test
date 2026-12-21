@@ -1,0 +1,27 @@
+class_name FollowCamera
+extends Camera3D
+## Side-on camera that follows the climber smoothly, keeping the route
+## readable. Framing only: it never affects the simulation.
+
+@export var target: Node3D
+@export var offset: Vector3 = Vector3(2.2, 1.4, 8.5)
+@export var look_offset: Vector3 = Vector3(0.6, 1.0, 0.0)
+@export var smoothing: float = 3.0
+
+
+func _ready() -> void:
+	snap()
+
+
+func snap() -> void:
+	if target:
+		global_position = target.global_position + offset
+		look_at(target.global_position + look_offset, Vector3.UP)
+
+
+func _process(delta: float) -> void:
+	if target == null:
+		return
+	var wanted := target.global_position + offset
+	global_position = global_position.lerp(wanted, clampf(delta * smoothing, 0.0, 1.0))
+	look_at(global_position - offset + look_offset, Vector3.UP)

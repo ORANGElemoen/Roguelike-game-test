@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Mountain Climbing Roguelike (working title)"
 config/description="Automated climbing roguelike deck-builder. Working title only; see documentation/GDD.md."
-run/main_scene="res://scenes/debug/encounter_debug.tscn"
+run/main_scene="res://scenes/climbing/climbing_encounter.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
 [display]

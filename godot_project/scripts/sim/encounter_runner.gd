@@ -61,6 +61,7 @@ func step() -> BeatResolution:
 	assert(has_next_beat(), "No beat left to resolve")
 	var beat: BeatDefinition = route.beats[next_beat_index]
 	var resolution := _resolver.resolve(state, beat, next_beat_index)
+	resolution.state_after = state.snapshot()
 	next_beat_index += 1
 	resolutions.append(resolution)
 	beat_resolved.emit(resolution)
