@@ -134,7 +134,7 @@ static func option_name(opt: Dictionary) -> String:
 			return (opt.card as CardDefinition).display_name
 		C.SAFER_ROUTE:
 			return "Safer route"
-	return "Do nothing"
+	return "Continue"
 
 
 static func delta_row(icon: HudIcon.Kind, name: String, a: int, b: int) -> Array:

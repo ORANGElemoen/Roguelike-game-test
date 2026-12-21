@@ -210,8 +210,8 @@ func _act_glacier() -> ActDefinition:
 	a.hazard_add = 6
 	a.points_scale = 1.35
 	a.completion_points = 140
-	a.test_start_grip = 60
-	a.test_start_stamina = 60
+	a.test_start_grip = 72  # balance pass 21 Dec 2026 (was 60)
+	a.test_start_stamina = 72
 	a.weathers = [
 		_weather("cold_snap", "Cold Snap", "Hazards bite harder and every move tires you more.", 4, 1),
 		_weather("fresh_snow", "Fresh Snow", "Soft snow hides the ice: hazards hit harder.", 3),
@@ -242,8 +242,8 @@ func _act_summit_ridge() -> ActDefinition:
 	a.hazard_add = 10
 	a.points_scale = 1.75
 	a.completion_points = 180
-	a.test_start_grip = 65
-	a.test_start_stamina = 65
+	a.test_start_grip = 82  # balance pass 21 Dec 2026 (was 65)
+	a.test_start_stamina = 82
 	a.weathers = [
 		_weather("high_winds", "High Winds", "Gusts tear at the ridge: hazards hit much harder.", 6),
 		_weather("whiteout", "Whiteout", "You can barely see: moves cost more Stamina and hazards hit harder.", 3, 2),

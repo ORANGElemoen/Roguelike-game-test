@@ -32,6 +32,7 @@ var pool: CardPool
 var _views: Array[CardView] = []
 var _notes: Array[Label] = []
 var _cache: SupplyCache
+var _cache_note: Label
 var _confirm: PlaqueButton
 var _title: Label
 var _sub: Label
@@ -124,6 +125,12 @@ func _build() -> void:
 	_cache.pressed.connect(func(_t: ChoiceTile) -> void: _click(3))
 	_cache.hover_changed.connect(func(_t: ChoiceTile, _on: bool) -> void: queue_redraw())
 	add_child(_cache)
+	# Supplies have no use yet (shops come later): say so, so nobody trades a
+	# card for nothing by mistake.
+	_cache_note = UIStyle.label(self, "Saved for shops, which aren't in the game yet.", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 0, SupplyCache.SIZE.x + 30)
+	_cache_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cache_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_cache_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_confirm = PlaqueButton.new()
 	_confirm.text = "TAKE"
 	_confirm.key_text = "Enter"
@@ -157,6 +164,8 @@ func _layout() -> void:
 		_notes[i].position = Vector2(x - 8, y + CardView.FULL_SIZE.y + 10)
 		x += CardView.FULL_SIZE.x + CARD_GAP
 	_cache.home = Vector2(x, y + (CardView.FULL_SIZE.y - SupplyCache.SIZE.y) * 0.5)
+	_cache_note.size = Vector2(SupplyCache.SIZE.x + 30, NOTE_H)
+	_cache_note.position = Vector2(x - 15, y + CardView.FULL_SIZE.y + 10)
 	_confirm.position = Vector2(_frame.get_center().x - _confirm.size.x * 0.5, _frame.end.y - 62)
 	_hint.size = Vector2(frame_w, 20)
 	_hint.position = Vector2(_frame.position.x, _frame.end.y + 12)

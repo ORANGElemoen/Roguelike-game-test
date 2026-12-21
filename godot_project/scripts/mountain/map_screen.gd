@@ -328,8 +328,10 @@ func _climb_panel(n: MapNode) -> void:
 		[HudIcon.Kind.GRIP, "Grip, rests included", "%s" % UIStyle.signed(-grip), UIStyle.GRIP],
 		[HudIcon.Kind.HAZARD, "If every hazard hits", "%s Grip" % UIStyle.signed(-hazards), Color("ff9a7a")],
 		[HudIcon.Kind.SCORE, "Completion bonus", "+%d" % route.completion_points, UIStyle.GOLD],
-		[-2, "THE ROUTE  ·  %d MOVES" % route.beats.size(), "", UIStyle.SANDSTONE_LIGHT],
 	]
+	if _is_reachable(n.id):
+		rows.insert(3, _no_choice_row(n))
+	rows.append([-2, "THE ROUTE  ·  %d MOVES" % route.beats.size(), "", UIStyle.SANDSTONE_LIGHT])
 	for b in route.beats:
 		if b.is_rest():
 			rows.append([HudIcon.Kind.REST, b.display_name, "+%d Stamina" % b.stamina_restore, UIStyle.COOL])
@@ -340,6 +342,34 @@ func _climb_panel(n: MapNode) -> void:
 		else:
 			rows.append([HudIcon.Kind.MOVE, b.display_name, "%d pts" % b.base_points, UIStyle.CREAM])
 	p.rows = rows
+
+
+## What happens if you climb [param n] from here with your build and make
+## no choices: the real simulation, from your Grip and Stamina after the
+## walk (exact, since the climb has no randomness).
+func _no_choice_row(n: MapNode) -> Array:
+	var r := no_choice_forecast(expedition, n)
+	if r.completed:
+		var col := UIStyle.GRIP if r.grip >= 30 else Color("ff9a7a")
+		return [HudIcon.Kind.GRIP, "With no choices you end on", "%d Grip" % r.grip, col]
+	return [HudIcon.Kind.HAZARD, "With no choices you fall on", String(r.fall_on), UIStyle.BAD.lightened(0.25)]
+
+
+## Climbs [param n]'s section on a copy of the expedition's state with the
+## deck's build and no choices. Returns {completed, grip, stamina, fall_on}.
+static func no_choice_forecast(e: ExpeditionState, n: MapNode) -> Dictionary:
+	var state := e.make_run_state()
+	if e.current_id >= 0:
+		state.stamina = mini(state.stamina + e.config.trail_stamina, state.max_stamina)
+	var cards := CardManager.new()
+	for c in e.deck.build_cards():
+		cards.add_card(c)
+	var runner := EncounterRunner.new(state, n.route, cards)
+	var result := runner.run_to_end()
+	var fall_on := ""
+	if not result.completed and not runner.resolutions.is_empty():
+		fall_on = runner.resolutions[runner.resolutions.size() - 1].beat.display_name
+	return {"completed": result.completed, "grip": state.grip, "stamina": state.stamina, "fall_on": fall_on}
 
 
 func _camp_panel(n: MapNode, reach: bool) -> void:
