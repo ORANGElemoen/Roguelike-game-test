@@ -18,7 +18,8 @@ extends Resource
 ## PROPOSAL: the walk to the next route point restores this much Stamina
 ## (Grip does not recover on the trail). Without it a run drains Stamina
 ## faster than camps can refill it, and missing Stamina is paid in Grip.
-@export var trail_stamina: int = 20
+## Balance pass 21 Dec 2026: 20 → 10, so camps and caches matter on the map.
+@export var trail_stamina: int = 10
 
 @export_group("Rest camp")
 @export var rest_camp_grip: int = 30

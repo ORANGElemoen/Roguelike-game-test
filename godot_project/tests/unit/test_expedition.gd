@@ -222,3 +222,34 @@ func test_expedition_starts_from_the_starter_deck_and_rewards_grow_it() -> void:
 	var starter: DeckPreset = load(ExpeditionState.STARTER_DECK)
 	assert_true(e.deck.owned.size() > starter.build.size() + starter.actives.size(), "rewards added cards")
 	assert_true(e.deck.validate().is_empty(), "the deck stays valid: %s" % ", ".join(e.deck.validate()))
+
+
+## The map's "with no choices" line is the real climb: forecast a section,
+## then climb it with no choices and compare (trail Stamina included).
+func test_map_no_choice_forecast_matches_the_climb() -> void:
+	var compared := 0
+	for seed in [5, 6, 7]:
+		var e := ExpeditionState.create(_config(), seed)
+		var first: MapNode = null
+		for n in e.reachable():
+			if n.is_climb():
+				first = n
+		e.enter(first.id)
+		ExpeditionAutopilot.climb(e, first, ExpeditionAutopilot.Policy.CAREFUL)
+		if e.status != ExpeditionState.Status.CLIMBING:
+			continue
+		var next: MapNode = null
+		for n in e.reachable():
+			if n.is_climb():
+				next = n
+		if next == null:
+			continue
+		var forecast := MapScreen.no_choice_forecast(e, next)
+		e.enter(next.id)
+		var result := ExpeditionAutopilot.climb(e, next, ExpeditionAutopilot.Policy.PASSIVE)
+		compared += 1
+		assert_eq(forecast.completed, result.completed, "seed %d: forecast and climb agree on the outcome" % seed)
+		if result.completed:
+			assert_eq(forecast.grip, e.grip, "seed %d: forecast Grip" % seed)
+			assert_eq(forecast.stamina, e.stamina, "seed %d: forecast Stamina" % seed)
+	assert_true(compared >= 2, "compared at least two climbs (%d)" % compared)
