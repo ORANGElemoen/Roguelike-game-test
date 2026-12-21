@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="1_fly0d"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="2_q42av"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="3_cqm3m"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/consecutive_success_condition.gd" id="4_r10uo"]
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="5_7vr7q"]
+[ext_resource type="Script" path="res://scripts/cards/effects/multiply_pending_momentum_effect.gd" id="6_ncfcq"]
+
+[sub_resource type="Resource" id="Resource_plev5"]
+script = ExtResource("4_r10uo")
+min_count = 3
+every_nth = 3
+
+[sub_resource type="Resource" id="Resource_8126d"]
+script = ExtResource("6_ncfcq")
+
+[sub_resource type="Resource" id="Resource_kyujy"]
+script = ExtResource("2_q42av")
+event_type = 10
+conditions = Array[ExtResource("3_cqm3m")]([SubResource("Resource_plev5")])
+effects = Array[ExtResource("5_7vr7q")]([SubResource("Resource_8126d")])
+
+[resource]
+script = ExtResource("1_fly0d")
+id = &"flow_state"
+display_name = "Flow State"
+description = "Every third consecutive success doubles the Momentum gained on that movement."
+rarity = 1
+triggers = Array[ExtResource("2_q42av")]([SubResource("Resource_kyujy")])

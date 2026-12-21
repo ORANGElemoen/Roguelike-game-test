@@ -1,0 +1,41 @@
+extends SceneTree
+## Plain headless test runner (no GUT needed).
+##
+##   godot --headless --path godot_project --script res://tests/run_tests.gd
+##
+## Exit code 0 = all passed, 1 = failures. Open the project in the editor
+## once first (or run with --import) so class names are registered.
+
+const TEST_SCRIPTS: Array[String] = [
+	"res://tests/unit/test_run_state.gd",
+	"res://tests/unit/test_climb_resolver.gd",
+	"res://tests/unit/test_cards.gd",
+	"res://tests/unit/test_encounter_runner.gd",
+]
+
+
+func _init() -> void:
+	var total := 0
+	var failed := 0
+	for path in TEST_SCRIPTS:
+		var script: GDScript = load(path)
+		if script == null:
+			printerr("Could not load %s" % path)
+			failed += 1
+			continue
+		for method in script.get_script_method_list():
+			var name: String = method.name
+			if not name.begins_with("test_"):
+				continue
+			total += 1
+			var case: RefCounted = script.new()
+			case.begin(name)
+			case.call(name)
+			if case.failures.is_empty():
+				print("  PASS  %s::%s" % [path.get_file(), name])
+			else:
+				failed += 1
+				for f in case.failures:
+					printerr("  FAIL  %s::%s" % [path.get_file(), f])
+	print("\n%d tests, %d failed" % [total, failed])
+	quit(1 if failed > 0 else 0)
