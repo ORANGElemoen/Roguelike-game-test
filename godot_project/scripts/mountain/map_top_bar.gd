@@ -52,7 +52,7 @@ func show_values(expedition: ExpeditionState, animate: bool = true) -> void:
 	subtitle = "%s  ·  %s  ·  %s" % [expedition.act_label(act_i), act.display_name, expedition.map.weathers[act_i].display_name]
 	score = expedition.score
 	sections = expedition.sections_climbed
-	seed_text = "Seed %d" % expedition.seed
+	seed_text = "%d Supplies  ·  seed %d" % [expedition.deck.supplies if expedition.deck else 0, expedition.seed]
 	queue_redraw()
 
 

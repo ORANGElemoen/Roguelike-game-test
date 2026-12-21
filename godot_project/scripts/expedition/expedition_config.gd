@@ -18,15 +18,16 @@ extends Resource
 ## PROPOSAL: the walk to the next route point restores this much Stamina
 ## (Grip does not recover on the trail). Without it a run drains Stamina
 ## faster than camps can refill it, and missing Stamina is paid in Grip.
-@export var trail_stamina: int = 30
+@export var trail_stamina: int = 20
 
 @export_group("Rest camp")
-@export var rest_camp_grip: int = 35
+@export var rest_camp_grip: int = 30
 @export var rest_camp_stamina: int = 60
 
 @export_group("Supply cache")
-## PROPOSAL: until Supplies exist (decision 16) a cache gives a smaller
-## top-up of both resources.
+## PROPOSAL: a cache gives Supplies (decision 16; spent in shops later) and
+## a smaller top-up of both resources than a rest camp.
+@export var supply_cache_supplies: int = 20
 @export var supply_cache_grip: int = 15
 @export var supply_cache_stamina: int = 30
 

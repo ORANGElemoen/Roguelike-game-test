@@ -39,9 +39,9 @@ func _move(id: String, name: String, desc: String, stamina: int, grip: int, mome
 	b.description = desc
 	b.stamina_cost = stamina
 	# Generated sections chain together with Grip carried over, so their
-	# moves cost about half the Grip of the hand-made Broken Ridge; hazards
+	# moves cost about two thirds of the Grip of the hand-made Broken Ridge; hazards
 	# stay at full strength and decide most of a run.
-	b.grip_cost = maxi(1, roundi(grip * 0.5))
+	b.grip_cost = maxi(1, roundi(grip * 0.65))
 	b.momentum_gain = momentum
 	b.base_points = points
 	b.is_difficult = difficult
@@ -172,8 +172,8 @@ func _act_lower_slopes() -> ActDefinition:
 	a.subtitle = "Rock, pine forest and warm air"
 	a.terrain = &"rock"
 	a.terrain_label = "Rock and pine"
-	a.cost_scale = 1.0
-	a.hazard_add = 0
+	a.cost_scale = 1.05
+	a.hazard_add = 2
 	a.points_scale = 1.0
 	a.completion_points = 100
 	a.test_start_grip = 55
@@ -206,8 +206,8 @@ func _act_glacier() -> ActDefinition:
 	a.subtitle = "Ice, crevasses and cold"
 	a.terrain = &"ice"
 	a.terrain_label = "Glacier ice"
-	a.cost_scale = 1.1
-	a.hazard_add = 2
+	a.cost_scale = 1.2
+	a.hazard_add = 6
 	a.points_scale = 1.35
 	a.completion_points = 140
 	a.test_start_grip = 60
@@ -238,8 +238,8 @@ func _act_summit_ridge() -> ActDefinition:
 	a.subtitle = "Exposed, thin air, severe"
 	a.terrain = &"ridge"
 	a.terrain_label = "Exposed ridge"
-	a.cost_scale = 1.2
-	a.hazard_add = 4
+	a.cost_scale = 1.4
+	a.hazard_add = 10
 	a.points_scale = 1.75
 	a.completion_points = 180
 	a.test_start_grip = 65

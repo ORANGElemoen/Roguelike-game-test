@@ -4,7 +4,8 @@ extends RefCounted
 ##
 ## Policies: "careful" takes rest camps when low, plays Calculated Risk at a
 ## hazard when it can and the safer route otherwise. "passive" makes no
-## choices at all inside a section.
+## choices at all inside a section. With [code]rewards[/code] on, it takes
+## the first card it can after each completed section (otherwise Supplies).
 
 enum Policy {
 	CAREFUL = 0,
@@ -12,23 +13,10 @@ enum Policy {
 }
 
 
-static func default_passives() -> Array[CardDefinition]:
-	var out: Array[CardDefinition] = []
-	for p in ["dynamic_climber", "flow_state", "summiteers_watch", "precision_footwork"]:
-		out.append(load("res://resources/cards/%s.tres" % p))
-	return out
-
-
-static func default_actives() -> Array[CardDefinition]:
-	var out: Array[CardDefinition] = []
-	for p in ["calculated_risk", "adrenaline_rush", "last_push"]:
-		out.append(load("res://resources/cards/active/%s.tres" % p))
-	return out
-
-
 ## Plays one expedition to its end. Returns the finished state.
-static func play(config: ExpeditionConfig, seed: int, policy: Policy = Policy.CAREFUL) -> ExpeditionState:
-	var e := ExpeditionState.create(config, seed, default_passives(), default_actives())
+static func play(config: ExpeditionConfig, seed: int, policy: Policy = Policy.CAREFUL, rewards: bool = false) -> ExpeditionState:
+	var e := ExpeditionState.create(config, seed)
+	var pool := CardPool.load_all() if rewards else null
 	var guard := 0
 	while e.status == ExpeditionState.Status.CLIMBING and guard < 200:
 		guard += 1
@@ -37,7 +25,9 @@ static func play(config: ExpeditionConfig, seed: int, policy: Policy = Policy.CA
 			break
 		var node := e.enter(_choose(e, options).id)
 		if node.is_climb():
-			climb(e, node, policy)
+			var result := climb(e, node, policy)
+			if rewards and result.completed and e.status == ExpeditionState.Status.CLIMBING:
+				take_first_reward(e, node, result, pool)
 		else:
 			e.use_camp(node)
 	return e
@@ -47,9 +37,9 @@ static func play(config: ExpeditionConfig, seed: int, policy: Policy = Policy.CA
 static func climb(e: ExpeditionState, node: MapNode, policy: Policy) -> EncounterResult:
 	var state := e.make_run_state()
 	var cards := CardManager.new()
-	for c in e.passive_cards:
+	for c in e.deck.build_cards():
 		cards.add_card(c)
-	var runner := EncounterRunner.new(state, node.route, cards, e.active_cards)
+	var runner := EncounterRunner.new(state, node.route, cards, e.deck.active_cards())
 	runner.start()
 	while not runner.is_finished():
 		if runner.has_open_window() and policy == Policy.CAREFUL and runner.window.kind == DecisionWindow.Kind.HAZARD:
@@ -65,6 +55,16 @@ static func climb(e: ExpeditionState, node: MapNode, policy: Policy) -> Encounte
 			runner.step()
 	e.finish_section(node, runner.result, state)
 	return runner.result
+
+
+## Takes the first offered card the deck accepts, else the Supplies.
+static func take_first_reward(e: ExpeditionState, node: MapNode, result: EncounterResult, pool: CardPool) -> String:
+	var offer := RewardGenerator.make_offer(e.deck, result, pool, hash([e.seed, node.id]))
+	if not offer.cards.is_empty():
+		RewardGenerator.apply_choice(e.deck, offer, offer.cards[0])
+		return offer.cards[0].display_name
+	RewardGenerator.apply_choice(e.deck, offer, null)
+	return "Supplies"
 
 
 static func _choose(e: ExpeditionState, options: Array[MapNode]) -> MapNode:

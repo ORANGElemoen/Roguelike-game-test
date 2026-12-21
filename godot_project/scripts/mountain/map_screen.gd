@@ -6,10 +6,13 @@ extends Node
 ## Hover a route point to inspect it. Click a point you can reach (they
 ## glow) to select it, then click it again, press Enter or press the plaque
 ## to go. ← → cycle the points in reach, mouse wheel or ↑ ↓ look up and down
-## the mountain, Home jumps back to the climber, N starts a new expedition.
+## the mountain, Home jumps back to the climber, D opens the deck, N starts
+## a new expedition.
 
 signal node_confirmed(id: int)
 signal new_expedition_requested
+## D: open the deck editor (the game flow owns it).
+signal deck_requested
 
 var expedition: ExpeditionState
 var view: MountainView
@@ -89,7 +92,7 @@ func refresh(animate: bool = true) -> void:
 		_selected = reach[0].id if reach.size() == 1 else -2
 	markers.selected_id = _selected
 	_show_node()
-	_hint.text = "Hover to inspect   ·   click a glowing point, then again or Enter   ·   ← → choose   ·   wheel / ↑ ↓ look   ·   Home back to you   ·   N new expedition"
+	_hint.text = "Hover to inspect   ·   click a glowing point, then again or Enter   ·   ← → choose   ·   wheel / ↑ ↓ look   ·   Home back to you   ·   D deck   ·   N new expedition"
 	if expedition.status != ExpeditionState.Status.CLIMBING:
 		show_end()
 	_layout()
@@ -188,6 +191,8 @@ func handle_key(keycode: Key) -> void:
 	match keycode:
 		KEY_N:
 			new_expedition_requested.emit()
+		KEY_D:
+			deck_requested.emit()
 		KEY_ENTER, KEY_KP_ENTER:
 			if expedition.status != ExpeditionState.Status.CLIMBING:
 				new_expedition_requested.emit()
@@ -331,12 +336,14 @@ func _camp_panel(n: MapNode, reach: bool) -> void:
 	if n.kind == MapNode.Kind.REST_CAMP:
 		p.sentence = "Pitch the tent, eat and sleep. Recover Grip and Stamina before the climb ahead."
 	else:
-		p.sentence = "A cache left by an earlier expedition: food and dry chalk for a small top-up."
+		p.sentence = "A cache left by an earlier expedition: Supplies, food and dry chalk."
 	p.section_title = "WHAT YOU GET"
 	var rows: Array = [
 		[HudIcon.Kind.GRIP, "Grip", "+%d" % g, UIStyle.GRIP],
 		[HudIcon.Kind.STAMINA, "Stamina", "+%d" % s, UIStyle.STAMINA],
 	]
+	if n.kind == MapNode.Kind.SUPPLY_CACHE and cfg.supply_cache_supplies > 0:
+		rows.append([HudIcon.Kind.SCORE, "Supplies, for shops later", "+%d" % cfg.supply_cache_supplies, UIStyle.GOLD])
 	if reach:
 		rows.append([-2, "FROM WHERE YOU ARE (MAX %d)" % expedition.max_grip, "", UIStyle.CREAM_DIM])
 		var after_walk := mini(expedition.stamina + cfg.trail_stamina, expedition.max_stamina)

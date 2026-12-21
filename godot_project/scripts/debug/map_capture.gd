@@ -43,6 +43,11 @@ func _run() -> void:
 	await _shot("06_map_rest_camp_info")
 	ms._on_hover(-2)
 	ms.markers.hovered_id = -2
+	ms.handle_key(KEY_D)
+	await _wait(0.6)
+	await _shot("06b_map_deck_editor")
+	game.deck_editor.close()
+	await _wait(0.3)
 
 	for act in [1, 2]:
 		_jump_to_act(act)
@@ -76,7 +81,10 @@ func _run() -> void:
 func _climb_and_capture(prefix: String, mid: bool) -> void:
 	await _until(func() -> bool: return game.encounter != null and game.encounter.is_inside_tree())
 	var enc: Node = game.encounter
+	var enc_id := enc.get_instance_id()
+	var still_here := func() -> bool: return game.encounter != null and game.encounter.get_instance_id() == enc_id
 	var hud: ExpeditionHUD = enc.hud
+	var reward_shot := mid
 	await _until(func() -> bool: return hud.window_open())
 	await _wait(1.0)
 	await _shot(prefix + "_window")
@@ -87,19 +95,31 @@ func _climb_and_capture(prefix: String, mid: bool) -> void:
 		await _wait(0.3)
 		await _shot(prefix + "_climbing")
 	enc.presenter.playback_speed = 8.0
-	while game.encounter != null:
+	while still_here.call():
 		await _wait(0.1)
-		if game.encounter == null:
+		if not still_here.call():
+			break
+		if game.reward_screen.is_open():
+			await _wait(0.6)
+			if reward_shot:
+				await _shot(prefix + "_reward")
+				game.reward_screen.debug_select(0)
+				await _wait(0.4)
+				await _shot(prefix + "_reward_selected")
+				reward_shot = false
+			game.reward_screen.debug_select(0)
+			game.reward_screen._confirm_selected()
+			await _until(func() -> bool: return not still_here.call())
 			break
 		if hud.window_open():
 			enc.handle_key(KEY_ENTER)
-		elif enc.runner.is_finished():
+		elif enc.runner.is_finished() and not enc.overlay_open():
 			await _wait(0.6)
 			if not mid:
 				await _shot(prefix + "_result")
 				mid = true
 			enc.handle_key(KEY_ENTER)
-			await _wait(0.4)
+			await _until(func() -> bool: return game.reward_screen.is_open() or not still_here.call())
 
 
 func _jump_to_act(act: int) -> void:

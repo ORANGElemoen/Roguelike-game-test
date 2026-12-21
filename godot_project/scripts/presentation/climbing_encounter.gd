@@ -74,6 +74,7 @@ var act: ActDefinition = null
 ## Play through without input (expedition smoke run): windows use the
 ## smoke choices and the result is reported at once.
 var auto_play: bool = false
+var _left: bool = false
 
 ## The section the scene was authored for; any other route gets a built set.
 const AUTHORED_ROUTE := "res://resources/encounters/broken_ridge.tres"
@@ -148,7 +149,6 @@ func play() -> void:
 	if deck != null:
 		cards = deck.build_cards()
 		active_cards = deck.active_cards()
-	var state := RunState.new()
 	var state := start_state.copy() if start_state != null else RunState.new()
 	var manager := CardManager.new()
 	for card in cards:
@@ -212,13 +212,21 @@ func play() -> void:
 	encounter_ended.emit(runner.result)
 	if expedition_mode and _smoke:
 		print("  %s -> %s" % [route.display_name, runner.result.describe()])
-		finished.emit(runner.result, runner.state)
+		_leave()
 		return
 	if _smoke:
 		_finish_smoke()
 		return
 	if standalone_rewards and deck != null and runner.result.completed:
 		_show_rewards(runner.result)
+
+
+## Expedition mode: hands the finished section back, once.
+func _leave() -> void:
+	if _left:
+		return
+	_left = true
+	finished.emit(runner.result, runner.state)
 
 
 func _expedition_footer(result: EncounterResult) -> String:
@@ -448,7 +456,7 @@ func handle_key(keycode: Key) -> void:
 				hud.decision.key_enter()
 			elif runner != null and runner.is_finished():
 				if expedition_mode:
-					finished.emit(runner.result, runner.state)
+					_leave()
 				else:
 					play()
 		KEY_ESCAPE:

@@ -131,7 +131,7 @@ func test_broken_ridge_set_piece_is_the_hand_made_one() -> void:
 
 
 func test_carry_over_rules() -> void:
-	var e := ExpeditionState.create(_config(), 3, ExpeditionAutopilot.default_passives(), ExpeditionAutopilot.default_actives())
+	var e := ExpeditionState.create(_config(), 3)
 	assert_eq(e.reachable().size(), e.map.start_nodes().size(), "base camp reaches Act I's first row")
 	var first := e.reachable()[0]
 	assert_true(e.enter(first.id) != null)
@@ -169,6 +169,11 @@ func test_camps_cap_at_the_maximum() -> void:
 	assert_eq(int(gain.grip), 10)
 	assert_eq(e.grip, 100)
 	assert_eq(e.stamina, 20 + e.config.rest_camp_stamina)
+	var cache := MapNode.new()
+	cache.kind = MapNode.Kind.SUPPLY_CACHE
+	var before := e.deck.supplies
+	e.use_camp(cache)
+	assert_eq(e.deck.supplies, before + e.config.supply_cache_supplies, "a cache gives Supplies")
 
 
 func test_a_fall_ends_the_expedition_and_the_summit_wins_it() -> void:
@@ -210,3 +215,10 @@ func test_autopilot_finishes_whole_expeditions() -> void:
 		var e := ExpeditionAutopilot.play(cfg, seed)
 		assert_true(e.status != ExpeditionState.Status.CLIMBING, "seed %d ends" % seed)
 		assert_true(e.sections_climbed > 0)
+
+
+func test_expedition_starts_from_the_starter_deck_and_rewards_grow_it() -> void:
+	var e := ExpeditionAutopilot.play(_config(), 100, ExpeditionAutopilot.Policy.CAREFUL, true)
+	var starter: DeckPreset = load(ExpeditionState.STARTER_DECK)
+	assert_true(e.deck.owned.size() > starter.build.size() + starter.actives.size(), "rewards added cards")
+	assert_true(e.deck.validate().is_empty(), "the deck stays valid: %s" % ", ".join(e.deck.validate()))

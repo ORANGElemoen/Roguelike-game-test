@@ -30,9 +30,9 @@ var grip: int = 100
 var stamina: int = 100
 var score: int = 0
 var sections_climbed: int = 0
-## The passive build in resolution order, and the active cards taken along.
-var passive_cards: Array[CardDefinition] = []
-var active_cards: Array[CardDefinition] = []
+## The player's cards: build order, hand, bench and Supplies (PlayerDeck).
+## Rewards and the deck editor change it between sections.
+var deck: PlayerDeck
 ## Stamina the last walk between route points restored (for the map's feedback).
 var last_trail_stamina: int = 0
 ## What the camp after the last major challenge restored ({} if none).
@@ -41,7 +41,12 @@ var last_act_camp: Dictionary = {}
 var end_reason: String = ""
 
 
-static func create(p_config: ExpeditionConfig, p_seed: int, passives: Array[CardDefinition] = [], actives: Array[CardDefinition] = []) -> ExpeditionState:
+const STARTER_DECK := "res://resources/decks/starter_deck.tres"
+
+
+## A new expedition on the mountain for [param p_seed]. Without a deck it
+## starts from the starter deck.
+static func create(p_config: ExpeditionConfig, p_seed: int, p_deck: PlayerDeck = null) -> ExpeditionState:
 	var e := ExpeditionState.new()
 	e.config = p_config
 	e.seed = p_seed
@@ -50,8 +55,7 @@ static func create(p_config: ExpeditionConfig, p_seed: int, passives: Array[Card
 	e.max_stamina = p_config.start_stamina
 	e.grip = e.max_grip
 	e.stamina = e.max_stamina
-	e.passive_cards = passives.duplicate()
-	e.active_cards = actives.duplicate()
+	e.deck = p_deck if p_deck != null else PlayerDeck.from_preset(load(STARTER_DECK))
 	return e
 
 
@@ -139,10 +143,11 @@ func finish_section(node: MapNode, result: EncounterResult, run_state: RunState)
 
 
 ## What a rest camp or supply cache would give right now (capped), as
-## {"grip": n, "stamina": n}.
+## {"grip": n, "stamina": n, "supplies": n}.
 func camp_gain(node: MapNode) -> Dictionary:
 	var g := 0
 	var s := 0
+	var sup := 0
 	match node.kind:
 		MapNode.Kind.REST_CAMP:
 			g = config.rest_camp_grip
@@ -150,7 +155,8 @@ func camp_gain(node: MapNode) -> Dictionary:
 		MapNode.Kind.SUPPLY_CACHE:
 			g = config.supply_cache_grip
 			s = config.supply_cache_stamina
-	return {"grip": mini(g, max_grip - grip), "stamina": mini(s, max_stamina - stamina)}
+			sup = config.supply_cache_supplies
+	return {"grip": mini(g, max_grip - grip), "stamina": mini(s, max_stamina - stamina), "supplies": sup}
 
 
 ## Uses the camp or cache the climber is on. Returns the gain applied.
@@ -158,6 +164,8 @@ func use_camp(node: MapNode) -> Dictionary:
 	var gain := camp_gain(node)
 	grip += int(gain.grip)
 	stamina += int(gain.stamina)
+	if int(gain.supplies) > 0 and deck != null:
+		deck.add_supplies(int(gain.supplies))
 	changed.emit()
 	return gain
 

@@ -33,18 +33,18 @@ Agreed by Orange on 21 December 2026, from the review of the 50 open design ques
 
 | # | Decision | Status |
 | --- | --- | --- |
-| 11 | Grip and Stamina carry over between sections. | Built. PROPOSALS: the walk between route points restores 30 Stamina; finishing an act makes camp (+35 Grip, full Stamina). |
+| 11 | Grip and Stamina carry over between sections. | Built. PROPOSALS: the walk between route points restores 20 Stamina; finishing an act makes camp (+30 Grip, full Stamina). |
 | 12 | Grip and Stamina cap at their maximum unless a card says otherwise. | Built |
 | 13 | Active cards cost Momentum or Stamina. Momentum above 50 gives a small bonus to dangerous moves. | Partly: active card costs built; the bonus above 50 Momentum isn't. |
 | 14 | Momentum resets to 0 between sections unless a card keeps some. | Built (no card keeps some yet) |
 | 15 | No Momentum decay during a section. | Built |
-| 16 | Supplies are the run currency for camps and shops, kept simple. No temperature, fatigue or injuries in the prototype. | Partly: earned as a reward and kept on the deck; nothing spends them yet. |
+| 16 | Supplies are the run currency for camps and shops, kept simple. No temperature, fatigue or injuries in the prototype. | Partly: earned as a reward and at supply caches, kept on the deck; nothing spends them yet. |
 
 ## 3. Scoring and combos
 
 | # | Decision | Status |
 | --- | --- | --- |
-| 17 | Score decides reward quality and is the run's final result. | Partly: the section's score sets the reward tier (rarity odds and Supplies). No run total yet. |
+| 17 | Score decides reward quality and is the run's final result. | Built: the section's score sets the reward tier; the expedition score is the run's result on the end screen. |
 | 18 | Section completion points use the multiplier. | Built |
 | 19 | The multiplier resets to x1 at the start of each section. | Built: `ExpeditionState.make_run_state()` |
 | 20 | No multiplier cap for now; watch it in balancing. | Built |
@@ -104,7 +104,7 @@ Status: Built.
 | 36 | Three acts of about six nodes, 30 to 40 minutes a run (later target). | Built: three acts of six rows plus a major challenge; 12 to 16 sections a run. Time not measured. |
 | 37 | 4 to 7 beats per section; about 10 for a major challenge. | Built: generated sections have 4 to 7, major challenges 9 or 10. |
 | 38 | Handcrafted mountain shape with changing routes, hazards, weather and camps. | Partly: the mountain's shape and act bands are fixed; routes, sections, camps and weather change with the seed. Hand-made set pieces (The Broken Ridge) mix in. |
-| 39 | First node types: climbing section, rest camp, supply cache, shop. | Partly: climb, technical climb, rest camp, supply cache and major challenge. Shops wait for Supplies. |
+| 39 | First node types: climbing section, rest camp, supply cache, shop. | Partly: climb, technical climb, rest camp, supply cache and major challenge. Shops are next: Supplies exist but nothing spends them yet. |
 | 40 | Each act has weather that changes hazards. | Built: three weathers per act, one rolled per expedition. |
 | 41 | No lasting injuries in the first version. | Built (none exist) |
 | 42 | No power carries between runs; unlock cards, relics and cosmetics. | Not yet |
