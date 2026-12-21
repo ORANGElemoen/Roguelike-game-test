@@ -37,6 +37,7 @@ static func generate(config: ExpeditionConfig, seed: int) -> MountainMap:
 				_link(map, prev_crux, n.id)
 		prev_crux = crux.id
 		_assign_kinds(map, a, act, rng)
+		_ensure_trader(map, a, act, rng)
 		_place_set_pieces(map, a, act, rng)
 
 	var gen := EncounterGenerator.new(config)
@@ -184,6 +185,29 @@ static func _assign_kinds(map: MountainMap, a: int, act: ActDefinition, rng: Ran
 				if roll <= 0.0:
 					n.kind = o[0]
 					break
+
+
+## Every act gets at least one trader (Orange, 21 Dec 2026: traders must be
+## on the map). When the roll gave none, a supply cache on a middle row
+## becomes one (so the act keeps its climbs), else a climb there.
+static func _ensure_trader(map: MountainMap, a: int, act: ActDefinition, rng: RandomNumberGenerator) -> void:
+	if act.weight_shop <= 0.0:
+		return
+	var caches: Array[MapNode] = []
+	var climbs: Array[MapNode] = []
+	for r in act.rows:
+		for n in map.row_nodes(a, r):
+			if n.kind == MapNode.Kind.SHOP:
+				return
+			if r >= 2 and r <= act.rows - 2:
+				if n.kind == MapNode.Kind.SUPPLY_CACHE:
+					caches.append(n)
+				elif n.kind == MapNode.Kind.CLIMB:
+					climbs.append(n)
+	var pool := caches if not caches.is_empty() else climbs
+	if pool.is_empty():
+		return
+	pool[rng.randi() % pool.size()].kind = MapNode.Kind.SHOP
 
 
 static func _place_set_pieces(map: MountainMap, a: int, act: ActDefinition, rng: RandomNumberGenerator) -> void:

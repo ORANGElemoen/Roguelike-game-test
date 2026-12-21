@@ -34,7 +34,7 @@ Route points:
 | Rest camp | +30 Grip, +60 Stamina (capped). |
 | Supply cache | **PROPOSAL**: +20 Supplies (decision 16, for shops later), +15 Grip, +30 Stamina. |
 | Major challenge | The act's crux: 9 or 10 moves, completion bonus x2.5. |
-| Trader | Spend Supplies on three cards (50, 75 or 110 by rarity) or a hot meal (40: +25 Grip, +40 Stamina). See "Traders" in DESIGN_DECISIONS.md. |
+| Trader | Spend Supplies on six cards, two of each kind (50, 75 or 110 by rarity, one card 30 to 50% off), or a hot meal (40: +25 Grip, +40 Stamina). At least one per act. See "Traders" in DESIGN_DECISIONS.md. |
 
 ## Generated encounters
 
@@ -94,6 +94,10 @@ Orange chose the mix of survival and score targets. Changes: every section has a
 | Passive | 8% | 0% | 0% | **0%** | 100% |
 
 What changed in feel: a run is now about growing your score engine as well as staying on the wall. Skipping rewards or misreading hazards makes you miss targets about a third to a half of the time, and those slips add up. Target factors tried: Act III x1.4 to x1.7 barely bit (careful players missed under 6%), x2.8 dropped careful + rewards to 25%.
+
+### Traders on every act (21 December 2026, later)
+
+Every act now has at least one trader (a cache turns into one when the roll gave none), with six cards and one on sale. Same 200 seeds: careful + first card 53%, careful + random card 51%, sloppy 11%, careful no rewards 13%, passive 0%. Turning a climb rather than a cache into the trader made the summit easier (58%), so caches go first.
 
 ### Next steps (not built)
 

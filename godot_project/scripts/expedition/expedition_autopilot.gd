@@ -123,7 +123,13 @@ static func shop(e: ExpeditionState, stock: TraderStock) -> String:
 	var bought: PackedStringArray = []
 	if (e.grip < 60 or e.stamina < 40) and stock.buy_meal(e) == "":
 		bought.append("hot meal")
+	var order: Array[int] = []
+	if stock.sale_index >= 0:
+		order.append(stock.sale_index)  # the sale first
 	for i in stock.cards.size():
+		if i != stock.sale_index:
+			order.append(i)
+	for i in order:
 		if stock.buy_card(e.deck, i) == "":
 			bought.append(stock.cards[i].display_name)
 			break
