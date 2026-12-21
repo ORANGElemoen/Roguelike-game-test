@@ -95,6 +95,8 @@ const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
 static var remembered_speed_index: int = 0
 ## F: play fast until the next choice (decision window) or the end.
 const SKIP_SPEED := 10.0
+## Show "Esc pause" in the key hint (inside the main menu's game shell).
+var pause_hint: bool = false
 var _skipping: bool = false
 const C := EncounterForecast.Choice
 
@@ -223,7 +225,7 @@ func play() -> void:
 			hud.show_upcoming(route.beats[runner.next_beat_index])
 			if not _smoke:
 				# Let the beat's feedback play before the climb pauses.
-				await get_tree().create_timer(0.8 / presenter.playback_speed).timeout
+				await get_tree().create_timer(0.8 / presenter.playback_speed, false).timeout
 				if run_id != _run_id:
 					return
 			await _handle_window()
@@ -254,7 +256,7 @@ func play() -> void:
 	if expedition_mode and runner.result.completed:
 		# The rewards open by themselves after a moment on the top; the
 		# plaque (or Enter) skips the wait.
-		await get_tree().create_timer(AUTO_REWARD_DELAY).timeout
+		await get_tree().create_timer(AUTO_REWARD_DELAY, false).timeout
 		if run_id == _run_id and not overlay_open():
 			_leave()
 		return
@@ -421,6 +423,16 @@ func _build_overlay() -> void:
 	_editor.closed.connect(_on_editor_closed)
 
 
+## True when Esc has something to clear in the climb (a picked option in
+## the open window, or a selected card); otherwise Esc opens the pause menu.
+func wants_escape() -> bool:
+	if overlay_open():
+		return true
+	if hud.window_open() and hud.decision.selected_id() != "":
+		return true
+	return _selected_card >= 0
+
+
 func overlay_open() -> bool:
 	return (_rewards != null and _rewards.is_open()) or (_editor != null and _editor.is_open())
 
@@ -549,7 +561,7 @@ func _update_hint() -> void:
 	var deck_hint := "   ·   D deck" if deck != null else ""
 	var speed := "Space speed x%d   ·   F %s" % [int(SPEEDS[_speed_index]), "skipping to the next choice" if _skipping else "skip to the next choice"]
 	if expedition_mode:
-		hud.set_hint("%s%s" % [speed, deck_hint])
+		hud.set_hint("%s%s%s" % [speed, deck_hint, "   ·   Esc pause" if pause_hint else ""])
 	else:
 		hud.set_hint("R restart   ·   %s%s" % [speed, deck_hint])
 

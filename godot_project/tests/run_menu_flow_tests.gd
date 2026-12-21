@@ -31,6 +31,8 @@ func _run() -> void:
 		"start_over_a_save_asks_first",
 		"settings_change_the_buses_and_persist",
 		"esc_on_the_map_pauses_and_resumes",
+		"esc_mid_climb_pauses_and_quitting_keeps_the_stop_before",
+		"esc_on_the_rewards_clears_a_pick_first_then_pauses",
 		"the_menu_plaque_never_hides_a_route_point",
 	]:
 		_total += 1
@@ -201,10 +203,17 @@ func esc_on_the_map_pauses_and_resumes() -> void:
 	_press(KEY_ESCAPE)
 	await _frames(2)
 	_check(shell.pause_menu.is_open(), "Esc on the map opens the pause menu")
-	_check(not ms.accepting_input, "the map ignores keys while paused")
+	_check(paused and not ms.can_process(), "the game is paused underneath")
+	_check(shell.pause_menu.quit_label() == PauseMenu.SAVE_QUIT, "on the map, quitting saves")
 	_press(KEY_ESCAPE)
 	await _frames(2)
-	_check(not shell.pause_menu.is_open() and ms.accepting_input, "Esc again resumes")
+	_check(not shell.pause_menu.is_open() and not paused and ms.accepting_input, "Esc again resumes")
+	_press(KEY_D)
+	await _frames(2)
+	_check(shell.game.deck_editor.is_open(), "D opens the deck")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(not shell.game.deck_editor.is_open() and not shell.pause_menu.is_open(), "Esc closes the deck first, without pausing")
 	var reach := shell.game.expedition.reachable()
 	ms.select(reach[0].id)
 	_press(KEY_ESCAPE)
@@ -220,6 +229,105 @@ func esc_on_the_map_pauses_and_resumes() -> void:
 	shell.settings.handle_key(KEY_ESCAPE)
 	await _frames(2)
 	_check(shell.pause_menu.is_open() and shell.pause_menu.visible, "closing Settings goes back to the pause menu")
+
+
+## Esc mid-climb pauses the climb (nothing moves, keys go to the menu).
+## A picked option is cleared first. Quitting from here loses the climb and
+## Load save picks up on the map before it.
+func esc_mid_climb_pauses_and_quitting_keeps_the_stop_before() -> void:
+	shell.start_new_run(7)
+	await _frames(3)
+	var e := shell.game.expedition
+	var grip := e.grip
+	var score := e.score
+	await _enter_first_climb()
+	var enc = shell.game.encounter
+	_check(enc != null, "the climb opened")
+	if enc == null:
+		return
+	enc.presenter.playback_speed = 20.0
+	var frames := 0
+	while not enc.hud.window_open() and frames < 3000:
+		await process_frame
+		frames += 1
+	_check(enc.hud.window_open(), "a choice came up")
+	if not enc.hud.window_open():
+		return
+	for k in [KEY_Q, KEY_W, KEY_E, KEY_S]:
+		if enc.hud.decision.selected_id() == "":
+			enc.handle_key(k)
+	if enc.hud.decision.selected_id() != "":
+		_press(KEY_ESCAPE)
+		await _frames(2)
+		_check(not shell.pause_menu.is_open() and enc.hud.decision.selected_id() == "", "with an option picked, Esc only clears it")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(shell.pause_menu.is_open() and paused, "Esc mid-climb pauses")
+	_check(shell.pause_menu.quit_label() == PauseMenu.QUIT, "mid-climb the button says Quit, not Save")
+	_check(shell.pause_menu.note_text().contains("loses this climb"), "the note says the climb is lost: %s" % shell.pause_menu.note_text())
+	var beat: int = enc.runner.next_beat_index
+	_press(KEY_ENTER)  # Resume has focus
+	await _frames(2)
+	_check(not paused and enc.hud.window_open(), "Enter on Resume goes back to the same choice")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_press(KEY_F)
+	await _frames(30)
+	_check(not enc._skipping and enc.runner.next_beat_index == beat, "keys don't reach the climb while paused")
+	_press(KEY_DOWN)
+	_press(KEY_DOWN)
+	_press(KEY_ENTER)
+	await _frames(3)
+	_check(shell.game == null and shell.menu_layer.visible and not paused, "Quit goes to the main menu")
+	shell.menu.handle_key(KEY_ENTER)  # Load save has focus
+	await _frames(3)
+	_check(shell.game != null, "Load save starts the run")
+	if shell.game == null:
+		return
+	var l := shell.game.expedition
+	_check(l.current_id == -1 and l.grip == grip and l.score == score, "back at base camp, before the climb")
+
+
+## On the rewards, Esc clears a picked card first; with nothing picked it
+## pauses, and the note says the climb would be lost.
+func esc_on_the_rewards_clears_a_pick_first_then_pauses() -> void:
+	shell.start_new_run(7)
+	await _frames(3)
+	await _enter_first_climb()
+	var rs := shell.game.reward_screen
+	var frames := 0
+	while not rs.is_open() and frames < MAX_FRAMES:
+		await process_frame
+		frames += 1
+		var enc = shell.game.encounter
+		if enc == null:
+			continue
+		enc.presenter.playback_speed = 20.0
+		if enc.hud.window_open():
+			var runner: EncounterRunner = enc.runner
+			if runner.window.kind == DecisionWindow.Kind.HAZARD and not runner.window.acted:
+				enc.handle_key(KEY_S)
+				enc.handle_key(KEY_S)
+			else:
+				enc.handle_key(KEY_ENTER)
+		elif enc.is_section_over():
+			enc.handle_key(KEY_ENTER)
+	_check(rs.is_open(), "the rewards opened")
+	if not rs.is_open():
+		return
+	_press(KEY_1)
+	await _frames(1)
+	_check(rs._selected == 0, "1 picks the first card")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(rs._selected == -1 and not shell.pause_menu.is_open(), "Esc clears the pick, without pausing")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(shell.pause_menu.is_open() and paused, "Esc again pauses")
+	_check(shell.pause_menu.note_text().contains("loses this climb"), "the note says the climb is lost")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(not paused and rs.is_open(), "Esc resumes on the rewards")
 
 
 ## Every point in reach, from every point on a few mountains, stays clear
@@ -260,6 +368,7 @@ func _start() -> void:
 
 
 func _stop() -> void:
+	paused = false
 	shell.queue_free()
 	await _frames(3)
 

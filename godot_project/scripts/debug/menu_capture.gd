@@ -85,4 +85,25 @@ func _run() -> void:
 	await _shot("12_end_failed_stats")
 	shell.end_screen.handle_key(KEY_ENTER)
 	await _shot("13_back_to_menu", 12)
+	# Esc mid-climb: the climb freezes under the pause menu.
+	RunSave.delete()
+	shell.start_new_run(7)
+	await _shot("_skip", 4)
+	for n in shell.game.expedition.reachable():
+		if n.is_climb():
+			shell.game.map_screen.select(n.id)
+			shell.game.map_screen.handle_key(KEY_ENTER)
+			break
+	var frames := 0
+	while (shell.game.encounter == null or not shell.game.encounter.hud.window_open()) and frames < 4000:
+		await get_tree().process_frame
+		frames += 1
+		if shell.game.encounter != null:
+			shell.game.encounter.presenter.playback_speed = 8.0
+	shell.open_pause()
+	await _shot("14_pause_mid_climb")
+	shell.close_pause()
+	shell.back_to_menu()
+	RunSave.delete()
+	DirAccess.remove_absolute(out_dir.path_join("_skip.png"))
 	get_tree().quit()

@@ -1,22 +1,32 @@
 class_name PauseMenu
 extends MenuPanel
-## Esc on the mountain map: resume, settings, or save and go back to the
-## main menu. (The run also saves by itself at every stop on the map.)
+## Esc anywhere in a run (the map, a climb, the rewards, a trader): resume,
+## settings, or quit to the main menu. The game is paused underneath. A line
+## at the top shows where the run stands; the note at the bottom says what
+## quitting keeps (on the map: everything; mid-climb or at a trader: the run
+## as it was at the stop before, see GameShell.open_pause).
 
 signal resume_requested
 signal settings_requested
 signal quit_to_menu_requested
 
+const MAP_NOTE := "Your run saves at every stop on the map."
+const SAVE_QUIT := "SAVE AND QUIT TO MENU"
+const QUIT := "QUIT TO MENU"
+
 var buttons: Array = []
 var _note: Label
+var _info: Label
 var _focus: int = 0
 
 
 func _build() -> void:
 	kicker = "THE MOUNTAIN"
 	title = "PAUSED"
-	panel_size = Vector2(440, 320)
-	for spec in [["RESUME", "Esc", resume_requested], ["SETTINGS", "", settings_requested], ["SAVE AND QUIT TO MENU", "", quit_to_menu_requested]]:
+	panel_size = Vector2(480, 356)
+	_info = UIStyle.label(body, "", 16, UIStyle.SANDSTONE_LIGHT, UIStyle.body_bold(), 0, 420)
+	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for spec in [["RESUME", "Esc", resume_requested], ["SETTINGS", "", settings_requested], [SAVE_QUIT, "", quit_to_menu_requested]]:
 		var b := MenuPlaque.new()
 		b.text = spec[0]
 		var sig: Signal = spec[2]
@@ -27,25 +37,47 @@ func _build() -> void:
 	for i in buttons.size():
 		var idx := i
 		buttons[i].hovered.connect(func() -> void: _set_focus(idx))
-	_note = UIStyle.label(body, "Your run saves at every stop on the map.", 14, UIStyle.CREAM_DIM, UIStyle.body_bold(), 0, 380)
+	_note = UIStyle.label(body, MAP_NOTE, 14, UIStyle.CREAM_DIM, UIStyle.body_bold(), 0, 420)
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
 func _layout_body() -> void:
 	if buttons.is_empty():
 		return
-	var y := content_top() + 6.0
+	var y := content_top()
+	_info.position = Vector2(30, y)
+	_info.size = Vector2(panel_size.x - 60, 24)
+	y += 36.0
 	for b in buttons:
 		b.size = Vector2(panel_size.x - 80, 52)
 		b.position = Vector2(40, y)
 		y += 62.0
 	_note.position = Vector2(30, y + 4)
-	_note.size = Vector2(panel_size.x - 60, 24)
+	_note.size = Vector2(panel_size.x - 60, 40)
 
 
 func open() -> void:
 	super.open()
 	_set_focus(0)
+
+
+## [param info]: where the run stands. [param note]: what quitting keeps.
+## [param saves]: quitting saves the run as it is now (only on the map).
+func set_context(info: String, note: String, saves: bool) -> void:
+	if buttons.is_empty():
+		return
+	_info.text = info
+	_note.text = note
+	_note.add_theme_color_override("font_color", UIStyle.CREAM_DIM if saves else UIStyle.GOLD)
+	buttons[2].text = SAVE_QUIT if saves else QUIT
+
+
+func note_text() -> String:
+	return _note.text if _note != null else ""
+
+
+func quit_label() -> String:
+	return buttons[2].text if buttons.size() > 2 else ""
 
 
 func _set_focus(i: int) -> void:

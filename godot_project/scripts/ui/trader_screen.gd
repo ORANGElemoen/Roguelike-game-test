@@ -330,6 +330,8 @@ func _input(event: InputEvent) -> void:
 		elif k == KEY_ENTER or k == KEY_KP_ENTER:
 			close()
 		elif k == KEY_ESCAPE:
+			if _selected < 0:
+				return  # nothing to clear: Esc opens the pause menu
 			_select(-1)
 		elif k == KEY_D:
 			deck_requested.emit()

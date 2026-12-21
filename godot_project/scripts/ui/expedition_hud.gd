@@ -350,4 +350,4 @@ func _later(seconds: float, fn: Callable) -> void:
 	if seconds <= 0.0:
 		fn.call()
 		return
-	get_tree().create_timer(seconds).timeout.connect(fn)
+	get_tree().create_timer(seconds, false).timeout.connect(fn)

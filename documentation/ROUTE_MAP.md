@@ -103,9 +103,13 @@ Every act now has at least one trader (a cache turns into one when the roll gave
 
 Orange's playtest asked for fewer passive cards than cards you play. The passive row is now 3 techniques plus equipment, and each section deals a hand of 6 from a climbing deck of up to 10. Careful + first card summits 39% (was 53%), careful + random card 46% (was 51%), sloppy 26% (was 11%), careful without rewards 45% (was 13%). Details, and why rewards matter less to the autopilot now, are in [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md#hand-and-passive-row-orange-s-playtest-21-december-2026).
 
+### Fourth pass: do rewards still matter? (21 December 2026, late)
+
+The autopilot used to take the first or a random reward card and drop it into the climbing deck. With the hand of 6, more active cards mostly dilute the hand, so rewards looked useless. A new pick, `RewardPick.BEST`, takes the rarest card and swaps rewarded techniques and equipment into the 3-slot build over weaker ones. On 100 seeds: careful + best card summits 48% and misses 35% of targets (average score 23,357); careful without rewards summits 41% and misses 43% (17,220). Careful + first card 37%, careful + random card 42%, sloppy + random 29%. So rewards matter when they change the build; numbers stay as they are. Bigger slips and higher targets (tried 12/20/26 and 14/24/32 Grip) dropped every policy to 20-29% without separating them. Card upgrades from duplicates are next (Orange's idea).
+
 ### Next steps (not built)
 
-- **Spending Supplies** beyond the trader: removing a card, upgrades, or a rescue.
+- **Spending Supplies** beyond the trader: removing a card or a rescue. Upgrades from duplicate cards are being built next.
 - **Major challenges** hardly ever end a run, since an all-rest-camp row comes right before each one. Options: a different row before the crux, or a harder crux test climb (its +20 test bonus is fixed in `EncounterGenerator.passes_test_climb`).
 - **The autopilot** only plays Calculated Risk and the safer route. A smarter one (Last Push, Emergency Supplies, choosing rewards by value) would show how much skill can add.
 - **A human playtest** of the new numbers: people misjudge more than the careful autopilot and less than the sloppy one, maybe.

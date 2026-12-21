@@ -8,7 +8,9 @@ extends Node
 ##
 ## Saving: after every stop on the map (and when a run starts), the run is
 ## written to RunSave; Load save picks it up there. A finished run deletes
-## its save. Esc or the Menu plaque on the map opens the pause menu.
+## its save. Esc anywhere in a run (or the Menu plaque on the map) pauses the
+## game and opens the pause menu. Esc first clears what it already clears
+## there (a picked point, option or card; the deck editor closes).
 ##
 ## The developer flags (--smoke, --capture=..., --smoke-expedition,
 ## --capture-map=...) skip the menu and open the expedition scene, so the
@@ -57,6 +59,8 @@ func _ready() -> void:
 	menu_layer.add_child(menu)
 	overlay = CanvasLayer.new()
 	overlay.layer = 60
+	# The pause menu, settings and confirm keep working while the run is paused.
+	overlay.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(overlay)
 	menu_plaque = PlaqueButton.new()
 	menu_plaque.text = "MENU"
@@ -204,15 +208,24 @@ func save_run() -> void:
 
 
 func back_to_menu() -> void:
+	get_tree().paused = false
 	_end_game()
 	stats = null
 	show_menu()
 
 
+## Quits to the main menu from the pause menu. On the map the run saves as it
+## is; mid-climb or at a trader the save from the stop before stands.
 func save_and_quit_to_menu() -> void:
-	save_run()
+	if at_map_stop():
+		save_run()
 	pause_menu.close()
 	back_to_menu()
+
+
+## True on the map between stops: the moment the run can be saved as it is.
+func at_map_stop() -> bool:
+	return game != null and game.expedition != null and not game.in_section
 
 
 # ---- Pause and settings ----------------------------------------------------------------
@@ -230,18 +243,62 @@ func _map_idle() -> bool:
 	return game.map_screen.is_inside_tree() and game.map_screen.accepting_input
 
 
+## True when the pause menu may open: a run is under way and nothing else
+## of the shell (or the deck editor) is open. Esc also needs the screen
+## below to have nothing to clear with Esc itself (_escape_pauses): a picked
+## map point, option or card. The reward and trader screens let Esc through
+## when nothing is picked.
+func can_pause() -> bool:
+	if game == null or game.expedition == null:
+		return false
+	if game.expedition.status != ExpeditionState.Status.CLIMBING:
+		return false
+	if pause_menu.is_open() or settings.is_open() or end_screen.is_open() or confirm.is_open():
+		return false
+	if game.deck_editor.is_open():
+		return false
+	return true
+
+
+## Esc pauses only when the screen below has nothing to clear with it.
+func _escape_pauses() -> bool:
+	if not can_pause():
+		return false
+	if game.encounter != null and game.encounter.wants_escape():
+		return false
+	if not game.in_section and game.map_screen.markers.selected_id != -2:
+		return false
+	return true
+
+
 func open_pause() -> void:
-	if not _map_idle():
+	if not can_pause():
 		return
 	MenuSounds.play(&"click")
-	game.map_screen.accepting_input = false
+	var e := game.expedition
+	var cur := e.current()
+	var where := "Base camp" if cur == null else "%s · %s" % [e.act_label(cur.act), e.section_label(cur)]
+	var info := "%s · Grip %d · Stamina %d · Supplies %d · Score %s" % [where, e.grip, e.stamina, e.deck.supplies, UIStyle.thousands(e.score)]
+	pause_menu.set_context(info, _quit_note(), at_map_stop())
+	menu_plaque.visible = false  # _process stops while paused
+	get_tree().paused = true
 	pause_menu.open()
+
+
+## What quitting from the pause menu keeps, in plain words.
+func _quit_note() -> String:
+	if at_map_stop():
+		return PauseMenu.MAP_NOTE
+	var before := game.expedition.map.node(game.expedition.visited[game.expedition.visited.size() - 2]) if game.expedition.visited.size() >= 2 else null
+	var where := "base camp" if before == null else before.title()
+	if game.section_kind == MapNode.Kind.SHOP:
+		return "Quitting now undoes this visit to the trader. Your save is from %s, just before it." % where
+	return "Quitting now loses this climb. Your save is from %s, just before it." % where
 
 
 func close_pause() -> void:
 	pause_menu.close()
-	if game != null:
-		game.map_screen.accepting_input = true
+	get_tree().paused = false
 
 
 func open_settings(from_pause: bool) -> void:
@@ -261,10 +318,10 @@ func _on_settings_closed() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	# Esc on the map: clear a selected route point first (the map does
-	# that), otherwise open the pause menu.
+	# Esc anywhere in a run: the screen below clears its own selection
+	# first (see _escape_pauses), otherwise the pause menu opens.
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		if _map_idle() and game.map_screen.markers.selected_id == -2:
+		if _escape_pauses():
 			open_pause()
 			get_viewport().set_input_as_handled()
 
@@ -276,5 +333,6 @@ func _place_plaque() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if _map_idle():
+		# Mid-climb the save from the stop before stands.
+		if at_map_stop():
 			save_run()
