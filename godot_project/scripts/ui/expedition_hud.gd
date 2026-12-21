@@ -15,6 +15,8 @@ extends CanvasLayer
 signal option_confirmed(option: Dictionary)
 signal reorder_requested(from: int, to: int)
 signal passive_clicked(index: int)
+## The result panel's Next plaque was pressed.
+signal next_pressed
 
 ## Callable() -> Vector2: the climber's screen position.
 var climber_screen_pos: Callable = func() -> Vector2: return Vector2(640, 360)
@@ -29,6 +31,8 @@ var row: PassiveCardRow
 var decision: DecisionWindowUI
 var feedback: FeedbackLayer
 var result_panel: InfoPanel
+## On the result panel: leaves the section (expedition) or climbs again.
+var next_button: PlaqueButton
 
 var _hint: Label
 var _toast: Label
@@ -66,6 +70,11 @@ func _ready() -> void:
 	result_panel = InfoPanel.new()
 	result_panel.visible = false
 	root.add_child(result_panel)
+	next_button = PlaqueButton.new()
+	next_button.key_text = "Enter"
+	next_button.visible = false
+	next_button.pressed.connect(func() -> void: next_pressed.emit())
+	result_panel.add_child(next_button)
 	decision = DecisionWindowUI.new()
 	decision.climber_screen_pos = func() -> Vector2: return climber_screen_pos.call()
 	decision.confirmed.connect(func(opt: Dictionary) -> void: option_confirmed.emit(opt))
@@ -263,7 +272,13 @@ static func _short_effect(effect_text: String) -> String:
 
 ## [param footer_text] replaces the default footer (the expedition flow
 ## uses it to say where Enter goes).
-func show_result(result: EncounterResult, footer_text: String = "") -> void:
+## Points target rule: the section's points target (0 = none) for the top HUD.
+func set_target(points: int, start_score: int) -> void:
+	top.set_target(points, start_score)
+
+
+## [param next_text] non-empty shows a plaque (and Enter) on the panel.
+func show_result(result: EncounterResult, footer_text: String = "", next_text: String = "") -> void:
 	next_plate.visible = false
 	result_panel.kicker = "SECTION RESULT"
 	result_panel.art_id = &""
@@ -284,20 +299,37 @@ func show_result(result: EncounterResult, footer_text: String = "") -> void:
 		[HudIcon.Kind.MULTIPLIER, "Peak combo", "x%.1f" % result.peak_multiplier, UIStyle.BURNT.lightened(0.3)],
 		[HudIcon.Kind.MOVE, "Card triggers", str(result.trigger_count), UIStyle.CREAM],
 	]
+	if result.target_points > 0:
+		var met := result.target_met
+		result_panel.rows.insert(0, [HudIcon.Kind.FLAG, "Points target", "%s / %s" % [UIStyle.thousands(result.target_score), UIStyle.thousands(result.target_points)], UIStyle.GOLD if met else Color("ff9a7a")])
+		if not met:
+			result_panel.rows.insert(1, [HudIcon.Kind.GRIP, "Missed it: slipped near the top", "-%d Grip" % result.slip_grip_lost, UIStyle.BAD.lightened(0.25)])
+		elif result.target_ratio() >= RewardGenerator.OUTSTANDING_TARGET_RATIO:
+			result_panel.rows.insert(1, [HudIcon.Kind.SCORE, "Beat it by a quarter: better rewards", "x%.1f" % result.target_ratio(), UIStyle.GOLD])
 	result_panel.footer = footer_text if footer_text != "" else "Your build is unlocked: drag cards (or press 1-4, then ← →) to try another order. Enter climbs again."
 	result_panel.footer_color = UIStyle.CREAM_DIM
+	next_button.visible = next_text != ""
+	result_panel.bottom_space = 46.0 if next_button.visible else 0.0
+	if next_button.visible:
+		next_button.text = next_text
+		next_button.color = UIStyle.BURNT if result.completed else UIStyle.EARTH
 	result_panel.refresh()
+	if next_button.visible:
+		next_button.position = Vector2((InfoPanel.W - next_button.size.x) * 0.5, result_panel.size.y - 52)
 	result_panel.visible = true
 	result_panel.modulate.a = 0.0
 	result_panel.create_tween().tween_property(result_panel, "modulate:a", 1.0, 0.3)
 	var p: Vector2 = climber_screen_pos.call()
-	if result.completed:
-		feedback.popup("SUMMIT!", UIStyle.GOLD, p + Vector2(0, -110), 44, 40.0, 1.4)
+	if result.completed and not result.target_met:
+		feedback.popup("MISSED THE TARGET  -%d GRIP" % result.slip_grip_lost, Color("ff9a7a"), p + Vector2(0, -110), 34, 40.0, 1.6)
+	elif result.completed:
+		feedback.popup("TOPPED OUT!", UIStyle.GOLD, p + Vector2(0, -110), 44, 40.0, 1.4)
 		feedback.burst(p + Vector2(0, -40), UIStyle.GOLD, 36, 280.0, 5.0)
 
 
 func hide_result() -> void:
 	result_panel.visible = false
+	next_button.visible = false
 
 
 # ---- Per frame ---------------------------------------------------------------------

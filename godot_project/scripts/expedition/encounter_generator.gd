@@ -61,6 +61,18 @@ func generate(act_index: int, row: int, kind: MapNode.Kind, weather: WeatherDefi
 	return route
 
 
+## What [param route] scores with no cards from full Grip and Stamina when
+## every hazard is avoided (completion bonus included): the base of its
+## points target. Avoided, because a hazard that hits breaks the combo and
+## a player who answers hazards would beat a target based on that easily.
+func target_for(route: RouteDefinition) -> int:
+	var s := RunState.new(config.start_grip, config.start_stamina)
+	s.hazard_wards = 99
+	var runner := EncounterRunner.new(s, route)
+	var result := runner.run_to_end()
+	return result.score_gained if result.completed else 0
+
+
 ## The quality gate: climb the section with no cards and no choices.
 func passes_test_climb(route: RouteDefinition, act: ActDefinition, kind: MapNode.Kind) -> bool:
 	var bonus := 20 if kind == MapNode.Kind.CRUX else 0  # a crux comes right after a rest camp

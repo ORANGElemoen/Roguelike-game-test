@@ -30,6 +30,9 @@ func _run() -> void:
 		"n_needs_a_second_press_mid_expedition",
 		"deck_editor_opens_and_closes_on_map_and_reward",
 		"reachable_points_are_never_hidden_under_panels",
+		"section_complete_opens_rewards_and_next_returns_to_map",
+		"a_fall_has_a_next_button_to_the_end_screen",
+		"trader_sells_and_next_returns_to_map",
 	]:
 		_total += 1
 		_scenario = name
@@ -214,6 +217,96 @@ func reachable_points_are_never_hidden_under_panels() -> void:
 	_check(hidden == 0, "%d of %d points in reach are off screen or under a panel: %s" % [hidden, checked, ", ".join(examples)])
 	var panel := ms.node_panel.get_global_rect()
 	_check(ms.markers.pick(panel.get_center()) == -2, "the mouse over the route panel picks no point")
+
+
+## Orange's playtest (21 Dec): after a section the rewards must pop up by
+## themselves, and a Next button (mouse or Enter) must take you back to the
+## map. No key is pressed after the climb here until the reward is open.
+func section_complete_opens_rewards_and_next_returns_to_map() -> void:
+	await _enter_first_climb()
+	var enc = game.encounter
+	_check(enc != null, "the climb opened")
+	if enc == null:
+		return
+	enc.presenter.playback_speed = 20.0
+	var frames := 0
+	var saw_target := false
+	while frames < MAX_FRAMES and not game.reward_screen.is_open() and game.encounter != null:
+		await process_frame
+		frames += 1
+		saw_target = saw_target or enc.hud.top.target > 0
+		if enc.hud.window_open():
+			_play_safe(enc)
+	_check(saw_target, "the climb shows the section's points target")
+	_check(game.expedition.status == ExpeditionState.Status.CLIMBING, "the first climb on this mountain is completed from full Grip")
+	_check(game.reward_screen.is_open(), "the rewards opened by themselves after the section")
+	var res: EncounterResult = game.reward_screen._result
+	_check(res != null and res.target_points > 0, "the reward knows the section's target")
+	# Next with nothing picked keeps the screen and asks for a pick.
+	game.reward_screen._confirm.pressed.emit()
+	await _frames(2)
+	_check(game.reward_screen.is_open(), "Next with nothing picked waits for a pick")
+	game.reward_screen._click(0)
+	var card: CardDefinition = game.reward_screen.offer.cards[0]
+	game.reward_screen._confirm.pressed.emit()
+	await _until(func() -> bool: return game.map_screen.is_inside_tree() and game.map_screen.accepting_input, 600)
+	_check(not game.reward_screen.is_open(), "Next took the reward")
+	_check(game.expedition.deck.owns(card), "the picked card joined the deck")
+	_check(game.map_screen.is_inside_tree() and game.map_screen.accepting_input, "Next went back to the map, ready for the next climb")
+
+
+## A fall shows the result with a plaque that goes on to the end screen.
+func a_fall_has_a_next_button_to_the_end_screen() -> void:
+	game.expedition.grip = 1
+	game.expedition.stamina = 1
+	await _enter_first_climb()
+	var enc = game.encounter
+	if enc == null:
+		_check(false, "the climb opened")
+		return
+	enc.presenter.playback_speed = 20.0
+	var frames := 0
+	while frames < MAX_FRAMES and not enc.is_section_over():
+		await process_frame
+		frames += 1
+		if enc.hud.window_open():
+			enc.handle_key(KEY_ENTER)
+	_check(enc.hud.next_button.visible, "the result panel has a Next plaque")
+	enc.hud.next_button.pressed.emit()
+	await _until(func() -> bool: return game.map_screen.is_inside_tree(), 600)
+	_check(game.map_screen.end_panel.visible, "the plaque leads to the end screen")
+
+
+## A trader on the map: buy a card with Supplies, then Next goes back.
+func trader_sells_and_next_returns_to_map() -> void:
+	var e := game.expedition
+	var trader: MapNode = null
+	for n in e.map.nodes:
+		if n.kind == MapNode.Kind.SHOP and not n.prev.is_empty():
+			trader = n
+			break
+	_check(trader != null, "this mountain has a trader")
+	if trader == null:
+		return
+	e.current_id = trader.prev[0]
+	e.deck.add_supplies(300)
+	game.map_screen.refresh(false)
+	game.map_screen.select(trader.id)
+	game.map_screen.handle_key(KEY_ENTER)
+	await _until(func() -> bool: return game.trader_screen.is_open(), 300)
+	_check(game.trader_screen.is_open(), "the trader's stall opens")
+	_check(not game.map_screen.accepting_input, "the map waits under the stall")
+	var stock: TraderStock = game.trader_screen.stock
+	_press(KEY_1)
+	_press(KEY_1)
+	_check(stock.sold[0], "1 twice buys the first card")
+	_check(e.deck.owns(stock.cards[0]), "the bought card is in the deck")
+	_check(e.deck.supplies == 300 - TraderStock.price_of(stock.cards[0]), "the price was paid")
+	_press(KEY_ENTER)
+	await _until(func() -> bool: return game.map_screen.accepting_input, 300)
+	_check(not game.trader_screen.is_open(), "Enter (Next) leaves the stall")
+	_check(game.map_screen.accepting_input, "back on the map")
+	_check(e.current_id == trader.id, "the climber is at the trader")
 
 
 # ---- Helpers ---------------------------------------------------------------------------

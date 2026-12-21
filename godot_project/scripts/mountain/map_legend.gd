@@ -2,7 +2,7 @@ class_name MapLegend
 extends Control
 ## A small key to the route point icons (bottom left of the map).
 
-const KINDS := [MapNode.Kind.CLIMB, MapNode.Kind.TECHNICAL, MapNode.Kind.REST_CAMP, MapNode.Kind.SUPPLY_CACHE, MapNode.Kind.CRUX]
+const KINDS := [MapNode.Kind.CLIMB, MapNode.Kind.TECHNICAL, MapNode.Kind.REST_CAMP, MapNode.Kind.SUPPLY_CACHE, MapNode.Kind.SHOP, MapNode.Kind.CRUX]
 
 
 func _ready() -> void:

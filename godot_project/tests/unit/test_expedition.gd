@@ -56,6 +56,7 @@ func test_trails_climb_one_row_and_never_cross() -> void:
 
 
 func test_kind_rules() -> void:
+	var traders := 0
 	for seed in [11, 12, 13]:
 		var map := MountainMapGenerator.generate(_config(), seed)
 		for n in map.nodes:
@@ -67,9 +68,13 @@ func test_kind_rules() -> void:
 			elif n.row == rows:
 				assert_eq(n.kind, MapNode.Kind.CRUX)
 			if n.row < 2:
-				assert_true(n.kind != MapNode.Kind.TECHNICAL and n.kind != MapNode.Kind.REST_CAMP, "no technical climb or camp on the first two rows")
-			assert_true(n.kind != MapNode.Kind.SHOP, "shops are not generated yet")
+				assert_true(n.kind != MapNode.Kind.TECHNICAL and n.kind != MapNode.Kind.REST_CAMP and n.kind != MapNode.Kind.SHOP, "no technical climb, camp or trader on the first two rows")
+			if n.kind == MapNode.Kind.SHOP:
+				traders += 1
+				for pid in n.prev:
+					assert_true(map.node(pid).kind != MapNode.Kind.SHOP, "never a trader straight after a trader")
 		assert_eq(map.crux_ids.size(), 3)
+	assert_true(traders >= 3, "traders appear on the mountain (%d)" % traders)
 
 
 func test_every_climb_has_a_survivable_section() -> void:
@@ -253,3 +258,120 @@ func test_map_no_choice_forecast_matches_the_climb() -> void:
 			assert_eq(forecast.grip, e.grip, "seed %d: forecast Grip" % seed)
 			assert_eq(forecast.stamina, e.stamina, "seed %d: forecast Stamina" % seed)
 	assert_true(compared >= 2, "compared at least two climbs (%d)" % compared)
+
+
+# ---- Points targets (DESIGN_DECISIONS.md) ----------------------------------------
+
+func _target_route() -> RouteDefinition:
+	var beats: Array[BeatDefinition] = [make_beat("a", 5, 5, 20), make_beat("b", 5, 5, 20)]
+	return make_route(beats, 50)
+
+
+func test_meeting_the_target_costs_nothing() -> void:
+	var s := RunState.new()
+	var runner := EncounterRunner.new(s, _target_route())
+	runner.target_points = 60
+	runner.target_slip_grip = 15
+	var result := runner.run_to_end()
+	assert_true(result.completed)
+	assert_true(result.target_met, "90 points beat a 60 target")
+	assert_eq(result.slip_grip_lost, 0)
+	assert_eq(result.target_score, result.score_gained)
+
+
+func test_missing_the_target_slips_and_costs_grip() -> void:
+	var s := RunState.new()
+	var runner := EncounterRunner.new(s, _target_route())
+	runner.target_points = 500
+	runner.target_slip_grip = 15
+	var grip_before_finish := 100 - 10
+	var result := runner.run_to_end()
+	assert_true(result.completed, "missing the target still tops out")
+	assert_false(result.target_met)
+	assert_eq(result.slip_grip_lost, 15)
+	assert_eq(s.grip, grip_before_finish - 15)
+	assert_eq(int(result.final_state.grip), s.grip, "the result shows Grip after the slip")
+
+
+func test_a_slip_that_takes_the_last_grip_is_a_fall() -> void:
+	var s := RunState.new()
+	s.grip = 18
+	var runner := EncounterRunner.new(s, _target_route())
+	runner.target_points = 500
+	runner.target_slip_grip = 15
+	var result := runner.run_to_end()
+	assert_false(result.completed, "8 Grip at the top minus a 15 slip is a fall")
+	assert_eq(runner.status, EncounterRunner.Status.FAILED)
+	assert_true(result.failure_reason.contains("target"), "the reason names the target")
+
+
+func test_no_target_means_no_slip() -> void:
+	var s := RunState.new()
+	var result := EncounterRunner.new(s, _target_route()).run_to_end()
+	assert_true(result.target_met)
+	assert_eq(result.target_points, 0)
+	assert_eq(result.slip_grip_lost, 0)
+
+
+func test_a_fork_keeps_the_target() -> void:
+	var runner := EncounterRunner.new(RunState.new(), _target_route())
+	runner.target_points = 500
+	runner.target_slip_grip = 15
+	runner.start()
+	var f := runner.fork()
+	assert_eq(f.target_points, 500)
+	assert_eq(f.run_to_end().slip_grip_lost, 15, "previews include the slip")
+
+
+func test_every_climb_on_the_map_has_a_target_above_a_clean_no_card_climb() -> void:
+	var cfg := _config()
+	var map := MountainMapGenerator.generate(cfg, 21)
+	var gen := EncounterGenerator.new(cfg)
+	for n in map.nodes:
+		if not n.is_climb():
+			assert_eq(n.target_points, 0, "camps have no target")
+			continue
+		assert_true(n.target_points > gen.target_for(n.route), "%s: target above a clean no-card climb" % n.title())
+		assert_true(n.slip_grip > 0)
+	var crux := map.node(map.crux_ids[0])
+	assert_eq(crux.slip_grip, roundi(cfg.acts[0].slip_grip * 1.5), "a major challenge's slip is half as big again")
+
+
+func test_reward_tier_follows_the_target() -> void:
+	var r := EncounterResult.new()
+	r.completed = true
+	r.target_points = 1000
+	r.target_score = 900
+	r.target_met = false
+	assert_eq(RewardGenerator.tier_for_result(r), RewardOffer.Tier.STEADY, "missed")
+	r.target_score = 1100
+	r.target_met = true
+	assert_eq(RewardGenerator.tier_for_result(r), RewardOffer.Tier.STRONG, "met")
+	r.target_score = 1300
+	assert_eq(RewardGenerator.tier_for_result(r), RewardOffer.Tier.OUTSTANDING, "beaten by a quarter")
+
+
+# ---- Traders (DESIGN_DECISIONS.md) ------------------------------------------------
+
+func test_trader_sells_cards_and_a_meal_for_supplies() -> void:
+	var e := ExpeditionState.create(_config(), 3)
+	var pool := CardPool.load_all()
+	var node := MapNode.new()
+	node.id = 999
+	node.kind = MapNode.Kind.SHOP
+	var stock := e.trader_stock(node, pool)
+	assert_eq(stock.cards.size(), 3)
+	assert_true(stock == e.trader_stock(node, pool), "the same stock each time")
+	assert_true(stock.why_not_card(e.deck, 0).begins_with("Needs"), "no Supplies, no sale")
+	e.deck.add_supplies(200)
+	var price := TraderStock.price_of(stock.cards[0])
+	assert_eq(stock.buy_card(e.deck, 0), "")
+	assert_true(e.deck.owns(stock.cards[0]), "the card joins the deck")
+	assert_eq(e.deck.supplies, 200 - price)
+	assert_eq(stock.buy_card(e.deck, 0), "Already bought.")
+	e.grip = 50
+	e.stamina = 30
+	assert_eq(stock.buy_meal(e), "")
+	assert_eq(e.grip, 50 + TraderStock.MEAL_GRIP)
+	assert_eq(e.stamina, 30 + TraderStock.MEAL_STAMINA)
+	assert_eq(stock.buy_meal(e), "You've already eaten.")

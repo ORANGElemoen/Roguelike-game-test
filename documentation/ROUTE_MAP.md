@@ -9,7 +9,9 @@ Base camp → choose a route point you can reach → climb its section in the cl
 - **Carry-over** (decisions 11, 14, 19): Grip and Stamina carry from section to section. Momentum, the multiplier and the combo chain start fresh in every section. The score is the expedition's total.
 - **A fall ends the expedition** (decision 6, no rescue item yet). Enter or N starts a new one on a new mountain.
 - **Reaching the summit wins** (decision 35): the last act's major challenge is "The Summit".
-- **PROPOSAL, trail Stamina:** walking from one route point to the next restores 10 Stamina (not Grip). It was 20 until the balance pass of 21 December 2026 (see "Balance today"). Without any, Stamina drains faster than camps can refill it and the run turns into paying Stamina in Grip.
+- **PROPOSAL, trail Stamina:** walking from one route point to the next restores 20 Stamina (not Grip). The first balance pass of 21 December 2026 cut it to 10; with points targets the slips do the wearing down, so it's back to 20 (see "Balance today"). Without any, Stamina drains faster than camps can refill it and the run turns into paying Stamina in Grip.
+- **Points targets:** every climb has a points target. Reaching the top passes; missing the target there is a slip that costs Grip, and a slip that takes the last Grip is a fall. See "Points targets and slips" in DESIGN_DECISIONS.md.
+- **After a section** the reward pops up by itself (1.6 seconds on the top, or press the See rewards plaque or Enter): pick a card or Supplies, then **Next** goes back to the map.
 - **PROPOSAL, camp between acts:** after each act's major challenge the expedition makes camp: +30 Grip and full Stamina before the next act.
 - **Rewards and the deck:** the expedition carries a `PlayerDeck` (the starter deck to begin with). After every completed section `ExpeditionGame.reward_step()` shows the `RewardScreen` (one of three cards or Supplies) before the map comes back. **D** opens the `DeckEditor` on the map, on the reward screen, and in the climbing view before the first move or after the section.
 
@@ -19,7 +21,7 @@ Base camp → choose a route point you can reach → climb its section in the cl
 
 1. **Trails.** Per act, 6 trails start on random columns (7 columns) of row 0 and climb one row at a time, each step moving at most one column left or right and never crossing a trail already drawn. Points shared by trails merge, so routes branch and rejoin.
 2. **Major challenge.** Every top-row point leads to the act's major challenge (crux), and a crux leads to every first-row point of the next act.
-3. **Kinds** (decision 39). Row 0 is always climbs. The row before the crux is all rest camps (a breather before the big one). The middle rows roll from the act's weights (climb 45, technical 18, rest camp 12, supply cache 18) with three rules: no technical climb or rest camp on the first two rows, no camp or cache straight after the same kind, and points that share a parent offer different non-climb kinds.
+3. **Kinds** (decision 39). Row 0 is always climbs. The row before the crux is all rest camps (a breather before the big one). The middle rows roll from the act's weights (climb 45, technical 18, rest camp 12, supply cache 18, trader 10) with three rules: no technical climb, rest camp or trader on the first two rows, no camp, cache or trader straight after the same kind, and points that share a parent offer different non-climb kinds.
 4. **Set pieces.** Hand-made sections can replace a generated climb. The Broken Ridge is Act I's set piece (60% of mountains, rows 1 to 4) and plays on its authored set.
 5. **Weather** (decision 40). Each act rolls one weather from its list. It changes every generated section in that act.
 
@@ -32,7 +34,7 @@ Route points:
 | Rest camp | +30 Grip, +60 Stamina (capped). |
 | Supply cache | **PROPOSAL**: +20 Supplies (decision 16, for shops later), +15 Grip, +30 Stamina. |
 | Major challenge | The act's crux: 9 or 10 moves, completion bonus x2.5. |
-| Shop | Reserved; arrives with Supplies. Never generated yet. |
+| Trader | Spend Supplies on three cards (50, 75 or 110 by rarity) or a hot meal (40: +25 Grip, +40 Stamina). See "Traders" in DESIGN_DECISIONS.md. |
 
 ## Generated encounters
 
@@ -79,9 +81,23 @@ Numbers tried and set aside (careful + first card, summit): trail 5 → 58%; tra
 
 Unchanged PROPOSALS still waiting for Orange: camp after each act (+30 Grip, full Stamina), supply cache (+20 Supplies, +15 Grip, +30 Stamina), generated moves at about two thirds of the Broken Ridge's Grip cost.
 
+### Second pass: points targets and traders (21 December 2026, evening)
+
+Orange chose the mix of survival and score targets. Changes: every section has a points target (Act I x1.4, Act II x2.0, Act III x2.5 of a clean no-card climb), a miss costs 10, 14 or 18 Grip (major challenge x1.5), traders sell cards and a meal for Supplies, and trail Stamina is back to 20. Same 200 seeds; the autopilots now use traders (a meal when low, then the first card they can pay for).
+
+| Autopilot | Clears Act I | Clears Act II | Summit (first pass) | Summit now | Targets missed |
+| --- | --- | --- | --- | --- | --- |
+| Careful, first card | 97% | 81% | 45% | **51%** | 16% |
+| Careful, random card | 97% | 81% | 41% | **50%** | 19% |
+| Sloppy, random card | 79% | 41% | 17% | **11%** | 46% |
+| Careful, no rewards | 93% | 50% | 12% | **13%** | 29% |
+| Passive | 8% | 0% | 0% | **0%** | 100% |
+
+What changed in feel: a run is now about growing your score engine as well as staying on the wall. Skipping rewards or misreading hazards makes you miss targets about a third to a half of the time, and those slips add up. Target factors tried: Act III x1.4 to x1.7 barely bit (careful players missed under 6%), x2.8 dropped careful + rewards to 25%.
+
 ### Next steps (not built)
 
-- **Shops** to spend Supplies (the reward screen now says Supplies are saved for shops that aren't in yet).
+- **Spending Supplies** beyond the trader: removing a card, upgrades, or a rescue.
 - **Major challenges** hardly ever end a run, since an all-rest-camp row comes right before each one. Options: a different row before the crux, or a harder crux test climb (its +20 test bonus is fixed in `EncounterGenerator.passes_test_climb`).
 - **The autopilot** only plays Calculated Risk and the safer route. A smarter one (Last Push, Emergency Supplies, choosing rewards by value) would show how much skill can add.
 - **A human playtest** of the new numbers: people misjudge more than the careful autopilot and less than the sloppy one, maybe.

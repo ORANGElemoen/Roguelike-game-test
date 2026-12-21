@@ -28,6 +28,7 @@ var encounter: Node = null
 var overlay: CanvasLayer
 var reward_screen: RewardScreen
 var deck_editor: DeckEditor
+var trader_screen: TraderScreen
 var _pool: CardPool
 var _reward_text: String = ""
 var _smoke: bool = false
@@ -57,6 +58,9 @@ func _ready() -> void:
 	reward_screen = RewardScreen.new()
 	reward_screen.deck_requested.connect(open_deck_editor)
 	overlay.add_child(reward_screen)
+	trader_screen = TraderScreen.new()
+	trader_screen.deck_requested.connect(open_deck_editor)
+	overlay.add_child(trader_screen)
 	deck_editor = DeckEditor.new()
 	deck_editor.closed.connect(_on_deck_editor_closed)
 	overlay.add_child(deck_editor)
@@ -98,6 +102,11 @@ func _on_node_confirmed(id: int) -> void:
 			map_screen.toast("+%d Stamina on the walk to %s" % [trail, node.title()], UIStyle.COOL, 1.0)
 			await get_tree().create_timer(1.0).timeout
 		await _climb(node)
+	elif node.kind == MapNode.Kind.SHOP:
+		map_screen.refresh()
+		await visit_trader(node)
+		map_screen.refresh(false)
+		map_screen.view.focus_on_current()
 	else:
 		var gain := expedition.use_camp(node)
 		map_screen.refresh()
@@ -119,6 +128,8 @@ func _climb(node: MapNode) -> void:
 	enc.standalone_rewards = false  # the reward shows here, in reward_step()
 	enc.expedition_mode = true
 	enc.start_state = expedition.make_run_state()
+	enc.target_points = node.target_points
+	enc.target_slip_grip = node.slip_grip
 	enc.act = act_def
 	enc.act_text = "%s · %s" % [expedition.act_label(node.act), act_def.display_name]
 	enc.section_text = expedition.section_label(node)
@@ -163,6 +174,19 @@ func reward_step(node: MapNode, result: EncounterResult) -> void:
 	_reward_text = String(choice.get("text", ""))
 
 
+## The trader's stall (see "Traders" in DESIGN_DECISIONS.md): buy cards or a meal for Supplies,
+## then Next goes back to the mountain.
+func visit_trader(node: MapNode) -> void:
+	if _pool == null:
+		_pool = CardPool.load_all()
+	var stock := expedition.trader_stock(node, _pool)
+	if _smoke:
+		print("  trader: %s" % ExpeditionAutopilot.shop(expedition, stock))
+		return
+	trader_screen.open(expedition, stock)
+	await trader_screen.finished
+
+
 ## The deck editor, between encounters (on the map or from the reward).
 func open_deck_editor() -> void:
 	if deck_editor.is_open() or expedition.status != ExpeditionState.Status.CLIMBING:
@@ -176,7 +200,9 @@ func open_deck_editor() -> void:
 func _on_deck_editor_closed(_changed: bool) -> void:
 	if reward_screen.is_open():
 		reward_screen.refresh_notes()
-	map_screen.accepting_input = encounter == null
+	if trader_screen.is_open():
+		trader_screen.refresh_notes()
+	map_screen.accepting_input = encounter == null and not trader_screen.is_open()
 	if map_screen.is_inside_tree():
 		map_screen.refresh(false)
 

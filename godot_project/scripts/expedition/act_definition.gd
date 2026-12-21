@@ -25,6 +25,9 @@ extends Resource
 @export var weight_technical: float = 18.0
 @export var weight_rest_camp: float = 12.0
 @export var weight_supply_cache: float = 18.0
+## Traders: a travelling trader who sells cards and a hot meal for
+## Supplies. Not on the first two rows, never twice in a row.
+@export var weight_shop: float = 10.0
 
 @export_group("Difficulty")
 ## Multiplies movement Stamina and Grip costs.
@@ -40,6 +43,14 @@ extends Resource
 ## cards and no choices, or they are rebuilt.
 @export var test_start_grip: int = 60
 @export var test_start_stamina: int = 60
+
+@export_group("Points target")
+## Points target rule: each section's points target is what the section scores
+## with no cards and no choices, times this (rounded to 10). Reaching the
+## top passes; missing the target there is a slip that costs Grip.
+@export var target_factor: float = 1.3
+## Grip the slip for a missed target costs (a major challenge: x1.5).
+@export var slip_grip: int = 10
 
 @export_group("Weather")
 @export var weathers: Array[WeatherDefinition] = []

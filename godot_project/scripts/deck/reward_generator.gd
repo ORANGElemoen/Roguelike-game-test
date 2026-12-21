@@ -45,6 +45,23 @@ static func tier_for_score(score: int) -> RewardOffer.Tier:
 	return RewardOffer.Tier.STEADY
 
 
+## Points target rule: with a points target the tier comes from how well the
+## section beat it (missed: Steady, met: Strong, beaten by a quarter or
+## more: Outstanding). Without one, from the score as before.
+const OUTSTANDING_TARGET_RATIO := 1.25
+
+
+static func tier_for_result(result: EncounterResult) -> RewardOffer.Tier:
+	if result.target_points <= 0:
+		return tier_for_score(result.score_gained)
+	var ratio := result.target_ratio()
+	if ratio >= OUTSTANDING_TARGET_RATIO:
+		return RewardOffer.Tier.OUTSTANDING
+	if ratio >= 1.0:
+		return RewardOffer.Tier.STRONG
+	return RewardOffer.Tier.STEADY
+
+
 static func supplies_for(score: int, tier: RewardOffer.Tier) -> int:
 	return SUPPLIES_BASE + maxi(score, 0) / SUPPLIES_SCORE_STEP + int(SUPPLIES_TIER_BONUS[tier])
 
@@ -56,7 +73,7 @@ static func make_offer(deck: PlayerDeck, result: EncounterResult, pool: CardPool
 	if result == null or not result.completed:
 		return offer
 	offer.score_gained = result.score_gained
-	offer.tier = tier_for_score(result.score_gained)
+	offer.tier = tier_for_result(result)
 	offer.supplies = supplies_for(result.score_gained, offer.tier)
 	offer.cards = draw_cards(deck, pool, offer.tier, seed)
 	return offer

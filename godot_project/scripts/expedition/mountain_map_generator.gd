@@ -47,6 +47,12 @@ static func generate(config: ExpeditionConfig, seed: int) -> MountainMap:
 			n.route = gen.generate(n.act, n.row, n.kind, map.weathers[n.act], n.seed, used_names)
 		elif n.route != null:
 			used_names[n.route.display_name] = true
+		if n.is_climb() and n.route != null:
+			n.target_points = gen.target_for(n.route)
+			n.target_points = roundi(n.target_points * config.acts[n.act].target_factor / 10.0) * 10
+			n.slip_grip = config.acts[n.act].slip_grip
+			if n.kind == MapNode.Kind.CRUX:
+				n.slip_grip = roundi(n.slip_grip * 1.5)
 	return map
 
 
@@ -131,8 +137,8 @@ static func _shuffle(arr: Array[int], rng: RandomNumberGenerator) -> void:
 
 ## Kinds (decision 39): row 0 is always a climb, the row before the crux is
 ## all rest camps (a breather before the big one). The middle rows roll
-## from the act's weights with three rules: no technical climb or rest
-## camp on the first two rows, no camp or cache straight after the same
+## from the act's weights with three rules: no technical climb, rest camp
+## or trader on the first two rows, no camp, cache or trader straight after the same
 ## kind, and points that share a parent offer different non-climb kinds.
 static func _assign_kinds(map: MountainMap, a: int, act: ActDefinition, rng: RandomNumberGenerator) -> void:
 	for r in act.rows:
@@ -147,11 +153,12 @@ static func _assign_kinds(map: MountainMap, a: int, act: ActDefinition, rng: Ran
 			if r < 2:
 				banned[MapNode.Kind.TECHNICAL] = true
 				banned[MapNode.Kind.REST_CAMP] = true
+				banned[MapNode.Kind.SHOP] = true
 			if r == act.rows - 2:
 				banned[MapNode.Kind.REST_CAMP] = true
 			for pid in n.prev:
 				var parent := map.node(pid)
-				if parent.kind == MapNode.Kind.REST_CAMP or parent.kind == MapNode.Kind.SUPPLY_CACHE:
+				if parent.kind == MapNode.Kind.REST_CAMP or parent.kind == MapNode.Kind.SUPPLY_CACHE or parent.kind == MapNode.Kind.SHOP:
 					banned[parent.kind] = true
 				for sid in parent.next:
 					var sib := map.node(sid)
@@ -162,6 +169,7 @@ static func _assign_kinds(map: MountainMap, a: int, act: ActDefinition, rng: Ran
 				[MapNode.Kind.TECHNICAL, act.weight_technical],
 				[MapNode.Kind.REST_CAMP, act.weight_rest_camp],
 				[MapNode.Kind.SUPPLY_CACHE, act.weight_supply_cache],
+				[MapNode.Kind.SHOP, act.weight_shop],
 			]
 			var total := 0.0
 			for o in options:

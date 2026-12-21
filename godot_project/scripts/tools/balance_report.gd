@@ -59,8 +59,12 @@ func _report(cfg: ExpeditionConfig, runs: int, label: String, policy: int, pick:
 	var score := 0
 	var sections := 0
 	var deaths := {}
+	var tried := 0
+	var missed := 0
 	for s in runs:
 		var e := ExpeditionAutopilot.play_with(cfg, 1000 + s, policy, pick)
+		tried += e.targets_tried
+		missed += e.targets_missed
 		score += e.score
 		sections += e.sections_climbed
 		if e.status == ExpeditionState.Status.WON:
@@ -76,4 +80,4 @@ func _report(cfg: ExpeditionConfig, runs: int, label: String, policy: int, pick:
 			deaths[key] = int(deaths.get(key, 0)) + 1
 	print("%-22s cleared Act I %3d%%, Act II %3d%%, summit %3d%%; avg score %6d; avg sections %.1f" % [
 		label, reached[0] * 100 / runs, reached[1] * 100 / runs, won * 100 / runs, score / runs, float(sections) / runs])
-	print("    falls: ", deaths)
+	print("    targets missed: %d%% of %d sections; falls: %s" % [missed * 100 / maxi(tried, 1), tried, str(deaths)])
