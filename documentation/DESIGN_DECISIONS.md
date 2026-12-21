@@ -1,6 +1,6 @@
 # Design decisions
 
-Agreed by Orange on 21 December 2026, from the review of the 50 open design questions. These sit alongside [GDD.md](GDD.md) and win where they are more specific. Numbers are prototype placeholders for balancing.
+Agreed by Orange on 21 December 2026, from the review of the 50 open design questions. The route map and generated encounters are described in [ROUTE_MAP.md](ROUTE_MAP.md). These sit alongside [GDD.md](GDD.md) and win where they are more specific. Numbers are prototype placeholders for balancing.
 
 **Status** says what the code on `main` does today: **Built**, **Partly** or **Not yet**.
 
@@ -9,8 +9,8 @@ Agreed by Orange on 21 December 2026, from the review of the 50 open design ques
 | Decision | Status |
 | --- | --- |
 | Rules are data-driven where practical: card effects, beats, hazards, equipment and relics live in reusable resources. | Partly: beats, routes, cards, effects and conditions are resources. Hazards are fields on a beat. Equipment and relics don't exist yet. |
-| The prototype goal is one fun climbing encounter, not a full 30 to 40 minute run. | Built: one five-beat section. |
-| Isometric 3D for the mountain overview, side-on 2.5D for climbing; same character, camera changes to suit. | Partly: side-on climbing view built. No mountain overview yet. |
+| The prototype goal is one fun climbing encounter, not a full 30 to 40 minute run. | Built, and now a full expedition: generated sections on a three-act map. |
+| Isometric 3D for the mountain overview, side-on 2.5D for climbing; same character, camera changes to suit. | Built: orthographic three-quarter 3D mountain with the climber on it, side-on climbing view. |
 | Keep the simulation free of single-player assumptions so co-op can come later. No networking now. | Partly: nothing blocks it, but `RunState` is one climber. |
 | Internal name PROJECT SUMMIT. Title, mountain range and lore stay open. | Open |
 
@@ -23,7 +23,7 @@ Agreed by Orange on 21 December 2026, from the review of the 50 open design ques
 | 3 | A slip resets both the combo chain and the multiplier. | Built |
 | 4 | Missing Stamina is paid in Grip, point for point. | Built |
 | 5 | Perfect: no hazard hit, Stamina before the move at least twice its cost, Grip after above the beat's threshold. +50 points. | Built |
-| 6 | A fall ends the expedition, unless a genuinely rare rescue item turns it into a heavy Grip and Stamina loss. | Partly: a fall fails the section. No expedition layer or rescue item yet. |
+| 6 | A fall ends the expedition, unless a genuinely rare rescue item turns it into a heavy Grip and Stamina loss. | Partly: a fall ends the expedition. No rescue item yet. |
 | 7 | A near-fall event fires when Grip drops below 20. | Not yet |
 | 8 | Decision windows: before the climb, at each hazard and at each resting ledge. | Built |
 | 9 | Safer route at a hazard: no hazard damage, half points, no Momentum, chain kept. | Built |
@@ -33,20 +33,20 @@ Agreed by Orange on 21 December 2026, from the review of the 50 open design ques
 
 | # | Decision | Status |
 | --- | --- | --- |
-| 11 | Grip and Stamina carry over between sections. | Not yet: only one section exists. |
+| 11 | Grip and Stamina carry over between sections. | Built. PROPOSALS: the walk between route points restores 20 Stamina; finishing an act makes camp (+30 Grip, full Stamina). |
 | 12 | Grip and Stamina cap at their maximum unless a card says otherwise. | Built |
 | 13 | Active cards cost Momentum or Stamina. Momentum above 50 gives a small bonus to dangerous moves. | Partly: active card costs built; the bonus above 50 Momentum isn't. |
-| 14 | Momentum resets to 0 between sections unless a card keeps some. | Not yet |
+| 14 | Momentum resets to 0 between sections unless a card keeps some. | Built (no card keeps some yet) |
 | 15 | No Momentum decay during a section. | Built |
-| 16 | Supplies are the run currency for camps and shops, kept simple. No temperature, fatigue or injuries in the prototype. | Partly: earned as a reward and kept on the deck; nothing spends them yet. |
+| 16 | Supplies are the run currency for camps and shops, kept simple. No temperature, fatigue or injuries in the prototype. | Partly: earned as a reward and at supply caches, kept on the deck; nothing spends them yet. |
 
 ## 3. Scoring and combos
 
 | # | Decision | Status |
 | --- | --- | --- |
-| 17 | Score decides reward quality and is the run's final result. | Partly: the section's score sets the reward tier (rarity odds and Supplies). No run total yet. |
+| 17 | Score decides reward quality and is the run's final result. | Built: the section's score sets the reward tier; the expedition score is the run's result on the end screen. |
 | 18 | Section completion points use the multiplier. | Built |
-| 19 | The multiplier resets to x1 at the start of each section. | Partly: each encounter starts a fresh state, so it resets by accident. Needs an explicit reset once state carries over. |
+| 19 | The multiplier resets to x1 at the start of each section. | Built: `ExpeditionState.make_run_state()` |
 | 20 | No multiplier cap for now; watch it in balancing. | Built |
 | 21 | Card order is a build mechanic. Cards fire left to right, players can rearrange them, and the same cards in a different order can play differently. Event ordering is predictable, and cards can react to effects earlier in the same chain without infinite loops. | Built: strict left to right, see below. |
 
@@ -100,15 +100,15 @@ Status: Built.
 
 | # | Decision | Status |
 | --- | --- | --- |
-| 35 | Reaching the summit wins. | Not yet |
-| 36 | Three acts of about six nodes, 30 to 40 minutes a run (later target). | Not yet |
-| 37 | 4 to 7 beats per section; about 10 for a major challenge. | Partly: The Broken Ridge has 5. |
-| 38 | Handcrafted mountain shape with changing routes, hazards, weather and camps. | Not yet |
-| 39 | First node types: climbing section, rest camp, supply cache, shop. | Not yet |
-| 40 | Each act has weather that changes hazards. | Not yet |
+| 35 | Reaching the summit wins. | Built: the last act's major challenge is The Summit. |
+| 36 | Three acts of about six nodes, 30 to 40 minutes a run (later target). | Built: three acts of six rows plus a major challenge; 12 to 16 sections a run. Time not measured. |
+| 37 | 4 to 7 beats per section; about 10 for a major challenge. | Built: generated sections have 4 to 7, major challenges 9 or 10. |
+| 38 | Handcrafted mountain shape with changing routes, hazards, weather and camps. | Partly: the mountain's shape and act bands are fixed; routes, sections, camps and weather change with the seed. Hand-made set pieces (The Broken Ridge) mix in. |
+| 39 | First node types: climbing section, rest camp, supply cache, shop. | Partly: climb, technical climb, rest camp, supply cache and major challenge. Shops are next: Supplies exist but nothing spends them yet. |
+| 40 | Each act has weather that changes hazards. | Built: three weathers per act, one rolled per expedition. |
 | 41 | No lasting injuries in the first version. | Built (none exist) |
 | 42 | No power carries between runs; unlock cards, relics and cosmetics. | Not yet |
-| — | Acts look distinct: Lower Slopes (rock, forest, warmer), The Glacier (ice, crevasses, cold), Summit Ridge (exposed, severe). The mountain is a 3D place, not a flat node map. | Not yet |
+| — | Acts look distinct: Lower Slopes (rock, forest, warmer), The Glacier (ice, crevasses, cold), Summit Ridge (exposed, severe). The mountain is a 3D place, not a flat node map. | Built (placeholder art): act colour bands on the 3D mountain, and each act's rock colour, sky and snowfall in the climbing view. |
 
 ## 7. Multiplayer
 

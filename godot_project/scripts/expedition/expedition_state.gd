@@ -1,0 +1,181 @@
+class_name ExpeditionState
+extends RefCounted
+## One expedition up the mountain: the map, where the climber is, the
+## resources that carry over between sections, the score and the build.
+##
+## Carry-over rules (design decisions 11, 14, 19): Grip and Stamina carry
+## from section to section; Momentum, the score multiplier and the combo
+## chain start fresh in every section. The score is the expedition's total.
+## A fall ends the expedition (decision 6). Completing the last act's
+## major challenge reaches the summit and wins (decision 35).
+
+signal changed
+
+enum Status {
+	CLIMBING = 0,
+	WON = 1,
+	LOST = 2,
+}
+
+var config: ExpeditionConfig
+var map: MountainMap
+var seed: int = 0
+var status: Status = Status.CLIMBING
+## The route point the climber is on (-1 = base camp, below Act I).
+var current_id: int = -1
+var visited: Array[int] = []
+var max_grip: int = 100
+var max_stamina: int = 100
+var grip: int = 100
+var stamina: int = 100
+var score: int = 0
+var sections_climbed: int = 0
+## The player's cards: build order, hand, bench and Supplies (PlayerDeck).
+## Rewards and the deck editor change it between sections.
+var deck: PlayerDeck
+## Stamina the last walk between route points restored (for the map's feedback).
+var last_trail_stamina: int = 0
+## What the camp after the last major challenge restored ({} if none).
+var last_act_camp: Dictionary = {}
+## How the expedition ended (for the end screen).
+var end_reason: String = ""
+
+
+const STARTER_DECK := "res://resources/decks/starter_deck.tres"
+
+
+## A new expedition on the mountain for [param p_seed]. Without a deck it
+## starts from the starter deck.
+static func create(p_config: ExpeditionConfig, p_seed: int, p_deck: PlayerDeck = null) -> ExpeditionState:
+	var e := ExpeditionState.new()
+	e.config = p_config
+	e.seed = p_seed
+	e.map = MountainMapGenerator.generate(p_config, p_seed)
+	e.max_grip = p_config.start_grip
+	e.max_stamina = p_config.start_stamina
+	e.grip = e.max_grip
+	e.stamina = e.max_stamina
+	e.deck = p_deck if p_deck != null else PlayerDeck.from_preset(load(STARTER_DECK))
+	return e
+
+
+func current() -> MapNode:
+	return map.node(current_id)
+
+
+## The act the climber is in (or about to start).
+func current_act() -> int:
+	var n := current()
+	if n == null:
+		return 0
+	if n.kind == MapNode.Kind.CRUX and n.act < map.act_count() - 1:
+		return n.act + 1
+	return n.act
+
+
+## Route points the climber can go to next.
+func reachable() -> Array[MapNode]:
+	if status != Status.CLIMBING:
+		return []
+	var n := current()
+	if n == null:
+		return map.start_nodes()
+	var out: Array[MapNode] = []
+	for id in n.next:
+		out.append(map.node(id))
+	out.sort_custom(func(a: MapNode, b: MapNode) -> bool: return a.x < b.x)
+	return out
+
+
+func can_enter(id: int) -> bool:
+	for n in reachable():
+		if n.id == id:
+			return true
+	return false
+
+
+## Moves the climber onto [param id]. Returns the node, or null if it
+## can't be reached from here.
+func enter(id: int) -> MapNode:
+	if not can_enter(id):
+		return null
+	if current_id >= 0:
+		# PROPOSAL: the walk between route points restores some Stamina.
+		last_trail_stamina = mini(config.trail_stamina, max_stamina - stamina)
+		stamina += last_trail_stamina
+	current_id = id
+	visited.append(id)
+	changed.emit()
+	return current()
+
+
+## A fresh RunState for the next section: carried Grip and Stamina, the
+## expedition score, Momentum 0 and multiplier x1.
+func make_run_state() -> RunState:
+	var s := RunState.new(max_grip, max_stamina)
+	s.grip = grip
+	s.stamina = stamina
+	s.score = score
+	return s
+
+
+## Takes the section's result back into the expedition.
+func finish_section(node: MapNode, result: EncounterResult, run_state: RunState) -> void:
+	last_act_camp = {}
+	grip = run_state.grip
+	stamina = run_state.stamina
+	score = run_state.score
+	if result.completed:
+		sections_climbed += 1
+		if node.kind == MapNode.Kind.CRUX and node.act == map.act_count() - 1:
+			status = Status.WON
+			end_reason = "You reached the summit."
+		elif node.kind == MapNode.Kind.CRUX:
+			# PROPOSAL: above each act's major challenge the expedition makes
+			# camp before the next act, like a rest camp with full Stamina.
+			last_act_camp = {"grip": mini(config.rest_camp_grip, max_grip - grip), "stamina": max_stamina - stamina}
+			grip += int(last_act_camp.grip)
+			stamina += int(last_act_camp.stamina)
+	else:
+		status = Status.LOST
+		end_reason = "You fell on %s. %s" % [node.title(), result.failure_reason]
+	changed.emit()
+
+
+## What a rest camp or supply cache would give right now (capped), as
+## {"grip": n, "stamina": n, "supplies": n}.
+func camp_gain(node: MapNode) -> Dictionary:
+	var g := 0
+	var s := 0
+	var sup := 0
+	match node.kind:
+		MapNode.Kind.REST_CAMP:
+			g = config.rest_camp_grip
+			s = config.rest_camp_stamina
+		MapNode.Kind.SUPPLY_CACHE:
+			g = config.supply_cache_grip
+			s = config.supply_cache_stamina
+			sup = config.supply_cache_supplies
+	return {"grip": mini(g, max_grip - grip), "stamina": mini(s, max_stamina - stamina), "supplies": sup}
+
+
+## Uses the camp or cache the climber is on. Returns the gain applied.
+func use_camp(node: MapNode) -> Dictionary:
+	var gain := camp_gain(node)
+	grip += int(gain.grip)
+	stamina += int(gain.stamina)
+	if int(gain.supplies) > 0 and deck != null:
+		deck.add_supplies(int(gain.supplies))
+	changed.emit()
+	return gain
+
+
+func act_label(act_index: int) -> String:
+	var roman: PackedStringArray = ["I", "II", "III", "IV", "V"]
+	return "Act %s" % roman[clampi(act_index, 0, roman.size() - 1)]
+
+
+## "Section 3 of 7" inside the act (the crux is the last).
+func section_label(node: MapNode) -> String:
+	var rows := map.act(node.act).rows + 1
+	return "Section %d of %d" % [node.row + 1, rows]

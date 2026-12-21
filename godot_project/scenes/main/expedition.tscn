@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/main/expedition_game.gd" id="1_game"]
+[ext_resource type="Resource" path="res://resources/expedition/expedition_config.tres" id="2_config"]
+
+[node name="Expedition" type="Node"]
+script = ExtResource("1_game")
+config = ExtResource("2_config")

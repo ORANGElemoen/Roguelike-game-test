@@ -261,7 +261,9 @@ static func _short_effect(effect_text: String) -> String:
 	return re.sub(effect_text, "", true)
 
 
-func show_result(result: EncounterResult) -> void:
+## [param footer_text] replaces the default footer (the expedition flow
+## uses it to say where Enter goes).
+func show_result(result: EncounterResult, footer_text: String = "") -> void:
 	next_plate.visible = false
 	result_panel.kicker = "SECTION RESULT"
 	result_panel.art_id = &""
@@ -282,7 +284,7 @@ func show_result(result: EncounterResult) -> void:
 		[HudIcon.Kind.MULTIPLIER, "Peak combo", "x%.1f" % result.peak_multiplier, UIStyle.BURNT.lightened(0.3)],
 		[HudIcon.Kind.MOVE, "Card triggers", str(result.trigger_count), UIStyle.CREAM],
 	]
-	result_panel.footer = "Your build is unlocked: drag cards (or press 1-4, then ← →) to try another order. Enter climbs again."
+	result_panel.footer = footer_text if footer_text != "" else "Your build is unlocked: drag cards (or press 1-4, then ← →) to try another order. Enter climbs again."
 	result_panel.footer_color = UIStyle.CREAM_DIM
 	result_panel.refresh()
 	result_panel.visible = true

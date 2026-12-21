@@ -15,7 +15,7 @@ Covers the design doc's section 19 asks: concept summary, project structure, sys
 
 ```
 godot_project/
-  project.godot                 main scene = scenes/debug/encounter_debug.tscn
+  project.godot                 main scene = scenes/main/expedition.tscn
   scripts/
     sim/                        pure simulation, no nodes
       run_state.gd              RunState: Grip, Stamina, Momentum, Score, multiplier, chain
@@ -39,18 +39,22 @@ godot_project/
     debug/
       encounter_debug.gd        debug panel (also --autorun headless)
       encounter_report.gd       formats runs as readable text
+    expedition/                 pure: map and encounter generation, expedition state
+    mountain/                   the 3D route map screen
+    main/expedition_game.gd     game flow: map → encounter → map
   resources/
+    expedition/                 acts, section patterns, beat pieces (see ROUTE_MAP.md)
     encounters/broken_ridge.tres
     cards/*.tres                Dynamic Climber, Flow State, Summiteer's Watch, Precision Footwork
   scenes/debug/encounter_debug.tscn
   tests/                        plain headless test runner (no GUT)
 ```
 
-Climbing view (Phase 2): `scenes/climbing/climbing_encounter.tscn` (main scene) with `scripts/presentation/` (`climbing_encounter.gd`, `climb_presenter.gd`, `climber_animator.gd`, `follow_camera.gd`) and the encounter UI in `scripts/ui/` (see "Encounter UI" below).
+Climbing view (Phase 2): `scenes/climbing/climbing_encounter.tscn` (the main scene until the route map) with `scripts/presentation/` (`climbing_encounter.gd`, `climb_presenter.gd`, `climber_animator.gd`, `follow_camera.gd`) and the encounter UI in `scripts/ui/` (see "Encounter UI" below).
 
 Deck and rewards: `scripts/deck/` (`player_deck.gd`, `deck_preset.gd`, `card_pool.gd`, `reward_generator.gd`, `reward_offer.gd`), `scripts/ui/reward_screen.gd`, `scripts/ui/deck_editor.gd`, `resources/decks/starter_deck.tres`, cards in `resources/cards/` (techniques), `resources/cards/equipment/` and `resources/cards/active/`.
 
-Planned (not built yet): `scenes/mountain/` (route map), `scenes/main/` (game flow).
+Game flow (21 Dec 2026): `scenes/main/expedition.tscn` is the main scene. `ExpeditionGame` shows the route map (`scripts/mountain/`), swaps in the climbing scene for each section and back. See [ROUTE_MAP.md](ROUTE_MAP.md).
 
 ### How the climbing view plays a beat
 
@@ -78,7 +82,10 @@ Animation never feeds back into the simulation. Swapping the procedural `Climber
 | Outcome forecasts | `EncounterForecast` (runs a choice on `EncounterRunner.fork()`) | Built |
 | Reward Manager | `RewardGenerator` + `RewardOffer` (scripts/deck), `RewardScreen` (ui) | Built (see "Deck, rewards and the card pool") |
 | Deck / build screen | `PlayerDeck`, `DeckPreset`, `CardPool` (scripts/deck), `DeckEditor` (ui) | Built |
-| Mountain Map Manager | | Not built (Phase 5) |
+| Mountain Map Manager | `MountainMapGenerator`, `MountainMap`, `MapNode`, `ExpeditionState` | Built (21 Dec 2026) |
+| Encounter generation | `EncounterGenerator` from `SectionPattern`s and `BeatPiece`s, test-climbed by `EncounterRunner` | Built |
+| Route map screen | `MapScreen`, `MountainView`, `MountainShape`, `MapMarkerLayer`, `MapTopBar`, `MapLegend`, `MapIcon` | Built |
+| Game flow | `ExpeditionGame` (map → encounter → map; carry-over; end screen) | Built |
 
 ### The rule that matters most
 
@@ -220,6 +227,7 @@ With these numbers The Broken Ridge with no cards scores 310 and ends at Grip 62
 
 `test_card_pool.gd` (every card loads with a unique id, is well formed for its kind, and plays The Broken Ridge to the end; specific checks for Chalk Up, Steady Breathing, Hazard Reader, Sticky Gloves, Guide Rope), `test_player_deck.gd` (starter make-up and order, slot and hand limits, equipment swaps in place, bench, no duplicates, reorder, save round trip) and `test_rewards.gd` (tiers and Supplies, three unowned distinct cards, kind mix, same seed same offer, rarer cards for better scores, failed sections, apply). Screenshots of the deck editor and reward screen: `godot -- --capture-deck=<folder>`.
 
+`tests/unit/test_expedition.gd` (13 tests) checks the map (same seed same mountain, everything reachable, trails climb one row and never cross, kind rules), that every generated section passes its test climb and is deterministic, that generation never changes the templates, the Broken Ridge set piece, the carry-over rules, camps, falls, the summit and whole autopilot expeditions. `godot --headless -- --smoke-expedition --seed=N` plays a whole expedition through the real map and climbing screens at 20x. `--capture-map=<folder>` saves map screenshots.
 
 `tests/unit/test_forecast.gd` checks that forecasts match the real play exactly (Calculated Risk, the safer route, the whole section), that they never change the real encounter, that unaffordable cards give their reason, and that a fork keeps the build order and used cards. Screenshots: `godot -- --capture=<folder>` (see README).
 

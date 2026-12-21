@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="ActDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/expedition/act_definition.gd" id="1_cg70s"]
+[ext_resource type="Script" path="res://scripts/data/route_definition.gd" id="2_1q6av"]
+[ext_resource type="Script" path="res://scripts/expedition/weather_definition.gd" id="3_pbsnw"]
+
+[sub_resource type="Resource" id="Resource_vlga1"]
+script = ExtResource("3_pbsnw")
+id = &"cold_snap"
+display_name = "Cold Snap"
+description = "Hazards bite harder and every move tires you more."
+hazard_severity_add = 4
+stamina_cost_add = 1
+
+[sub_resource type="Resource" id="Resource_vf37p"]
+script = ExtResource("3_pbsnw")
+id = &"fresh_snow"
+display_name = "Fresh Snow"
+description = "Soft snow hides the ice: hazards hit harder."
+hazard_severity_add = 3
+
+[sub_resource type="Resource" id="Resource_bdbkp"]
+script = ExtResource("3_pbsnw")
+id = &"still_air"
+display_name = "Still Air"
+description = "Calm and clear: resting ledges restore more Stamina."
+rest_stamina_add = 5
+
+[resource]
+script = ExtResource("1_cg70s")
+id = &"glacier"
+display_name = "The Glacier"
+subtitle = "Ice, crevasses and cold"
+terrain = &"ice"
+terrain_label = "Glacier ice"
+cost_scale = 1.2
+hazard_add = 6
+points_scale = 1.35
+completion_points = 140
+weathers = Array[ExtResource("3_pbsnw")]([SubResource("Resource_vlga1"), SubResource("Resource_vf37p"), SubResource("Resource_bdbkp")])
+name_adjectives = PackedStringArray("Frozen", "Blue", "Glass", "Hollow", "Groaning", "Shattered", "Silent", "Pale")
+name_features = PackedStringArray("Serac", "Icefall", "Couloir", "Ice Wall", "Snow Bridge", "Crevasse", "Ice Step")
+crux_name = "The Great Icefall"
+crux_description = "A frozen river of ice towers and crevasses: the hardest climb of the glacier."
+rock_color = Color(0.49803922, 0.62352943, 0.70980394, 1)
+rock_dark_color = Color(0.24705882, 0.3529412, 0.4392157, 1)
+cover_color = Color(0.8627451, 0.90588236, 0.93333334, 1)
+sky_top_color = Color(0.3, 0.45, 0.7, 1)
+sky_horizon_color = Color(0.8, 0.86, 0.93, 1)
+ground_color = Color(0.84, 0.89, 0.94, 1)
+snowfall = 0.35
