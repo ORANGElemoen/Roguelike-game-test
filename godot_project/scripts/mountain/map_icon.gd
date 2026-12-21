@@ -19,6 +19,8 @@ static func colour(kind: int) -> Color:
 			return Color("7fae5a")
 		MapNode.Kind.CRUX:
 			return UIStyle.GOLD
+		MapNode.Kind.SHOP:
+			return Color("c9783a")
 	return UIStyle.BURNT
 
 
@@ -48,6 +50,13 @@ static func paint(ci: CanvasItem, kind: int, c: Vector2, s: float, col: Color) -
 			_peak(ci, c + Vector2(0, 4) * u, 11 * u, 11 * u, col)
 			ci.draw_line(c + Vector2(0, -7) * u, c + Vector2(0, -13) * u, UIStyle.CREAM, 1.6 * u)
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -13) * u, c + Vector2(7, -11) * u, c + Vector2(0, -9) * u]), UIStyle.BURNT)
+		MapNode.Kind.SHOP:
+			# A trader's pack with a coin.
+			var bag := PackedVector2Array([c + Vector2(-8, -4) * u, c + Vector2(8, -4) * u, c + Vector2(10, 9) * u, c + Vector2(-10, 9) * u])
+			ci.draw_colored_polygon(bag, col)
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-5, -4) * u, c + Vector2(-3, -10) * u, c + Vector2(3, -10) * u, c + Vector2(5, -4) * u]), col, 1.8 * u, true)
+			ci.draw_circle(c + Vector2(0, 3) * u, 4 * u, UIStyle.GOLD)
+			ci.draw_circle(c + Vector2(0, 3) * u, 2 * u, UIStyle.GOLD.darkened(0.3))
 		_:
 			ci.draw_circle(c, 6 * u, col)
 

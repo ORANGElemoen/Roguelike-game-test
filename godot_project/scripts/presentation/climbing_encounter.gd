@@ -71,6 +71,10 @@ var expedition_mode: bool = false
 var start_state: RunState = null
 ## The act, for a generated route's set and colours.
 var act: ActDefinition = null
+## Points target rule: the section's points target and the Grip a miss costs
+## (0 = no target, as for The Broken Ridge on its own).
+var target_points: int = 0
+var target_slip_grip: int = 0
 ## Play through without input (expedition smoke run): windows use the
 ## smoke choices and the result is reported at once.
 var auto_play: bool = false
@@ -113,6 +117,7 @@ func _ready() -> void:
 	hud.option_confirmed.connect(_on_option_confirmed)
 	hud.reorder_requested.connect(_reorder)
 	hud.passive_clicked.connect(_toggle_passive)
+	hud.next_pressed.connect(func() -> void: handle_key(KEY_ENTER))
 	hud.climber_screen_pos = _climber_screen_pos
 	hud.hazard_screen_pos = _hazard_screen_pos
 	if route.resource_path != AUTHORED_ROUTE:
@@ -159,6 +164,8 @@ func play() -> void:
 	for card in cards:
 		manager.add_card(card)
 	runner = EncounterRunner.new(state, route, manager, active_cards)
+	runner.target_points = target_points
+	runner.target_slip_grip = target_slip_grip
 	runner.start()
 
 	presenter.reset_to_start()
@@ -166,6 +173,7 @@ func play() -> void:
 	if hud.window_open():
 		hud.close_window()
 	hud.setup(route, cards, state.snapshot(), state.max_grip, state.max_stamina, act_text, section_text)
+	hud.set_target(target_points, state.score)
 	hud.set_selected_card(_selected_card)
 	_update_lock()
 	_update_hint()
@@ -208,9 +216,9 @@ func play() -> void:
 	hud.show_state(runner.result.final_state)
 	_update_lock()
 	if expedition_mode:
-		hud.show_result(runner.result, _expedition_footer(runner.result))
+		hud.show_result(runner.result, _expedition_footer(runner.result), "SEE REWARDS" if runner.result.completed else "SEE HOW FAR YOU GOT")
 	else:
-		hud.show_result(runner.result)
+		hud.show_result(runner.result, "", "CLIMB AGAIN")
 	await presenter.play_finish(runner.result.completed)
 	if run_id != _run_id:
 		return
@@ -223,6 +231,13 @@ func play() -> void:
 		return
 	if _smoke:
 		_finish_smoke()
+		return
+	if expedition_mode and runner.result.completed:
+		# The rewards open by themselves after a moment on the top; the
+		# plaque (or Enter) skips the wait.
+		await get_tree().create_timer(AUTO_REWARD_DELAY).timeout
+		if run_id == _run_id and not overlay_open():
+			_leave()
 		return
 	if standalone_rewards and deck != null and runner.result.completed:
 		_show_rewards(runner.result)
@@ -238,8 +253,12 @@ func _leave() -> void:
 
 func _expedition_footer(result: EncounterResult) -> String:
 	if not result.completed:
-		return "A fall ends the expedition. Enter: see how far you got."
-	return "Your build is unlocked: drag cards (or press 1-%d, then ← →) to change the order. Enter: back to the mountain." % mini(cards.size(), 9)
+		return "A fall ends the expedition."
+	return "Choose your reward next, then back to the mountain."
+
+
+## Seconds on the top before the rewards open by themselves (expedition).
+const AUTO_REWARD_DELAY := 1.6
 
 
 ## Waits for the player to finish with the open decision window.

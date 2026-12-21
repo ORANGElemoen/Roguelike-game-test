@@ -146,7 +146,35 @@ Proposed by Claude from decisions 17, 22, 26, 27, 31 and 32, and shared with Ora
 | When | The deck changes only between encounters: before the first move, after a section, or on the map. |
 | New cards | Go straight into the loadout when there's room (equipment only into an empty slot), otherwise onto the bench. |
 | Reward | 3 cards you don't own (at most 2 of the same kind), or Supplies. |
-| Tier | Score under 400 Steady, 400 to 799 Strong, 800+ Outstanding. Rarity odds common/uncommon/rare: 70/25/5, 55/35/10, 40/40/20. Outstanding always shows an uncommon or rare. |
+| Tier | On the map: from the section's points target (see "Points targets and slips"). Without a target (The Broken Ridge alone): score under 400 Steady, 400 to 799 Strong, 800+ Outstanding. Rarity odds common/uncommon/rare: 70/25/5, 55/35/10, 40/40/20. Outstanding always shows an uncommon or rare. |
 | Supplies | 15 + 1 per 25 points, +10 Strong, +25 Outstanding. |
 | Starter deck | Dynamic Climber, Flow State, Summiteer's Watch, Precision Footwork, Chalk Up; Calculated Risk and Adrenaline Rush. Last Push became a reward card. |
 | Card pool | 29 cards: 13 techniques, 7 equipment, 9 active. Made only from existing effects, so no climbing calculation changed. |
+
+## Points targets and slips (decided 21 December 2026)
+
+Orange chose "the mix" (timeline, 21 December 2026): reaching the top is still the pass, and each section adds a points target.
+
+| Rule | Detail |
+| --- | --- |
+| Pass | Reaching the top of the section. |
+| Points target | Every section on the map has one, shown on the map's route panel, in the climbing view (TARGET chip under the score) and on the result. The section's points count: score gained there, completion bonus included. |
+| Miss | You still top out, but slip near the top and lose Grip: Act I 10, Act II 14, Act III 18; a major challenge half as much again (15, 21, 27). No card reacts to this slip. |
+| Fall | A slip that takes the last Grip is a fall and ends the expedition, like any other. |
+| Rewards | Missed: Steady rewards. Met: Strong. Beaten by a quarter or more: Outstanding (better rarity odds and more Supplies). |
+| Target size | What the section scores with no cards from full Grip when every hazard is avoided, times the act's factor: Act I x1.4, Act II x2.0, Act III x2.5, rounded to 10. A build that doesn't grow keeps missing later targets and bleeds Grip. |
+| Previews | Exact, like everything else: the climbing view's previews and the map's "with no choices" line include the slip. |
+| Broken Ridge alone | Played from its own scene (F6, the smoke check) it has no target, so its numbers stay comparable. |
+
+The numbers live in the act resources (`target_factor`, `slip_grip`) and are placeholders for playtesting.
+
+## Traders (built 21 December 2026)
+
+From Orange's ask for money to spend "at a shop, a local vendor or a travelling merchant". The currency stays Supplies (rewards and caches already give it); it could be renamed later.
+
+| Rule | Detail |
+| --- | --- |
+| Where | A Trader route point on the map (weight 10 per act, against climb 45, technical 18, rest camp 12, cache 18). Not on an act's first two rows, never straight after another trader. |
+| Stock | Three cards you don't own, drawn like a Strong reward, and a hot meal. The same point always has the same stock. |
+| Prices | Common 50, uncommon 75, rare 110 Supplies. Hot meal: 40 Supplies for +25 Grip and +40 Stamina, once per visit. |
+| Buying | Click or press a number to pick, click or press again (or Buy) to buy, Next or Enter to leave. A bought card goes into your build, hand or bench like a reward. |

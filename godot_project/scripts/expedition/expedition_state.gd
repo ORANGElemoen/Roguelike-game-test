@@ -39,6 +39,11 @@ var last_trail_stamina: int = 0
 var last_act_camp: Dictionary = {}
 ## How the expedition ended (for the end screen).
 var end_reason: String = ""
+## Sections climbed with a points target, and how many missed it (stats).
+var targets_tried: int = 0
+var targets_missed: int = 0
+## Each trader's stock by route point id, made on the first visit.
+var _traders := {}
 
 
 const STARTER_DECK := "res://resources/decks/starter_deck.tres"
@@ -168,6 +173,14 @@ func use_camp(node: MapNode) -> Dictionary:
 		deck.add_supplies(int(gain.supplies))
 	changed.emit()
 	return gain
+
+
+## The stock of the trader at [param node] (see "Traders" in DESIGN_DECISIONS.md), the same each
+## time it's asked for on this expedition.
+func trader_stock(node: MapNode, pool: CardPool) -> TraderStock:
+	if not _traders.has(node.id):
+		_traders[node.id] = TraderStock.make(deck, pool, hash([seed, node.id, "trader"]))
+	return _traders[node.id]
 
 
 func act_label(act_index: int) -> String:

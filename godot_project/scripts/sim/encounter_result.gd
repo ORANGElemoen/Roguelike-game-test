@@ -10,9 +10,28 @@ var completion_points_awarded: int = 0
 var peak_multiplier: float = 1.0
 var final_state: Dictionary = {}
 var trigger_count: int = 0
+## The section's points target (0 = none, e.g. The Broken Ridge on its own).
+## Reaching the top passes the section; missing the target there means a
+## slip near the top that costs Grip (see "Points targets" in DESIGN_DECISIONS.md).
+var target_points: int = 0
+## Section points counted against the target (score gained, completion
+## bonus included).
+var target_score: int = 0
+var target_met: bool = true
+## Grip lost to the slip for a missed target (0 when met).
+var slip_grip_lost: int = 0
+
+
+## How the section did against its target: 0 none, < 1 missed, >= 1 met.
+func target_ratio() -> float:
+	if target_points <= 0:
+		return 0.0
+	return float(target_score) / float(target_points)
 
 
 func describe() -> String:
+	if completed and target_points > 0 and not target_met:
+		return "Section completed but missed the target (%d of %d points): slipped, -%d Grip. +%d score, peak multiplier x%.1f, %d card triggers." % [target_score, target_points, slip_grip_lost, score_gained, peak_multiplier, trigger_count]
 	if completed:
 		return "Section completed: +%d score (incl. %d for completion), peak multiplier x%.1f, %d card triggers." % [score_gained, completion_points_awarded, peak_multiplier, trigger_count]
 	return "Section failed after %d beats: %s" % [beats_resolved, failure_reason]

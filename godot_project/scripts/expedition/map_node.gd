@@ -8,7 +8,7 @@ enum Kind {
 	REST_CAMP = 2,
 	SUPPLY_CACHE = 3,
 	CRUX = 4,
-	## Reserved: shops arrive with Supplies (decision 16). Never generated yet.
+	## A travelling trader: spend Supplies on cards or a hot meal (see "Traders" in DESIGN_DECISIONS.md).
 	SHOP = 5,
 }
 
@@ -28,6 +28,10 @@ var route: RouteDefinition
 var is_set_piece: bool = false
 ## Seed this point's encounter was built from (for the debug output).
 var seed: int = 0
+## Points target rule: the section's points target and the Grip a missed target
+## costs (0 for camps and caches).
+var target_points: int = 0
+var slip_grip: int = 0
 
 
 func is_climb() -> bool:
@@ -51,7 +55,7 @@ static func name_of(k: Kind) -> String:
 		Kind.CRUX:
 			return "Major challenge"
 		Kind.SHOP:
-			return "Shop"
+			return "Trader"
 	return "?"
 
 

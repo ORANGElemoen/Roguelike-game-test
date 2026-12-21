@@ -15,6 +15,10 @@ var combo: ComboDisplay
 
 var _wards: int = 0
 var _points_factor: float = 1.0
+## Points target rule: the section's points target (0 = none) and its points so far.
+var target: int = 0
+var section_points: int = 0
+var _section_start: int = 0
 
 
 func _ready() -> void:
@@ -65,8 +69,18 @@ func show_state(s: Dictionary, animate: bool = true) -> void:
 	stamina_bar.set_value(int(s.stamina), animate)
 	momentum.set_value(int(s.momentum), animate)
 	combo.set_values(int(s.score), float(s.multiplier), int(s.get("consecutive", 0)), animate)
+	section_points = int(s.score) - _section_start
 	_wards = int(s.get("wards", 0))
 	_points_factor = float(s.get("points_factor", 1.0))
+	queue_redraw()
+
+
+## The section's points target (0 hides the chip) and the expedition
+## score it started from.
+func set_target(points: int, start_score: int) -> void:
+	target = points
+	_section_start = start_score
+	section_points = 0
 	queue_redraw()
 
 
@@ -91,6 +105,28 @@ func _draw() -> void:
 		draw_line(Vector2(x, 12), Vector2(x, BAND_H - 12), Color(UIStyle.SANDSTONE, 0.25), 1.0)
 		UIStyle.draw_diamond(self, Vector2(x, BAND_H * 0.5), 3, UIStyle.BURNT_DEEP)
 	_draw_effect_chips()
+	_draw_target_chip()
+
+
+## Below the score: this section's points against its target, with a bar.
+## Gold once met; the slip a miss costs is in the header's danger line.
+func _draw_target_chip() -> void:
+	if target <= 0:
+		return
+	var met := section_points >= target
+	var col := UIStyle.GOLD if met else UIStyle.BURNT
+	var text := "TARGET  %s / %s" % [UIStyle.thousands(maxi(section_points, 0)), UIStyle.thousands(target)]
+	if met:
+		text = "TARGET MET  %s / %s" % [UIStyle.thousands(section_points), UIStyle.thousands(target)]
+	var tw := UIStyle.body_heavy().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var r := Rect2(size.x - tw - 56, BAND_H - 2, tw + 40, 30)
+	draw_style_box(UIStyle.box(UIStyle.CHARCOAL, 7, col, 2), r)
+	HudIcon.paint(self, HudIcon.Kind.FLAG, r.position + Vector2(16, 13), 16, col.lightened(0.3))
+	draw_string(UIStyle.body_heavy(), r.position + Vector2(30, 17), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.CREAM)
+	var bar := Rect2(r.position.x + 30, r.end.y - 8, r.size.x - 40, 4)
+	draw_rect(bar, UIStyle.CHARCOAL_3)
+	var f := clampf(float(section_points) / float(target), 0.0, 1.0)
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y)), col)
 
 
 func _draw_effect_chips() -> void:

@@ -55,6 +55,10 @@ static func play_with(config: ExpeditionConfig, seed: int, policy: Policy, pick:
 					take_first_reward(e, node, result, pool)
 				else:
 					take_random_reward(e, node, result, pool, rng)
+		elif node.kind == MapNode.Kind.SHOP:
+			if pool == null:
+				pool = CardPool.load_all()
+			shop(e, e.trader_stock(node, pool))
 		else:
 			e.use_camp(node)
 	return e
@@ -67,6 +71,8 @@ static func climb(e: ExpeditionState, node: MapNode, policy: Policy, rng: Random
 	for c in e.deck.build_cards():
 		cards.add_card(c)
 	var runner := EncounterRunner.new(state, node.route, cards, e.deck.active_cards())
+	runner.target_points = node.target_points
+	runner.target_slip_grip = node.slip_grip
 	runner.start()
 	while not runner.is_finished():
 		if runner.has_open_window() and policy != Policy.PASSIVE and runner.window.kind == DecisionWindow.Kind.HAZARD:
@@ -83,6 +89,10 @@ static func climb(e: ExpeditionState, node: MapNode, policy: Policy, rng: Random
 		if runner.has_next_beat():
 			runner.step()
 	e.finish_section(node, runner.result, state)
+	if runner.result.target_points > 0:
+		e.targets_tried += 1
+		if not runner.result.target_met:
+			e.targets_missed += 1
 	return runner.result
 
 
@@ -108,6 +118,18 @@ static func take_random_reward(e: ExpeditionState, node: MapNode, result: Encoun
 	return "Supplies"
 
 
+## At a trader: a hot meal when low, then the first card it can pay for.
+static func shop(e: ExpeditionState, stock: TraderStock) -> String:
+	var bought: PackedStringArray = []
+	if (e.grip < 60 or e.stamina < 40) and stock.buy_meal(e) == "":
+		bought.append("hot meal")
+	for i in stock.cards.size():
+		if stock.buy_card(e.deck, i) == "":
+			bought.append(stock.cards[i].display_name)
+			break
+	return ", ".join(bought) if not bought.is_empty() else "nothing"
+
+
 static func _choose(e: ExpeditionState, options: Array[MapNode]) -> MapNode:
 	var best: MapNode = options[0]
 	var best_score := -INF
@@ -125,6 +147,8 @@ static func _choose(e: ExpeditionState, options: Array[MapNode]) -> MapNode:
 				s = 0.0 if low else 5.0
 			MapNode.Kind.CRUX:
 				s = 5.0
+			MapNode.Kind.SHOP:
+				s = 7.0 if e.deck.supplies >= TraderStock.CARD_PRICES[0] else 0.5
 		s += float(n.id % 7) * 0.01  # stable tie-break
 		if s > best_score:
 			best_score = s

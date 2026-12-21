@@ -284,22 +284,48 @@ func _show_node() -> void:
 	p.accent = MapIcon.colour(n.kind)
 	if n.is_climb():
 		_climb_panel(n)
+	elif n.kind == MapNode.Kind.SHOP:
+		_trader_panel(n)
 	else:
 		_camp_panel(n, reach)
 	if visited:
 		p.footer = "You've been here."
 	elif reach:
-		var verb := "climb" if n.is_climb() else ("make camp" if n.kind == MapNode.Kind.REST_CAMP else "open the cache")
+		var verb := "climb" if n.is_climb() else ("make camp" if n.kind == MapNode.Kind.REST_CAMP else ("visit the trader" if n.kind == MapNode.Kind.SHOP else "open the cache"))
 		p.footer = "Click again or press Enter to %s." % verb if n.id == _selected else "Click to choose this route."
 	else:
 		p.footer = "Out of reach from where you are."
 	p.footer_color = UIStyle.CREAM if reach else UIStyle.CREAM_DIM
 	p.refresh()
+	_fit_node_panel()
 	go_button.visible = reach and n.id == _selected
 	if go_button.visible:
-		go_button.text = "CLIMB" if n.is_climb() else ("MAKE CAMP" if n.kind == MapNode.Kind.REST_CAMP else "OPEN CACHE")
+		go_button.text = "CLIMB" if n.is_climb() else ("MAKE CAMP" if n.kind == MapNode.Kind.REST_CAMP else ("VISIT TRADER" if n.kind == MapNode.Kind.SHOP else "OPEN CACHE"))
 		go_button.color = UIStyle.BURNT if n.is_climb() else UIStyle.STAMINA_DEEP
 	_layout()
+
+
+## Keeps the route panel on screen: drops the picture first, then folds the
+## end of a long move list into one line.
+func _fit_node_panel() -> void:
+	var p := node_panel
+	var room := _root.size.y - 84.0 - 30.0
+	if room <= 0.0 or p.size.y <= room:
+		return
+	if p.art_id != &"":
+		p.art_id = &""
+		p.refresh()
+	var folded := 0
+	while p.size.y > room and p.rows.size() > 8:
+		var last: Array = p.rows[p.rows.size() - 1]
+		if int(last[0]) == -2:
+			break
+		p.rows.remove_at(p.rows.size() - 1)
+		if folded > 0:
+			p.rows.remove_at(p.rows.size() - 1)  # the old "more moves" line
+		folded += 1
+		p.rows.append([HudIcon.Kind.MOVE, "... and %d more move%s" % [folded, "" if folded == 1 else "s"], "", UIStyle.CREAM_DIM])
+		p.refresh()
 
 
 func _climb_panel(n: MapNode) -> void:
@@ -324,13 +350,15 @@ func _climb_panel(n: MapNode) -> void:
 	p.sentence = "%s %s danger.%s" % [route.description, route.danger_label, tag]
 	p.section_title = "WHAT IT TAKES"
 	var rows: Array = [
+		[HudIcon.Kind.FLAG, "Points target", UIStyle.thousands(n.target_points), UIStyle.GOLD],
+		[HudIcon.Kind.GRIP, "Miss it: slip at the top", "-%d Grip" % n.slip_grip, Color("ff9a7a")],
 		[HudIcon.Kind.STAMINA, "Stamina, rests included", "%s" % UIStyle.signed(-stamina), UIStyle.STAMINA],
 		[HudIcon.Kind.GRIP, "Grip, rests included", "%s" % UIStyle.signed(-grip), UIStyle.GRIP],
 		[HudIcon.Kind.HAZARD, "If every hazard hits", "%s Grip" % UIStyle.signed(-hazards), Color("ff9a7a")],
 		[HudIcon.Kind.SCORE, "Completion bonus", "+%d" % route.completion_points, UIStyle.GOLD],
 	]
 	if _is_reachable(n.id):
-		rows.insert(3, _no_choice_row(n))
+		rows.insert(5, _no_choice_row(n))
 	rows.append([-2, "THE ROUTE  ·  %d MOVES" % route.beats.size(), "", UIStyle.SANDSTONE_LIGHT])
 	for b in route.beats:
 		if b.is_rest():
@@ -351,7 +379,8 @@ func _no_choice_row(n: MapNode) -> Array:
 	var r := no_choice_forecast(expedition, n)
 	if r.completed:
 		var col := UIStyle.GRIP if r.grip >= 30 else Color("ff9a7a")
-		return [HudIcon.Kind.GRIP, "With no choices you end on", "%d Grip" % r.grip, col]
+		var label := "With no choices you end on" if r.target_met else "No choices (target missed)"
+		return [HudIcon.Kind.GRIP, label, "%d Grip" % r.grip, col]
 	return [HudIcon.Kind.HAZARD, "With no choices you fall on", String(r.fall_on), UIStyle.BAD.lightened(0.25)]
 
 
@@ -365,11 +394,15 @@ static func no_choice_forecast(e: ExpeditionState, n: MapNode) -> Dictionary:
 	for c in e.deck.build_cards():
 		cards.add_card(c)
 	var runner := EncounterRunner.new(state, n.route, cards)
+	runner.target_points = n.target_points
+	runner.target_slip_grip = n.slip_grip
 	var result := runner.run_to_end()
 	var fall_on := ""
 	if not result.completed and not runner.resolutions.is_empty():
 		fall_on = runner.resolutions[runner.resolutions.size() - 1].beat.display_name
-	return {"completed": result.completed, "grip": state.grip, "stamina": state.stamina, "fall_on": fall_on}
+	if not result.completed and result.slip_grip_lost > 0:
+		fall_on = "a slip at the top"
+	return {"completed": result.completed, "grip": state.grip, "stamina": state.stamina, "fall_on": fall_on, "target_met": result.target_met}
 
 
 func _camp_panel(n: MapNode, reach: bool) -> void:
@@ -390,13 +423,27 @@ func _camp_panel(n: MapNode, reach: bool) -> void:
 		[HudIcon.Kind.STAMINA, "Stamina", "+%d" % s, UIStyle.STAMINA],
 	]
 	if n.kind == MapNode.Kind.SUPPLY_CACHE and cfg.supply_cache_supplies > 0:
-		rows.append([HudIcon.Kind.SCORE, "Supplies, for shops later", "+%d" % cfg.supply_cache_supplies, UIStyle.GOLD])
+		rows.append([HudIcon.Kind.SCORE, "Supplies, to spend at traders", "+%d" % cfg.supply_cache_supplies, UIStyle.GOLD])
 	if reach:
 		rows.append([-2, "FROM WHERE YOU ARE (MAX %d)" % expedition.max_grip, "", UIStyle.CREAM_DIM])
 		var after_walk := mini(expedition.stamina + cfg.trail_stamina, expedition.max_stamina)
 		rows.append([HudIcon.Kind.GRIP, "Grip after", "%d" % mini(expedition.grip + g, expedition.max_grip), UIStyle.GRIP])
 		rows.append([HudIcon.Kind.STAMINA, "Stamina after (walk included)", "%d" % mini(after_walk + s, expedition.max_stamina), UIStyle.STAMINA])
 	p.rows = rows
+
+
+func _trader_panel(n: MapNode) -> void:
+	var p := node_panel
+	p.title = "TRAVELLING TRADER"
+	p.title_color = MapIcon.colour(n.kind).lightened(0.2)
+	p.art_id = &"rest"
+	p.sentence = "A trader camped on the trail. Spend Supplies on new cards or a hot meal."
+	p.section_title = "FOR SALE"
+	p.rows = [
+		[HudIcon.Kind.FLAG, "Three cards", "%d to %d Supplies" % [TraderStock.CARD_PRICES[0], TraderStock.CARD_PRICES[2]], UIStyle.CREAM],
+		[HudIcon.Kind.GRIP, "Hot meal: +%d Grip, +%d Stamina" % [TraderStock.MEAL_GRIP, TraderStock.MEAL_STAMINA], "%d Supplies" % TraderStock.MEAL_PRICE, UIStyle.GRIP],
+		[HudIcon.Kind.SCORE, "Your Supplies", "%d" % expedition.deck.supplies, UIStyle.GOLD],
+	]
 
 
 func show_end() -> void:

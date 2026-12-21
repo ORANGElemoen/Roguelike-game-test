@@ -48,6 +48,7 @@ func _run() -> void:
 	await _shot("06b_map_deck_editor")
 	game.deck_editor.close()
 	await _wait(0.3)
+	await _capture_trader()
 
 	for act in [1, 2]:
 		_jump_to_act(act)
@@ -74,6 +75,41 @@ func _run() -> void:
 	await _wait(0.6)
 	await _shot("12_summit_reached")
 	get_tree().quit(0)
+
+
+## A trader (see "Traders" in DESIGN_DECISIONS.md): the map panel, the stall, a pick.
+func _capture_trader() -> void:
+	var e := game.expedition
+	var trader: MapNode = null
+	for n in e.map.nodes:
+		if n.kind == MapNode.Kind.SHOP and n.act == 0 and not n.prev.is_empty():
+			trader = n
+			break
+	if trader == null:
+		return
+	var back := e.current_id
+	e.current_id = trader.prev[0]
+	e.deck.add_supplies(130)
+	var ms := game.map_screen
+	ms.refresh(false)
+	ms.view.focus_on_current(false)
+	ms._on_hover(trader.id)
+	ms.markers.hovered_id = trader.id
+	await _wait(0.6)
+	await _shot("06c_map_trader_info")
+	ms._on_hover(-2)
+	ms.markers.hovered_id = -2
+	ms._on_click(trader.id)
+	ms._confirm_selected()
+	await _until(func() -> bool: return game.trader_screen.is_open())
+	await _wait(0.8)
+	await _shot("06d_trader_stall")
+	game.trader_screen.debug_select(0)
+	await _wait(0.4)
+	await _shot("06e_trader_card_selected")
+	game.trader_screen.close()
+	await _wait(0.4)
+	e.current_id = back
 
 
 ## Climbs the section that was just confirmed: a shot at the first

@@ -44,6 +44,12 @@ var active_cards: Array[CardDefinition] = []
 ## The open decision window, or null.
 var window: DecisionWindow = null
 
+## Points target for the section (0 = none; see "Points targets" in DESIGN_DECISIONS.md). Reaching the top
+## passes the section; if its points (score gained, completion bonus
+## included) fall short of the target, the climber slips near the top and
+## loses [member target_slip_grip] Grip. Grip at 0 from that slip is a fall.
+var target_points: int = 0
+var target_slip_grip: int = 0
 var _resolver: ClimbResolver
 var _score_at_start: int = 0
 var _used_actives: Array[StringName] = []
@@ -166,6 +172,8 @@ func fork() -> EncounterRunner:
 	f._score_at_start = _score_at_start
 	f._used_actives = _used_actives.duplicate()
 	f._safer_route_next = _safer_route_next
+	f.target_points = target_points
+	f.target_slip_grip = target_slip_grip
 	return f
 
 
@@ -229,7 +237,14 @@ func _finish(completed: bool, reason: String) -> void:
 		result.completion_points_awarded = awarded
 		_dispatch(ClimbEvent.new(ClimbEvent.Type.SECTION_COMPLETED, -1, {"route": String(route.id)}), null)
 		_dispatch(ClimbEvent.new(ClimbEvent.Type.SCORE_AWARDED, -1, {"base": route.completion_points, "multiplier": state.score_multiplier, "awarded": awarded, "source": "section"}), null)
-	else:
+		_apply_target()
+		if result.slip_grip_lost > 0 and state.grip <= 0:
+			# The slip for a missed target took the last Grip: a fall.
+			completed = false
+			reason = "Missed the points target (%d of %d) and slipped near the top: Grip ran out." % [result.target_score, target_points]
+			result.completed = false
+			result.failure_reason = reason
+	if not completed:
 		status = Status.FAILED
 		_dispatch(ClimbEvent.new(ClimbEvent.Type.SECTION_FAILED, -1, {"route": String(route.id), "reason": reason}), null)
 	result.score_gained = state.score - _score_at_start
@@ -237,6 +252,16 @@ func _finish(completed: bool, reason: String) -> void:
 	result.final_state = state.snapshot()
 	result.trigger_count = trigger_log.size()
 	encounter_finished.emit(result)
+
+
+## Points target rule: compares the section's points with its target and, when
+## they fall short, takes the slip's Grip. No card reacts to this slip.
+func _apply_target() -> void:
+	result.target_points = target_points
+	result.target_score = state.score - _score_at_start
+	result.target_met = target_points <= 0 or result.target_score >= target_points
+	if not result.target_met:
+		result.slip_grip_lost = -state.change_grip(-target_slip_grip)
 
 
 func _dispatch(event: ClimbEvent, resolution: BeatResolution, label: String = "section") -> void:

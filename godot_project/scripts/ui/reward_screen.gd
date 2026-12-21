@@ -16,8 +16,9 @@ extends Control
 ## supplies. [signal deck_requested] asks the owner to open the DeckEditor.
 ##
 ## Controls: 1 2 3 pick a card, 4 the Supplies; the same key again, Enter or
-## the Take plaque confirms; Esc clears; D asks for the deck editor.
-## Everything also works by mouse (click to pick, click again to take).
+## the Next plaque takes it and moves on; Esc clears; D asks for the deck
+## editor. Everything also works by mouse (click to pick, click again or
+## Next to take). Next with nothing picked asks you to pick first.
 
 signal finished(choice: Dictionary)
 signal deck_requested
@@ -37,6 +38,9 @@ var _confirm: PlaqueButton
 var _title: Label
 var _sub: Label
 var _hint: Label
+var _taking: Label
+## The result the offer came from (for the target line), if known.
+var _result: EncounterResult
 var _selected: int = -1  # 0..2 cards, 3 supplies
 var _done: bool = false
 var _frame: Rect2
@@ -54,6 +58,7 @@ func _ready() -> void:
 func show_rewards(p_deck: PlayerDeck, result: EncounterResult, seed: int, p_pool: CardPool = null) -> void:
 	deck = p_deck
 	pool = p_pool if p_pool != null else CardPool.load_all()
+	_result = result
 	show_offer(RewardGenerator.make_offer(deck, result, pool, seed))
 
 
@@ -105,7 +110,7 @@ func _build() -> void:
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sub = UIStyle.label(self, "", 17, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_sub.text = "Choose one card for your deck, or take the Supplies instead."
+	_sub.text = "Choose one card for your deck, or take Supplies to spend at a trader."
 	for i in offer.cards.size():
 		var v := CardView.new()
 		v.setup(offer.cards[i], CardView.Layout.FULL, i, str(i + 1))
@@ -125,19 +130,20 @@ func _build() -> void:
 	_cache.pressed.connect(func(_t: ChoiceTile) -> void: _click(3))
 	_cache.hover_changed.connect(func(_t: ChoiceTile, _on: bool) -> void: queue_redraw())
 	add_child(_cache)
-	# Supplies have no use yet (shops come later): say so, so nobody trades a
-	# card for nothing by mistake.
-	_cache_note = UIStyle.label(self, "Saved for shops, which aren't in the game yet.", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 0, SupplyCache.SIZE.x + 30)
+	# Where Supplies go: traders on the map.
+	_cache_note = UIStyle.label(self, "Spend them at a trader on the mountain.", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 0, SupplyCache.SIZE.x + 30)
 	_cache_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_cache_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_cache_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_confirm = PlaqueButton.new()
-	_confirm.text = "TAKE"
+	_confirm.text = "NEXT"
 	_confirm.key_text = "Enter"
-	_confirm.visible = false
+	_taking = UIStyle.label(self, "Pick a card or the Supplies, then Next.", 14, UIStyle.CREAM_DIM, UIStyle.body_heavy(), 3)
+	_taking.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_taking.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_confirm.pressed.connect(_confirm_selected)
 	add_child(_confirm)
-	_hint = UIStyle.label(self, "1-%d choose  ·  Enter take  ·  D view your deck" % (offer.cards.size() + 1), 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_hint = UIStyle.label(self, "1-%d choose  ·  Enter next  ·  D view your deck" % (offer.cards.size() + 1), 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_layout()
 
@@ -150,14 +156,14 @@ func _layout() -> void:
 	var n := offer.cards.size()
 	var row_w := n * CardView.FULL_SIZE.x + n * CARD_GAP + SupplyCache.SIZE.x
 	var frame_w := maxf(row_w + 80, 760)
-	var frame_h := 520.0
+	var frame_h := 566.0
 	_frame = Rect2(Vector2((w - frame_w) * 0.5, (h - frame_h) * 0.5 - 10), Vector2(frame_w, frame_h))
 	_title.size = Vector2(frame_w, 40)
-	_title.position = _frame.position + Vector2(0, 46)
+	_title.position = _frame.position + Vector2(0, 40)
 	_sub.size = Vector2(frame_w, 24)
-	_sub.position = _frame.position + Vector2(0, 88)
+	_sub.position = _frame.position + Vector2(0, 80)
 	var x := _frame.position.x + (frame_w - row_w) * 0.5
-	var y := _frame.position.y + 136
+	var y := _frame.position.y + 152
 	for i in n:
 		_views[i].home = Vector2(x, y)
 		_notes[i].size = Vector2(CardView.FULL_SIZE.x + 16, NOTE_H)
@@ -166,7 +172,9 @@ func _layout() -> void:
 	_cache.home = Vector2(x, y + (CardView.FULL_SIZE.y - SupplyCache.SIZE.y) * 0.5)
 	_cache_note.size = Vector2(SupplyCache.SIZE.x + 30, NOTE_H)
 	_cache_note.position = Vector2(x - 15, y + CardView.FULL_SIZE.y + 10)
-	_confirm.position = Vector2(_frame.get_center().x - _confirm.size.x * 0.5, _frame.end.y - 62)
+	_confirm.position = Vector2(_frame.get_center().x - _confirm.size.x * 0.5, _frame.end.y - 58)
+	_taking.size = Vector2(frame_w, 20)
+	_taking.position = Vector2(_frame.position.x, _frame.end.y - 84)
 	_hint.size = Vector2(frame_w, 20)
 	_hint.position = Vector2(_frame.position.x, _frame.end.y + 12)
 	queue_redraw()
@@ -188,6 +196,9 @@ func _draw() -> void:
 	UIStyle.draw_ribbon(self, banner.grow(2), UIStyle.INK, 14)
 	UIStyle.draw_ribbon(self, banner, col, 13)
 	var text := "%s  ·  %s points" % [offer.tier_name().to_upper(), UIStyle.thousands(offer.score_gained)]
+	if _result != null and _result.target_points > 0:
+		var how := "TARGET BEATEN" if _result.target_ratio() >= RewardGenerator.OUTSTANDING_TARGET_RATIO else ("TARGET MET" if _result.target_met else "TARGET MISSED")
+		text = "%s  ·  %s / %s" % [how, UIStyle.thousands(_result.target_score), UIStyle.thousands(_result.target_points)]
 	UIStyle.draw_text_centered(self, UIStyle.display_font(800), banner.get_center() + Vector2(0, -1), text, 15, UIStyle.CREAM, 4)
 	# Tier pips: the better the climb, the rarer the cards.
 	for i in 3:
@@ -195,7 +206,7 @@ func _draw() -> void:
 		UIStyle.draw_diamond(self, p, 6.0, UIStyle.INK)
 		UIStyle.draw_diamond(self, p, 4.5, UIStyle.GOLD if i <= offer.tier else UIStyle.CHARCOAL_3)
 	# Divider above the cards.
-	var dy := _frame.position.y + 124
+	var dy := _frame.position.y + 118
 	draw_line(Vector2(_frame.position.x + 60, dy), Vector2(_frame.end.x - 60, dy), Color(UIStyle.EDGE, 0.8), 1.0)
 	# "or" between the last card and the cache.
 	if not _views.is_empty():
@@ -220,15 +231,21 @@ func _select(i: int) -> void:
 	for k in _views.size():
 		_views[k].selected = k == i
 	_cache.selected = i == 3
-	_confirm.visible = i >= 0
-	if i >= 0:
-		_confirm.text = "TAKE %d SUPPLIES" % offer.supplies if i == 3 else "TAKE %s" % offer.cards[i].display_name.to_upper()
-		_confirm.position.x = _frame.get_center().x - _confirm.size.x * 0.5
+	if i < 0:
+		_taking.text = "Pick a card or the Supplies, then Next."
+		_taking.add_theme_color_override("font_color", UIStyle.CREAM_DIM)
+	else:
+		_taking.text = "You take: %s" % ("%d Supplies" % offer.supplies if i == 3 else offer.cards[i].display_name)
+		_taking.add_theme_color_override("font_color", UIStyle.GOLD)
 	queue_redraw()
 
 
 func _confirm_selected() -> void:
-	if _done or _selected < 0:
+	if _done:
+		return
+	if _selected < 0:
+		_taking.text = "Pick a card or the Supplies first (click it, or press 1-%d)." % (offer.cards.size() + 1)
+		_taking.add_theme_color_override("font_color", Color("ff9a7a"))
 		return
 	_done = true
 	var card: CardDefinition = null if _selected == 3 else offer.cards[_selected]
