@@ -21,9 +21,11 @@ func test_event_order_for_difficult_success() -> void:
 	beat.is_difficult = true
 	var r := ClimbResolver.new().resolve(s, beat, 0)
 	var expected: Array[int] = [T.MOVEMENT_STARTED, T.STAMINA_CHANGED, T.GRIP_CHANGED,
-		T.MOVEMENT_SUCCEEDED, T.DIFFICULT_MOVEMENT_SUCCEEDED, T.MOMENTUM_RESOLVING,
-		T.MOMENTUM_CHANGED, T.SCORE_RESOLVING, T.SCORE_AWARDED]
+		T.MOVEMENT_SUCCEEDED, T.MOMENTUM_CHANGED, T.SCORE_AWARDED]
 	assert_eq(event_types(r.events), expected)
+	var succeeded: ClimbEvent = r.events[3]
+	assert_eq(succeeded.data.difficult, true)
+	assert_eq(succeeded.data.consecutive, 1)
 
 
 func test_perfect_adds_bonus_points() -> void:
@@ -34,7 +36,9 @@ func test_perfect_adds_bonus_points() -> void:
 	var r := ClimbResolver.new().resolve(s, beat, 0)
 	assert_eq(r.outcome, BeatResolution.Outcome.PERFECT)
 	assert_eq(r.points_awarded, 10 + ClimbResolver.PERFECT_BONUS_POINTS)
-	assert_true(T.PERFECT_MOVEMENT in event_types(r.events))
+	var succeeded: ClimbEvent = r.events[3]
+	assert_eq(succeeded.type, T.MOVEMENT_SUCCEEDED)
+	assert_eq(succeeded.data.perfect, true)
 
 
 func test_not_perfect_below_grip_threshold() -> void:

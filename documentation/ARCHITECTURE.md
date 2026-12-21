@@ -87,29 +87,37 @@ movement_started
 hazard_encountered → hazard_avoided | hazard_hit        (hazard beats)
 stamina_changed, grip_changed
 movement_failed                                         (slip or fall: stops here)
-movement_succeeded
-difficult_movement_succeeded                            (difficult beats)
-perfect_movement                                        (perfect only)
-momentum_resolving   ← modifier window (e.g. Flow State)
-momentum_changed
-score_resolving      ← modifier window (e.g. Summiteer's Watch)
-score_awarded
+movement_succeeded   ← the scoring pass: all scoring cards resolve here, left to right
+momentum_changed, score_awarded                         (commit)
 ```
 
 Rest beats emit `movement_started`, `rest_started`, then resource changes. The section ends with `section_completed` + `score_awarded` (completion points) or `section_failed`.
 
-The two *resolving* windows exist so additive cards (Dynamic Climber: +10 Momentum) always act before multiplying cards (Flow State: x2). That gives the doc's chain in the right order: `Dynamic Climber → Flow State → Summiteer's Watch`.
+### Strict left-to-right card resolution (decided 21 Dec 2026)
+
+Card order is a build mechanic, like Balatro's Jokers. `CardManager` resolves every event like this:
+
+1. Every card listening for the event resolves in build order, left to right. Within a card, triggers run in the order listed.
+2. Effects read and change live values: the movement's pending Momentum and points, the score multiplier, Grip and Stamina. The next card sees what the cards before it did. With a base of 5 Momentum on a difficult third success, `Flow State → Dynamic Climber` gives 5 × 2 + 10 = 20, and `Dynamic Climber → Flow State` gives (5 + 10) × 2 = 30.
+3. After the pass, the movement commits: Momentum gained = pending Momentum, and points awarded = pending points × the multiplier.
+4. An effect can raise a follow-up event: `ChangeGripEffect` raises `grip_changed`. Follow-ups wait until every card has had its turn on the current event, then resolve in the order raised, each with its own left-to-right pass (breadth-first).
+5. Safeguards: a chain stops at `MAX_CHAIN_DEPTH` (4) follow-ups deep or `MAX_TRIGGERS_PER_CHAIN` (64) triggers, and the trigger log gets one "chain stopped" note.
+6. The trigger log numbers every trigger and shows before → after values, e.g. `5. Flow State on movement_succeeded: Momentum x2 (15 → 30)`.
+
+Players reorder cards with ▲ ▼ in the debug panel, or by pressing a card's number and then ← → in the climbing view. In code, use `CardManager.move_card()` or `set_order()`.
+
+Difficult and perfect are no longer separate events: they are conditions (`BeatFlagCondition`) on `movement_succeeded`, so every scoring card shares one ordered pass. Event numbers 8, 9, 10 and 12 are retired.
 
 ### Card data model
 
-A card is a `CardDefinition` resource with a list of `CardTrigger`s. A trigger is **event type + conditions + effects**:
+A card is a `CardDefinition` resource with a list of `CardTrigger`s. A trigger is **event type + conditions + effects**. The starter cards all listen on `movement_succeeded`:
 
-- Dynamic Climber: on `difficult_movement_succeeded` → `AddPendingMomentumEffect(10)`
-- Flow State: on `momentum_resolving`, if `ConsecutiveSuccessCondition(every_nth = 3)` → `MultiplyPendingMomentumEffect(2)`
-- Summiteer's Watch: on `score_resolving`, if `ConsecutiveSuccessCondition(min_count = 2)` → `AddScoreMultiplierEffect(0.5)`
-- Precision Footwork (doc 7.1): on `perfect_movement` → +5 Momentum, +15 points
+- Dynamic Climber: if `BeatFlagCondition(difficult)` → `AddPendingMomentumEffect(10)`
+- Flow State: if `ConsecutiveSuccessCondition(every_nth = 3)` → `MultiplyPendingMomentumEffect(2)`
+- Summiteer's Watch: if `ConsecutiveSuccessCondition(min_count = 2)` → `AddScoreMultiplierEffect(0.5)`
+- Precision Footwork: if `BeatFlagCondition(perfect)` → +5 Momentum, +15 points
 
-New cards are made in the Inspector by combining effects; a new *kind* of effect is one small script extending `CardEffect`. `CardManager` indexes triggers by event type, so there is no growing `match` statement. Every trigger that fires is written to the `TriggerLog` with the effect text, so the player can see why it fired.
+Reusable effects: add or multiply pending Momentum, add or multiply pending points, add or multiply the score multiplier, and change Grip or Stamina (these raise follow-ups). Conditions: `ConsecutiveSuccessCondition`, `BeatFlagCondition`, `ResourceThresholdCondition`. New cards are made in the Inspector by combining these; a new *kind* of effect is one small script extending `CardEffect`.
 
 **Event type numbers are saved in the .tres files.** Never renumber `ClimbEvent.Type`; add new types at the end.
 
@@ -122,19 +130,18 @@ New cards are made in the Inspector by combining effects; a new *kind* of effect
 - **Perfect movement:** the beat allows it, no hazard hit, Stamina before the move was at least twice its cost, and Grip after the move is at or above the beat's threshold. Adds a 50-point bonus (doc table lists perfect as 50).
 - **Score:** awarded = (base points + bonuses) × current multiplier. Section completion = completion points × multiplier.
 - **Chain:** consecutive successes count up; rests neither extend nor break it; a slip or fall resets the count and the multiplier to x1.0.
-- **Trigger order:** cards fire in build order within the same event (Balatro-style left to right).
+- **Trigger order:** strict left to right, Orange's decision of 21 Dec 2026 (see above).
 
-With these numbers The Broken Ridge with no cards scores 310 and ends at Grip 62 / Stamina 72 / Momentum 25. With the four cards and a hazard ward it scores 960 at a peak multiplier of x2.5; without the ward, the Loose Rock slip resets the chain and it scores 385. So the hazard decision already changes the result.
+With these numbers The Broken Ridge with no cards scores 310 and ends at Grip 62 / Stamina 72 / Momentum 25. With the four cards in their default order and a hazard ward it scores 960 at a peak multiplier of x2.5; without the ward, the Loose Rock slip resets the chain and it scores 385. So the hazard decision already changes the result.
 
 ## 5. Testing
 
-Plain headless runner, no plugin: `godot --headless --script res://tests/run_tests.gd` (run `godot --headless --import` once first so class names register). `godot --headless -- --smoke` also plays the climbing view at 20x speed and fails if it doesn't finish or the climber doesn't reach the end of the path. 27 tests cover RunState, the resolver rules and event order, each card, the Momentum Machine chain and totals, build order, failure and stepping. Chosen over GUT to keep the repo dependency-free; switching to GUT later is easy because tests are plain methods.
+Plain headless runner, no plugin: `godot --headless --script res://tests/run_tests.gd` (run `godot --headless --import` once first so class names register). `godot --headless -- --smoke` also plays the climbing view at 20x speed and fails if it doesn't finish or the climber doesn't reach the end of the path. 38 tests cover RunState, card order (both of Orange's arrangements, multiplier and points order, reordering, follow-ups, both chain limits, the numbered log), the resolver rules and event order, each card, the Momentum Machine chain and totals, build order, failure and stepping. Chosen over GUT to keep the repo dependency-free; switching to GUT later is easy because tests are plain methods.
 
 ## 6. Technical risks
 
 - **Hand-edited enums in .tres.** Renumbering `ClimbEvent.Type`, `CardDefinition.Category` or `Rarity` silently breaks saved cards. Mitigated by fixed values and comments.
-- **Re-entrant triggers.** Effects today only change pending values, so a card cannot set off another event. When effects start emitting events (e.g. "gain Grip" triggering `grip_changed` cards), `CardManager` needs a depth limit to prevent loops.
-- **Effect timing.** Additive vs multiplicative effects depend on listening to the right event. More windows (e.g. grip_resolving) may be needed as cards grow.
+- **Long chains.** Follow-up events are capped by depth and trigger count. The limits (4 and 64) are guesses to tune once real relics exist.
 - **Balance numbers live in data**, so rebalancing changes the expected totals in `test_encounter_runner.gd`. Those tests are meant to be updated on purpose.
 - **Animation sync.** The presentation will play back beats after they resolve. Decision windows will need the runner to pause between steps; the steppable API is there for that.
 

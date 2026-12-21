@@ -20,11 +20,11 @@ var outcome: Outcome = Outcome.SUCCESS
 ## Plain-language reason for the outcome (shown in the debug panel).
 var reason: String = ""
 
-## Momentum collected during the beat before the modifier window.
+## Momentum this movement will earn. Starts at the beat's base gain; cards
+## change it left to right during the scoring pass, then it is committed.
 var pending_momentum: int = 0
-## Multiplier applied to pending_momentum in the modifier window.
-var momentum_factor: float = 1.0
-## Points collected during the beat before the score multiplier.
+## Points this movement will earn before the score multiplier. Cards change
+## it left to right; awarded = pending_points × multiplier after the pass.
 var pending_points: int = 0
 
 var momentum_gained: int = 0
@@ -59,5 +59,6 @@ func is_success() -> bool:
 func trigger_chain() -> String:
 	var names: PackedStringArray = []
 	for record in triggers:
-		names.append(record.card_name)
+		if not record.is_limit_note:
+			names.append(record.card_name)
 	return " → ".join(names)

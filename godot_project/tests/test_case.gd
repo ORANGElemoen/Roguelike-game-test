@@ -61,3 +61,25 @@ func event_types(events: Array[ClimbEvent]) -> Array[int]:
 	for e in events:
 		types.append(e.type)
 	return types
+
+
+func make_card(id: StringName, event_type: ClimbEvent.Type, effects: Array[CardEffect], conditions: Array[TriggerCondition] = []) -> CardDefinition:
+	var card := CardDefinition.new()
+	card.id = id
+	card.display_name = String(id).capitalize()
+	var trigger := CardTrigger.new()
+	trigger.event_type = event_type
+	trigger.effects = effects
+	trigger.conditions = conditions
+	var triggers: Array[CardTrigger] = [trigger]
+	card.triggers = triggers
+	return card
+
+
+func difficult_route(count: int, momentum: int = 5, points: int = 20) -> RouteDefinition:
+	var beats: Array[BeatDefinition] = []
+	for i in count:
+		var b := make_beat("reach_%d" % i, 10, 5, points, momentum)
+		b.is_difficult = true
+		beats.append(b)
+	return make_route(beats)

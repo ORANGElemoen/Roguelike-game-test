@@ -1,28 +1,33 @@
 [gd_resource type="Resource" script_class="CardDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="1_0oqm0"]
-[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="2_cu55x"]
-[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="3_pd7dl"]
-[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="4_exv4h"]
-[ext_resource type="Script" path="res://scripts/cards/effects/add_pending_momentum_effect.gd" id="5_55wdx"]
-[ext_resource type="Script" path="res://scripts/cards/effects/add_pending_points_effect.gd" id="6_e8p3w"]
-
-[sub_resource type="Resource" id="Resource_30clc"]
-script = ExtResource("5_55wdx")
-amount = 5
-
-[sub_resource type="Resource" id="Resource_nexkq"]
-script = ExtResource("6_e8p3w")
-amount = 15
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="1_cu55x"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="2_pd7dl"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="3_exv4h"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/beat_flag_condition.gd" id="4_55wdx"]
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="5_e8p3w"]
+[ext_resource type="Script" path="res://scripts/cards/effects/add_pending_momentum_effect.gd" id="6_30clc"]
+[ext_resource type="Script" path="res://scripts/cards/effects/add_pending_points_effect.gd" id="7_nexkq"]
 
 [sub_resource type="Resource" id="Resource_kg1uw"]
-script = ExtResource("2_cu55x")
-event_type = 9
-effects = Array[ExtResource("4_exv4h")]([SubResource("Resource_30clc"), SubResource("Resource_nexkq")])
+script = ExtResource("4_55wdx")
+require_perfect = true
+
+[sub_resource type="Resource" id="Resource_vqdxf"]
+script = ExtResource("6_30clc")
+amount = 5
+
+[sub_resource type="Resource" id="Resource_828nq"]
+script = ExtResource("7_nexkq")
+amount = 15
+
+[sub_resource type="Resource" id="Resource_pwvvs"]
+script = ExtResource("2_pd7dl")
+conditions = Array[ExtResource("3_exv4h")]([SubResource("Resource_kg1uw")])
+effects = Array[ExtResource("5_e8p3w")]([SubResource("Resource_vqdxf"), SubResource("Resource_828nq")])
 
 [resource]
-script = ExtResource("1_0oqm0")
+script = ExtResource("1_cu55x")
 id = &"precision_footwork"
 display_name = "Precision Footwork"
-description = "Perfect movements generate 5 extra Momentum and 15 extra points."
-triggers = Array[ExtResource("2_cu55x")]([SubResource("Resource_kg1uw")])
+description = "On a perfect movement: +5 Momentum and +15 points."
+triggers = Array[ExtResource("2_pd7dl")]([SubResource("Resource_pwvvs")])

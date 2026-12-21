@@ -13,11 +13,9 @@ extends RefCounted
 ##   hazard_encountered → hazard_avoided | hazard_hit      (hazard beats only)
 ##   stamina_changed, grip_changed
 ##   movement_failed                                       (slip or fall; stops here)
-##   movement_succeeded
-##   difficult_movement_succeeded                          (difficult beats)
-##   perfect_movement                                      (perfect only)
-##   momentum_resolving → momentum_changed
-##   score_resolving → score_awarded
+##   movement_succeeded   ← the scoring pass: every scoring card resolves
+##                          here, strictly left to right (see CardManager)
+##   momentum_changed, score_awarded                       (commit)
 ##
 ## PROPOSALS (labelled in documentation/ARCHITECTURE.md):
 ## - A hazard that is not avoided always costs its severity in Grip and
@@ -104,21 +102,30 @@ func _resolve_movement(state: RunState, beat: BeatDefinition, r: BeatResolution)
 	if shortfall > 0:
 		r.reason += " Exhausted: %d missing Stamina cost Grip." % shortfall
 
-	_emit(r, ClimbEvent.Type.MOVEMENT_SUCCEEDED, {"consecutive": state.consecutive_successes})
-	if beat.is_difficult:
-		_emit(r, ClimbEvent.Type.DIFFICULT_MOVEMENT_SUCCEEDED, {"consecutive": state.consecutive_successes})
-	if perfect:
-		_emit(r, ClimbEvent.Type.PERFECT_MOVEMENT, {})
+	# 5. The scoring pass. Cards resolve left to right and change
+	# r.pending_momentum, r.pending_points and the multiplier as they go.
+	_emit(r, ClimbEvent.Type.MOVEMENT_SUCCEEDED, {
+		"consecutive": state.consecutive_successes,
+		"difficult": beat.is_difficult,
+		"dangerous": beat.is_dangerous,
+		"perfect": perfect,
+		"hazard_avoided": r.hazard_avoided,
+		"pending_momentum": r.pending_momentum,
+		"pending_points": r.pending_points,
+	})
 
-	# 5. Momentum modifier window, then commit.
-	_emit(r, ClimbEvent.Type.MOMENTUM_RESOLVING, {"pending": r.pending_momentum})
-	var momentum_gain := roundi(r.pending_momentum * r.momentum_factor)
-	r.momentum_gained = state.change_momentum(momentum_gain)
+	# A card may have spent the last of the Grip.
+	if state.has_fallen():
+		r.outcome = BeatResolution.Outcome.FALL
+		r.reason = "Grip ran out on %s after card effects." % beat.display_name
+		state.reset_chain()
+		_emit(r, ClimbEvent.Type.MOVEMENT_FAILED, {"fell": true, "reason": r.reason})
+		return
+
+	# 6. Commit Momentum, then score: awarded = points × multiplier.
+	r.momentum_gained = state.change_momentum(r.pending_momentum)
 	if r.momentum_gained != 0:
 		_emit(r, ClimbEvent.Type.MOMENTUM_CHANGED, {"delta": r.momentum_gained, "value": state.momentum})
-
-	# 6. Score modifier window, then commit: awarded = points × multiplier.
-	_emit(r, ClimbEvent.Type.SCORE_RESOLVING, {"pending": r.pending_points})
 	r.multiplier_used = state.score_multiplier
 	r.points_awarded = roundi(r.pending_points * state.score_multiplier)
 	state.add_score(r.points_awarded)

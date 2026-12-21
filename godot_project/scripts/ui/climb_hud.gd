@@ -44,8 +44,9 @@ func setup(route: RouteDefinition, cards: Array[CardDefinition], state: Dictiona
 	for child in _cards_row.get_children():
 		child.queue_free()
 	_card_panels.clear()
-	for card in cards:
-		var panel := _card_panel(card)
+	for i in cards.size():
+		var card := cards[i]
+		var panel := _card_panel(card, i + 1)
 		_cards_row.add_child(panel)
 		_card_panels[card.id] = panel
 	for child in _feed.get_children():
@@ -98,7 +99,10 @@ func show_triggers(records: Array[TriggerRecord]) -> void:
 		style.set_content_margin_all(6)
 		line.add_theme_stylebox_override("panel", style)
 		var text := Label.new()
-		text.text = "%s: %s" % [record.card_name, record.effect_text]
+		if record.is_limit_note:
+			text.text = "Chain stopped: %s" % record.effect_text
+		else:
+			text.text = "%s: %s" % [record.card_name, record.effect_text]
 		text.add_theme_color_override("font_color", ACCENT.lightened(0.35))
 		text.add_theme_font_size_override("font_size", 14)
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -114,6 +118,17 @@ func show_triggers(records: Array[TriggerRecord]) -> void:
 		var oldest := _feed.get_child(0)
 		_feed.remove_child(oldest)
 		oldest.queue_free()
+
+
+## Outlines the card the player has picked to move (-1 = none).
+func set_selected_card(index: int) -> void:
+	var panels := _cards_row.get_children()
+	for i in panels.size():
+		var panel := panels[i] as PanelContainer
+		var style := panel.get_theme_stylebox("panel") as StyleBoxFlat
+		if style:
+			style.border_color = Color.WHITE if i == index else ACCENT.darkened(0.3)
+			style.set_border_width_all(4 if i == index else 2)
 
 
 func show_outcome(r: BeatResolution) -> void:
@@ -215,7 +230,7 @@ func _build() -> void:
 	var bottom := _panel(root, Control.PRESET_CENTER_BOTTOM, Vector2(0, -16))
 	var bottom_box := VBoxContainer.new()
 	bottom.add_child(bottom_box)
-	_label(bottom_box, "BUILD (trigger order, left to right)", 12, Color(0.8, 0.8, 0.8))
+	_label(bottom_box, "BUILD: cards resolve left to right. Press a card's number, then ← → to move it.", 12, Color(0.8, 0.8, 0.8))
 	_cards_row = HBoxContainer.new()
 	_cards_row.add_theme_constant_override("separation", 10)
 	bottom_box.add_child(_cards_row)
@@ -295,7 +310,7 @@ func _stat(parent: Node, title: String, color: Color) -> Array:
 	return [bar, value]
 
 
-func _card_panel(card: CardDefinition) -> PanelContainer:
+func _card_panel(card: CardDefinition, position: int) -> PanelContainer:
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.16, 0.12, 0.09, 0.95)
@@ -308,7 +323,7 @@ func _card_panel(card: CardDefinition) -> PanelContainer:
 	panel.tooltip_text = card.description
 	var box := VBoxContainer.new()
 	panel.add_child(box)
-	_label(box, card.display_name.to_upper(), 13, ACCENT.lightened(0.2))
+	_label(box, "%d. %s" % [position, card.display_name.to_upper()], 13, ACCENT.lightened(0.2))
 	var desc := _label(box, card.description, 11, Color(0.85, 0.85, 0.85))
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(160, 0)

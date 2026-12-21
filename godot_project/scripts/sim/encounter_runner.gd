@@ -107,4 +107,9 @@ func _finish(completed: bool, reason: String) -> void:
 func _dispatch(event: ClimbEvent, resolution: BeatResolution) -> void:
 	events.append(event)
 	event_emitted.emit(event)
-	cards.handle_event(event, state, resolution, trigger_log)
+	# Follow-up events raised by cards (e.g. grip_changed) are recorded too.
+	for followup in cards.handle_event(event, state, resolution, trigger_log):
+		events.append(followup)
+		if resolution != null:
+			resolution.events.append(followup)
+		event_emitted.emit(followup)

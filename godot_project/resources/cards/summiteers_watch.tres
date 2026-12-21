@@ -16,7 +16,6 @@ script = ExtResource("6_o30n3")
 
 [sub_resource type="Resource" id="Resource_27wwy"]
 script = ExtResource("2_vlc4r")
-event_type = 12
 conditions = Array[ExtResource("3_e6v73")]([SubResource("Resource_kkdej")])
 effects = Array[ExtResource("5_ywxqa")]([SubResource("Resource_m3k5n")])
 
@@ -24,7 +23,7 @@ effects = Array[ExtResource("5_ywxqa")]([SubResource("Resource_m3k5n")])
 script = ExtResource("1_4tfin")
 id = &"summiteers_watch"
 display_name = "Summiteer's Watch"
-description = "From the second consecutive success on, each success raises the score multiplier by 0.5 before points are scored."
+description = "From the second success in a row: +0.5 score multiplier."
 category = 3
 rarity = 1
 triggers = Array[ExtResource("2_vlc4r")]([SubResource("Resource_27wwy")])

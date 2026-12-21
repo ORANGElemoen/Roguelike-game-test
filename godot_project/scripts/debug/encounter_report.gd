@@ -22,7 +22,7 @@ static func format_beat(r: BeatResolution, state_after: Dictionary = {}) -> Pack
 	else:
 		lines.append("  Trigger order: %s" % r.trigger_chain())
 		for t in r.triggers:
-			lines.append("    - %s" % t.describe())
+			lines.append("    %d. %s" % [t.sequence, t.describe()])
 	if not state_after.is_empty():
 		lines.append("  Now: Grip %d, Stamina %d, Momentum %d, Score %d, Multiplier x%.1f, Chain %d" % [
 			state_after.grip, state_after.stamina, state_after.momentum,
