@@ -107,9 +107,13 @@ Orange's playtest asked for fewer passive cards than cards you play. The passive
 
 The autopilot used to take the first or a random reward card and drop it into the climbing deck. With the hand of 6, more active cards mostly dilute the hand, so rewards looked useless. A new pick, `RewardPick.BEST`, takes the rarest card and swaps rewarded techniques and equipment into the 3-slot build over weaker ones. On 100 seeds: careful + best card summits 48% and misses 35% of targets (average score 23,357); careful without rewards summits 41% and misses 43% (17,220). Careful + first card 37%, careful + random card 42%, sloppy + random 29%. So rewards matter when they change the build; numbers stay as they are. Bigger slips and higher targets (tried 12/20/26 and 14/24/32 Grip) dropped every policy to 20-29% without separating them. Card upgrades from duplicates are next (Orange's idea).
 
+### Card upgrades (21 December 2026, late)
+
+Rewards and traders now offer cards you already have, and the autopilots merge them into "+" cards. Same 100 seeds: careful + best card summits 51% (was 48%), misses 23% of targets (was 35%) and averages 37,067 points (was 23,357). Careful + first card 47% (was 37%), careful + random card 45% (was 42%), sloppy + random 30% (was 29%), careful without rewards 41% (unchanged). Rewards now clearly pay off, mostly in score.
+
 ### Next steps (not built)
 
-- **Spending Supplies** beyond the trader: removing a card or a rescue. Upgrades from duplicate cards are being built next.
+- **Spending Supplies** beyond the trader: removing a card or a rescue (upgrades now come from duplicate cards).
 - **Major challenges** hardly ever end a run, since an all-rest-camp row comes right before each one. Options: a different row before the crux, or a harder crux test climb (its +20 test bonus is fixed in `EncounterGenerator.passes_test_climb`).
 - **The autopilot** only plays Calculated Risk and the safer route. A smarter one (Last Push, Emergency Supplies, choosing rewards by value) would show how much skill can add.
 - **A human playtest** of the new numbers: people misjudge more than the careful autopilot and less than the sloppy one, maybe.

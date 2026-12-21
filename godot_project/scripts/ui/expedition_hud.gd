@@ -188,7 +188,7 @@ func play_option(opt: Dictionary, on_land: Callable) -> void:
 ## Feedback when an active card or the safer route takes effect.
 func option_landed(opt: Dictionary, state_after: Dictionary) -> void:
 	var p: Vector2 = climber_screen_pos.call()
-	var color := UIStyle.card_accent((opt.card as CardDefinition).id) if opt.card != null else UIStyle.card_accent(&"safer_route")
+	var color := UIStyle.card_accent((opt.card as CardDefinition).family_id()) if opt.card != null else UIStyle.card_accent(&"safer_route")
 	feedback.ring(p, color.lightened(0.3), 90.0)
 	feedback.burst(p, color.lightened(0.2), 24)
 	var text := "SAFER ROUTE" if opt.card == null else (opt.card as CardDefinition).display_name.to_upper()

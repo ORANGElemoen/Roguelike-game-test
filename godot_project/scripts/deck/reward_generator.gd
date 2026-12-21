@@ -13,7 +13,8 @@ extends RefCounted
 ## - Rarity weights (common / uncommon / rare): Steady 70/25/5, Strong
 ##   55/35/10, Outstanding 40/40/20; Outstanding always shows at least one
 ##   uncommon or rare when the pool has one.
-## - Never offers a card the player owns, or the same card twice.
+## - Never offers the same card twice. Cards you already have can come up:
+##   take one to merge it into its "+" version or keep both (Card upgrades).
 ## - At most one technique, one piece of equipment and two active cards per
 ##   offer (when the pool allows), because you play more cards than sit in
 ##   the passive row (Orange's playtest, 21 Dec 2026).
@@ -91,8 +92,6 @@ static func draw_cards(deck: PlayerDeck, pool: CardPool, tier: RewardOffer.Tier,
 	for card in pool.cards:
 		if card.category == CardDefinition.Category.RELIC:
 			continue  # relics come from their own rewards later
-		if deck != null and deck.owns(card):
-			continue
 		candidates.append(card)
 	var picked: Array[CardDefinition] = []
 	var weights: Array = RARITY_WEIGHTS[tier]
@@ -154,10 +153,12 @@ static func _kind_count(list: Array[CardDefinition], card: CardDefinition) -> in
 
 
 ## Applies the player's pick. [param card] null = take the Supplies.
-## Returns where the card went (PlayerDeck.Place), or NOT_OWNED for Supplies.
-static func apply_choice(deck: PlayerDeck, offer: RewardOffer, card: CardDefinition) -> PlayerDeck.Place:
+## [param merge]: a card you already have merges into its "+" version
+## (otherwise you keep both). Returns where the card went
+## (PlayerDeck.Place), or NOT_OWNED for Supplies.
+static func apply_choice(deck: PlayerDeck, offer: RewardOffer, card: CardDefinition, merge: bool = false) -> PlayerDeck.Place:
 	if card == null:
 		deck.add_supplies(offer.supplies)
 		return PlayerDeck.Place.NOT_OWNED
 	assert(offer.cards.has(card), "Card isn't part of this offer")
-	return deck.add_card(card)
+	return deck.place_of(deck.gain_card(card, merge))

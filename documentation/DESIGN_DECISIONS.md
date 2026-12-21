@@ -83,7 +83,7 @@ Status: Built.
 | 27 | Passive cards are techniques; equipment fills three fixed slots; relics have no limit. | Partly: techniques and equipment slots built (equipment sits in the same left-to-right row). No relics yet. |
 | 28 | Summiteer's Watch is equipment. | Built |
 | 29 | Calculated Risk cancels the next hazard completely. | Built |
-| 30 | Each card has one numeric upgrade (prototype). | Not yet |
+| 30 | Each card has one numeric upgrade (prototype). | Built 21 Dec 2026: merge a duplicate into the "+" card, see "Card upgrades" below. |
 | 31 | After a section, pick one of three cards or take Supplies. | Built: RewardScreen. |
 | 32 | Start with four passive cards, one equipment item and two active cards, set by the speciality. | Changed 21 Dec 2026: three techniques, one equipment item and a climbing deck of seven. Specialities not yet. |
 | — | Equipment slots: Hands (gloves, chalk, ice axes), Feet (shoes, crampons, traction), Pack (supplies, rope, emergency gear). | Built: `CardDefinition.equipment_slot`; two items per slot so far. |
@@ -209,3 +209,13 @@ All numbers are PROPOSALS, each one constant to change:
 | Passive | 0% | 0% |
 
 What it means: a careful climber summits a bit less often than before, and a sloppy one more often, because the hand's Grip and Stamina cards forgive mistakes. Rewards barely change the autopilot's summit rate now. It only plays survival cards, and with 3 technique slots most score cards wait on the bench. A person who plays the score cards well will hit more points targets than the autopilot. Tried and set aside: a starter climbing deck of 5 (no Rest Step or Emergency Supplies) gave careful 33 to 38% and no rewards 29%; 4 technique slots gave careful 34% before the points targets; 3 cards per window changed nothing.
+
+## Card upgrades (Orange's idea, 21 December 2026)
+
+Orange: "Maybe we need a way to upgrade cards ... if you get the duplicate, you can merge them together for an upgraded version, or you can have multiple of the same cards in your deck."
+
+- **Duplicates come up:** rewards and traders can offer a card you already have (they used to skip owned cards). "+" cards are never offered.
+- **Merge or keep both:** taking one opens a choice. **Merge** turns your copy into its "+" version in the same place (build slot, climbing deck position or bench). **Keep both** adds a second card with the same rules; each copy is played on its own. If you only have the "+" version, the new card is simply kept as a second copy.
+- **One level:** a card upgrades once. A later duplicate can merge with another plain copy, never into "++".
+- **What "+" does** (proposals, `CardUpgrades`): flat amounts x1.5, rounded to 5 from 20 up (+10 Momentum becomes +15, +20 Grip becomes +30); multipliers grow by half their bonus (x2 becomes x2.5, x1.5 becomes x1.75, +0.5 score multiplier becomes +0.75). Cards with nothing to scale, the hazard wards, cost about a third less instead (Brace 12 to 8 Stamina). The card text is rewritten to match; a unit test checks every card.
+- **No new card files:** "+" cards (`<id>_plus`) and copies (`<id>@2`) are made in code from the original, so every new card gets a "+" version for free and saved runs load them by id. Art and colours follow the original.

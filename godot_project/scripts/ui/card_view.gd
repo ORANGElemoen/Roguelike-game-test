@@ -110,7 +110,7 @@ func flash() -> void:
 
 
 func accent() -> Color:
-	return UIStyle.card_accent(card.id) if card else UIStyle.SANDSTONE
+	return UIStyle.card_accent(card.family_id()) if card else UIStyle.SANDSTONE
 
 
 # ---- Build ------------------------------------------------------------------
@@ -121,7 +121,7 @@ func _build() -> void:
 	var full := layout == Layout.FULL
 	var w := size.x
 	_art = CardArt.new()
-	_art.art_id = card.id
+	_art.art_id = card.family_id()
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_art.position = Vector2(12, 40) if full else Vector2(9, 30)
 	_art.size = Vector2(w - 24, 88) if full else Vector2(w - 18, 62)

@@ -36,6 +36,8 @@ func _run() -> void:
 		"continuing_into_a_fall_asks_for_a_second_press",
 		"speed_carries_over_and_f_skips_to_the_next_choice",
 		"enter_on_the_map_with_nothing_picked_picks_a_point",
+		"a_duplicate_reward_asks_merge_or_keep_both",
+		"a_duplicate_at_the_trader_can_merge",
 	]:
 		_total += 1
 		_scenario = name
@@ -181,10 +183,96 @@ func deck_editor_opens_and_closes_on_map_and_reward() -> void:
 	_check(game.reward_screen.is_open(), "the reward screen is still waiting")
 	_press(KEY_1)
 	_press(KEY_ENTER)
+	await _frames(1)
+	if game.reward_screen.choice_open():
+		_press(KEY_1)  # a card you already have: merge
 	await _frames(3)
 	_check(not game.reward_screen.is_open(), "1 then Enter takes the reward")
 	await _until(func() -> bool: return game.map_screen.is_inside_tree() and game.map_screen.accepting_input, 600)
 	_check(game.map_screen.is_inside_tree() and game.map_screen.accepting_input, "back on the map, taking keys")
+
+
+## A reward card you already have opens the merge-or-keep-both choice. Esc
+## goes back to the rewards; 1 merges it into the "+" card in its place.
+func a_duplicate_reward_asks_merge_or_keep_both() -> void:
+	await _enter_first_climb()
+	var enc = game.encounter
+	if enc == null:
+		_check(false, "the climb opened")
+		return
+	enc.presenter.playback_speed = 20.0
+	await _until(func() -> bool:
+		if game.encounter != null and enc.hud.window_open():
+			_play_safe(enc)
+		return game.reward_screen.is_open() or game.encounter == null, MAX_FRAMES)
+	var rs := game.reward_screen
+	_check(rs.is_open(), "the rewards opened")
+	if not rs.is_open():
+		return
+	var deck := game.expedition.deck
+	var tech := deck.build[0]
+	var offer := RewardOffer.new()
+	offer.cards = [tech, rs.offer.cards[1], rs.offer.cards[2]]
+	offer.supplies = 20
+	rs.show_offer(offer)
+	await _frames(2)
+	_check(rs._notes[0].text.contains("merge into %s+" % tech.display_name), "the note says it can merge: %s" % rs._notes[0].text)
+	_press(KEY_1)
+	_press(KEY_1)
+	await _frames(1)
+	_check(rs.choice_open(), "taking a card you have asks: merge or keep both")
+	_press(KEY_ESCAPE)
+	await _frames(1)
+	_check(not rs.choice_open() and rs.is_open(), "Esc goes back to the rewards")
+	_press(KEY_ENTER)
+	await _frames(1)
+	_check(rs.choice_open(), "Enter asks again")
+	_press(KEY_1)
+	await _until(func() -> bool: return not rs.is_open(), 300)
+	_check(deck.build[0].is_plus and deck.build[0].display_name == tech.display_name + "+", "merged into the + card in the same place")
+	_check(not deck.owns(tech), "the original merged away")
+
+
+## Buying a card you already have at a trader: 2 keeps both, and the next
+## one can merge.
+func a_duplicate_at_the_trader_can_merge() -> void:
+	var e := game.expedition
+	var trader: MapNode = null
+	for n in e.map.nodes:
+		if n.kind == MapNode.Kind.SHOP and n.act == 0:
+			trader = n
+			break
+	if trader == null:
+		_check(false, "this mountain has a trader")
+		return
+	e.current_id = trader.prev[0]
+	e.deck.add_supplies(500)
+	game.map_screen.refresh(false)
+	game.map_screen.select(trader.id)
+	game.map_screen.handle_key(KEY_ENTER)
+	await _until(func() -> bool: return game.trader_screen.is_open(), 300)
+	var ts := game.trader_screen
+	var stock: TraderStock = ts.stock
+	var owned_card := e.deck.actives[0]
+	stock.cards[0] = owned_card
+	stock.cards[1] = owned_card
+	ts._build()
+	await _frames(1)
+	_press(KEY_1)
+	_press(KEY_1)
+	await _frames(1)
+	_check(ts.choice_open(), "buying a card you have asks: merge or keep both")
+	_press(KEY_2)
+	await _frames(1)
+	_check(stock.sold[0] and e.deck.family_of(owned_card).size() == 2, "2 keeps both")
+	_press(KEY_2)
+	_press(KEY_2)
+	await _frames(1)
+	_check(ts.choice_open(), "the next copy asks again")
+	_press(KEY_1)
+	await _frames(1)
+	var plus := e.deck.family_of(owned_card).filter(func(c: CardDefinition) -> bool: return c.is_plus)
+	_check(stock.sold[1] and plus.size() == 1 and e.deck.family_of(owned_card).size() == 2, "1 merges one of them into the + card")
 
 
 ## From every route point on several mountains, the points in reach must be
@@ -252,6 +340,9 @@ func section_complete_opens_rewards_and_next_returns_to_map() -> void:
 	game.reward_screen._click(0)
 	var card: CardDefinition = game.reward_screen.offer.cards[0]
 	game.reward_screen._confirm.pressed.emit()
+	await _frames(1)
+	if game.reward_screen.choice_open():
+		_press(KEY_2)  # a card you already have: keep both
 	await _until(func() -> bool: return game.map_screen.is_inside_tree() and game.map_screen.accepting_input, 600)
 	_check(not game.reward_screen.is_open(), "Next took the reward")
 	_check(game.expedition.deck.owns(card), "the picked card joined the deck")
@@ -302,6 +393,10 @@ func trader_sells_and_next_returns_to_map() -> void:
 	var stock: TraderStock = game.trader_screen.stock
 	_press(KEY_1)
 	_press(KEY_1)
+	await _frames(1)
+	if game.trader_screen.choice_open():
+		_press(KEY_2)  # a card you already have: keep both
+		await _frames(1)
 	_check(stock.sold[0], "1 twice buys the first card")
 	_check(e.deck.owns(stock.cards[0]), "the bought card is in the deck")
 	_check(e.deck.supplies == 300 - stock.price_at(0), "the price was paid")

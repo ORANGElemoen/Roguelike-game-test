@@ -3,7 +3,8 @@ extends RefCounted
 ## What a travelling trader on the mountain sells for Supplies (see
 ## "Traders" in DESIGN_DECISIONS.md): six cards, two of each kind
 ## (techniques, equipment, active cards) where the pool allows, one of them
-## on sale, and a hot meal. Seeded, so the same point always has the same
+## on sale, and a hot meal. Cards you already have can be on offer: buying
+## one merges it into the "+" version or keeps both (Card upgrades). Seeded, so the same point always has the same
 ## stock. Each card can be bought once; the meal once per visit.
 ##
 ## PROPOSALS (placeholder numbers for balancing):
@@ -36,9 +37,7 @@ static func make(deck: PlayerDeck, pool: CardPool, seed: int) -> TraderStock:
 	for card in pool.cards:
 		if card.category == CardDefinition.Category.RELIC:
 			continue
-		if deck != null and deck.owns(card):
-			continue
-		candidates.append(card)
+		candidates.append(card)  # cards you have too: buy one to upgrade it
 	# Two of each kind: techniques (0), active cards (1), equipment (2).
 	for kind in [0, 2, 1]:
 		for k in PER_KIND:
@@ -93,13 +92,15 @@ func why_not_card(deck: PlayerDeck, i: int) -> String:
 
 
 ## Buys card [param i]: pays its price and adds it to the deck (build, hand
-## or bench, like a reward). Returns "" or why it couldn't.
-func buy_card(deck: PlayerDeck, i: int) -> String:
+## or bench, like a reward). A card you already have merges into its "+"
+## version when [param merge] is true, else you keep both. Returns "" or
+## why it couldn't.
+func buy_card(deck: PlayerDeck, i: int, merge: bool = false) -> String:
 	var why := why_not_card(deck, i)
 	if why != "":
 		return why
 	deck.add_supplies(-price_at(i))
-	deck.add_card(cards[i])
+	deck.gain_card(cards[i], merge)
 	sold[i] = true
 	return ""
 

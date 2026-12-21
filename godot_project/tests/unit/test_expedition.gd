@@ -385,7 +385,7 @@ func test_trader_stocks_every_kind_with_one_card_on_sale() -> void:
 		var kinds := [0, 0, 0]
 		for c in stock.cards:
 			kinds[RewardGenerator._kind(c)] += 1
-			assert_false(deck.owns(c), "never sells a card you own")
+			assert_false(c.is_plus, "never sells a \"+\" card")
 		assert_eq(kinds, [2, 2, 2], "seed %d: two techniques, two active cards, two equipment" % seed)
 		assert_true(stock.sale_index >= 0 and stock.sale_index < stock.cards.size(), "one card on sale")
 		assert_true(TraderStock.SALE_DISCOUNTS.has(stock.sale_percent))

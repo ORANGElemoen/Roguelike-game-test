@@ -4,7 +4,9 @@ extends RefCounted
 ## take into the next section.
 ##
 ## RULES (decisions 22 to 27, 31 and 32; numbers are placeholders)
-## - Owned: every card the player has, one copy of each (no duplicates yet).
+## - Owned: every card the player has. A second copy of a card (a duplicate
+##   from a reward or trader) is either merged into the card's "+" version
+##   or kept as its own card with its own id (CardUpgrades; gain_card()).
 ## - Build: the passive row, resolved strictly left to right. Up to
 ##   MAX_TECHNIQUES techniques plus equipment, at most one item per
 ##   equipment slot (Hands, Feet, Pack). Equipment sits in the same row so it
@@ -195,12 +197,16 @@ func take_preview(card: CardDefinition) -> String:
 
 
 ## Where add_card() would put a card the player doesn't own yet, in words
-## (shown under each reward).
+## (shown under each reward). For a card you already have, what taking it
+## again offers.
 func add_preview(card: CardDefinition) -> String:
 	if card == null:
 		return ""
-	if owns(card):
-		return "Already in your deck."
+	if owns_family(card):
+		var target := merge_target(card)
+		if target != null:
+			return "You have %s: merge into %s, or keep both." % [target.display_name, CardUpgrades.upgraded(target).display_name]
+		return "You have %s: this adds a second copy." % family_of(card)[0].display_name
 	if card.is_active():
 		if actives.size() < MAX_ACTIVES:
 			return "Joins your climbing deck (%d of %d)." % [actives.size() + 1, MAX_ACTIVES]
@@ -213,6 +219,89 @@ func add_preview(card: CardDefinition) -> String:
 	if technique_count() < MAX_TECHNIQUES:
 		return "Joins your build (technique %d of %d)." % [technique_count() + 1, MAX_TECHNIQUES]
 	return "Your build is full: goes to the bench."
+
+
+# ---- Duplicates and upgrades ----------------------------------------------------
+
+## Owned cards of the same family as [param card] (copies and the "+"
+## version included), in the order they were gained.
+func family_of(card: CardDefinition) -> Array[CardDefinition]:
+	var out: Array[CardDefinition] = []
+	if card == null:
+		return out
+	var f := card.family_id()
+	for c in owned:
+		if c.family_id() == f:
+			out.append(c)
+	return out
+
+
+func owns_family(card: CardDefinition) -> bool:
+	return not family_of(card).is_empty()
+
+
+## The owned card a duplicate of [param card] would merge with: one of its
+## family that isn't upgraded yet (the one in the loadout first). Null when
+## there's none, or [param card] is itself a "+" card.
+func merge_target(card: CardDefinition) -> CardDefinition:
+	if card == null or card.is_plus:
+		return null
+	var best: CardDefinition = null
+	for c in family_of(card):
+		if c.is_plus:
+			continue
+		if best == null or (place_of(best) == Place.BENCH and place_of(c) != Place.BENCH):
+			best = c
+	return best
+
+
+func can_merge(card: CardDefinition) -> bool:
+	return merge_target(card) != null
+
+
+## Gains [param card] from a reward or trader. A card you don't have yet goes
+## in like add_card(). For one you already have: [param merge] upgrades your
+## copy to its "+" version in place (same slot, same order); otherwise (or
+## when there's nothing to merge with) you keep both, the new one as a copy.
+## Returns the card now in the deck.
+func gain_card(card: CardDefinition, merge: bool = false) -> CardDefinition:
+	if card == null:
+		return null
+	if not owns_family(card):
+		add_card(card)
+		return card
+	if merge and can_merge(card):
+		return upgrade_card(merge_target(card))
+	var copy := card
+	if owns(card):
+		var n := 2
+		while index_of_owned(StringName("%s%s%d" % [card.id, CardUpgrades.COPY_MARK, n])) >= 0:
+			n += 1
+		copy = CardUpgrades.copy_of(card, n)
+	add_card(copy)
+	return copy
+
+
+## Swaps the owned [param card] for its "+" version where it sits (build,
+## climbing deck or bench). Returns the "+" card, or null.
+func upgrade_card(card: CardDefinition) -> CardDefinition:
+	if card == null or card.is_plus or not owns(card):
+		return null
+	var up := CardUpgrades.upgraded(card)
+	if owns(up):
+		var n := 2
+		while index_of_owned(StringName("%s%s%d" % [up.id, CardUpgrades.COPY_MARK, n])) >= 0:
+			n += 1
+		up = CardUpgrades.copy_of(up, n)
+	owned[owned.find(card)] = up
+	var at := build.find(card)
+	if at >= 0:
+		build[at] = up
+	at = actives.find(card)
+	if at >= 0:
+		actives[at] = up
+	changed.emit()
+	return up
 
 
 # ---- Changes ------------------------------------------------------------------
