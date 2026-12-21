@@ -223,7 +223,7 @@ func _map_idle() -> bool:
 		return false
 	if game.expedition.status != ExpeditionState.Status.CLIMBING:
 		return false
-	if game.reward_screen.is_open() or game.deck_editor.is_open():
+	if game.reward_screen.is_open() or game.deck_editor.is_open() or game.trader_screen.is_open():
 		return false
 	if pause_menu.is_open() or settings.is_open() or end_screen.is_open() or confirm.is_open():
 		return false

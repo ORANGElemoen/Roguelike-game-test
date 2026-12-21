@@ -6,8 +6,8 @@ extends RefCounted
 ## Saved: the seed (the map, encounters and rewards all come from it), where
 ## the climber is and has been, every plain field of ExpeditionState (Grip,
 ## Stamina, score, sections, status, and any number or text field added
-## later, such as a shop currency), the deck (card ids and Supplies) and the
-## run's stats. The game saves after every stop on the map, never in the
+## later), the deck (card ids and Supplies), each trader's stock (what was
+## bought) and the run's stats. The game saves after every stop on the map, never in the
 ## middle of a climb: loading puts you back on the map where you were.
 ## A finished run (summit or fall) deletes the save, as in most roguelikes.
 
@@ -57,6 +57,7 @@ static func to_dict(expedition: ExpeditionState, stats: RunStats) -> Dictionary:
 		"seed": expedition.seed,
 		"fields": fields,
 		"deck": expedition.deck.to_dict() if expedition.deck != null else {},
+		"traders": _traders_to_dict(expedition),
 		"stats": stats.to_dict() if stats != null else {},
 	}
 
@@ -89,6 +90,7 @@ static func from_dict(data: Dictionary, config: ExpeditionConfig, pool: CardPool
 		if not (p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE) or SKIP.has(p.name) or not fields.has(p.name):
 			continue
 		_restore(e, p.name, fields[p.name])
+	_traders_from_dict(e, data.get("traders", {}), pool)
 	if e.current_id >= 0 and e.map.node(e.current_id) == null:
 		return {}  # the map no longer matches this save
 	return {
@@ -103,6 +105,46 @@ static func describe(e: ExpeditionState) -> String:
 	var cur := e.current()
 	var where := "Base camp" if cur == null else "%s · %s" % [e.act_label(cur.act), e.section_label(cur)]
 	return "%s · Grip %d · score %s" % [where, e.grip, UIStyle.thousands(e.score)]
+
+
+## Traders already visited: the cards on offer, what was bought, the sale
+## and the meal, so a loaded run can't buy the same card twice.
+static func _traders_to_dict(e: ExpeditionState) -> Dictionary:
+	var out := {}
+	var traders: Variant = e.get("_traders")
+	if not traders is Dictionary:
+		return out
+	for id in traders:
+		var t: TraderStock = traders[id]
+		out[str(id)] = {
+			"cards": t.cards.map(func(c: CardDefinition) -> String: return String(c.id)),
+			"sold": Array(t.sold),
+			"sale_index": t.sale_index,
+			"sale_percent": t.sale_percent,
+			"meal_eaten": t.meal_eaten,
+		}
+	return out
+
+
+static func _traders_from_dict(e: ExpeditionState, data: Dictionary, pool: CardPool) -> void:
+	var traders: Variant = e.get("_traders")
+	if not traders is Dictionary:
+		return
+	for key in data:
+		var d: Dictionary = data[key]
+		var t := TraderStock.new()
+		var ids: Array = d.get("cards", [])
+		var sold: Array = d.get("sold", [])
+		for i in ids.size():
+			var c := pool.get_card(StringName(ids[i]))
+			if c == null:
+				continue
+			t.cards.append(c)
+			t.sold.append(bool(sold[i]) if i < sold.size() else false)
+		t.sale_index = int(d.get("sale_index", -1))
+		t.sale_percent = int(d.get("sale_percent", 0))
+		t.meal_eaten = bool(d.get("meal_eaten", false))
+		traders[int(key)] = t
 
 
 static func _plain(v: Variant) -> bool:

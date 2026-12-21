@@ -18,7 +18,11 @@ A stylised mountain-climbing roguelike deck-builder (working title only). The cl
 
 ## Quick start
 
-1. Open `godot_project/project.godot` in Godot 4.8 and press **Play** (F5). You start at base camp below a generated three-act mountain (Lower Slopes, The Glacier, Summit Ridge). See [documentation/ROUTE_MAP.md](documentation/ROUTE_MAP.md).
+1. Open `godot_project/project.godot` in Godot 4.8 and press **Play** (F5). The **main menu** opens (`scenes/main/main_menu.tscn`): **Start run**, **Load save**, **Settings**, **Quit** (**↑ ↓** and **Enter**, or the mouse).
+   - **Settings:** Music and Sound effects volume (the Music and SFX buses; ambience follows Sound effects) and Brightness with a test picture. Saved between sessions in `user://settings.cfg`.
+   - **Saves:** the run saves itself at every stop on the map (`user://run_save.json`, one slot). **Esc** or the **Menu** plaque on the map opens the pause menu: Resume, Settings, Save and quit to menu. **Load save** puts you back on the map where you left. A finished run deletes its save; Start run over a save asks first.
+   - **End of a run:** **Success** (summit) or **Failed** (a fall) with the score, height climbed and sections cleared. **Show stats** (or **S**) lists the rest; **Done** (**Enter**) goes back to the main menu. Height is a placeholder scale, 12 m per move (`RunStats.METRES_PER_MOVE`).
+   - Starting a run, you're at base camp below a generated three-act mountain (Lower Slopes, The Glacier, Summit Ridge). See [documentation/ROUTE_MAP.md](documentation/ROUTE_MAP.md).
    - **Route map:** hover any route point to see its section (moves, costs, hazards, completion bonus) or what a camp gives. Click a glowing point to select it, then click it again, press **Enter** or press the plaque to go. **← →** cycle the points in reach, the mouse wheel or **↑ ↓** look up and down, **Home** jumps back to you, **N** starts a new expedition (press it twice mid-expedition, so a stray key can't end a run).
    - Grip and Stamina carry between sections; Momentum and the multiplier start fresh each section. A fall ends the expedition; the last act's major challenge is the summit.
    - **Climbing view:** the climber climbs the section by itself. The top HUD shows the encounter, route progress, Grip, Stamina, Momentum, score and combo; feedback appears next to the climber; your passive build sits at the bottom in resolution order.
@@ -39,6 +43,7 @@ cd godot_project
 godot --headless --import                                  # first time only: registers class names
 godot --headless --script res://tests/run_tests.gd         # run the tests (exit code 0 = pass)
 godot --headless --script res://tests/run_flow_tests.gd    # play the real screens by key: map, climb, reward, deck, end
+godot --headless --script res://tests/run_menu_flow_tests.gd   # main menu, settings, save and load, pause, end screen and back
 godot --headless res://scenes/debug/encounter_debug.tscn -- --autorun   # print the debug encounter twice
 godot --headless -- --smoke                                # play The Broken Ridge's climbing view fast and check it finishes
 godot --headless -- --smoke --ward                         # same, playing Calculated Risk at the hazard (--safer: safer route)
@@ -53,6 +58,7 @@ Preview screenshots (needs a display; on a server use `xvfb-run -a` and `--rende
 godot --resolution 1280x720 -- --capture=/tmp/shots       # plays a scripted climb and saves 10 screenshots
 godot --resolution 1280x720 -- --capture-deck=/tmp/shots  # deck editor and reward screen
 godot --resolution 1280x720 -- --seed=7 --capture-map=/tmp/map   # route map and generated climbs in each act
+godot --resolution 1280x720 -- --capture-menu=/tmp/menu   # main menu, settings, pause menu and end screens
 ```
 
 Current previews: [documentation/previews/encounter_ui](documentation/previews/encounter_ui), [documentation/previews/deck_and_rewards](documentation/previews/deck_and_rewards) and [documentation/previews/route_map](documentation/previews/route_map).

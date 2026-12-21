@@ -66,6 +66,22 @@ func test_a_saved_run_loads_back_the_same() -> void:
 	RunSave.delete()
 
 
+func test_a_traders_sales_survive_a_save() -> void:
+	var e := _midway(6)
+	var pool := CardPool.load_all()
+	var node := e.map.nodes[0]
+	var stock := e.trader_stock(node, pool)
+	stock.sold[0] = true
+	stock.meal_eaten = true
+	var d: Dictionary = JSON.parse_string(JSON.stringify(RunSave.to_dict(e, null)))
+	var l: ExpeditionState = RunSave.from_dict(d, _config(), pool).expedition
+	var back := l.trader_stock(node, pool)
+	assert_eq(back.cards.map(func(c: CardDefinition) -> StringName: return c.id), stock.cards.map(func(c: CardDefinition) -> StringName: return c.id), "the same cards on offer")
+	assert_true(back.sold[0], "a bought card stays bought")
+	assert_true(back.meal_eaten, "the meal stays eaten")
+	assert_eq(back.sale_index, stock.sale_index)
+
+
 ## Fields added to ExpeditionState later (a shop currency, slips...) save
 ## by themselves: every plain field must come back.
 func test_every_plain_field_round_trips() -> void:
