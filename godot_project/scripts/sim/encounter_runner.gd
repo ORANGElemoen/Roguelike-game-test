@@ -153,6 +153,27 @@ func _window_label() -> String:
 	return "Before %s" % route.beats[window.next_beat_index].display_name
 
 
+## A private copy of this encounter at its current point: same route, same
+## build order, copied resources, window and used cards. Nothing done to the
+## fork reaches this runner or its signals, so the UI can ask "what if?"
+## (see EncounterForecast). The simulation has no randomness, so a fork
+## plays out exactly as the real climb would.
+func fork() -> EncounterRunner:
+	var f := EncounterRunner.new(state.copy(), route, cards.copy(), active_cards)
+	f.status = status
+	f.next_beat_index = next_beat_index
+	f.window = window.copy() if window != null else null
+	f._score_at_start = _score_at_start
+	f._used_actives = _used_actives.duplicate()
+	f._safer_route_next = _safer_route_next
+	return f
+
+
+## True once the first beat has been resolved (the build is then locked).
+func has_started_climbing() -> bool:
+	return not resolutions.is_empty()
+
+
 func is_finished() -> bool:
 	return status == Status.COMPLETED or status == Status.FAILED
 

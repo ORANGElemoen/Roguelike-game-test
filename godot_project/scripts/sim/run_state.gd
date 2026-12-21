@@ -92,6 +92,22 @@ func has_fallen() -> bool:
 	return grip <= 0
 
 
+## An independent copy (used to forecast outcomes without touching the run).
+## Signals are not copied.
+func copy() -> RunState:
+	var c := RunState.new(max_grip, max_stamina)
+	c.grip = grip
+	c.stamina = stamina
+	c.momentum = momentum
+	c.score = score
+	c.score_multiplier = score_multiplier
+	c.peak_multiplier = peak_multiplier
+	c.consecutive_successes = consecutive_successes
+	c.hazard_wards = hazard_wards
+	c.next_move_points_factor = next_move_points_factor
+	return c
+
+
 func snapshot() -> Dictionary:
 	return {
 		"grip": grip,
@@ -100,4 +116,6 @@ func snapshot() -> Dictionary:
 		"score": score,
 		"multiplier": score_multiplier,
 		"consecutive": consecutive_successes,
+		"wards": hazard_wards,
+		"points_factor": next_move_points_factor,
 	}

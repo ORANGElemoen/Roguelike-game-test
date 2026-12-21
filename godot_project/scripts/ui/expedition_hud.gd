@@ -1,0 +1,319 @@
+class_name ExpeditionHUD
+extends CanvasLayer
+## The climbing screen's interface, in clear sections:
+## - top: TopHud (EncounterHeader, Grip and Stamina ResourceBars,
+##   MomentumDisplay, ComboDisplay)
+## - centre: the 3D climb stays clear; FeedbackLayer shows movement feedback
+##   right next to the climber; a NextMovePlate (left) and the
+##   TriggerTicker (right) stay small and to the sides
+## - bottom: the PassiveCardRow in true resolution order
+## - DecisionWindowUI when the climb pauses for a decision
+##
+## It only shows values handed to it and the forecasts DecisionWindowUI
+## asks the simulation for; it never changes the simulation.
+
+signal option_confirmed(option: Dictionary)
+signal reorder_requested(from: int, to: int)
+signal passive_clicked(index: int)
+
+## Callable() -> Vector2: the climber's screen position.
+var climber_screen_pos: Callable = func() -> Vector2: return Vector2(640, 360)
+## Callable() -> Vector2: where to mark the upcoming hazard (x < 0 = none).
+var hazard_screen_pos: Callable = func() -> Vector2: return Vector2(-1, -1)
+
+var root: Control
+var top: TopHud
+var next_plate: NextMovePlate
+var ticker: TriggerTicker
+var row: PassiveCardRow
+var decision: DecisionWindowUI
+var feedback: FeedbackLayer
+var result_panel: InfoPanel
+
+var _hint: Label
+var _toast: Label
+var _hazard_marker: HudIcon
+var _hazard_next: bool = false
+var _time: float = 0.0
+var _last_state: Dictionary = {}
+
+
+func _ready() -> void:
+	layer = 10
+	root = Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+
+	_hazard_marker = HudIcon.new()
+	_hazard_marker.kind = HudIcon.Kind.HAZARD
+	_hazard_marker.color = UIStyle.GOLD
+	_hazard_marker.size = Vector2(30, 30)
+	_hazard_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hazard_marker.visible = false
+	root.add_child(_hazard_marker)
+
+	top = TopHud.new()
+	root.add_child(top)
+	next_plate = NextMovePlate.new()
+	root.add_child(next_plate)
+	ticker = TriggerTicker.new()
+	root.add_child(ticker)
+	row = PassiveCardRow.new()
+	row.reorder_requested.connect(func(from: int, to: int) -> void: reorder_requested.emit(from, to))
+	row.card_clicked.connect(func(i: int) -> void: passive_clicked.emit(i))
+	root.add_child(row)
+	result_panel = InfoPanel.new()
+	result_panel.visible = false
+	root.add_child(result_panel)
+	decision = DecisionWindowUI.new()
+	decision.climber_screen_pos = func() -> Vector2: return climber_screen_pos.call()
+	decision.confirmed.connect(func(opt: Dictionary) -> void: option_confirmed.emit(opt))
+	decision.preview_changed.connect(func(s: Dictionary) -> void: top.set_preview(s))
+	decision.message.connect(func(t: String) -> void: toast(t, Color("ff9a7a")))
+	root.add_child(decision)
+	feedback = FeedbackLayer.new()
+	root.add_child(feedback)
+
+	_hint = UIStyle.label(root, "", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_toast = UIStyle.label(root, "", 18, UIStyle.CREAM, UIStyle.body_heavy(), 6)
+	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.modulate.a = 0.0
+	root.resized.connect(_layout)
+	_layout()
+
+
+func _layout() -> void:
+	var w := root.size.x
+	var h := root.size.y
+	top.position = Vector2.ZERO
+	top.size = Vector2(w, TopHud.BAND_H + 30)
+	next_plate.position = Vector2(16, 104)
+	ticker.position = Vector2(w - 336, 104)
+	ticker.size.x = 320
+	row.place_at(Vector2(w * 0.5 - row.size.x * 0.5, h - row.size.y + 4))
+	result_panel.position = Vector2(16, 104)
+	_hint.position = Vector2(16, h - 24)
+	_toast.size = Vector2(w, 30)
+	_toast.position = Vector2(0, h * 0.5 + 30)
+
+
+func setup(route: RouteDefinition, cards: Array[CardDefinition], state: Dictionary, max_grip: int, max_stamina: int, act_text: String, section_text: String) -> void:
+	top.setup(route, act_text, section_text, max_grip, max_stamina)
+	top.show_state(state, false)
+	top.set_preview({})
+	row.setup(cards)
+	ticker.clear()
+	hide_result()
+	_last_state = state
+	set_progress(0)
+	_layout()
+
+
+func set_progress(done: int) -> void:
+	top.header.set_progress(done)
+
+
+func show_state(s: Dictionary, animate: bool = true) -> void:
+	top.show_state(s, animate)
+	_last_state = s
+
+
+func show_upcoming(beat: BeatDefinition) -> void:
+	next_plate.show_beat(beat)
+	_hazard_next = beat != null and beat.has_hazard()
+
+
+func set_build_locked(locked: bool, text: String) -> void:
+	row.set_locked(locked, text)
+
+
+func set_selected_card(index: int) -> void:
+	row.set_selected(index)
+
+
+func set_hint(text: String) -> void:
+	_hint.text = text
+
+
+## A short message in the middle of the screen (e.g. why a card can't be played).
+func toast(text: String, color: Color = UIStyle.CREAM, hold: float = 1.6) -> void:
+	_toast.text = text
+	_toast.add_theme_color_override("font_color", color)
+	_toast.modulate.a = 1.0
+	var t := _toast.create_tween()
+	t.tween_interval(hold)
+	t.tween_property(_toast, "modulate:a", 0.0, 0.4)
+
+
+# ---- Decision windows -------------------------------------------------------------
+
+func open_window(runner: EncounterRunner) -> void:
+	next_plate.visible = false
+	ticker.visible = false
+	row.collapse(true)
+	decision.open(runner)
+
+
+func refresh_window() -> void:
+	decision.refresh()
+
+
+func close_window() -> void:
+	if decision.is_open():
+		decision.close()
+	top.set_preview({})
+	ticker.visible = true
+	row.collapse(false)
+
+
+func window_open() -> bool:
+	return decision.is_open()
+
+
+## Card or signpost flies to the climber, then the effect lands.
+func play_option(opt: Dictionary, on_land: Callable) -> void:
+	decision.animate_play(opt, on_land)
+
+
+## Feedback when an active card or the safer route takes effect.
+func option_landed(opt: Dictionary, state_after: Dictionary) -> void:
+	var p: Vector2 = climber_screen_pos.call()
+	var color := UIStyle.card_accent((opt.card as CardDefinition).id) if opt.card != null else UIStyle.card_accent(&"safer_route")
+	feedback.ring(p, color.lightened(0.3), 90.0)
+	feedback.burst(p, color.lightened(0.2), 24)
+	var text := "SAFER ROUTE" if opt.card == null else (opt.card as CardDefinition).display_name.to_upper()
+	feedback.popup(text, color.lightened(0.65), p + Vector2(0, -90), 26)
+	var dm := int(state_after.momentum) - int(_last_state.get("momentum", 0))
+	if dm > 0:
+		feedback.orb(p, top.momentum.anchor(), UIStyle.MOMENTUM, 0.5)
+		feedback.popup("+%d Momentum" % dm, UIStyle.MOMENTUM, p + Vector2(0, -50), 20, 40.0, 0.6, 0.15)
+	show_state(state_after)
+
+
+# ---- Beat feedback --------------------------------------------------------------------
+
+## Movement feedback right next to the climber, then the card chain in order.
+func show_beat(r: BeatResolution) -> void:
+	var p: Vector2 = climber_screen_pos.call()
+	var before := _last_state
+	match r.outcome:
+		BeatResolution.Outcome.PERFECT:
+			feedback.popup("PERFECT", UIStyle.GOLD, p + Vector2(0, -100), 36)
+			feedback.burst(p + Vector2(0, -30), UIStyle.GOLD, 22)
+			feedback.popup("+%d" % r.points_awarded, UIStyle.CREAM, p + Vector2(0, -60), 26, 46.0, 0.6, 0.12)
+		BeatResolution.Outcome.SUCCESS:
+			feedback.popup("+%d" % r.points_awarded, UIStyle.CREAM, p + Vector2(0, -70), 28)
+		BeatResolution.Outcome.SLIP:
+			feedback.popup("SLIP!", UIStyle.BAD, p + Vector2(0, -100), 38)
+			feedback.popup("%d Grip" % r.grip_delta, Color("ff9a7a"), p + Vector2(0, -60), 22, 40.0, 0.7, 0.12)
+			feedback.burst(p, Color("a07a5a"), 14, 160.0, 5.0)
+		BeatResolution.Outcome.FALL:
+			feedback.popup("FALL!", UIStyle.BAD, p + Vector2(0, -100), 44, 30.0, 1.2)
+		BeatResolution.Outcome.REST:
+			feedback.popup("+%d Stamina" % r.stamina_delta, UIStyle.STAMINA.lightened(0.3), p + Vector2(0, -90), 24)
+			if r.grip_delta > 0:
+				feedback.popup("+%d Grip" % r.grip_delta, UIStyle.GRIP.lightened(0.3), p + Vector2(0, -60), 20, 40.0, 0.6, 0.15)
+		BeatResolution.Outcome.SAFE:
+			feedback.popup("SAFER ROUTE  +%d" % r.points_awarded, UIStyle.COOL, p + Vector2(0, -80), 24)
+	if r.hazard_avoided and r.outcome != BeatResolution.Outcome.SAFE:
+		feedback.ring(p, UIStyle.card_accent(&"calculated_risk").lightened(0.3), 110.0, 0.7)
+		feedback.popup("HAZARD BLOCKED", UIStyle.COOL, p + Vector2(0, -135), 24, 40.0, 0.7, 0.1)
+	var after := r.state_after
+	if int(after.momentum) > int(before.get("momentum", 0)):
+		feedback.orb(p, top.momentum.anchor(), UIStyle.MOMENTUM, 0.55, func() -> void: feedback.burst(top.momentum.anchor(), UIStyle.MOMENTUM, 10, 120.0, 3.0))
+	if float(after.multiplier) > float(before.get("multiplier", 1.0)) + 0.001:
+		_later(0.35, func() -> void: feedback.burst(top.combo.multiplier_anchor(), UIStyle.BURNT.lightened(0.3), 16, 150.0))
+	show_state(after)
+	set_progress(r.beat_index + 1)
+	show_triggers(r.triggers)
+
+
+## Card triggers in resolution order: the card flashes, an orb carries
+## its effect to the climber, and the ticker lists the chain.
+func show_triggers(records: Array[TriggerRecord]) -> void:
+	if records.is_empty():
+		return
+	ticker.clear()
+	ticker.add_records(records)
+	var p: Vector2 = climber_screen_pos.call()
+	var i := 0
+	for record in records:
+		if record.is_limit_note:
+			continue
+		var rec := record
+		var n := i
+		_later(0.2 * n, func() -> void:
+			var from := row.flash(rec.card_id)
+			var col := UIStyle.card_accent(rec.card_id)
+			var text := _short_effect(rec.effect_text)
+			if from.x >= 0.0:
+				feedback.orb(from, p + Vector2(0, -20), col.lightened(0.2), 0.4, func() -> void:
+					feedback.popup(text, col.lightened(0.45), p + Vector2(175, -20 + 30 * n), 16, 8.0, 1.0))
+			else:
+				feedback.popup(text, col.lightened(0.45), p + Vector2(175, -20 + 30 * n), 16, 8.0, 1.0))
+		i += 1
+
+
+static func _short_effect(effect_text: String) -> String:
+	var re := RegEx.new()
+	re.compile(" \\([^)]*\\)")
+	return re.sub(effect_text, "", true)
+
+
+func show_result(result: EncounterResult) -> void:
+	next_plate.visible = false
+	result_panel.kicker = "SECTION RESULT"
+	result_panel.art_id = &""
+	result_panel.sentence = ""
+	if result.completed:
+		result_panel.title = "SECTION COMPLETE"
+		result_panel.title_color = UIStyle.GOLD
+		result_panel.accent = UIStyle.GOLD
+	else:
+		result_panel.title = "YOU FELL"
+		result_panel.title_color = UIStyle.BAD
+		result_panel.accent = UIStyle.BAD
+		result_panel.sentence = result.failure_reason
+	result_panel.section_title = "THIS CLIMB"
+	result_panel.rows = [
+		[HudIcon.Kind.SCORE, "Score gained", "+%s" % UIStyle.thousands(result.score_gained), UIStyle.GOLD],
+		[HudIcon.Kind.FLAG, "Completion bonus", "+%d" % result.completion_points_awarded, UIStyle.CREAM],
+		[HudIcon.Kind.MULTIPLIER, "Peak combo", "x%.1f" % result.peak_multiplier, UIStyle.BURNT.lightened(0.3)],
+		[HudIcon.Kind.MOVE, "Card triggers", str(result.trigger_count), UIStyle.CREAM],
+	]
+	result_panel.footer = "Your build is unlocked: drag cards (or press 1-4, then ← →) to try another order. Enter climbs again."
+	result_panel.footer_color = UIStyle.CREAM_DIM
+	result_panel.refresh()
+	result_panel.visible = true
+	result_panel.modulate.a = 0.0
+	result_panel.create_tween().tween_property(result_panel, "modulate:a", 1.0, 0.3)
+	var p: Vector2 = climber_screen_pos.call()
+	if result.completed:
+		feedback.popup("SUMMIT!", UIStyle.GOLD, p + Vector2(0, -110), 44, 40.0, 1.4)
+		feedback.burst(p + Vector2(0, -40), UIStyle.GOLD, 36, 280.0, 5.0)
+
+
+func hide_result() -> void:
+	result_panel.visible = false
+
+
+# ---- Per frame ---------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	_time += delta
+	# Subtle hazard cue: a pulsing marker over the hazard while climbing toward it.
+	var show_marker := _hazard_next and not decision.is_open()
+	var hp: Vector2 = hazard_screen_pos.call() if show_marker else Vector2(-1, -1)
+	_hazard_marker.visible = show_marker and hp.x >= 0.0
+	if _hazard_marker.visible:
+		var pulse := 0.5 + 0.5 * sin(_time * 4.0)
+		_hazard_marker.position = hp - _hazard_marker.size * 0.5 + Vector2(0, -6 * pulse)
+		_hazard_marker.modulate = Color(1, 1, 1, 0.55 + 0.45 * pulse)
+
+
+func _later(seconds: float, fn: Callable) -> void:
+	if seconds <= 0.0:
+		fn.call()
+		return
+	get_tree().create_timer(seconds).timeout.connect(fn)

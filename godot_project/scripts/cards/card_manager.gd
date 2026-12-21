@@ -85,6 +85,15 @@ func set_order(card_ids: Array[StringName]) -> void:
 	_rebuild_index()
 
 
+## A new manager with the same cards in the same order.
+func copy() -> CardManager:
+	var c := CardManager.new()
+	for card in cards:
+		c.cards.append(card)
+	c._rebuild_index()
+	return c
+
+
 func card_names() -> PackedStringArray:
 	var names: PackedStringArray = []
 	for card in cards:

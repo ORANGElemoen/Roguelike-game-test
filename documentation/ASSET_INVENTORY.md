@@ -10,6 +10,8 @@ One row per asset. Status: `placeholder`, `first-pass`, `final`. Triangle counts
 | ledge_rest | Wide ledge with snow cap (Resting Ledge) | same as above | `godot_project/assets/environments/ledge_rest.glb` | first-pass | ~1k | `materials/palette.py` | As above. |
 | loose_rock | Loose boulder cluster (Loose Rock hazard) | same as above | `godot_project/assets/environments/loose_rock.glb` | first-pass | ~0.5k | `materials/palette.py` | As above. |
 
+UI fonts (in `godot_project/assets/ui/fonts/`, SIL Open Font License, licence files alongside): Cinzel (display) and Alegreya Sans Regular, Bold and ExtraBold (body). All other UI art (card illustrations, icons, panels) is drawn in code in `scripts/ui/` and is placeholder until concept art arrives in `concept_art/cards/` and `concept_art/ui/`.
+
 Shared materials (all assets): `mat_sandstone`, `mat_sandstone_dark`, `mat_rock_grey`, `mat_snow`, `mat_ice_blue`, `mat_jacket_orange`, `mat_pack_teal`, `mat_trousers_charcoal`, `mat_boot_brown`, `mat_skin`, `mat_helmet_white`, `mat_rope_yellow`, `mat_metal`, defined once in `blender_source/materials/palette.py`.
 
 Previews: `documentation/previews/climber_placeholder.png`, `documentation/previews/route_kit.png`. In Godot: `godot_project/scenes/climbing/route_kit_preview.tscn`.

@@ -1,31 +1,42 @@
 extends Node3D
-## Climbing encounter scene (Phase 2): the climber automatically climbs the
-## route, driven by the simulation.
+## Climbing encounter scene: the climber automatically climbs the route,
+## driven by the simulation.
 ##
 ## Flow per beat: show the upcoming beat → the simulation resolves it
 ## (EncounterRunner.step) → cards trigger → the presenter animates the
-## already-decided result → the HUD shows the new values. Animation can never
-## change an outcome.
+## already-decided result → the HUD shows the new values and feedback.
+## Animation can never change an outcome.
 ##
 ## Decision windows pause the climb before it starts, before each hazard and
-## on each resting ledge: play one active card (Q W E), take the safer route
-## at a hazard (S), or continue (Enter).
+## on each resting ledge. Q W E select an active card (Calculated Risk,
+## Adrenaline Rush, Last Push), S the safer route at a hazard; the same key
+## again, Enter or the Confirm plaque plays it; Esc clears the selection;
+## Enter with nothing selected continues. Everything also works by mouse.
 ##
-## Other keys: R restart · Space playback speed (x1, x2, x4) · 1-9 pick a
-## passive card, ← → move it in the build (the climb restarts).
+## The passive build can be reordered between encounters only: before the
+## first move and after the section ends (drag, or 1-9 then ← →). Enter
+## after the section ends climbs again.
+##
+## Other keys: R restart · Space playback speed (x1, x2, x4).
 ## Headless check: godot --headless -- --smoke  (windows are passed)
 ##   add --ward to play Calculated Risk at the hazard, --safer for the safer route.
+## Preview screenshots: godot -- --capture=<folder>  (needs a display; see
+##   scripts/debug/preview_capture.gd)
 
 @export var route: RouteDefinition
 @export var cards: Array[CardDefinition] = []
 ## Active cards taken into the climb (up to 3).
 @export var active_cards: Array[CardDefinition] = []
+## Shown in the header. Placeholder until the mountain map and acts exist.
+@export var act_text: String = "Act I"
+@export var section_text: String = "Section 1 of 1"
 
 @onready var presenter: ClimbPresenter = $ClimbPresenter
-@onready var hud: ClimbHUD = $ClimbHUD
+@onready var hud: ExpeditionHUD = $ExpeditionHUD
 @onready var camera: FollowCamera = $Camera
 
 const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
+const C := EncounterForecast.Choice
 
 var runner: EncounterRunner
 var _run_id: int = 0
@@ -36,6 +47,8 @@ var _smoke_safer: bool = false
 var _selected_card: int = -1
 
 signal _window_closed
+## Emitted after each beat has been animated and shown (used by captures).
+signal beat_presented(resolution: BeatResolution)
 
 
 func _ready() -> void:
@@ -43,14 +56,22 @@ func _ready() -> void:
 	_smoke = "--smoke" in args
 	_smoke_ward = "--ward" in args
 	_smoke_safer = "--safer" in args
-	hud.active_card_pressed.connect(_play_active)
-	hud.safer_route_pressed.connect(_take_safer_route)
-	hud.continue_pressed.connect(_continue)
+	hud.option_confirmed.connect(_on_option_confirmed)
+	hud.reorder_requested.connect(_reorder)
+	hud.passive_clicked.connect(_toggle_passive)
+	hud.climber_screen_pos = _climber_screen_pos
+	hud.hazard_screen_pos = _hazard_screen_pos
 	if _smoke:
 		presenter.playback_speed = 20.0
 		get_tree().create_timer(30.0).timeout.connect(func() -> void:
 			printerr("SMOKE FAIL: encounter did not finish in time")
 			get_tree().quit(1))
+	for a in args:
+		if a.begins_with("--capture="):
+			var cap: Node = load("res://scripts/debug/preview_capture.gd").new()
+			cap.set("out_dir", a.trim_prefix("--capture="))
+			cap.set("quick", "--capture-quick" in args)
+			add_child(cap)
 	if presenter.beat_count_on_path() != route.beat_count():
 		push_error("Route has %d beats but the climb path has %d segments" % [route.beat_count(), presenter.beat_count_on_path()])
 	play()
@@ -68,9 +89,11 @@ func play() -> void:
 
 	presenter.reset_to_start()
 	camera.snap()
-	hud.setup(route, cards, state.snapshot(), state.max_grip, state.max_stamina)
-	hud.set_selected_card.call_deferred(_selected_card)
-	hud.hide_window()
+	if hud.window_open():
+		hud.close_window()
+	hud.setup(route, cards, state.snapshot(), state.max_grip, state.max_stamina, act_text, section_text)
+	hud.set_selected_card(_selected_card)
+	_update_lock()
 	_update_hint()
 
 	hud.show_upcoming(route.beats[0])
@@ -81,27 +104,35 @@ func play() -> void:
 	while runner.has_next_beat():
 		var beat: BeatDefinition = route.beats[runner.next_beat_index]
 		hud.show_upcoming(beat)
-		hud.set_beat_info(runner.next_beat_index + 1, route.beat_count(), route.danger_label)
 		var r := runner.step()  # the simulation decides here
+		_update_lock()
 		await presenter.play_beat(r)
 		if run_id != _run_id:
 			return  # restarted mid-climb
-		hud.show_state(r.state_after)
-		hud.show_outcome(r)
-		hud.show_triggers(r.triggers)
-		if runner.has_open_window():
-			hud.show_upcoming(route.beats[runner.next_beat_index])
-			hud.set_beat_info(runner.next_beat_index + 1, route.beat_count(), route.danger_label)
-			await _handle_window()
-			if run_id != _run_id:
-				return
+		if r.outcome == BeatResolution.Outcome.SLIP:
+			camera.shake(0.1)
+		elif r.outcome == BeatResolution.Outcome.FALL:
+			camera.shake(0.25)
+		hud.show_beat(r)
+		beat_presented.emit(r)
 		if _smoke:
 			print("beat %d %s -> %s  grip %d stamina %d momentum %d score %d  [%s]" % [
 				r.beat_index + 1, r.beat.display_name, r.outcome_name(), r.state_after.grip,
 				r.state_after.stamina, r.state_after.momentum, r.state_after.score, r.trigger_chain()])
+		if runner.has_open_window():
+			hud.show_upcoming(route.beats[runner.next_beat_index])
+			if not _smoke:
+				# Let the beat's feedback play before the climb pauses.
+				await get_tree().create_timer(0.8 / presenter.playback_speed).timeout
+				if run_id != _run_id:
+					return
+			await _handle_window()
+			if run_id != _run_id:
+				return
 
 	hud.show_upcoming(null)
 	hud.show_state(runner.result.final_state)
+	_update_lock()
 	hud.show_result(runner.result)
 	await presenter.play_finish(runner.result.completed)
 	if run_id != _run_id:
@@ -118,9 +149,9 @@ func _handle_window() -> void:
 		_smoke_decide()
 		runner.continue_climb()
 		return
-	hud.show_window(runner.window, runner)
+	hud.open_window(runner)
 	await _window_closed
-	hud.hide_window()
+	hud.close_window()
 
 
 func _smoke_decide() -> void:
@@ -135,32 +166,171 @@ func _smoke_decide() -> void:
 				print("played Calculated Risk" if why == "" else "could not play Calculated Risk: " + why)
 
 
-func _play_active(index: int) -> void:
-	if runner == null or not runner.has_open_window() or index >= runner.active_cards.size():
-		return
-	var before := runner.trigger_log.size()
-	var why := runner.play_active(runner.active_cards[index])
-	if why != "":
-		hud.banner(why, ClimbHUD.BAD, 1.5)
-		return
-	hud.show_triggers(runner.trigger_log.records.slice(before))
-	hud.show_state(runner.state.snapshot())
-	hud.show_window(runner.window, runner)
-
-
-func _take_safer_route() -> void:
+## The decision window's choice, confirmed by the player. The simulation
+## applies it first; the HUD then animates what already happened.
+func _on_option_confirmed(opt: Dictionary) -> void:
 	if runner == null or not runner.has_open_window():
 		return
-	if runner.take_safer_route():
-		hud.banner("Taking the safer route", Color(0.7, 0.85, 1.0))
-		hud.show_window(runner.window, runner)
+	match int(opt.choice):
+		C.CONTINUE:
+			runner.continue_climb()
+			_window_closed.emit()
+		C.ACTIVE_CARD:
+			var before := runner.trigger_log.size()
+			var why := runner.play_active(opt.card)
+			if why != "":
+				hud.toast(why, Color("ff9a7a"))
+				return
+			var records := runner.trigger_log.records.slice(before)
+			var passives: Array[TriggerRecord] = []
+			for i in range(1, records.size()):  # the first record is the card itself
+				passives.append(records[i])
+			var after := runner.state.snapshot()
+			hud.play_option(opt, func() -> void:
+				hud.option_landed(opt, after)
+				hud.show_triggers(passives)
+				hud.refresh_window())
+		C.SAFER_ROUTE:
+			if runner.take_safer_route():
+				var after := runner.state.snapshot()
+				hud.play_option(opt, func() -> void:
+					hud.option_landed(opt, after)
+					hud.refresh_window())
 
 
-func _continue() -> void:
-	if runner == null or not runner.has_open_window():
+# ---- Build order -------------------------------------------------------------------
+
+## The build can change only between encounters: before the first move or
+## after the section has ended.
+func can_reorder() -> bool:
+	return runner == null or runner.is_finished() or not runner.has_started_climbing()
+
+
+func _update_lock() -> void:
+	if can_reorder():
+		hud.set_build_locked(false, "Drag to reorder  ·  or press 1-%d, then ← →" % mini(cards.size(), 9))
+	else:
+		hud.set_build_locked(true, "Locked while climbing  ·  reorder before or after the climb")
+		if _selected_card >= 0:
+			_selected_card = -1
+			hud.set_selected_card(-1)
+
+
+func _toggle_passive(index: int) -> void:
+	if not can_reorder():
+		hud.toast("The build is locked while climbing. Reorder before or after the climb.", UIStyle.CREAM_DIM)
 		return
-	runner.continue_climb()
-	_window_closed.emit()
+	_selected_card = -1 if _selected_card == index else index
+	hud.set_selected_card(_selected_card)
+
+
+func _move_selected(step: int) -> void:
+	if _selected_card < 0:
+		return
+	_reorder(_selected_card, _selected_card + step)
+
+
+## Moves a passive card. Before the climb the running encounter takes the
+## new order at once (nothing has resolved yet), so the decision window's
+## previews update; after the section it applies to the next climb.
+func _reorder(from: int, to: int) -> void:
+	if not can_reorder():
+		hud.toast("The build is locked while climbing. Reorder before or after the climb.", UIStyle.CREAM_DIM)
+		return
+	if from < 0 or from >= cards.size() or to < 0 or to >= cards.size() or from == to:
+		return
+	var card := cards[from]
+	cards.remove_at(from)
+	cards.insert(to, card)
+	if _selected_card >= 0:
+		_selected_card = to
+	if runner != null and not runner.is_finished():
+		runner.cards.move_card(from, to)
+	hud.row.setup(cards)
+	hud.set_selected_card(_selected_card)
+	_update_lock()
+	if hud.window_open():
+		hud.refresh_window()
+	var names: PackedStringArray = []
+	for c in cards:
+		names.append(c.display_name)
+	hud.toast("Build order: " + "  ▸  ".join(names), UIStyle.SANDSTONE_LIGHT, 2.2)
+
+
+# ---- Input -------------------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		handle_key(event.keycode)
+
+
+## Keyboard shortcuts complement the mouse; both drive the same actions.
+func handle_key(keycode: Key) -> void:
+	var window := hud.window_open()
+	match keycode:
+		KEY_R:
+			play()
+		KEY_Q:
+			if window:
+				hud.decision.key_option("q")
+		KEY_W:
+			if window:
+				hud.decision.key_option("w")
+		KEY_E:
+			if window:
+				hud.decision.key_option("e")
+		KEY_S:
+			if window:
+				hud.decision.key_option("s")
+		KEY_ENTER, KEY_KP_ENTER:
+			if window:
+				hud.decision.key_enter()
+			elif runner != null and runner.is_finished():
+				play()
+		KEY_ESCAPE:
+			if window:
+				hud.decision.key_cancel()
+			elif _selected_card >= 0:
+				_selected_card = -1
+				hud.set_selected_card(-1)
+		KEY_SPACE:
+			_speed_index = (_speed_index + 1) % SPEEDS.size()
+			presenter.playback_speed = SPEEDS[_speed_index]
+			_update_hint()
+		KEY_LEFT, KEY_RIGHT:
+			_move_selected(-1 if keycode == KEY_LEFT else 1)
+		_:
+			var n: int = keycode - KEY_1
+			if n >= 0 and n < mini(cards.size(), 9):
+				_toggle_passive(n)
+
+
+func _update_hint() -> void:
+	hud.set_hint("R restart   ·   Space speed x%d" % int(presenter.playback_speed))
+
+
+# ---- Screen positions for the HUD ---------------------------------------------------
+
+func _climber_screen_pos() -> Vector2:
+	var p := presenter.climber_root.global_position + Vector3(0, 0.9, 0)
+	if camera.is_position_behind(p):
+		return get_viewport().get_visible_rect().size * 0.5
+	return camera.unproject_position(p)
+
+
+## The end of the next hazard beat on the climb path (x < 0 when none).
+func _hazard_screen_pos() -> Vector2:
+	if runner == null or not runner.has_next_beat():
+		return Vector2(-1, -1)
+	var i := runner.next_beat_index
+	if not route.beats[i].has_hazard():
+		return Vector2(-1, -1)
+	var curve := presenter.path.curve
+	var point := presenter.beat_end_points[i] if not presenter.beat_end_points.is_empty() else i + 1
+	var world := presenter.path.to_global(curve.get_point_position(point)) + Vector3(0, 0.7, 0)
+	if camera.is_position_behind(world):
+		return Vector2(-1, -1)
+	return camera.unproject_position(world)
 
 
 func _finish_smoke() -> void:
@@ -173,48 +343,3 @@ func _finish_smoke() -> void:
 		return
 	print("SMOKE OK")
 	get_tree().quit(0)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not (event is InputEventKey and event.pressed and not event.echo):
-		return
-	match event.keycode:
-		KEY_R:
-			play()
-		KEY_Q:
-			_play_active(0)
-		KEY_W:
-			_play_active(1)
-		KEY_E:
-			_play_active(2)
-		KEY_S:
-			_take_safer_route()
-		KEY_ENTER, KEY_KP_ENTER:
-			_continue()
-		KEY_SPACE:
-			_speed_index = (_speed_index + 1) % SPEEDS.size()
-			presenter.playback_speed = SPEEDS[_speed_index]
-			_update_hint()
-		KEY_LEFT, KEY_RIGHT:
-			_move_selected(-1 if event.keycode == KEY_LEFT else 1)
-		_:
-			var n: int = event.keycode - KEY_1
-			if n >= 0 and n < mini(cards.size(), 9):
-				_selected_card = -1 if _selected_card == n else n
-				hud.set_selected_card(_selected_card)
-
-
-## Rearranges the build: the same cards in a new order can score differently.
-func _move_selected(step: int) -> void:
-	var to := _selected_card + step
-	if _selected_card < 0 or to < 0 or to >= cards.size():
-		return
-	var card := cards[_selected_card]
-	cards.remove_at(_selected_card)
-	cards.insert(to, card)
-	_selected_card = to
-	play()
-
-
-func _update_hint() -> void:
-	hud.set_hint("Decision windows: Q W E active cards, S safer route, Enter continue.   R restart   Space speed x%d" % int(presenter.playback_speed))

@@ -46,7 +46,7 @@ godot_project/
   tests/                        plain headless test runner (no GUT)
 ```
 
-Climbing view (Phase 2): `scenes/climbing/climbing_encounter.tscn` (main scene) with `scripts/presentation/` (`climbing_encounter.gd`, `climb_presenter.gd`, `climber_animator.gd`, `follow_camera.gd`) and `scripts/ui/climb_hud.gd`.
+Climbing view (Phase 2): `scenes/climbing/climbing_encounter.tscn` (main scene) with `scripts/presentation/` (`climbing_encounter.gd`, `climb_presenter.gd`, `climber_animator.gd`, `follow_camera.gd`) and the encounter UI in `scripts/ui/` (see "Encounter UI" below).
 
 Planned (not built yet): `scenes/mountain/` (route map), `scenes/ui/` (decision windows, reward screen), `scenes/main/` (game flow).
 
@@ -71,8 +71,9 @@ Animation never feeds back into the simulation. Swapping the procedural `Climber
 | Effect Resolver | `CardEffect` subclasses applied by `CardManager` | Built (4 effects) |
 | Combo Manager | Chain and multiplier live in `RunState`; score windows in `ClimbResolver` | Built (basic) |
 | Character Presentation | `ClimbPresenter` (moves the climber along the route Path3D), `ClimberAnimator` (climb, reach, slip, rest, fall, celebrate), `FollowCamera` | Built (placeholder animation) |
-| Climbing HUD | `ClimbHUD`: section info, Grip/Stamina bars, Momentum, combo, score, upcoming beat, card row, trigger feed, outcome banner | Built |
-| Decision UI | Active-card and hazard windows | Not built (Phase 3/4). `RunState.hazard_wards` is a stand-in for Calculated Risk |
+| Climbing HUD | `ExpeditionHUD` and its components (see "Encounter UI") | Built (redesign, 21 Dec 2026) |
+| Decision UI | `DecisionWindowUI` with `HazardPanel`, `ActiveCard`s, the safer-route signpost, the Continue seal and `OutcomePreview` | Built |
+| Outcome forecasts | `EncounterForecast` (runs a choice on `EncounterRunner.fork()`) | Built |
 | Reward Manager | | Not built (Phase 4) |
 | Mountain Map Manager | | Not built (Phase 5) |
 
@@ -122,6 +123,31 @@ On The Broken Ridge with the default build, the Loose Rock choice now spans thre
 
 PROPOSALS: the costs, which windows each card allows, and "one action per window" covering the safer route too. If the route's first beat is a hazard, only the before-climb window opens.
 
+### Encounter UI (redesign brief, 21 Dec 2026)
+
+Inspired by the hierarchy and feel of Slay the Spire and Balatro; none of their art, layouts or branding is used. Everything is drawn in code (no image assets apart from two OFL fonts), so it scales cleanly: the project uses `canvas_items` stretch with `expand` aspect, laid out for 1280x720 and checked at 1280x800, 1600x900 and 1920x1080.
+
+| Component | Script | What it does |
+| --- | --- | --- |
+| ExpeditionHUD | `ui/expedition_hud.gd` | The CanvasLayer that composes everything below and routes beat feedback. Shows values handed to it; never changes the simulation. |
+| TopHud | `ui/top_hud.gd` | The top band: header, two bars, Momentum, combo, plus chips for a ready hazard ward or a boosted next move. |
+| EncounterHeader | `ui/encounter_header.gd` | Encounter name, act and section (placeholders until the map exists), route progress pips by beat type; the next beat pulses when it is a hazard. |
+| ResourceBar | `ui/resource_bar.gd` | Grip or Stamina: icon socket, segmented bar, animated value, delta chip, ghost preview of a choice. |
+| MomentumDisplay | `ui/momentum_display.gd` | Amber gem, pulse when Momentum rises, previewed value. |
+| ComboDisplay | `ui/combo_display.gd` | Score and the multiplier plaque with chain length; punch when the multiplier rises; previews. |
+| PassiveCardRow | `ui/passive_card_row.gd` | The build in true left-to-right order, numbered, with arrows; hover inspects ("resolves 2 of 4, after X, before Y"); drag or keys reorder, only between encounters; lock shown while climbing. |
+| DecisionWindowUI | `ui/decision_window_ui.gd` | The decision window (the simulation's window is the `DecisionWindow` class, hence the name): header ribbon, panels, the hand, hover / select / confirm, play animation. |
+| HazardPanel | `ui/hazard_panel.gd` | What's ahead: hazard illustration, heading, one-sentence danger with its damage, and what doing nothing costs. |
+| ActiveCard | `ui/active_card.gd` (on `ui/card_view.gd`) | Illustrated card: art, name, cost gem, effect, where it can be played, key, affordability with the reason on a ribbon. `CardView` is shared with the passive row at compact size. |
+| OutcomePreview | `ui/outcome_preview.gd` | With nothing focused: how each choice plays out on the next move. With an option focused: its cost now, the next move's outcome, Grip, Stamina, Momentum, points, combo, the rest of the section with no more choices, and the difference from doing nothing. Confirm plaque when selected. |
+| Others | `signpost_view.gd`, `continue_seal.gd`, `choice_tile.gd`, `info_panel.gd`, `plaque_button.gd`, `next_move_plate.gd`, `trigger_ticker.gd`, `feedback_layer.gd`, `card_art.gd`, `hud_icon.gd`, `ui_style.gd` | Safer route as a trail signpost (a route choice, not a card), the Continue medallion, shared tile behaviour and panels, the next-move plate, the numbered trigger chain, popups / sparks / orbs / shield rings next to the climber, code-drawn card art and icons, palette and fonts. |
+
+**Previews are exact.** `EncounterRunner.fork()` copies the encounter at its current point (resources, build order, window, used cards). `EncounterForecast.make(runner, choice, card)` applies a choice to the fork and plays the next movement and the rest of the section with no further choices. The simulation has no randomness, so the preview is what will happen; nothing is hardcoded. These were the only simulation changes: `RunState.copy()`, `CardManager.copy()`, `DecisionWindow.copy()`, `EncounterRunner.fork()` and `has_started_climbing()`, plus `wards` and `points_factor` in `RunState.snapshot()`. No calculation changed; the three smoke runs give the same results as before (385, 960 with Calculated Risk, 698 with the safer route).
+
+**Flow.** The simulation applies a choice first, then the UI animates what already happened: the played card flies to the climber, then the effect lands (ring, sparks, popups), passive reactions fire in order (the card flashes, an orb carries its effect to the climber, the ticker numbers the chain).
+
+**Reordering.** `climbing_encounter.gd: can_reorder()` allows it before the first beat resolves and after the section ends. Before the climb the running encounter takes the new order at once (nothing has resolved), so the window's previews update; after the section it applies to the next climb.
+
 ### Card data model
 
 A card is a `CardDefinition` resource with a list of `CardTrigger`s. A trigger is **event type + conditions + effects**. The starter cards all listen on `movement_succeeded`:
@@ -149,6 +175,8 @@ Reusable effects: add or multiply pending Momentum, add or multiply pending poin
 With these numbers The Broken Ridge with no cards scores 310 and ends at Grip 62 / Stamina 72 / Momentum 25. With the four cards in their default order and a hazard ward it scores 960 at a peak multiplier of x2.5; without the ward, the Loose Rock slip resets the chain and it scores 385. So the hazard decision already changes the result.
 
 ## 5. Testing
+
+`tests/unit/test_forecast.gd` checks that forecasts match the real play exactly (Calculated Risk, the safer route, the whole section), that they never change the real encounter, that unaffordable cards give their reason, and that a fork keeps the build order and used cards. Screenshots: `godot -- --capture=<folder>` (see README).
 
 Plain headless runner, no plugin: `godot --headless --script res://tests/run_tests.gd` (run `godot --headless --import` once first so class names register). `godot --headless -- --smoke` also plays the climbing view at 20x speed and fails if it doesn't finish or the climber doesn't reach the end of the path. 38 tests cover RunState, card order (both of Orange's arrangements, multiplier and points order, reordering, follow-ups, both chain limits, the numbered log), the resolver rules and event order, each card, the Momentum Machine chain and totals, build order, failure and stepping. Chosen over GUT to keep the repo dependency-free; switching to GUT later is easy because tests are plain methods.
 
