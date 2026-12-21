@@ -39,6 +39,11 @@ var start_state: ExpeditionState = null
 var expedition: ExpeditionState
 var map_screen: MapScreen
 var encounter: Node = null
+## True from picking a stop on the map until back on the map: the run saved
+## at the stop before, so quitting now loses this climb or trader visit.
+var in_section: bool = false
+## The kind of stop [member in_section] is about.
+var section_kind: MapNode.Kind = MapNode.Kind.CLIMB
 ## Reward screen and deck editor, above the map and the climbing view.
 var overlay: CanvasLayer
 var reward_screen: RewardScreen
@@ -124,13 +129,15 @@ func _on_node_confirmed(id: int) -> void:
 	var node := expedition.enter(id)
 	if node == null:
 		return
+	in_section = true
+	section_kind = node.kind
 	map_screen.accepting_input = false
 	var trail := expedition.last_trail_stamina
 	if node.is_climb():
 		map_screen.refresh()
 		if trail > 0 and not _smoke:
-			map_screen.toast("+%d Stamina on the walk to %s" % [trail, node.title()], UIStyle.COOL, 1.0)
-			await get_tree().create_timer(1.0).timeout
+			map_screen.toast("+%d Stamina on the walk to %s" % [trail, node.title()], UIStyle.COOL, 0.7)
+			await get_tree().create_timer(0.6, false).timeout
 		await _climb(node)
 	elif node.kind == MapNode.Kind.SHOP:
 		map_screen.refresh()
@@ -146,6 +153,7 @@ func _on_node_confirmed(id: int) -> void:
 		map_screen.toast(text, UIStyle.COOL)
 		map_screen.view.focus_on_current()
 	map_screen.accepting_input = true
+	in_section = false
 	if expedition.status == ExpeditionState.Status.CLIMBING:
 		map_ready.emit()
 	else:
@@ -157,6 +165,7 @@ func _on_node_confirmed(id: int) -> void:
 func _climb(node: MapNode) -> void:
 	var act_def := config.acts[node.act]
 	var enc: Node = load(CLIMBING_SCENE).instantiate()
+	enc.pause_hint = menu_mode
 	enc.route = node.route
 	enc.deck = expedition.deck  # the build, hand and order come from the deck
 	enc.hand_seed = ExpeditionAutopilot.hand_seed(expedition, node)

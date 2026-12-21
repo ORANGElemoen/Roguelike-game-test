@@ -91,6 +91,13 @@ const AUTHORED_ROUTE := "res://resources/encounters/broken_ridge.tres"
 @onready var camera: FollowCamera = $Camera
 
 const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
+## The playback speed carries from section to section (Space changes it).
+static var remembered_speed_index: int = 0
+## F: play fast until the next choice (decision window) or the end.
+const SKIP_SPEED := 10.0
+## Show "Esc pause" in the key hint (inside the main menu's game shell).
+var pause_hint: bool = false
+var _skipping: bool = false
 const C := EncounterForecast.Choice
 
 var runner: EncounterRunner
@@ -127,6 +134,9 @@ func _ready() -> void:
 		presenter.beat_end_points = RouteStage.build(self, route, act)
 	elif act != null:
 		RouteStage.apply_look(self, act)
+	if not _smoke:
+		_speed_index = clampi(remembered_speed_index, 0, SPEEDS.size() - 1)
+		presenter.playback_speed = SPEEDS[_speed_index]
 	if _smoke and expedition_mode:
 		presenter.playback_speed = 20.0
 	elif _smoke:
@@ -211,16 +221,18 @@ func play() -> void:
 				r.beat_index + 1, r.beat.display_name, r.outcome_name(), r.state_after.grip,
 				r.state_after.stamina, r.state_after.momentum, r.state_after.score, r.trigger_chain()])
 		if runner.has_open_window():
+			_stop_skipping()
 			hud.show_upcoming(route.beats[runner.next_beat_index])
 			if not _smoke:
 				# Let the beat's feedback play before the climb pauses.
-				await get_tree().create_timer(0.8 / presenter.playback_speed).timeout
+				await get_tree().create_timer(0.8 / presenter.playback_speed, false).timeout
 				if run_id != _run_id:
 					return
 			await _handle_window()
 			if run_id != _run_id:
 				return
 
+	_stop_skipping()
 	hud.show_upcoming(null)
 	hud.show_state(runner.result.final_state)
 	_update_lock()
@@ -244,7 +256,7 @@ func play() -> void:
 	if expedition_mode and runner.result.completed:
 		# The rewards open by themselves after a moment on the top; the
 		# plaque (or Enter) skips the wait.
-		await get_tree().create_timer(AUTO_REWARD_DELAY).timeout
+		await get_tree().create_timer(AUTO_REWARD_DELAY, false).timeout
 		if run_id == _run_id and not overlay_open():
 			_leave()
 		return
@@ -411,6 +423,16 @@ func _build_overlay() -> void:
 	_editor.closed.connect(_on_editor_closed)
 
 
+## True when Esc has something to clear in the climb (a picked option in
+## the open window, or a selected card); otherwise Esc opens the pause menu.
+func wants_escape() -> bool:
+	if overlay_open():
+		return true
+	if hud.window_open() and hud.decision.selected_id() != "":
+		return true
+	return _selected_card >= 0
+
+
 func overlay_open() -> bool:
 	return (_rewards != null and _rewards.is_open()) or (_editor != null and _editor.is_open())
 
@@ -518,8 +540,15 @@ func handle_key(keycode: Key) -> void:
 				hud.set_selected_card(-1)
 		KEY_SPACE:
 			_speed_index = (_speed_index + 1) % SPEEDS.size()
-			presenter.playback_speed = SPEEDS[_speed_index]
+			remembered_speed_index = _speed_index
+			if not _skipping:
+				presenter.playback_speed = SPEEDS[_speed_index]
 			_update_hint()
+		KEY_F:
+			if not window and runner != null and not runner.is_finished():
+				_skipping = not _skipping
+				presenter.playback_speed = SKIP_SPEED if _skipping else SPEEDS[_speed_index]
+				_update_hint()
 		KEY_LEFT, KEY_RIGHT:
 			_move_selected(-1 if keycode == KEY_LEFT else 1)
 		_:
@@ -530,10 +559,21 @@ func handle_key(keycode: Key) -> void:
 
 func _update_hint() -> void:
 	var deck_hint := "   ·   D deck" if deck != null else ""
+	var speed := "Space speed x%d   ·   F %s" % [int(SPEEDS[_speed_index]), "skipping to the next choice" if _skipping else "skip to the next choice"]
 	if expedition_mode:
-		hud.set_hint("Space speed x%d%s" % [int(presenter.playback_speed), deck_hint])
+		hud.set_hint("%s%s%s" % [speed, deck_hint, "   ·   Esc pause" if pause_hint else ""])
 	else:
-		hud.set_hint("R restart   ·   Space speed x%d%s" % [int(presenter.playback_speed), deck_hint])
+		hud.set_hint("R restart   ·   %s%s" % [speed, deck_hint])
+
+
+## Back to the chosen speed once a choice comes up or the section ends.
+func _stop_skipping() -> void:
+	if not _skipping:
+		return
+	_skipping = false
+	if not _smoke:
+		presenter.playback_speed = SPEEDS[_speed_index]
+	_update_hint()
 
 
 # ---- Screen positions for the HUD ---------------------------------------------------

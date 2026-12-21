@@ -10,6 +10,7 @@ extends SceneTree
 ## act N (1-3). --quick runs only the three policies that take rewards.
 
 const POLICIES := [
+	["careful, best card", ExpeditionAutopilot.Policy.CAREFUL, ExpeditionAutopilot.RewardPick.BEST],
 	["careful, first card", ExpeditionAutopilot.Policy.CAREFUL, ExpeditionAutopilot.RewardPick.FIRST],
 	["careful, random card", ExpeditionAutopilot.Policy.CAREFUL, ExpeditionAutopilot.RewardPick.RANDOM],
 	["sloppy, random card", ExpeditionAutopilot.Policy.SLOPPY, ExpeditionAutopilot.RewardPick.RANDOM],
@@ -30,7 +31,7 @@ func _init() -> void:
 		elif a.begins_with("--set="):
 			_apply_override(cfg, a.trim_prefix("--set="))
 	for p in POLICIES:
-		if quick and (p[2] == ExpeditionAutopilot.RewardPick.NONE):
+		if quick and (p[2] == ExpeditionAutopilot.RewardPick.NONE or p[2] == ExpeditionAutopilot.RewardPick.FIRST):
 			continue
 		_report(cfg, runs, p[0], p[1], p[2])
 	quit()
