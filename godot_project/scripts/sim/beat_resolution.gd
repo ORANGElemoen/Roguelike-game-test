@@ -33,6 +33,9 @@ var multiplier_used: float = 1.0
 var grip_delta: int = 0
 var stamina_delta: int = 0
 var hazard_avoided: bool = false
+## RunState.snapshot() right after this beat resolved. Presentation shows
+## these values once the beat's animation has played.
+var state_after: Dictionary = {}
 
 var events: Array[ClimbEvent] = []
 var triggers: Array[TriggerRecord] = []

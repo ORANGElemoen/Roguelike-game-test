@@ -1,0 +1,117 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/climbing_encounter.gd" id="1_encounter"]
+[ext_resource type="Resource" path="res://resources/encounters/broken_ridge.tres" id="2_route"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="3_card_script"]
+[ext_resource type="Resource" path="res://resources/cards/dynamic_climber.tres" id="4_dynamic"]
+[ext_resource type="Resource" path="res://resources/cards/flow_state.tres" id="5_flow"]
+[ext_resource type="Resource" path="res://resources/cards/summiteers_watch.tres" id="6_watch"]
+[ext_resource type="Resource" path="res://resources/cards/precision_footwork.tres" id="7_footwork"]
+[ext_resource type="PackedScene" path="res://assets/environments/cliff_face.glb" id="8_cliff"]
+[ext_resource type="PackedScene" path="res://assets/environments/ledge_small.glb" id="9_ledge_small"]
+[ext_resource type="PackedScene" path="res://assets/environments/ledge_rest.glb" id="10_ledge_rest"]
+[ext_resource type="PackedScene" path="res://assets/environments/loose_rock.glb" id="11_loose_rock"]
+[ext_resource type="PackedScene" path="res://assets/characters/climber_placeholder.glb" id="12_climber"]
+[ext_resource type="Script" path="res://scripts/presentation/climber_animator.gd" id="13_animator"]
+[ext_resource type="Script" path="res://scripts/presentation/follow_camera.gd" id="14_camera"]
+[ext_resource type="Script" path="res://scripts/presentation/climb_presenter.gd" id="15_presenter"]
+[ext_resource type="Script" path="res://scripts/ui/climb_hud.gd" id="16_hud"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
+sky_top_color = Color(0.36, 0.55, 0.82, 1)
+sky_horizon_color = Color(0.74, 0.82, 0.92, 1)
+ground_bottom_color = Color(0.3, 0.2, 0.14, 1)
+ground_horizon_color = Color(0.74, 0.82, 0.92, 1)
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("ProceduralSkyMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 2
+sky = SubResource("Sky_main")
+ambient_light_source = 3
+ambient_light_energy = 0.8
+tonemap_mode = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
+albedo_color = Color(0.55, 0.36, 0.24, 1)
+roughness = 0.95
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+material = SubResource("StandardMaterial3D_ground")
+size = Vector2(60, 60)
+
+[sub_resource type="Curve3D" id="Curve3D_route"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -1.6, 0, 1.3, 0, 0, 0, 0, 0, 0, -1.2, 1.3, 1.15, 0, 0, 0, 0, 0, 0, -0.9, 2.6, 1.1, 0, 0, 0, 0, 0, 0, 0.1, 3.3, 1.2, 0, 0, 0, 0, 0, 0, 0.9, 3.95, 1.1, 0, 0, 0, 0, 0, 0, 1.9, 3.95, 1.1, 0, 0, 0, 0, 0, 0, 1.8, 5, 1.05, 0, 0, 0, 0, 0, 0, 1.5, 5.6, 0),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 8
+
+[node name="ClimbingEncounter" type="Node3D"]
+script = ExtResource("1_encounter")
+route = ExtResource("2_route")
+cards = Array[ExtResource("3_card_script")]([ExtResource("4_dynamic"), ExtResource("5_flow"), ExtResource("6_watch"), ExtResource("7_footwork")])
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_main")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.8137334, -0.47239706, 0.33864275, 0, 0.58262295, 0.8127426, -0.5812382, -0.6613558, 0.4740998, 0, 10, 0)
+light_color = Color(1, 0.88, 0.74, 1)
+light_energy = 1.2
+shadow_enabled = true
+
+[node name="Terrain" type="Node3D" parent="."]
+
+[node name="Ground" type="MeshInstance3D" parent="Terrain"]
+mesh = SubResource("PlaneMesh_ground")
+
+[node name="CliffLeft" parent="Terrain" instance=ExtResource("8_cliff")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0)
+
+[node name="CliffRight" parent="Terrain" instance=ExtResource("8_cliff")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, -0.4, -0.3)
+
+[node name="LedgeSmall" parent="Terrain" instance=ExtResource("9_ledge_small")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 2.25, 0.65)
+
+[node name="LedgeRest" parent="Terrain" instance=ExtResource("10_ledge_rest")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 3.45, 0.45)
+
+[node name="LooseRock" parent="Terrain" instance=ExtResource("11_loose_rock")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 3.05, 1.35)
+
+[node name="BoulderBase" parent="Terrain" instance=ExtResource("11_loose_rock")]
+transform = Transform3D(0.5, 0, 0.866025, 0, 1, 0, -0.866025, 0, 0.5, -2.8, 0, 1.4)
+
+[node name="ClimbPath" type="Path3D" parent="."]
+curve = SubResource("Curve3D_route")
+
+[node name="ClimberFollow" type="PathFollow3D" parent="ClimbPath"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, 1.3)
+rotation_mode = 0
+loop = false
+
+[node name="ClimberRoot" type="Node3D" parent="ClimbPath/ClimberFollow"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+script = ExtResource("13_animator")
+
+[node name="Model" parent="ClimbPath/ClimberFollow/ClimberRoot" instance=ExtResource("12_climber")]
+
+[node name="Camera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+fov = 50.0
+current = true
+script = ExtResource("14_camera")
+target = NodePath("../ClimbPath/ClimberFollow")
+
+[node name="ClimbPresenter" type="Node" parent="." node_paths=PackedStringArray("path", "follow", "animator", "climber_root")]
+script = ExtResource("15_presenter")
+path = NodePath("../ClimbPath")
+follow = NodePath("../ClimbPath/ClimberFollow")
+animator = NodePath("../ClimbPath/ClimberFollow/ClimberRoot")
+climber_root = NodePath("../ClimbPath/ClimberFollow/ClimberRoot")
+beat_end_points = PackedInt32Array(1, 2, 4, 5, 7)
+
+[node name="ClimbHUD" type="CanvasLayer" parent="."]
+script = ExtResource("16_hud")
