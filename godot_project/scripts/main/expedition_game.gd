@@ -19,7 +19,22 @@ extends Node
 
 const CLIMBING_SCENE := "res://scenes/climbing/climbing_encounter.tscn"
 
+## Hooks for GameShell (main menu, saves, end-of-run screen):
+## a new expedition began (a fresh one or a loaded one).
+signal expedition_started(expedition: ExpeditionState)
+## Back on the map and taking input after a stop (a good moment to save).
+signal map_ready
+## A climbing section ended (before the reward).
+signal section_finished(node: MapNode, result: EncounterResult)
+## The expedition ended (summit or fall), back on the map.
+signal expedition_ended(expedition: ExpeditionState)
+
 @export var config: ExpeditionConfig
+## Set by GameShell: the end of a run hands over to the shell's end screen
+## instead of the map's own end panel.
+var menu_mode: bool = false
+## Set before adding to the tree to resume a saved expedition.
+var start_state: ExpeditionState = null
 
 var expedition: ExpeditionState
 var map_screen: MapScreen
@@ -64,7 +79,11 @@ func _ready() -> void:
 	deck_editor = DeckEditor.new()
 	deck_editor.closed.connect(_on_deck_editor_closed)
 	overlay.add_child(deck_editor)
-	new_expedition(_seed)
+	if start_state != null:
+		use_expedition(start_state)
+		start_state = null
+	else:
+		new_expedition(_seed)
 	for a in args:
 		if a.begins_with("--capture-map="):
 			var cap: Node = load("res://scripts/debug/map_capture.gd").new()
@@ -82,10 +101,21 @@ func new_expedition(seed: int = -1) -> void:
 		seed = randi() % 1000000
 	if deck_editor != null and deck_editor.is_open():
 		deck_editor.close()
-	expedition = ExpeditionState.create(config, seed)
-	map_screen.setup(expedition)
+	use_expedition(ExpeditionState.create(config, seed))
 	if not _smoke:
 		map_screen.toast("A new mountain (seed %d). Choose your first route." % seed, UIStyle.SANDSTONE_LIGHT, 2.4)
+
+
+## Plays [param e] from where it stands (a new or a loaded expedition).
+func use_expedition(e: ExpeditionState) -> void:
+	if deck_editor != null and deck_editor.is_open():
+		deck_editor.close()
+	expedition = e
+	map_screen.setup(expedition)
+	map_screen.view.focus_on_current(false)
+	expedition_started.emit(expedition)
+	if expedition.status == ExpeditionState.Status.CLIMBING:
+		map_ready.emit()
 
 
 func _on_node_confirmed(id: int) -> void:
@@ -116,6 +146,10 @@ func _on_node_confirmed(id: int) -> void:
 		map_screen.toast(text, UIStyle.COOL)
 		map_screen.view.focus_on_current()
 	map_screen.accepting_input = true
+	if expedition.status == ExpeditionState.Status.CLIMBING:
+		map_ready.emit()
+	else:
+		expedition_ended.emit(expedition)
 
 
 ## Swaps the map for the climbing view, waits for the section to end and
@@ -141,6 +175,7 @@ func _climb(node: MapNode) -> void:
 	var result: EncounterResult = out[0]
 	var state: RunState = out[1]
 	expedition.finish_section(node, result, state)
+	section_finished.emit(node, result)
 	await reward_step(node, result)
 	encounter = null
 	enc.queue_free()

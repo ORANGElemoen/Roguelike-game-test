@@ -1,0 +1,331 @@
+extends SceneTree
+## Menu flow tests: the real main scene (GameShell) played by key, the way
+## a person would: main menu → run → Success / Failed with stats → main
+## menu; save and quit, then Load save; settings; the pause menu.
+##
+##   godot --headless --script res://tests/run_menu_flow_tests.gd
+##
+## Exit code 0 = all passed. Uses test save files in user://, so the
+## player's own save and settings are never touched.
+
+const GAME_SCENE := "res://scenes/main/main_menu.tscn"
+const MAX_FRAMES := 20000
+
+var shell: GameShell
+var failures: PackedStringArray = []
+var _scenario: String = ""
+var _total := 0
+
+
+func _initialize() -> void:
+	RunSave.path = "user://test_flow_run_save.json"
+	GameSettings.path = "user://test_flow_settings.cfg"
+	_run.call_deferred()
+
+
+func _run() -> void:
+	for name in [
+		"the_game_opens_on_the_main_menu",
+		"start_run_fall_show_stats_done_back_to_menu",
+		"save_and_quit_then_load_resumes",
+		"start_over_a_save_asks_first",
+		"settings_change_the_buses_and_persist",
+		"esc_on_the_map_pauses_and_resumes",
+		"the_menu_plaque_never_hides_a_route_point",
+	]:
+		_total += 1
+		_scenario = name
+		var before := failures.size()
+		RunSave.delete()
+		await _start()
+		await call(name)
+		await _stop()
+		if failures.size() == before:
+			print("  PASS  menu::%s" % name)
+	RunSave.delete()
+	if FileAccess.file_exists(GameSettings.path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
+	for f in failures:
+		printerr("  FAIL  menu::%s" % f)
+	var seen := {}
+	for f in failures:
+		seen[f.get_slice(":", 0)] = true
+	print("\n%d menu flow tests, %d failed" % [_total, seen.size()])
+	quit(1 if seen.size() > 0 else 0)
+
+
+# ---- Scenarios ---------------------------------------------------------------------
+
+func the_game_opens_on_the_main_menu() -> void:
+	_check(ProjectSettings.get_setting("application/run/main_scene") == GAME_SCENE, "F5 opens the game shell")
+	_check(shell.menu_layer.visible and shell.menu.accepting_input, "the main menu shows and takes keys")
+	_check(shell.game == null, "no run yet")
+	_check(shell.menu.load_button.disabled, "Load save is greyed out with no save")
+	_check(shell.menu._focus == 0, "Start run has focus")
+
+
+## The whole loop: Start run, a fall ends it, FAILED with stats, Done back
+## to the menu. A finished run leaves no save behind.
+func start_run_fall_show_stats_done_back_to_menu() -> void:
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(shell.game != null and not shell.menu_layer.visible, "Enter on Start run starts a run")
+	if shell.game == null:
+		return
+	_check(RunSave.exists(), "the run saves at base camp")
+	var e := shell.game.expedition
+	e.grip = 1
+	e.stamina = 1
+	e.deck.add_card(CardPool.load_all().get_card(&"dyno"))
+	await _enter_first_climb()
+	await _play_until(func() -> bool: return shell.end_screen.is_open())
+	_check(shell.end_screen.is_open(), "the end screen shows after the fall")
+	_check(not shell.end_screen.won, "it says FAILED")
+	_check(not shell.game.map_screen.end_panel.visible, "the map's own end panel stays hidden")
+	_check(not RunSave.exists(), "a finished run deletes its save")
+	_check(shell.stats.sections.size() == 1, "the climb is in the stats")
+	shell.end_screen.handle_key(KEY_S)
+	_check(shell.end_screen.stats_shown, "S shows the stats")
+	_check(not shell.end_screen.stat_rows.is_empty(), "there are stat rows")
+	shell.game.map_screen.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(shell.end_screen.is_open(), "the map under the end screen ignores Enter")
+	shell.end_screen.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(shell.game == null, "Done ends the run")
+	_check(shell.menu_layer.visible and shell.menu.accepting_input, "Done goes back to the main menu")
+	_check(shell.menu.load_button.disabled, "no save to load after a finished run")
+
+
+## Take a stop, quit from the pause menu, then Load save puts you back on
+## the same mountain at the same point with the same stats.
+func save_and_quit_then_load_resumes() -> void:
+	shell.start_new_run(7)
+	await _frames(3)
+	await _enter_first_climb()
+	await _play_until(func() -> bool: return _map_idle())
+	var e := shell.game.expedition
+	if e.status != ExpeditionState.Status.CLIMBING:
+		_check(false, "fell on the first climb of seed 7 (test needs a survivable start)")
+		return
+	var where := e.current_id
+	var grip := e.grip
+	var score := e.score
+	var cards: Dictionary = e.deck.to_dict()
+	var sections := shell.stats.sections.size()
+	shell.open_pause()
+	_check(shell.pause_menu.is_open(), "the pause menu opens on the map")
+	shell.pause_menu.handle_key(KEY_DOWN)
+	shell.pause_menu.handle_key(KEY_DOWN)
+	shell.pause_menu.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(shell.game == null and shell.menu_layer.visible, "Save and quit goes to the main menu")
+	_check(not shell.menu.load_button.disabled, "Load save is available")
+	_check(shell.menu.load_button.subtitle.begins_with("Act I"), "Load save says where the run is: %s" % shell.menu.load_button.subtitle)
+	_check(shell.menu._focus == 1, "the menu starts on Load save")
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(shell.game != null, "Load save starts the run")
+	if shell.game == null:
+		return
+	var l := shell.game.expedition
+	_check(l.seed == 7 and l.current_id == where, "back at the same point on the same mountain")
+	_check(l.grip == grip and l.score == score, "the same Grip and score")
+	_check(l.deck.to_dict() == cards, "the same deck")
+	_check(shell.stats.sections.size() == sections, "the stats carried over")
+	_check(shell.game.map_screen.accepting_input, "the map takes keys")
+
+
+func start_over_a_save_asks_first() -> void:
+	shell.start_new_run(11)
+	await _frames(3)
+	shell.save_and_quit_to_menu()
+	await _frames(2)
+	_check(RunSave.exists(), "there is a save")
+	shell.menu._set_focus(0)
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(shell.confirm.is_open(), "Start run over a save asks first")
+	_check(not shell.menu.accepting_input, "the menu waits")
+	shell.confirm.handle_key(KEY_ENTER)  # focus starts on Keep my save
+	await _frames(2)
+	_check(shell.game == null and RunSave.exists(), "Keep my save keeps it")
+	_check(shell.menu.accepting_input, "the menu takes keys again")
+	shell.menu._set_focus(0)
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(2)
+	shell.confirm.handle_key(KEY_LEFT)
+	shell.confirm.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(shell.game != null, "Start new run starts one")
+	if shell.game != null:
+		_check(shell.stats != null and shell.stats.sections.is_empty(), "fresh stats")
+
+
+func settings_change_the_buses_and_persist() -> void:
+	shell.menu._set_focus(2)
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(shell.settings.is_open(), "Settings opens")
+	_check(not shell.menu.accepting_input, "the menu waits under it")
+	var before := GameSettings.music_volume
+	shell.settings.handle_key(KEY_LEFT)
+	shell.settings.handle_key(KEY_LEFT)
+	_check(GameSettings.music_volume < before, "← turns the music down")
+	var bus := AudioServer.get_bus_index(GameSettings.MUSIC_BUS)
+	_check(is_equal_approx(AudioServer.get_bus_volume_db(bus), GameSettings.volume_to_db(GameSettings.music_volume)), "the Music bus follows")
+	shell.settings.handle_key(KEY_DOWN)
+	shell.settings.handle_key(KEY_LEFT)
+	_check(GameSettings.sfx_volume < 0.8, "the SFX slider works")
+	shell.settings.handle_key(KEY_DOWN)
+	shell.settings.handle_key(KEY_RIGHT)
+	_check(GameSettings.brightness > 1.0, "→ raises brightness")
+	_check(shell.brightness._rect.visible, "the brightness layer is on")
+	var saved_music := GameSettings.music_volume
+	shell.settings.handle_key(KEY_ESCAPE)
+	await _frames(2)
+	_check(not shell.settings.is_open() and shell.menu.accepting_input, "Esc closes Settings back to the menu")
+	GameSettings.reset_to_defaults()
+	GameSettings.load_settings()
+	_check(is_equal_approx(GameSettings.music_volume, saved_music), "settings were saved")
+	GameSettings.reset_to_defaults()
+	GameSettings.save_settings()
+	_check(not shell.brightness._rect.visible, "100% brightness hides the layer")
+
+
+func esc_on_the_map_pauses_and_resumes() -> void:
+	shell.start_new_run(3)
+	await _frames(3)
+	var ms := shell.game.map_screen
+	ms.select(-2)
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(shell.pause_menu.is_open(), "Esc on the map opens the pause menu")
+	_check(not ms.accepting_input, "the map ignores keys while paused")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(not shell.pause_menu.is_open() and ms.accepting_input, "Esc again resumes")
+	var reach := shell.game.expedition.reachable()
+	ms.select(reach[0].id)
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(not shell.pause_menu.is_open(), "with a point selected, Esc only clears it")
+	shell.menu_plaque.pressed.emit()
+	await _frames(1)
+	_check(shell.pause_menu.is_open(), "the Menu plaque opens it too")
+	shell.pause_menu.handle_key(KEY_DOWN)
+	shell.pause_menu.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(shell.settings.is_open() and not shell.pause_menu.visible, "Settings from the pause menu")
+	shell.settings.handle_key(KEY_ESCAPE)
+	await _frames(2)
+	_check(shell.pause_menu.is_open() and shell.pause_menu.visible, "closing Settings goes back to the pause menu")
+
+
+## Every point in reach, from every point on a few mountains, stays clear
+## of the Menu plaque in the corner (needs a window: xvfb-run --resolution).
+func the_menu_plaque_never_hides_a_route_point() -> void:
+	if DisplayServer.get_name() == "headless":
+		print("  SKIP  menu::the_menu_plaque_never_hides_a_route_point (needs a window: run under xvfb-run with --resolution)")
+		return
+	shell.start_new_run(1)
+	await _frames(3)
+	var ms := shell.game.map_screen
+	var hidden: PackedStringArray = []
+	var checked := 0
+	for seed in [1, 2, 3, 7, 11, 19]:
+		shell.game.new_expedition(seed)
+		await _frames(2)
+		var e := shell.game.expedition
+		for n in [null] + e.map.nodes:
+			e.current_id = -1 if n == null else n.id
+			ms.refresh(false)
+			ms.view.focus_on_current(false)
+			await _frames(2)
+			var plaque := shell.menu_plaque.get_global_rect().grow(6)
+			for r in e.reachable():
+				checked += 1
+				if plaque.has_point(ms.view.screen_pos(r.id)):
+					hidden.append("s%d to %d" % [seed, r.id])
+	_check(checked > 100, "checked enough points (%d)" % checked)
+	_check(hidden.is_empty(), "points under the Menu plaque: %s" % ", ".join(hidden))
+
+
+# ---- Helpers ---------------------------------------------------------------------------
+
+func _start() -> void:
+	shell = load(GAME_SCENE).instantiate()
+	root.add_child(shell)
+	await _frames(3)
+
+
+func _stop() -> void:
+	shell.queue_free()
+	await _frames(3)
+
+
+func _map_idle() -> bool:
+	return shell.game != null and shell.game.encounter == null and not shell.game.reward_screen.is_open() and shell.game.map_screen.is_inside_tree() and shell.game.map_screen.accepting_input
+
+
+func _enter_first_climb() -> void:
+	for n in shell.game.expedition.reachable():
+		if n.is_climb():
+			shell.game.map_screen.select(n.id)
+			shell.game.map_screen.handle_key(KEY_ENTER)
+			break
+	var frames := 0
+	while shell.game.encounter == null and frames < 600:
+		await process_frame
+		frames += 1
+
+
+## Plays safe choices, Enter after the section and the first reward until
+## [param done] is true.
+func _play_until(done: Callable) -> void:
+	var frames := 0
+	while frames < MAX_FRAMES:
+		await process_frame
+		frames += 1
+		if done.call():
+			return
+		if shell.game == null:
+			continue
+		if shell.game.reward_screen.is_open():
+			_press(KEY_1)
+			_press(KEY_ENTER)
+			continue
+		var enc = shell.game.encounter
+		if enc == null:
+			continue
+		enc.presenter.playback_speed = 20.0
+		if enc.hud.window_open():
+			var runner: EncounterRunner = enc.runner
+			if runner.window.kind == DecisionWindow.Kind.HAZARD and not runner.window.acted:
+				enc.handle_key(KEY_S)
+				enc.handle_key(KEY_S)
+			else:
+				enc.handle_key(KEY_ENTER)
+		elif enc.is_section_over():
+			enc.handle_key(KEY_ENTER)
+	_check(false, "stuck")
+
+
+func _press(key: Key) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = key
+	ev.pressed = true
+	root.push_input(ev)
+	var up := ev.duplicate()
+	up.pressed = false
+	root.push_input(up)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		failures.append("%s: %s" % [_scenario, message])
