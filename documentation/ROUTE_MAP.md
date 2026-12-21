@@ -99,6 +99,10 @@ What changed in feel: a run is now about growing your score engine as well as st
 
 Every act now has at least one trader (a cache turns into one when the roll gave none), with six cards and one on sale. Same 200 seeds: careful + first card 53%, careful + random card 51%, sloppy 11%, careful no rewards 13%, passive 0%. Turning a climb rather than a cache into the trader made the summit easier (58%), so caches go first.
 
+### Third pass: a bigger hand, a smaller passive row (21 December 2026, night)
+
+Orange's playtest asked for fewer passive cards than cards you play. The passive row is now 3 techniques plus equipment, and each section deals a hand of 6 from a climbing deck of up to 10. Careful + first card summits 38% (was 51%), sloppy 25% (was 11%), careful without rewards 42% (was 13%). Details, and why rewards matter less to the autopilot now, are in [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md#hand-and-passive-row-orange-s-playtest-21-december-2026).
+
 ### Next steps (not built)
 
 - **Spending Supplies** beyond the trader: removing a card, upgrades, or a rescue.

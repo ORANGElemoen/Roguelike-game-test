@@ -198,14 +198,14 @@ All numbers are PROPOSALS, each one constant to change:
 
 **New active cards:** Brace (cancel the next hazard for 12 Stamina), Rest Step (free on a ledge: +6 Grip, +12 Stamina), Warm Up, Big Reach, Bolt Anchor, Crimp Focus.
 
-**Balance** (`balance_report.gd`, 200 expeditions). The autopilot now plays any hazard card in its hand (else the safer route) and Grip and Stamina cards when they wouldn't be wasted, and takes a reward card that fits the loadout.
+**Balance** (`balance_report.gd`, 200 expeditions, with points targets and traders from PR #13). The autopilot now plays any hazard card in its hand (else the safer route) and Grip and Stamina cards when they wouldn't be wasted, and takes a reward card that fits the loadout.
 
-| Autopilot | Summit before | Summit now |
+| Autopilot | Summit before (main after PR #13) | Summit now |
 | --- | --- | --- |
-| Careful, first card | 45% | 42% |
-| Careful, random card | 41% | 44% |
-| Sloppy, random card | 17% | 29% |
-| Careful, no rewards | 12% | 43% |
+| Careful, first card | 51% | 38% |
+| Careful, random card | 50% | 44% |
+| Sloppy, random card | 11% | 25% |
+| Careful, no rewards | 13% | 42% |
 | Passive | 0% | 0% |
 
-Rewards no longer change the autopilot's summit rate, because it only plays survival cards. Most new reward cards add score, which it ignores. A person who plays score cards well scores more but survives no better. If rewards should matter more for survival, the next step is offering more Grip and Stamina cards, or sustain passives.
+What it means: a careful climber summits a bit less often than before, and a sloppy one more often, because the hand's Grip and Stamina cards forgive mistakes. Rewards barely change the autopilot's summit rate now. It only plays survival cards, and with 3 technique slots most score cards wait on the bench. A person who plays the score cards well will hit more points targets than the autopilot. Tried and set aside: a starter climbing deck of 5 (no Rest Step or Emergency Supplies) gave careful 33 to 38% and no rewards 29%; 4 technique slots gave careful 34% before the points targets; 3 cards per window changed nothing.
