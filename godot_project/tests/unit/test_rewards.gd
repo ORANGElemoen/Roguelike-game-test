@@ -46,7 +46,7 @@ func test_offer_mixes_kinds() -> void:
 			var k := RewardGenerator._kind(c)
 			kinds[k] = int(kinds.get(k, 0)) + 1
 		for k in kinds:
-			assert_true(int(kinds[k]) <= RewardGenerator.MAX_SAME_KIND, "seed %d" % seed)
+			assert_true(int(kinds[k]) <= int(RewardGenerator.MAX_PER_KIND[k]), "seed %d kind %d" % [seed, k])
 
 
 func test_same_seed_same_offer() -> void:

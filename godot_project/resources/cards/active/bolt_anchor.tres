@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_cngso"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_grip_effect.gd" id="2_xrn77"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="3_gvh3r"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="4_xdqts"]
+
+[sub_resource type="Resource" id="Resource_s7gyv"]
+script = ExtResource("2_xrn77")
+amount = 30
+
+[resource]
+script = ExtResource("3_gvh3r")
+id = &"bolt_anchor"
+display_name = "Bolt Anchor"
+description = "+30 Grip now."
+category = 1
+rarity = 1
+play_windows = 7
+cost_momentum = 20
+play_effects = Array[ExtResource("1_cngso")]([SubResource("Resource_s7gyv")])

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_xpvrk"]
+[ext_resource type="Script" path="res://scripts/cards/effects/add_score_multiplier_effect.gd" id="2_0g3fs"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="3_d7jnj"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="4_4m0je"]
+
+[sub_resource type="Resource" id="Resource_b04c3"]
+script = ExtResource("2_0g3fs")
+amount = 1.0
+
+[resource]
+script = ExtResource("3_d7jnj")
+id = &"crimp_focus"
+display_name = "Crimp Focus"
+description = "+1 score multiplier. A slip still resets it."
+category = 1
+rarity = 2
+play_windows = 5
+cost_stamina = 20
+play_effects = Array[ExtResource("1_xpvrk")]([SubResource("Resource_b04c3")])

@@ -8,8 +8,8 @@ extends RefCounted
 ##
 ## Decision windows (design decisions 8, 9, 22, 23): a window opens before
 ## the climb, before each hazard beat and after each resting ledge. While
-## one is open the player may play ONE active card from the loadout (each
-## card once per section), or take the safer route at a hazard, then
+## one is open the player may play up to DecisionWindow.MAX_PLAYS active
+## cards from the hand drawn for this section (each card once per section), or take the safer route at a hazard, then
 ## continue_climb(). step() and run_to_end() simply continue past any open
 ## window, so code that ignores windows still works.
 
@@ -20,7 +20,8 @@ signal window_opened(window: DecisionWindow)
 ## An active card was played; [param record] is its trigger-log entry.
 signal active_card_played(record: TriggerRecord)
 
-const MAX_ACTIVE_CARDS := 3
+## The hand: active cards drawn for this section (PlayerDeck.HAND_SIZE).
+const MAX_ACTIVE_CARDS := 6
 
 enum Status {
 	NOT_STARTED = 0,
@@ -84,7 +85,9 @@ func why_not_playable(card: CardDefinition) -> String:
 	if window == null:
 		return "No decision window is open."
 	if window.acted:
-		return "You've already acted in this window."
+		if window.safer_route_chosen:
+			return "You've taken the safer route in this window."
+		return "You've played %d cards in this window." % DecisionWindow.MAX_PLAYS
 	if not active_cards.has(card):
 		return "%s isn't in your active cards." % card.display_name
 	if _used_actives.has(card.id):
@@ -119,7 +122,7 @@ func play_active(card: CardDefinition) -> String:
 	var record := TriggerRecord.new(window.next_beat_index, label, event.type, card.id, card.display_name, ", ".join(texts))
 	trigger_log.add(record)
 	_used_actives.append(card.id)
-	window.acted = true
+	window.plays += 1
 	active_card_played.emit(record)
 	# Passives react to the play, then to anything the play changed.
 	_dispatch(event, null, label)
@@ -132,7 +135,6 @@ func play_active(card: CardDefinition) -> String:
 func take_safer_route() -> bool:
 	if window == null or not window.allows_safer_route():
 		return false
-	window.acted = true
 	window.safer_route_chosen = true
 	_safer_route_next = true
 	_dispatch(ClimbEvent.new(ClimbEvent.Type.SAFER_ROUTE_TAKEN, window.next_beat_index, {"chosen": true}), null, _window_label())

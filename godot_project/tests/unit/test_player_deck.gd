@@ -20,12 +20,13 @@ func _technique(id: String) -> CardDefinition:
 	return c
 
 
-func test_starter_is_four_techniques_one_equipment_two_actives() -> void:
+func test_starter_has_fewer_passives_than_actives() -> void:
 	var d := _starter()
-	assert_eq(d.technique_count(), 4)
+	assert_eq(d.technique_count(), 3)
 	assert_eq(d.equipment_count(), 1)
-	assert_eq(d.hand.size(), 2)
-	assert_eq(d.owned.size(), 7)
+	assert_eq(d.actives.size(), 7)
+	assert_eq(d.owned.size(), 11)
+	assert_true(d.build.size() < d.draw_hand(1).size(), "the hand beats the passive row")
 	assert_true(d.bench().is_empty())
 	assert_true(d.validate().is_empty(), ", ".join(d.validate()))
 	assert_eq(d.equipped(CardDefinition.EquipmentSlot.PACK).id, &"summiteers_watch")
@@ -33,7 +34,7 @@ func test_starter_is_four_techniques_one_equipment_two_actives() -> void:
 
 func test_starter_build_keeps_the_default_order() -> void:
 	var ids: Array = _starter().build_cards().map(func(c: CardDefinition) -> StringName: return c.id)
-	assert_eq(ids, [&"dynamic_climber", &"flow_state", &"summiteers_watch", &"precision_footwork", &"chalk_up"])
+	assert_eq(ids, [&"dynamic_climber", &"flow_state", &"summiteers_watch", &"chalk_up"])
 
 
 func test_new_cards_fill_free_room_then_go_to_the_bench() -> void:
@@ -46,16 +47,45 @@ func test_new_cards_fill_free_room_then_go_to_the_bench() -> void:
 	assert_true(d.take(d.bench()[0]).contains("full"))
 
 
-func test_hand_holds_three_actives() -> void:
+func test_climbing_deck_holds_ten_actives() -> void:
 	var pool := _pool()
 	var d := _starter()
-	assert_eq(d.add_card(pool.get_card(&"last_push")), P.HAND)
-	assert_eq(d.add_card(pool.get_card(&"dyno")), P.BENCH)
-	assert_eq(d.active_cards().size(), 3)
-	assert_true(d.bench_card(pool.get_card(&"last_push")))
-	assert_eq(d.take(pool.get_card(&"dyno")), "")
-	assert_eq(d.place_of(pool.get_card(&"dyno")), P.HAND)
-	assert_eq(d.place_of(pool.get_card(&"last_push")), P.BENCH)
+	var extra := [&"dyno", &"warm_up", &"bolt_anchor"]
+	for id in extra:
+		assert_eq(d.add_card(pool.get_card(id)), P.HAND, String(id))
+	assert_eq(d.actives.size(), PlayerDeck.MAX_ACTIVES)
+	assert_eq(d.add_card(pool.get_card(&"all_in")), P.BENCH, "the climbing deck is full")
+	assert_true(d.bench_card(pool.get_card(&"dyno")))
+	assert_eq(d.take(pool.get_card(&"all_in")), "")
+	assert_eq(d.place_of(pool.get_card(&"all_in")), P.HAND)
+	assert_eq(d.place_of(pool.get_card(&"dyno")), P.BENCH)
+
+
+func test_draw_hand_is_seeded_and_in_deck_order() -> void:
+	var pool := _pool()
+	var d := _starter()
+	for id in [&"dyno", &"warm_up", &"bolt_anchor"]:
+		d.add_card(pool.get_card(id))
+	var a := d.draw_hand(42)
+	assert_eq(a.size(), PlayerDeck.HAND_SIZE)
+	assert_eq(a, d.draw_hand(42), "same seed, same hand")
+	var last := -1
+	for c in a:
+		var i := d.actives.find(c)
+		assert_true(i > last, "kept in deck order")
+		last = i
+	var differs := false
+	for seed in 20:
+		differs = differs or d.draw_hand(seed) != a
+	assert_true(differs, "other seeds deal other hands")
+
+
+func test_small_climbing_deck_deals_every_card() -> void:
+	var pool := _pool()
+	var d := PlayerDeck.new()
+	d.add_card(pool.get_card(&"brace"))
+	d.add_card(pool.get_card(&"dyno"))
+	assert_eq(d.draw_hand(5).size(), 2)
 
 
 func test_equipment_one_per_slot_and_swaps_in_place() -> void:
@@ -95,9 +125,9 @@ func test_reorder_build_and_hand() -> void:
 	var first := d.build[0]
 	d.move_in_build(0, 2)
 	assert_eq(d.build[2], first)
-	var a := d.hand[0]
+	var a := d.actives[0]
 	d.move_in_hand(0, 1)
-	assert_eq(d.hand[1], a)
+	assert_eq(d.actives[1], a)
 
 
 func test_deck_feeds_the_encounter_in_order() -> void:
@@ -106,9 +136,9 @@ func test_deck_feeds_the_encounter_in_order() -> void:
 	var m := CardManager.new()
 	for c in d.build_cards():
 		m.add_card(c)
-	var runner := EncounterRunner.new(RunState.new(), load("res://resources/encounters/broken_ridge.tres"), m, d.active_cards())
+	var runner := EncounterRunner.new(RunState.new(), load("res://resources/encounters/broken_ridge.tres"), m, d.draw_hand(7))
 	assert_eq(m.cards[0].id, &"flow_state")
-	assert_eq(runner.active_cards.size(), 2)
+	assert_eq(runner.active_cards.size(), PlayerDeck.HAND_SIZE)
 
 
 func test_round_trip_through_a_dictionary() -> void:
@@ -126,4 +156,4 @@ func test_remove_card() -> void:
 	var c := d.build[0]
 	assert_true(d.remove_card(c))
 	assert_false(d.owns(c))
-	assert_eq(d.technique_count(), 3)
+	assert_eq(d.technique_count(), 2)

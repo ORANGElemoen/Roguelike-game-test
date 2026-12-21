@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_b5u7x"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_grip_effect.gd" id="2_b48ae"]
+[ext_resource type="Script" path="res://scripts/cards/effects/boost_next_movement_effect.gd" id="3_ibokc"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="4_plw2o"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="5_urqcg"]
+
+[sub_resource type="Resource" id="Resource_iakam"]
+script = ExtResource("2_b48ae")
+amount = 10
+
+[sub_resource type="Resource" id="Resource_lt4oj"]
+script = ExtResource("3_ibokc")
+points_factor = 1.5
+
+[resource]
+script = ExtResource("4_plw2o")
+id = &"big_reach"
+display_name = "Big Reach"
+description = "+10 Grip, and your next movement scores x1.5 points."
+category = 1
+rarity = 1
+play_windows = 3
+cost_momentum = 15
+play_effects = Array[ExtResource("1_b5u7x")]([SubResource("Resource_iakam"), SubResource("Resource_lt4oj")])
