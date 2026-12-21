@@ -50,6 +50,27 @@ Agreed by Orange on 21 December 2026, from the review of the 50 open design ques
 | 20 | No multiplier cap for now; watch it in balancing. | Built |
 | 21 | Card order is a build mechanic. Cards fire left to right, players can rearrange them, and the same cards in a different order can play differently. Event ordering is predictable, and cards can react to effects earlier in the same chain without infinite loops. | Partly: build order decides who goes first within one event. There's no way to rearrange cards, effects can't set off further events, and there's no loop guard yet. |
 
+### Card resolution: strict left to right (decided 21 December 2026)
+
+Card order works like Balatro's Jokers. Same cards, different order, different result.
+
+1. All card effects resolve strictly left to right in the build.
+2. Each card reads the current values produced by the cards before it in the same chain.
+3. Cards can change values that later cards use: Momentum, points, the score multiplier, Grip, Stamina, and relic effects later.
+4. Players can rearrange their passive cards between encounters.
+5. Trigger chains have safeguards against infinite or very long chains.
+6. The game shows the exact order effects fired in, so players understand their combos.
+7. The system stays data-driven and open to new cards and relics.
+
+Example, from a base of 5 Momentum on a difficult third success in a row:
+
+| Arrangement | Steps | Momentum |
+| --- | --- | --- |
+| Flow State → Dynamic Climber | 5 × 2 = 10, then + 10 | 20 |
+| Dynamic Climber → Flow State | 5 + 10 = 15, then × 2 | 30 |
+
+Status: Not yet on `main`; being built next.
+
 ## 4. Cards, deck, equipment and relics
 
 | # | Decision | Status |
