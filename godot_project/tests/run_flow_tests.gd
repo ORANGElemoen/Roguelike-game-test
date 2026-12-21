@@ -1,0 +1,317 @@
+extends SceneTree
+## Flow tests: play the real game scenes headless with key presses, the way
+## a person would, and check the screens hand over to each other properly
+## (map → climb → reward → map, the deck editor, the end of an expedition).
+##
+##   godot --headless --script res://tests/run_flow_tests.gd
+##
+## Exit code 0 = all passed. Slower than tests/run_tests.gd (whole scenes,
+## animations sped up), so it is a separate runner.
+
+const EXPEDITION_SCENE := "res://scenes/main/expedition.tscn"
+## Frames before a scenario counts as stuck.
+const MAX_FRAMES := 20000
+
+var game: ExpeditionGame
+var failures: PackedStringArray = []
+var _scenario: String = ""
+var _total := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	for name in [
+		"enter_and_d_wait_for_the_end_of_the_last_move",
+		"keys_play_a_whole_expedition",
+		"a_fall_ends_the_run_and_enter_starts_a_new_one",
+		"n_needs_a_second_press_mid_expedition",
+		"deck_editor_opens_and_closes_on_map_and_reward",
+		"reachable_points_are_never_hidden_under_panels",
+	]:
+		_total += 1
+		_scenario = name
+		var before := failures.size()
+		await _start_game(7)
+		await call(name)
+		await _stop_game()
+		if failures.size() == before:
+			print("  PASS  flow::%s" % name)
+	for f in failures:
+		printerr("  FAIL  flow::%s" % f)
+	var failed := 0
+	var seen := {}
+	for f in failures:
+		seen[f.get_slice(":", 0)] = true
+	failed = seen.size()
+	print("\n%d flow tests, %d failed" % [_total, failed])
+	quit(1 if failed > 0 else 0)
+
+
+# ---- Scenarios ---------------------------------------------------------------------
+
+## The simulation finishes a section the moment its last move starts. Enter,
+## D and reordering must still wait until that move and the finish have
+## played, or the climb skips its own ending.
+func enter_and_d_wait_for_the_end_of_the_last_move() -> void:
+	await _enter_first_climb()
+	var enc = game.encounter
+	_check(enc != null, "the climb opened")
+	if enc == null:
+		return
+	enc.presenter.playback_speed = 4.0
+	var tried := false
+	var frames := 0
+	while game.encounter != null and frames < MAX_FRAMES:
+		await process_frame
+		frames += 1
+		if enc.hud.window_open():
+			enc.handle_key(KEY_ENTER)
+			continue
+		if not tried and enc.runner.is_finished() and not enc.is_section_over():
+			tried = true
+			enc.handle_key(KEY_D)
+			_check(not enc._editor.is_open(), "D during the last move should not open the deck")
+			if enc._editor.is_open():
+				enc._editor.close()
+			enc.handle_key(KEY_1)
+			_check(enc._selected_card == -1, "the build stays locked during the last move")
+			enc.handle_key(KEY_ENTER)
+			_check(not enc._left, "Enter during the last move should not leave the climb")
+		if enc.is_section_over():
+			_check(enc.hud.result_panel.visible, "the result shows when the section is over")
+			enc.handle_key(KEY_ENTER)
+			break
+	_check(tried, "saw the last move playing")
+	await _frames(2)
+	_check(game.reward_screen.is_open() or game.expedition.status != ExpeditionState.Status.CLIMBING, "Enter after the ending moves on")
+
+
+## Map, windows, rewards and the end, all by keyboard.
+func keys_play_a_whole_expedition() -> void:
+	var guard := 0
+	while game.expedition.status == ExpeditionState.Status.CLIMBING and guard < 60:
+		guard += 1
+		var climbed := game.expedition.visited.size()
+		game.map_screen.handle_key(KEY_RIGHT)
+		_check(game.map_screen._selected >= 0, "← → select a route point")
+		game.map_screen.handle_key(KEY_ENTER)
+		await _play_until_back_on_map(true)
+		if failures.size() > 0 and failures[failures.size() - 1].begins_with(_scenario):
+			return
+		_check(game.expedition.visited.size() == climbed + 1, "one route point per Enter")
+	_check(game.expedition.status != ExpeditionState.Status.CLIMBING, "the expedition ended (summit or fall)")
+	_check(game.map_screen.end_panel.visible, "the end panel shows")
+	_check(game.map_screen.is_inside_tree(), "the map is back")
+
+
+## A fall shows the end panel; Enter starts a new mountain with the starter deck.
+func a_fall_ends_the_run_and_enter_starts_a_new_one() -> void:
+	game.expedition.grip = 1
+	game.expedition.stamina = 1
+	var pool := CardPool.load_all()
+	game.expedition.deck.add_card(pool.get_card(&"dyno"))
+	var old_seed := game.expedition.seed
+	await _enter_first_climb()
+	await _play_until_back_on_map(false)
+	_check(game.expedition.status == ExpeditionState.Status.LOST, "1 Grip should fall")
+	_check(game.map_screen.end_panel.visible, "the end panel shows after a fall")
+	_check(not game.reward_screen.is_open(), "no reward after a fall")
+	game.map_screen.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(game.expedition.status == ExpeditionState.Status.CLIMBING, "Enter starts a new expedition")
+	_check(game.expedition.seed != old_seed or game.expedition.current_id == -1, "a new mountain")
+	_check(not game.expedition.deck.owns(pool.get_card(&"dyno")), "the new expedition starts from the starter deck")
+	_check(not game.map_screen.end_panel.visible, "the end panel hides")
+
+
+## One N press mid-expedition only warns; a second one starts again.
+func n_needs_a_second_press_mid_expedition() -> void:
+	# Before the first move one press is enough.
+	var first_map := game.expedition
+	game.map_screen.handle_key(KEY_N)
+	await _frames(1)
+	_check(game.expedition != first_map, "N at base camp starts a new mountain at once")
+	await _enter_first_climb()
+	await _play_until_back_on_map(true)
+	if game.expedition.status != ExpeditionState.Status.CLIMBING:
+		return
+	var e := game.expedition
+	game.map_screen.handle_key(KEY_N)
+	await _frames(1)
+	_check(game.expedition == e, "one N mid-expedition keeps the run")
+	game.map_screen.handle_key(KEY_N)
+	await _frames(1)
+	_check(game.expedition != e, "a second N starts a new one")
+
+
+## D on the map and on the reward screen opens the deck; D closes it and
+## the screen underneath takes keys again.
+func deck_editor_opens_and_closes_on_map_and_reward() -> void:
+	game.map_screen.handle_key(KEY_D)
+	_check(game.deck_editor.is_open(), "D on the map opens the deck")
+	_check(not game.map_screen.accepting_input, "the map ignores keys under the deck")
+	game.deck_editor.close()
+	_check(game.map_screen.accepting_input, "the map takes keys again")
+	await _enter_first_climb()
+	var enc = game.encounter
+	enc.presenter.playback_speed = 20.0
+	var frames := 0
+	while frames < MAX_FRAMES and not game.reward_screen.is_open() and game.encounter != null:
+		await process_frame
+		frames += 1
+		if enc.hud.window_open():
+			_play_safe(enc)
+		elif enc.is_section_over():
+			enc.handle_key(KEY_ENTER)
+	if not game.reward_screen.is_open():
+		return  # fell on this mountain: nothing more to check here
+	_press(KEY_D)
+	_check(game.deck_editor.is_open(), "D on the reward screen opens the deck")
+	_press(KEY_D)
+	_check(not game.deck_editor.is_open(), "D closes it")
+	_check(game.reward_screen.is_open(), "the reward screen is still waiting")
+	_press(KEY_1)
+	_press(KEY_ENTER)
+	await _frames(3)
+	_check(not game.reward_screen.is_open(), "1 then Enter takes the reward")
+	await _until(func() -> bool: return game.map_screen.is_inside_tree() and game.map_screen.accepting_input, 600)
+	_check(game.map_screen.is_inside_tree() and game.map_screen.accepting_input, "back on the map, taking keys")
+
+
+## From every route point on several mountains, the points in reach must be
+## on screen and not under a panel, so the mouse can reach them; and the
+## mouse over a panel never picks a point hidden underneath it.
+func reachable_points_are_never_hidden_under_panels() -> void:
+	if DisplayServer.get_name() == "headless":
+		print("  SKIP  flow::reachable_points_are_never_hidden_under_panels (needs a window: run under xvfb-run with --resolution)")
+		return
+	var ms := game.map_screen
+	var size := ms._root.size
+	var hidden := 0
+	var checked := 0
+	var examples: PackedStringArray = []
+	for seed in [1, 2, 3, 7, 11, 19]:
+		game.new_expedition(seed)
+		await _frames(1)
+		var e := game.expedition
+		for n in [null] + e.map.nodes:
+			e.current_id = -1 if n == null else n.id
+			ms.refresh(false)
+			ms.view.focus_on_current(false)
+			await _frames(1)
+			for r in e.reachable():
+				var p := ms.view.screen_pos(r.id)
+				checked += 1
+				var on_screen := Rect2(Vector2.ZERO, size).grow(-8).has_point(p)
+				if not on_screen or ms.markers.is_blocked(p):
+					hidden += 1
+					if examples.size() < 60:
+						examples.append("s%d from %s to %d(r%d a%d) %s" % [seed, "base" if n == null else str(n.id), r.id, r.row, r.act, str(p.round())])
+	_check(checked > 100, "checked enough points (%d)" % checked)
+	_check(hidden == 0, "%d of %d points in reach are off screen or under a panel: %s" % [hidden, checked, ", ".join(examples)])
+	var panel := ms.node_panel.get_global_rect()
+	_check(ms.markers.pick(panel.get_center()) == -2, "the mouse over the route panel picks no point")
+
+
+# ---- Helpers ---------------------------------------------------------------------------
+
+func _start_game(seed: int) -> void:
+	game = load(EXPEDITION_SCENE).instantiate()
+	root.add_child(game)
+	await _frames(2)
+	game.new_expedition(seed)
+	await _frames(2)
+
+
+func _stop_game() -> void:
+	game.queue_free()
+	await _frames(3)
+
+
+func _enter_first_climb() -> void:
+	for n in game.expedition.reachable():
+		if n.is_climb():
+			game.map_screen.select(n.id)
+			game.map_screen.handle_key(KEY_ENTER)
+			break
+	var frames := 0
+	while game.encounter == null and frames < 600:
+		await process_frame
+		frames += 1
+
+
+## Plays the current route point (climb, camp or cache) through to the map:
+## safe choices in windows, Enter after the section, the first card (or
+## Supplies) on the reward screen.
+func _play_until_back_on_map(take_reward: bool) -> void:
+	var frames := 0
+	while frames < MAX_FRAMES:
+		await process_frame
+		frames += 1
+		if game.encounter == null and not game.reward_screen.is_open():
+			if game.map_screen.is_inside_tree() and game.map_screen.accepting_input:
+				return
+			continue
+		if game.reward_screen.is_open():
+			if take_reward:
+				_press(KEY_1)
+				_press(KEY_ENTER)
+			continue
+		var enc = game.encounter
+		if enc == null:
+			continue
+		enc.presenter.playback_speed = 20.0
+		if enc.hud.window_open():
+			_play_safe(enc)
+		elif enc.is_section_over():
+			enc.handle_key(KEY_ENTER)
+	_check(false, "stuck: did not get back to the map")
+
+
+## Q (Calculated Risk) at a hazard when it can be played, else S; then Enter.
+func _play_safe(enc) -> void:
+	var runner: EncounterRunner = enc.runner
+	if runner.window.kind == DecisionWindow.Kind.HAZARD and not runner.window.acted:
+		var ward: CardDefinition = null
+		for c in runner.active_cards:
+			if c.id == &"calculated_risk":
+				ward = c
+		if ward != null and runner.why_not_playable(ward) == "":
+			enc.handle_key(KEY_Q)
+			enc.handle_key(KEY_Q)
+		else:
+			enc.handle_key(KEY_S)
+			enc.handle_key(KEY_S)
+		return  # the play animates; the window then takes Enter
+	enc.handle_key(KEY_ENTER)
+
+
+## Sends a key through the viewport, like a real key press.
+func _press(key: Key) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = key
+	ev.pressed = true
+	root.push_input(ev)
+	var up := ev.duplicate()
+	up.pressed = false
+	root.push_input(up)
+
+
+func _until(cond: Callable, max_frames: int) -> void:
+	var n := 0
+	while not cond.call() and n < max_frames:
+		await process_frame
+		n += 1
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		failures.append("%s: %s" % [_scenario, message])

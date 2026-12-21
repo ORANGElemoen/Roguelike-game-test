@@ -93,6 +93,10 @@ var _smoke: bool = false
 var _smoke_ward: bool = false
 var _smoke_safer: bool = false
 var _selected_card: int = -1
+## True once the section's ending (the last move and the finish) has played.
+## Until then Enter, D and reordering wait, even though the simulation has
+## already finished the section when its last move starts animating.
+var _section_over: bool = false
 
 signal _window_closed
 ## Emitted after each beat has been animated and shown (used by captures).
@@ -146,6 +150,7 @@ func _ready() -> void:
 func play() -> void:
 	_run_id += 1
 	var run_id := _run_id
+	_section_over = false
 	if deck != null:
 		cards = deck.build_cards()
 		active_cards = deck.active_cards()
@@ -209,6 +214,8 @@ func play() -> void:
 	await presenter.play_finish(runner.result.completed)
 	if run_id != _run_id:
 		return
+	_section_over = true
+	_update_lock()
 	encounter_ended.emit(runner.result)
 	if expedition_mode and _smoke:
 		print("  %s -> %s" % [route.display_name, runner.result.describe()])
@@ -297,9 +304,14 @@ func _on_option_confirmed(opt: Dictionary) -> void:
 # ---- Build order -------------------------------------------------------------------
 
 ## The build can change only between encounters: before the first move or
-## after the section has ended.
+## after the section has ended (its last move and finish have played).
 func can_reorder() -> bool:
-	return runner == null or runner.is_finished() or not runner.has_started_climbing()
+	return runner == null or _section_over or not runner.has_started_climbing()
+
+
+## True once the section's ending has played and Enter may leave it.
+func is_section_over() -> bool:
+	return _section_over
 
 
 func _update_lock() -> void:
@@ -396,6 +408,8 @@ func open_deck_editor() -> void:
 	if not can_reorder():
 		hud.toast("Your deck is locked while climbing. Change it before or after the climb.", UIStyle.CREAM_DIM)
 		return
+	if expedition_mode and runner != null and runner.is_finished() and not runner.result.completed:
+		return  # the fall ended the expedition: nothing left to build for
 	_editor.open(deck)
 
 
@@ -454,7 +468,7 @@ func handle_key(keycode: Key) -> void:
 		KEY_ENTER, KEY_KP_ENTER:
 			if window:
 				hud.decision.key_enter()
-			elif runner != null and runner.is_finished():
+			elif runner != null and _section_over:
 				if expedition_mode:
 					_leave()
 				else:

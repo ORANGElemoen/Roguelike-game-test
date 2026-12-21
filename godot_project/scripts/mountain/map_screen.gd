@@ -31,6 +31,9 @@ var _selected: int = -2
 var _hovered: int = -2
 ## While false (e.g. a toast is playing before a climb), input is ignored.
 var accepting_input: bool = true
+## When N was last pressed mid-expedition (ms), to confirm abandoning it.
+var _new_pressed_at: int = -1
+const NEW_CONFIRM_MS := 3000
 
 
 func _ready() -> void:
@@ -67,6 +70,7 @@ func _ready() -> void:
 	_toast = UIStyle.label(_root, "", 20, UIStyle.CREAM, UIStyle.body_heavy(), 6)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.modulate.a = 0.0
+	markers.blockers = [top_bar, weather_panel, node_panel, legend, end_panel]
 	_root.resized.connect(_layout)
 
 
@@ -190,7 +194,7 @@ func handle_key(keycode: Key) -> void:
 		return
 	match keycode:
 		KEY_N:
-			new_expedition_requested.emit()
+			_request_new_expedition()
 		KEY_D:
 			deck_requested.emit()
 		KEY_ENTER, KEY_KP_ENTER:
@@ -210,6 +214,19 @@ func handle_key(keycode: Key) -> void:
 			view.focus_on_current()
 		KEY_ESCAPE:
 			select(-2)
+
+
+## N mid-expedition asks for a second press, so a stray key can't throw
+## away a run. After the end, or before the first move, one press is enough.
+func _request_new_expedition() -> void:
+	var underway := expedition.status == ExpeditionState.Status.CLIMBING and expedition.current_id >= 0
+	var now := Time.get_ticks_msec()
+	if underway and (_new_pressed_at < 0 or now - _new_pressed_at > NEW_CONFIRM_MS):
+		_new_pressed_at = now
+		toast("Press N again to abandon this expedition and start a new mountain.", UIStyle.BAD.lightened(0.3), 2.2)
+		return
+	_new_pressed_at = -1
+	new_expedition_requested.emit()
 
 
 # ---- Panels ---------------------------------------------------------------------------
