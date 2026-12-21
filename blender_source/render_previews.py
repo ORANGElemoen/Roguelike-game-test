@@ -1,0 +1,128 @@
+"""Renders preview PNGs of the placeholder assets from their exported .glb
+files (so the previews show exactly what Godot receives).
+
+Run after the build scripts:
+  blender --background --python render_previews.py      (or: python render_previews.py)
+
+Writes documentation/previews/climber_placeholder.png and route_kit.png
+"""
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(HERE, "materials"))
+import palette as P  # noqa: E402
+
+ASSETS = os.path.join(ROOT, "godot_project", "assets")
+OUT = os.path.join(ROOT, "documentation", "previews")
+
+
+def import_glb(rel_path, location=(0, 0, 0), rot_z=0.0):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ASSETS, rel_path))
+    new = [o for o in bpy.data.objects if o not in before]
+    roots = [o for o in new if o.parent is None]
+    holder = bpy.data.objects.new("holder_" + os.path.basename(rel_path), None)
+    P.link(holder)
+    for r in roots:
+        r.parent = holder
+    holder.location = location
+    holder.rotation_euler.z = rot_z
+    return holder
+
+
+def setup_render(width, height, samples=48):
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = samples
+    scene.cycles.use_denoising = True
+    scene.render.resolution_x = width
+    scene.render.resolution_y = height
+    scene.render.film_transparent = False
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "AgX - Medium High Contrast"
+    world = bpy.data.worlds.new("sky")
+    world.use_nodes = True
+    bg = world.node_tree.nodes["Background"]
+    bg.inputs["Color"].default_value = (0.42, 0.60, 0.85, 1.0)
+    bg.inputs["Strength"].default_value = 0.9
+    scene.world = world
+
+
+def sun(rot, energy=4.0, color=(1.0, 0.86, 0.70)):
+    data = bpy.data.lights.new("sun", "SUN")
+    data.energy = energy
+    data.color = color
+    data.angle = math.radians(8)
+    o = bpy.data.objects.new("sun", data)
+    o.rotation_euler = [math.radians(a) for a in rot]
+    P.link(o)
+
+
+def camera(loc, target, lens=50, ortho_scale=None):
+    data = bpy.data.cameras.new("cam")
+    data.lens = lens
+    if ortho_scale:
+        data.type = "ORTHO"
+        data.ortho_scale = ortho_scale
+    cam = bpy.data.objects.new("cam", data)
+    cam.location = loc
+    direction = Vector(target) - Vector(loc)
+    cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    P.link(cam)
+    bpy.context.scene.camera = cam
+
+
+def ground(size, z=0.0, mat="snow"):
+    bpy.ops.mesh.primitive_plane_add(size=size, location=(0, 0, z))
+    P.assign(bpy.context.view_layer.objects.active, mat)
+
+
+def render(name):
+    os.makedirs(OUT, exist_ok=True)
+    bpy.context.scene.render.filepath = os.path.join(OUT, name)
+    bpy.ops.render.render(write_still=True)
+    print("rendered", bpy.context.scene.render.filepath)
+
+
+def climber_preview():
+    P.reset_scene()
+    setup_render(1280, 720)
+    # Front three-quarter and back three-quarter (shows the backpack).
+    import_glb("characters/climber_placeholder.glb", (-0.55, 0, 0), math.radians(-25))
+    import_glb("characters/climber_placeholder.glb", (0.55, 0, 0), math.radians(180 + 30))
+    ground(12, mat="snow")
+    sun((50, 10, 35))
+    sun((60, 0, -140), energy=1.2, color=(0.7, 0.8, 1.0))
+    camera((0, -5.6, 1.35), (0, 0, 0.92), lens=55)
+    render("climber_placeholder.png")
+
+
+def route_preview():
+    P.reset_scene()
+    setup_render(1280, 720)
+    # A short wall: two cliff faces, ledges for the route beats, loose rock.
+    import_glb("environments/cliff_face.glb", (-2.0, 0, 0))
+    import_glb("environments/cliff_face.glb", (2.0, 0.3, -0.6))
+    import_glb("environments/ledge_small.glb", (-1.2, -0.65, 2.25))
+    import_glb("environments/ledge_rest.glb", (1.6, -0.45, 3.45))
+    import_glb("environments/loose_rock.glb", (2.3, -1.25, 3.95))
+    import_glb("environments/loose_rock.glb", (-2.6, -1.0, 0.0), math.radians(60))
+    # Climber on the wall facing it (back to the camera), mid-route.
+    import_glb("characters/climber_placeholder.glb", (-0.9, -1.05, 2.6), math.radians(180))
+    ground(30, mat="sandstone_dark")
+    sun((55, 0, 30))
+    sun((70, 0, -150), energy=1.0, color=(0.7, 0.8, 1.0))
+    camera((3.8, -11.5, 4.6), (0.0, 0.0, 3.0), lens=40)
+    render("route_kit.png")
+
+
+if __name__ == "__main__":
+    climber_preview()
+    route_preview()

@@ -1,0 +1,116 @@
+"""Builds the FIRST-PASS modular cliff kit for the five-beat route and exports
+one .glb per piece for Godot.
+
+Pieces (origin at bottom centre, climbable face towards -Y in Blender, which
+is +Z in Godot; back and bottom faces are flat so pieces butt together):
+  cliff_face   4 m wide, 6 m tall wall section (stack or line them up)
+  ledge_small  narrow ledge for a hold-up spot (Long Reach)
+  ledge_rest   wide ledge with a snow cap (Resting Ledge)
+  loose_rock   cluster of loose boulders (Loose Rock hazard)
+
+Run (desktop Blender):  blender --background --python build_cliff_kit.py
+Run (bpy module):       python build_cliff_kit.py
+
+Writes blender_source/environments/cliff_kit.blend and
+godot_project/assets/environments/<piece>.glb
+"""
+import os
+import sys
+
+import bpy
+from mathutils import Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "materials"))
+import palette as P  # noqa: E402
+
+BLEND_PATH = os.path.join(HERE, "cliff_kit.blend")
+EXPORT_DIR = os.path.join(ROOT, "godot_project", "assets", "environments")
+
+
+def join(name, parts):
+    for o in bpy.context.view_layer.objects:
+        o.select_set(False)
+    for o in parts:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    bpy.ops.object.join()
+    o = bpy.context.view_layer.objects.active
+    o.name = name
+    o.data.name = name
+    bpy.context.scene.cursor.location = (0, 0, 0)
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+    return o
+
+
+def placed(obj, loc):
+    obj.location = loc
+    P.apply_transforms(obj)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
+    return obj
+
+
+def cliff_face():
+    # Main slab plus stacked strata bands that stick out a little: reads as
+    # layered sandstone and gives the route visible holds.
+    main = P.assign(P.rocky_block("cf_main", Vector((4.0, 1.4, 6.0)), 9, 0.32, 1.3, flat_back=True), "sandstone")
+    main.location.y = 0.0
+    parts = [main]
+    bands = [(0.9, 0.35, "sandstone_dark"), (2.4, 0.25, "sandstone"), (3.7, 0.3, "sandstone_dark"), (5.1, 0.22, "sandstone")]
+    for i, (z, depth, mat) in enumerate(bands):
+        band = P.rocky_block(f"cf_band_{i}", Vector((3.6 - i * 0.3, 0.5 + depth, 0.35)), 4, 0.12, 4.1 + i, flat_back=True)
+        P.assign(band, mat)
+        parts.append(placed(band, (0.15 * (-1) ** i, -0.55 - depth / 2, z)))
+    cap = P.rocky_block("cf_snow", Vector((3.8, 1.3, 0.25)), 5, 0.08, 9.2, flat_back=True)
+    P.assign(cap, "snow")
+    parts.append(placed(cap, (0, 0.02, 5.95)))
+    return join("cliff_face", parts)
+
+
+def ledge_small():
+    slab = P.assign(P.rocky_block("ls_slab", Vector((1.6, 0.9, 0.35)), 4, 0.07, 2.2, flat_back=True), "sandstone_dark")
+    lip = P.assign(P.rocky_block("ls_lip", Vector((1.3, 0.3, 0.12)), 3, 0.04, 2.9), "sandstone")
+    return join("ledge_small", [placed(slab, (0, -0.45, 0)), placed(lip, (0.1, -0.65, 0.33))])
+
+
+def ledge_rest():
+    slab = P.assign(P.rocky_block("lr_slab", Vector((2.6, 1.3, 0.5)), 5, 0.09, 3.3, flat_back=True), "sandstone_dark")
+    snow = P.assign(P.rocky_block("lr_snow", Vector((2.3, 1.05, 0.12)), 5, 0.05, 5.5, flat_back=True), "snow")
+    ice = P.assign(P.rocky_block("lr_ice", Vector((0.5, 0.4, 0.18)), 2, 0.05, 6.1), "ice_blue")
+    return join("ledge_rest", [placed(slab, (0, -0.65, 0)), placed(snow, (0.05, -0.6, 0.47)), placed(ice, (0.8, -0.9, 0.5))])
+
+
+def loose_rock():
+    specs = [((0.55, 0.45, 0.40), (0.0, 0.0, 0.0), "rock_grey"),
+             ((0.40, 0.35, 0.30), (0.45, -0.15, 0.0), "sandstone_dark"),
+             ((0.30, 0.28, 0.25), (-0.40, -0.10, 0.0), "rock_grey"),
+             ((0.25, 0.22, 0.20), (0.15, -0.35, 0.0), "sandstone"),
+             ((0.22, 0.20, 0.18), (0.05, 0.05, 0.38), "sandstone_dark")]
+    parts = []
+    for i, (size, loc, mat) in enumerate(specs):
+        rock = P.assign(P.rocky_block(f"lrk_{i}", Vector(size), 2, 0.06, 7.0 + i * 1.9), mat)
+        parts.append(placed(rock, loc))
+    return join("loose_rock", parts)
+
+
+def build():
+    P.reset_scene()
+    pieces = [cliff_face(), ledge_small(), ledge_rest(), loose_rock()]
+    # Spread them out in the .blend so they are easy to inspect.
+    for i, o in enumerate(pieces):
+        o.location.x = i * 5.0
+    os.makedirs(EXPORT_DIR, exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH, compress=True)
+    for o in pieces:
+        saved = o.location.copy()
+        o.location = (0, 0, 0)
+        P.export_glb(os.path.join(EXPORT_DIR, o.name + ".glb"), [o])
+        o.location = saved
+        print(f"{o.name}: {P.triangle_count([o])} triangles")
+    print(f"saved {BLEND_PATH}")
+
+
+if __name__ == "__main__":
+    build()
