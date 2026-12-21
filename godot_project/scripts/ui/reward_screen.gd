@@ -44,6 +44,8 @@ var _result: EncounterResult
 var _selected: int = -1  # 0..2 cards, 3 supplies
 var _done: bool = false
 var _frame: Rect2
+## Merge or keep both, when the picked card is one you already have.
+var _choice: DuplicateChoice
 
 
 func _ready() -> void:
@@ -145,6 +147,8 @@ func _build() -> void:
 	add_child(_confirm)
 	_hint = UIStyle.label(self, "1-%d choose  ·  Enter next  ·  D view your deck" % (offer.cards.size() + 1), 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_choice = DuplicateChoice.new()
+	add_child(_choice)
 	_layout()
 
 
@@ -241,18 +245,28 @@ func _select(i: int) -> void:
 
 
 func _confirm_selected() -> void:
-	if _done:
+	if _done or (_choice != null and _choice.is_open()):
 		return
 	if _selected < 0:
 		_taking.text = "Pick a card or the Supplies first (click it, or press 1-%d)." % (offer.cards.size() + 1)
 		_taking.add_theme_color_override("font_color", Color("ff9a7a"))
 		return
-	_done = true
 	var card: CardDefinition = null if _selected == 3 else offer.cards[_selected]
-	var place := RewardGenerator.apply_choice(deck, offer, card) if deck != null else PlayerDeck.Place.NOT_OWNED
+	var merge := false
+	if card != null and deck != null and deck.can_merge(card):
+		_choice.ask(deck, card)
+		var answer: int = await _choice.answered
+		if answer == DuplicateChoice.BACK or _done:
+			return
+		merge = answer == DuplicateChoice.MERGE
+	_done = true
+	var merged_into := CardUpgrades.upgraded(deck.merge_target(card)).display_name if merge else ""
+	var place := RewardGenerator.apply_choice(deck, offer, card, merge) if deck != null else PlayerDeck.Place.NOT_OWNED
 	var text := ""
 	if card == null:
 		text = "+%d Supplies (%d in your pack)." % [offer.supplies, deck.supplies if deck else offer.supplies]
+	elif merge:
+		text = "Merged into %s." % merged_into
 	else:
 		match place:
 			PlayerDeck.Place.BUILD:
@@ -284,7 +298,7 @@ func _finish(choice: Dictionary) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_open():
+	if not is_open() or (_choice != null and _choice.is_open()):
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var n := offer.cards.size()
@@ -304,6 +318,16 @@ func _input(event: InputEvent) -> void:
 		elif k == KEY_D:
 			deck_requested.emit()
 		get_viewport().set_input_as_handled()
+
+
+## True while the merge-or-keep-both choice is up (tests, the pause menu).
+func choice_open() -> bool:
+	return _choice != null and _choice.is_open()
+
+
+## The merge-or-keep-both panel (tests and captures answer it by key).
+func duplicate_choice() -> DuplicateChoice:
+	return _choice
 
 
 ## Debug / captures: select an option as if clicked once.

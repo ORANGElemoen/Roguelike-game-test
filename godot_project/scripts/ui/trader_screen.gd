@@ -43,6 +43,8 @@ var _sub: Label
 var _status: Label
 var _hint: Label
 var _selected: int = -1  # 0..5 cards, MEAL the meal
+## Merge or keep both, when buying a card you already have.
+var _choice: DuplicateChoice
 var _frame: Rect2
 var _open: bool = false
 
@@ -152,6 +154,8 @@ func _build() -> void:
 	add_child(_next)
 	_hint = UIStyle.label(self, "1-%d choose  ·  same key again buys  ·  Enter next  ·  D view your deck" % (stock.cards.size() + 1), 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_choice = DuplicateChoice.new()
+	add_child(_choice)
 	_refresh()
 	_layout()
 
@@ -300,10 +304,20 @@ func _select(i: int) -> void:
 
 
 func _buy_selected() -> void:
-	if _selected < 0:
+	if _selected < 0 or choice_open():
 		return
 	var i := _selected
-	var why := stock.buy_meal(expedition) if i == MEAL else stock.buy_card(expedition.deck, i)
+	var merge := false
+	var merged_into := ""
+	if i != MEAL and stock.why_not_card(expedition.deck, i) == "" and expedition.deck.can_merge(stock.cards[i]):
+		_choice.ask(expedition.deck, stock.cards[i])
+		var answer: int = await _choice.answered
+		if answer == DuplicateChoice.BACK or not _open:
+			return
+		merge = answer == DuplicateChoice.MERGE
+		if merge:
+			merged_into = CardUpgrades.upgraded(expedition.deck.merge_target(stock.cards[i])).display_name
+	var why := stock.buy_meal(expedition) if i == MEAL else stock.buy_card(expedition.deck, i, merge)
 	if why != "":
 		_set_status(why, Color("ff9a7a"))
 		return
@@ -313,11 +327,24 @@ func _buy_selected() -> void:
 		_views[i].flash()
 	_selected = -1
 	_refresh()
-	_set_status("Bought %s. %d Supplies left." % [_item_name(i) if i != MEAL else "a hot meal", expedition.deck.supplies], UIStyle.GOLD)
+	if merge:
+		_set_status("Merged into %s. %d Supplies left." % [merged_into, expedition.deck.supplies], UIStyle.GOLD)
+	else:
+		_set_status("Bought %s. %d Supplies left." % [_item_name(i) if i != MEAL else "a hot meal", expedition.deck.supplies], UIStyle.GOLD)
+
+
+## True while the merge-or-keep-both choice is up.
+func choice_open() -> bool:
+	return _choice != null and _choice.is_open()
+
+
+## The merge-or-keep-both panel (tests and captures answer it by key).
+func duplicate_choice() -> DuplicateChoice:
+	return _choice
 
 
 func _input(event: InputEvent) -> void:
-	if not _open:
+	if not _open or choice_open():
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k: int = event.keycode

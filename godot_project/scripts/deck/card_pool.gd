@@ -41,12 +41,17 @@ func add(card: CardDefinition) -> void:
 	_by_id[card.id] = card
 
 
+## Also finds upgraded cards ("dyno_plus") and copies ("dyno@2"), made by
+## CardUpgrades from the original, so saved runs load them by id.
 func get_card(id: StringName) -> CardDefinition:
-	return _by_id.get(id)
+	var card: CardDefinition = _by_id.get(id)
+	if card == null:
+		card = CardUpgrades.resolve(id, self)
+	return card
 
 
 func has(id: StringName) -> bool:
-	return _by_id.has(id)
+	return get_card(id) != null
 
 
 func size() -> int:

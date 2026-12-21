@@ -56,7 +56,7 @@ func show_option(opt: Dictionary, f: EncounterForecast, base: EncounterForecast,
 	match int(opt.choice):
 		C.ACTIVE_CARD:
 			title = "PLAY %s" % (opt.card as CardDefinition).display_name.to_upper()
-			accent = UIStyle.card_accent((opt.card as CardDefinition).id)
+			accent = UIStyle.card_accent((opt.card as CardDefinition).family_id())
 		C.SAFER_ROUTE:
 			title = "TAKE THE SAFER ROUTE"
 			accent = UIStyle.card_accent(&"safer_route")

@@ -169,15 +169,28 @@ static func take_best_reward(e: ExpeditionState, node: MapNode, result: Encounte
 		return "Supplies"
 	var best: CardDefinition = offer.cards[0]
 	for c in offer.cards:
-		if _card_rank(c) > _card_rank(best):
+		if _card_rank(e.deck, c) > _card_rank(e.deck, best):
 			best = c
-	RewardGenerator.apply_choice(e.deck, offer, best)
+	RewardGenerator.apply_choice(e.deck, offer, best, true)
 	_upgrade_build(e.deck)
 	return best.display_name
 
 
-static func _card_rank(c: CardDefinition) -> int:
-	return c.rarity * 10 + (2 if not c.is_active() else 0)
+## Rarer first, techniques and equipment over active cards; a card that
+## upgrades one already in the loadout beats a new one of the same rarity.
+static func _card_rank(deck: PlayerDeck, c: CardDefinition) -> int:
+	var rank := c.rarity * 10 + (2 if not c.is_active() else 0)
+	var target := deck.merge_target(c)
+	if target != null and deck.place_of(target) != PlayerDeck.Place.BENCH:
+		rank += 5
+	elif deck.owns_family(c):
+		rank -= 5  # only a second copy
+	return rank
+
+
+## How strong a card is for swapping into the build: rarity, then "+".
+static func _power(c: CardDefinition) -> int:
+	return c.rarity * 2 + (1 if c.is_plus else 0)
 
 
 ## Moves better cards from the bench into the build: a technique over the
@@ -191,7 +204,7 @@ static func _upgrade_build(deck: PlayerDeck) -> void:
 		var worst: CardDefinition = null
 		for b in deck.build:
 			var same_kind := (b.is_equipment() and card.is_equipment() and b.equipment_slot == card.equipment_slot) or (not b.is_equipment() and not card.is_equipment())
-			if same_kind and b.rarity < card.rarity and (worst == null or b.rarity < worst.rarity):
+			if same_kind and _power(b) < _power(card) and (worst == null or _power(b) < _power(worst)):
 				worst = b
 		if worst != null:
 			deck.bench_card(worst)
@@ -208,7 +221,7 @@ static func take_first_reward(e: ExpeditionState, node: MapNode, result: Encount
 			if not e.deck.add_preview(c).contains("bench"):
 				pick = c
 				break
-		RewardGenerator.apply_choice(e.deck, offer, pick)
+		RewardGenerator.apply_choice(e.deck, offer, pick, true)
 		return pick.display_name
 	RewardGenerator.apply_choice(e.deck, offer, null)
 	return "Supplies"
@@ -220,7 +233,7 @@ static func take_random_reward(e: ExpeditionState, node: MapNode, result: Encoun
 	var offer := RewardGenerator.make_offer(e.deck, result, pool, hash([e.seed, node.id]))
 	var i := rng.randi_range(0, offer.cards.size())
 	if i < offer.cards.size():
-		RewardGenerator.apply_choice(e.deck, offer, offer.cards[i])
+		RewardGenerator.apply_choice(e.deck, offer, offer.cards[i], true)
 		return offer.cards[i].display_name
 	RewardGenerator.apply_choice(e.deck, offer, null)
 	return "Supplies"
@@ -238,7 +251,7 @@ static func shop(e: ExpeditionState, stock: TraderStock) -> String:
 		if i != stock.sale_index:
 			order.append(i)
 	for i in order:
-		if stock.buy_card(e.deck, i) == "":
+		if stock.buy_card(e.deck, i, true) == "":
 			bought.append(stock.cards[i].display_name)
 			break
 	return ", ".join(bought) if not bought.is_empty() else "nothing"

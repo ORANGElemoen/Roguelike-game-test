@@ -49,8 +49,21 @@ enum Rarity {
 ## What happens when the card is played, in order.
 @export var play_effects: Array[CardEffect] = []
 @export_group("")
-## Free-text note until upgrades are designed (open question).
+## Free-text note on how this card should upgrade (upgrades are generated
+## by CardUpgrades; see "Card upgrades" in DESIGN_DECISIONS.md).
 @export_multiline var upgrade_notes: String = ""
+
+## Set on cards made by CardUpgrades, never saved in .tres files:
+## [member is_plus] for an upgraded "+" card, [member base_card] the card it
+## was made from (the original for a "+" card, the source for a copy).
+var is_plus: bool = false
+var base_card: CardDefinition = null
+
+
+## The id of the card this one is a copy or upgrade of (its own id for an
+## original). Art, colours and "do you already have it" go by this.
+func family_id() -> StringName:
+	return CardUpgrades.family_id(id)
 
 
 func is_active() -> bool:

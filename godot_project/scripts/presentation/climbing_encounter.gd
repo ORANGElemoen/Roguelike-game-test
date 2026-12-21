@@ -302,7 +302,7 @@ func _smoke_decide() -> void:
 		runner.take_safer_route()
 	elif _smoke_ward:
 		for card in runner.active_cards:
-			if card.id == &"calculated_risk":
+			if card.family_id() == &"calculated_risk":
 				var why := runner.play_active(card)
 				print("played Calculated Risk" if why == "" else "could not play Calculated Risk: " + why)
 				if why != "" and auto_play:

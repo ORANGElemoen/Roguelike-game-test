@@ -24,7 +24,7 @@ func test_tiers_and_supplies_follow_the_score() -> void:
 	assert_eq(RewardGenerator.supplies_for(960, T.OUTSTANDING), 15 + 38 + 25)
 
 
-func test_offer_is_three_unowned_distinct_cards() -> void:
+func test_offer_is_three_distinct_cards() -> void:
 	var pool := CardPool.load_all()
 	var deck := _deck()
 	for seed in 40:
@@ -32,7 +32,7 @@ func test_offer_is_three_unowned_distinct_cards() -> void:
 		assert_eq(offer.cards.size(), 3, "seed %d" % seed)
 		var ids := {}
 		for c in offer.cards:
-			assert_false(deck.owns(c), "seed %d offered owned %s" % [seed, c.id])
+			assert_false(c.is_plus, "seed %d offered an upgraded card" % seed)
 			assert_false(ids.has(c.id), "seed %d repeated %s" % [seed, c.id])
 			ids[c.id] = true
 
@@ -82,13 +82,15 @@ func test_failed_section_offers_nothing() -> void:
 	assert_true(offer.is_empty())
 
 
-func test_owning_everything_leaves_only_supplies() -> void:
+func test_owning_everything_still_offers_cards_to_upgrade() -> void:
 	var pool := CardPool.load_all()
 	var deck := PlayerDeck.new()
 	for c in pool.cards:
 		deck.owned.append(c)
 	var offer := RewardGenerator.make_offer(deck, _result(500), pool, 7)
-	assert_true(offer.cards.is_empty())
+	assert_eq(offer.cards.size(), 3)
+	for c in offer.cards:
+		assert_true(deck.can_merge(c), "%s can merge into its + card" % c.id)
 	assert_true(offer.supplies > 0)
 
 
