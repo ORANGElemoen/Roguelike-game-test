@@ -19,7 +19,7 @@ A stylised mountain-climbing roguelike deck-builder (working title only). The cl
 ## Quick start
 
 1. Open `godot_project/project.godot` in Godot 4.8 and press **Play** (F5). You start at base camp below a generated three-act mountain (Lower Slopes, The Glacier, Summit Ridge). See [documentation/ROUTE_MAP.md](documentation/ROUTE_MAP.md).
-   - **Route map:** hover any route point to see its section (moves, costs, hazards, completion bonus) or what a camp gives. Click a glowing point to select it, then click it again, press **Enter** or press the plaque to go. **← →** cycle the points in reach, the mouse wheel or **↑ ↓** look up and down, **Home** jumps back to you, **N** starts a new expedition.
+   - **Route map:** hover any route point to see its section (moves, costs, hazards, completion bonus) or what a camp gives. Click a glowing point to select it, then click it again, press **Enter** or press the plaque to go. **← →** cycle the points in reach, the mouse wheel or **↑ ↓** look up and down, **Home** jumps back to you, **N** starts a new expedition (press it twice mid-expedition, so a stray key can't end a run).
    - Grip and Stamina carry between sections; Momentum and the multiplier start fresh each section. A fall ends the expedition; the last act's major challenge is the summit.
    - **Climbing view:** the climber climbs the section by itself. The top HUD shows the encounter, route progress, Grip, Stamina, Momentum, score and combo; feedback appears next to the climber; your passive build sits at the bottom in resolution order.
    - **Decision windows** (before the climb, before each hazard, on each resting ledge) pause the climb. Hover a card to preview exactly what it changes. **Q W E** (or a click) select Calculated Risk, Adrenaline Rush or Last Push, **S** the safer route at a hazard. Press the same key again, **Enter**, or the **Confirm** plaque to play it; **Esc** clears the selection. **Enter** with nothing selected continues.
@@ -35,11 +35,13 @@ Headless:
 cd godot_project
 godot --headless --import                                  # first time only: registers class names
 godot --headless --script res://tests/run_tests.gd         # run the tests (exit code 0 = pass)
+godot --headless --script res://tests/run_flow_tests.gd    # play the real screens by key: map, climb, reward, deck, end
 godot --headless res://scenes/debug/encounter_debug.tscn -- --autorun   # print the debug encounter twice
 godot --headless -- --smoke                                # play The Broken Ridge's climbing view fast and check it finishes
 godot --headless -- --smoke --ward                         # same, playing Calculated Risk at the hazard (--safer: safer route)
 godot --headless -- --smoke-expedition --seed=3            # play a whole expedition through the map and climbing screens
 godot --headless --script res://scripts/tools/balance_report.gd -- --runs=200   # how far 200 autopilot expeditions get
+godot --headless --script res://scripts/tools/balance_report.gd -- --quick --set=trail_stamina=10 --set=act2.cost_scale=1.3   # try numbers without editing files
 ```
 
 Preview screenshots (needs a display; on a server use `xvfb-run -a` and `--rendering-driver opengl3`):

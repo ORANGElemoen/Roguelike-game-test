@@ -113,7 +113,7 @@ func _climb_and_capture(prefix: String, mid: bool) -> void:
 			break
 		if hud.window_open():
 			enc.handle_key(KEY_ENTER)
-		elif enc.runner.is_finished() and not enc.overlay_open():
+		elif enc.is_section_over() and not enc.overlay_open():
 			await _wait(0.6)
 			if not mid:
 				await _shot(prefix + "_result")

@@ -14,6 +14,9 @@ var selected_id: int = -2
 var hovered_id: int = -2
 var _time: float = 0.0
 var _reachable := {}
+## Panels drawn over the map. The mouse over one of them points at the
+## panel, not at a route point hidden underneath it.
+var blockers: Array[Control] = []
 
 const PICK_R := 22.0
 
@@ -63,6 +66,8 @@ func _gui_input(event: InputEvent) -> void:
 
 ## The route point under [param pos] (-2 = none). Reachable points win.
 func pick(pos: Vector2) -> int:
+	if is_blocked(pos):
+		return -2
 	var best := -2
 	var best_d := PICK_R
 	for n in expedition.map.nodes:
@@ -72,6 +77,15 @@ func pick(pos: Vector2) -> int:
 			best_d = d
 			best = n.id
 	return best
+
+
+## True when [param pos] (local) is over one of the [member blockers].
+func is_blocked(pos: Vector2) -> bool:
+	var global := get_global_transform() * pos
+	for c in blockers:
+		if c != null and c.is_visible_in_tree() and c.get_global_rect().has_point(global):
+			return true
+	return false
 
 
 func _draw() -> void:
