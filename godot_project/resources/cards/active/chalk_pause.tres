@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_5bemx"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_grip_effect.gd" id="2_tkt8d"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_stamina_effect.gd" id="3_n0dun"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="4_txort"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="5_dhma2"]
+
+[sub_resource type="Resource" id="Resource_6sejw"]
+script = ExtResource("2_tkt8d")
+amount = 8
+
+[sub_resource type="Resource" id="Resource_pqmxc"]
+script = ExtResource("3_n0dun")
+amount = 8
+
+[resource]
+script = ExtResource("4_txort")
+id = &"chalk_pause"
+display_name = "Chalk Pause"
+description = "+8 Grip and +8 Stamina now."
+category = 1
+play_windows = 7
+cost_momentum = 5
+play_effects = Array[ExtResource("1_5bemx")]([SubResource("Resource_6sejw"), SubResource("Resource_pqmxc")])

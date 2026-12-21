@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_osnrl"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_sqrmd"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_010dg"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_bryee"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/beat_flag_condition.gd" id="5_lu6k5"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_grip_effect.gd" id="6_kqd75"]
+
+[sub_resource type="Resource" id="Resource_rce87"]
+script = ExtResource("5_lu6k5")
+require_difficult = true
+
+[sub_resource type="Resource" id="Resource_awhh7"]
+script = ExtResource("6_kqd75")
+amount = 3
+
+[sub_resource type="Resource" id="Resource_3d1uw"]
+script = ExtResource("3_010dg")
+conditions = Array[ExtResource("4_bryee")]([SubResource("Resource_rce87")])
+effects = Array[ExtResource("1_osnrl")]([SubResource("Resource_awhh7")])
+
+[resource]
+script = ExtResource("2_sqrmd")
+id = &"chalk_bag"
+display_name = "Bottomless Chalk Bag"
+description = "A successful difficult movement: +3 Grip."
+category = 3
+rarity = 1
+equipment_slot = 1
+triggers = Array[ExtResource("3_010dg")]([SubResource("Resource_3d1uw")])

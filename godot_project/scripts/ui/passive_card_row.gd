@@ -14,6 +14,9 @@ signal card_clicked(index: int)
 const GAP := 30.0
 const HEADER_H := 34.0
 const PAD := 18.0
+## Widest the row may get. Bigger builds (up to 8 techniques plus three
+## pieces of equipment) overlap their cards to fit, like a fanned hand.
+const MAX_W := 1240.0
 
 var views: Array[CardView] = []
 var locked: bool = false
@@ -68,7 +71,8 @@ func setup(cards: Array[CardDefinition]) -> void:
 		views.append(v)
 	move_child(_tip, -1)
 	var n := cards.size()
-	custom_minimum_size = Vector2(maxf(n * CardView.COMPACT_SIZE.x + maxf(n - 1, 0) * GAP + PAD * 2, 320), HEADER_H + CardView.COMPACT_SIZE.y + 40)
+	var row_w := CardView.COMPACT_SIZE.x + maxf(n - 1, 0) * _step() + PAD * 2
+	custom_minimum_size = Vector2(maxf(row_w, 320), HEADER_H + CardView.COMPACT_SIZE.y + 40)
 	size = custom_minimum_size
 	_place()
 	set_locked(locked, _lock_text)
@@ -116,8 +120,18 @@ func _place() -> void:
 	var drop := 0.0
 	for i in views.size():
 		var v := views[i]
-		v.home = Vector2(PAD + i * (CardView.COMPACT_SIZE.x + GAP), HEADER_H + 14 + drop)
+		v.home = Vector2(PAD + i * _step(), HEADER_H + 14 + drop)
 	queue_redraw()
+
+
+## Distance between card left edges: the normal gap, or less when the build
+## is too long for MAX_W.
+func _step() -> float:
+	var n := views.size()
+	var normal := CardView.COMPACT_SIZE.x + GAP
+	if n <= 1:
+		return normal
+	return minf(normal, (MAX_W - PAD * 2 - CardView.COMPACT_SIZE.x) / float(n - 1))
 
 
 func _on_hover(view: CardView, on: bool) -> void:
@@ -169,8 +183,8 @@ func _draw() -> void:
 	for i in n:
 		var v := views[i]
 		var top := Vector2(v.home.x + CardView.COMPACT_SIZE.x * 0.5, v.home.y - 7)
-		if i < n - 1:
-			var ax := v.home.x + CardView.COMPACT_SIZE.x + GAP * 0.5
+		if i < n - 1 and _step() >= CardView.COMPACT_SIZE.x + 14:
+			var ax := v.home.x + (CardView.COMPACT_SIZE.x + _step()) * 0.5
 			var ay := v.home.y + CardView.COMPACT_SIZE.y * 0.5
 			draw_colored_polygon(PackedVector2Array([Vector2(ax - 6, ay - 9), Vector2(ax + 7, ay), Vector2(ax - 6, ay + 9)]), UIStyle.SANDSTONE.darkened(0.1))
 		if true:

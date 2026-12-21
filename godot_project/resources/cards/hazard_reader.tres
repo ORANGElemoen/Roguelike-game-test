@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_pgq8e"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_lcjx0"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_em4wm"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_pji2s"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/beat_flag_condition.gd" id="5_hs8jf"]
+[ext_resource type="Script" path="res://scripts/cards/effects/add_pending_points_effect.gd" id="6_pqwa8"]
+[ext_resource type="Script" path="res://scripts/cards/effects/add_pending_momentum_effect.gd" id="7_vnlhb"]
+
+[sub_resource type="Resource" id="Resource_h3ipw"]
+script = ExtResource("5_hs8jf")
+require_hazard_avoided = true
+
+[sub_resource type="Resource" id="Resource_ib4w5"]
+script = ExtResource("6_pqwa8")
+amount = 15
+
+[sub_resource type="Resource" id="Resource_o88dl"]
+script = ExtResource("7_vnlhb")
+amount = 5
+
+[sub_resource type="Resource" id="Resource_dhlc6"]
+script = ExtResource("3_em4wm")
+conditions = Array[ExtResource("4_pji2s")]([SubResource("Resource_h3ipw")])
+effects = Array[ExtResource("1_pgq8e")]([SubResource("Resource_ib4w5"), SubResource("Resource_o88dl")])
+
+[resource]
+script = ExtResource("2_lcjx0")
+id = &"hazard_reader"
+display_name = "Hazard Reader"
+description = "A success past a cancelled hazard: +15 points and +5 Momentum."
+triggers = Array[ExtResource("3_em4wm")]([SubResource("Resource_dhlc6")])

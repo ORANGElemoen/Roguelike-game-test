@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_n2tbw"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_j6255"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_7v1pe"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_8eb7j"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_stamina_effect.gd" id="5_3n4j6"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_grip_effect.gd" id="6_aworh"]
+
+[sub_resource type="Resource" id="Resource_7japh"]
+script = ExtResource("5_3n4j6")
+amount = 8
+
+[sub_resource type="Resource" id="Resource_m8agc"]
+script = ExtResource("6_aworh")
+amount = 4
+
+[sub_resource type="Resource" id="Resource_trfsc"]
+script = ExtResource("3_7v1pe")
+event_type = 14
+effects = Array[ExtResource("1_n2tbw")]([SubResource("Resource_7japh"), SubResource("Resource_m8agc")])
+
+[resource]
+script = ExtResource("2_j6255")
+id = &"trail_rations"
+display_name = "Trail Rations"
+description = "On a resting ledge: +8 Stamina and +4 Grip."
+category = 3
+equipment_slot = 3
+triggers = Array[ExtResource("3_7v1pe")]([SubResource("Resource_trfsc")])

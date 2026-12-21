@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_yiy64"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_grip_effect.gd" id="2_5fnhn"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="3_0djjf"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="4_ihi7q"]
+
+[sub_resource type="Resource" id="Resource_ynsx8"]
+script = ExtResource("2_5fnhn")
+amount = 20
+
+[resource]
+script = ExtResource("3_0djjf")
+id = &"emergency_supplies"
+display_name = "Emergency Supplies"
+description = "+20 Grip now."
+category = 1
+play_windows = 7
+cost_momentum = 10
+play_effects = Array[ExtResource("1_yiy64")]([SubResource("Resource_ynsx8")])

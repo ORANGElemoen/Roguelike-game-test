@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_reir4"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_psjy4"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_aw4sl"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_sgo1j"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_stamina_effect.gd" id="5_hm7uq"]
+
+[sub_resource type="Resource" id="Resource_kagau"]
+script = ExtResource("5_hm7uq")
+amount = 2
+
+[sub_resource type="Resource" id="Resource_e7e0b"]
+script = ExtResource("3_aw4sl")
+effects = Array[ExtResource("1_reir4")]([SubResource("Resource_kagau")])
+
+[resource]
+script = ExtResource("2_psjy4")
+id = &"approach_shoes"
+display_name = "Approach Shoes"
+description = "Every successful movement: +2 Stamina."
+category = 3
+equipment_slot = 2
+triggers = Array[ExtResource("3_aw4sl")]([SubResource("Resource_e7e0b")])

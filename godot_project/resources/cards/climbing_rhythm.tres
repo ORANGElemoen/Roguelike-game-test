@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_2ttmi"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_qnnun"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_dxhcx"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_oasav"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/consecutive_success_condition.gd" id="5_0qrpj"]
+[ext_resource type="Script" path="res://scripts/cards/effects/add_pending_momentum_effect.gd" id="6_pi0vu"]
+
+[sub_resource type="Resource" id="Resource_3qif0"]
+script = ExtResource("5_0qrpj")
+min_count = 2
+
+[sub_resource type="Resource" id="Resource_neb0y"]
+script = ExtResource("6_pi0vu")
+amount = 4
+
+[sub_resource type="Resource" id="Resource_730ly"]
+script = ExtResource("3_dxhcx")
+conditions = Array[ExtResource("4_oasav")]([SubResource("Resource_3qif0")])
+effects = Array[ExtResource("1_2ttmi")]([SubResource("Resource_neb0y")])
+
+[resource]
+script = ExtResource("2_qnnun")
+id = &"climbing_rhythm"
+display_name = "Climbing Rhythm"
+description = "From the second success in a row: +4 Momentum."
+triggers = Array[ExtResource("3_dxhcx")]([SubResource("Resource_730ly")])
