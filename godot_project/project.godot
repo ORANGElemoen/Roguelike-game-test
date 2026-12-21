@@ -15,6 +15,10 @@ config/description="Automated climbing roguelike deck-builder. Working title onl
 run/main_scene="res://scenes/main/expedition.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
+[autoload]
+
+Audio="*res://scripts/audio/audio_manager.gd"
+
 [display]
 
 window/size/viewport_width=1280

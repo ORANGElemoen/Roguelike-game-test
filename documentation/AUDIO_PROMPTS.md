@@ -1,0 +1,119 @@
+# Climbing roguelike audio prompts
+
+Generation prompts for every music track, sound and ambience loop in the game, with the file name each one needs. The same list is in the shared doc.
+
+## How to use these prompts
+
+Generate each sound from its prompt, save it as an MP3 under the exact file name shown, and drop it into the game's `godot_project/assets/audio/` folder. The game plays your file in place of its placeholder the next time you press F5.
+
+- **Paths:** every name below is relative to `godot_project/assets/audio/`, so `music/menu_theme.mp3` goes in `godot_project/assets/audio/music/menu_theme.mp3`.
+- **Format:** MP3 is what the names below use. `.ogg` and `.wav` under the same name work too.
+- **Variants:** names ending `_01`, `_02`, `_03` are alternates of one sound. The game picks one at random and avoids playing the same one twice in a row. You can supply just `_01` and add more later.
+- **Loops:** the game loops music and ambience itself. Trim silence from both ends and ask the tool for a seamless loop, so the end flows into the start.
+- **Placeholders:** until a file is there, the game makes a simple beep, hum or noise for it in code, so there is nothing to delete when the real file arrives. A missing file never stops the game.
+
+**Sound direction for every prompt:** warm, earthy, hand-made fantasy mountain. Acoustic instruments (nylon and steel guitar, hammered dulcimer, wooden flutes, frame drums, cello, low strings, soft wordless choir), no vocals with words, no EDM or modern synth leads. All music sits around D (D major, D dorian, D minor) so tracks crossfade cleanly.
+
+**Good tools:** Suno, Udio or Stable Audio for music; ElevenLabs Sound Effects or Stable Audio for sounds and ambience. If a tool asks for a style field and a prompt field, put the first sentence in style and the rest in the prompt.
+
+## Music
+
+Sixteen tracks cover the seven pieces, with one version per act where the act changes the mood. Every prompt is instrumental.
+
+| File | Length | Loops | Prompt |
+| --- | --- | --- | --- |
+| `music/menu_theme.mp3` | 2:00 | Yes | Calm, wide, hopeful fantasy folk theme for a mountain-climbing game's title screen. Fingerpicked nylon guitar, hammered dulcimer, soft wooden flute melody, warm cello drone, distant wordless choir pad. 72 BPM, D major, slow build, feels like dawn over a valley. Instrumental, seamless loop. |
+| `music/map_act1_lower_slopes.mp3` | 1:45 | Yes | Quiet planning music for studying a trail map in green foothills. Light fingerpicked guitar, gentle dulcimer, soft shaker, airy flute phrases with space between them. 84 BPM, D major, curious and unhurried, never busy. Instrumental, seamless loop. |
+| `music/map_act2_glacier.mp3` | 1:45 | Yes | Quiet planning music on a glacier. Sparse celesta and glass harmonica over sustained cello and bowed bass, soft breathy flute, faint chimes like ice. 76 BPM, D dorian, cool, careful, a little lonely. Instrumental, seamless loop. |
+| `music/map_act3_summit_ridge.mp3` | 1:45 | Yes | Quiet planning music high on a summit ridge. Low string drone, slow solo cello, distant horn call, soft timpani swells, thin wind-like flute. 70 BPM, D minor, solemn and focused, the air feels thin. Instrumental, seamless loop. |
+| `music/climb_act1.mp3` | 2:00 | Yes | Steady rhythmic climbing music for a card game in forested foothills. Driving strummed acoustic guitar, frame drum and hand percussion groove, dulcimer riff, flute melody on top. 96 BPM, D major, determined and upbeat, room to build. Instrumental, seamless loop. |
+| `music/climb_act2.mp3` | 2:00 | Yes | Steady rhythmic climbing music on a glacier. Plucked strings and pizzicato cello ostinato, muted frame drum, crystalline mallet percussion, airy flute line. 100 BPM, D dorian, cold, focused, forward momentum. Instrumental, seamless loop. |
+| `music/climb_act3.mp3` | 2:00 | Yes | Steady rhythmic climbing music on a windswept summit ridge. Low tom and frame drum pulse, staccato low strings, solo cello melody, horn swells. 104 BPM, D minor, tense, heroic, high stakes. Instrumental, seamless loop. |
+| `music/climb_act1_layer.mp3` | same as climb_act1 | Yes | (Optional) Percussion-only layer for the act 1 climbing track: frame drums, shakers, hand claps. Exactly 96 BPM, same length as climb_act1. The game fades it in as Momentum rises. Easiest made by splitting the drums out of climb_act1 in your tool. |
+| `music/climb_act2_layer.mp3` | same as climb_act2 | Yes | (Optional) Percussion-only layer for the act 2 climbing track: muted toms, mallet percussion, ticking shaker. Exactly 100 BPM, same length as climb_act2. |
+| `music/climb_act3_layer.mp3` | same as climb_act3 | Yes | (Optional) Percussion-only layer for the act 3 climbing track: big toms, taiko hits, driving snare rolls. Exactly 104 BPM, same length as climb_act3. |
+| `music/challenge_act1.mp3` | 1:30 | Yes | Tense major-challenge music for the hardest climb in the foothills. Fast strummed guitar, urgent frame drums, low string ostinato, flute and fiddle trading short phrases. 112 BPM, D minor, nervous energy, a big rock face ahead. Instrumental, seamless loop. |
+| `music/challenge_act2.mp3` | 1:30 | Yes | Tense major-challenge music for an ice wall. Fast pizzicato strings, metallic mallets, deep taiko hits, sustained dissonant cello. 116 BPM, D minor, sharp and cold, danger in every move. Instrumental, seamless loop. |
+| `music/challenge_act3.mp3` | 1:30 | Yes | Tense major-challenge music for the final summit push. Pounding taiko and low toms, aggressive staccato strings, brass swells, wordless choir. 120 BPM, D minor, epic and desperate, last stretch to the top. Instrumental, seamless loop. |
+| `music/summit_reached.mp3` | 0:06 | No | Short triumphant victory sting for reaching a mountain summit. Rising strings and horn fanfare, cymbal swell, bright dulcimer flourish, resolving on a warm D major chord with a long ring-out. Instrumental. |
+| `music/run_failed.mp3` | 0:06 | No | Short somber sting for a failed climb. Falling solo cello line, soft low drum hit, fading wind, ending on a quiet unresolved D minor chord. Gentle, not harsh. Instrumental. |
+| `music/rest_camp.mp3` | 1:45 | Yes | Warm, cosy campfire music for resting at a mountain camp. Soft fingerpicked guitar, gentle accordion or harmonium, low hummed choir, slow and close. 66 BPM, D major, safe, quiet, a cup of something hot. Instrumental, seamless loop. |
+
+If you skip the optional `_layer` files, the climbing track still plays and simply gets a little louder as Momentum rises.
+
+## Card and score sounds
+
+These should sound like wood, canvas, chalk and brass rather than glossy UI blips, so the cards feel like part of a climber's kit. Keep each one dry, with no reverb tail.
+
+| File | Length | Loops | Prompt |
+| --- | --- | --- | --- |
+| `sfx/card_draw_01.mp3` to `_03` | 0.3 s | No | A single thick paper playing card slid off a deck and flicked onto a wooden table, soft papery swish, close and dry. |
+| `sfx/card_hover_01.mp3` to `_02` | 0.1 s | No | Very soft, short paper rustle, a card lifted a few millimetres, barely there, close and dry. |
+| `sfx/card_pickup.mp3` | 0.2 s | No | A playing card picked up off a wooden table, quick papery lift with a tiny tap, close and dry. |
+| `sfx/card_drop_play.mp3` | 0.3 s | No | A playing card slapped down firmly onto a canvas mat, satisfying thump with a light chalk puff. |
+| `sfx/card_reorder_01.mp3` to `_02` | 0.2 s | No | A card slid sideways across a wooden table into a new slot, short smooth scrape ending in a soft click. |
+| `sfx/card_shuffle.mp3` | 0.9 s | No | A small deck of thick cards riffle-shuffled and squared on a table, quick and tidy, close and dry. |
+| `sfx/trigger_tick.mp3` | 0.12 s | No | A single bright wooden marimba knock with a tiny brass shimmer, clean attack, short decay, pitched around D5. The game raises its pitch with each card in a chain, so keep it neutral and tonal. |
+| `sfx/score_tick.mp3` | 0.06 s | No | A tiny soft wooden click like an abacus bead, very short, used many times in quick succession as points count up. |
+| `sfx/score_mult_hit.mp3` | 0.4 s | No | A punchy brass bell strike layered with a deep wooden thump, a multiplier being applied, bright and satisfying. |
+| `sfx/momentum_gain.mp3` | 0.6 s | No | A rising whoosh of wind with a short upward plucked-string arpeggio, energy building, hopeful. |
+| `sfx/combo_big.mp3` | 1.2 s | No | A big satisfying combo: layered bell chime, rising string swell and a warm drum hit, ending in a sparkling ring-out. Celebratory but short. |
+| `sfx/target_reached.mp3` | 1.0 s | No | A warm two-note rising horn call with a soft cymbal swell, a points goal met, confident and clean. |
+| `sfx/target_missed.mp3` | 1.0 s | No | A soft descending two-note wooden flute phrase with a muted drum, a goal narrowly missed, disappointed but not harsh. |
+
+## Climbing sounds
+
+Close, physical and grounded: you should hear skin on rock and metal on ice. Generate three variants of anything that repeats often, so moves don't sound like a loop.
+
+| File | Length | Loops | Prompt |
+| --- | --- | --- | --- |
+| `sfx/grab_rock_01.mp3` to `_03` | 0.4 s | No | A chalked bare hand slapping onto a granite hold and gripping, gritty skin-on-rock scuff, a few grains of sand falling. Close and dry. |
+| `sfx/ice_axe_01.mp3` to `_03` | 0.5 s | No | An ice axe pick swung and struck firmly into hard glacier ice, sharp metallic thunk with small ice chips scattering. |
+| `sfx/crampon_step_01.mp3` to `_03` | 0.35 s | No | A mountaineering boot with steel crampons kicked into firm snow and ice, crunchy bite with a faint metallic scrape. |
+| `sfx/rope_clip_01.mp3` to `_02` | 0.4 s | No | A climbing rope clipped into a carabiner on a bolt, crisp metallic snap of the gate with a short rope rustle. |
+| `sfx/pullup_grunt_01.mp3` to `_03` | 0.6 s | No | A short effortful grunt of a climber pulling up onto a ledge, breathy, neutral voice, no words, with a soft body scrape on rock. |
+| `sfx/rockfall_01.mp3` to `_02` | 2.0 s | No | Loose rocks breaking off a cliff face and tumbling down, clattering and bouncing, fading away below. Dangerous but not an avalanche. |
+| `sfx/ice_crack_01.mp3` to `_02` | 1.0 s | No | Glacier ice cracking under strain, a sharp deep creak and splintering snap with a low groan underneath. |
+| `sfx/slip_scrape_01.mp3` to `_02` | 0.8 s | No | A climber's boot and hand slipping off a rock hold, fast scraping skid with pebbles skittering, a sharp startled breath. |
+| `sfx/wind_gust_01.mp3` to `_02` | 2.5 s | No | A single strong mountain wind gust rushing past, rising and falling, buffeting fabric of a jacket. |
+| `sfx/fall_rope_whip.mp3` | 2.5 s | No | A climber falling a long way: a short gasp, rushing air, then the rope suddenly snapping taut with a heavy twang and creak of the harness, gear rattling, swinging to a stop. |
+| `sfx/grip_lost.mp3` | 0.6 s | No | A worried sharp inhale over a quick rough skin slide on rock and a low dull thud, losing hold strength. |
+| `sfx/stamina_low_breath.mp3` | 4.0 s | Yes | Heavy, ragged breathing of an exhausted climber at altitude, steady rhythm, neutral voice, no words. Seamless loop. |
+| `sfx/grip_restored.mp3` | 0.7 s | No | Hands rubbed in a chalk bag and clapped once, a soft white puff, followed by a short warm rising chime. |
+| `sfx/stamina_restored.mp3` | 0.8 s | No | A deep relieved exhale, then a short soft rising string chord, feeling refreshed. |
+
+## Map and menu sounds
+
+Soft and tactile, like handling a paper map, a leather journal and a few brass coins. Menu sounds play often, so keep them quiet and very short.
+
+| File | Length | Loops | Prompt |
+| --- | --- | --- | --- |
+| `sfx/map_hover.mp3` | 0.1 s | No | A very soft tap of a fingertip on thick parchment, barely audible, close and dry. |
+| `sfx/route_chosen.mp3` | 0.6 s | No | A pencil mark drawn firmly across a parchment map with a small wooden tap at the end, a decision made. |
+| `sfx/trail_footsteps.mp3` | 3.0 s | No | A few seconds of steady hiking boot footsteps on a gravel and dirt mountain trail, relaxed walking pace, with a light backpack jostle, fading out at the end. Plays once per walk between route points. |
+| `sfx/act_change.mp3` | 3.0 s | No | A deep resonant horn call echoing across mountains, with a wind swell rising beneath it, a new stage of the journey beginning. |
+| `sfx/reward_popup.mp3` | 0.8 s | No | A small leather pouch opened with a soft flap, followed by a bright rising three-note glockenspiel chime, a reward appearing. |
+| `sfx/card_picked.mp3` | 0.5 s | No | A playing card tucked firmly into a leather journal, papery slide and a soft thud, with a tiny warm chime. |
+| `sfx/coins_01.mp3` to `_02` | 0.6 s | No | A few old brass and copper coins dropped into a palm and jingling, close and dry. |
+| `sfx/buy.mp3` | 0.7 s | No | Coins set down on a wooden counter followed by an item slid across it and a soft satisfied bell ding, a trade done. |
+| `sfx/ui_hover.mp3` | 0.05 s | No | A tiny soft wooden tick, very quiet, the lightest possible button hover. |
+| `sfx/ui_click.mp3` | 0.12 s | No | A firm short wooden click like a toggle on an old field instrument, clean and satisfying. |
+| `sfx/ui_back.mp3` | 0.15 s | No | A soft low wooden click followed by a short paper page turning back, a gentle cancel. |
+| `sfx/ui_slider_tick.mp3` | 0.04 s | No | A tiny clean metallic tick like a dial clicking one notch, very short. |
+| `sfx/ui_save.mp3` | 0.6 s | No | A leather journal closed with a soft thump and a brass clasp clicking shut, progress saved. |
+
+## Ambience
+
+Ambience plays quietly under the music, one bed per act, with weather laid on top when it shows up. Long loops avoid an obvious repeat, so ask for 60 to 90 seconds.
+
+| File | Length | Loops | Prompt |
+| --- | --- | --- | --- |
+| `ambience/amb_act1_forest.mp3` | 1:30 | Yes | Mountain foothill forest ambience: gentle breeze in pine trees, scattered birdsong, a distant stream, occasional creak of branches. Peaceful, no voices, no music. Seamless loop. |
+| `ambience/amb_act2_glacier.mp3` | 1:30 | Yes | High glacier ambience: steady cold wind across open ice, faint creaks and groans of the glacier, occasional distant ice crack, crisp and empty. No voices, no music. Seamless loop. |
+| `ambience/amb_act3_ridge.mp3` | 1:30 | Yes | Exposed summit ridge ambience: strong howling wind with gusts whistling over rock, flapping fabric, thin cold air, vast and lonely. No voices, no music. Seamless loop. |
+| `ambience/weather_snow.mp3` | 1:00 | Yes | Soft steady snowfall in the mountains, muffled hush, light flakes ticking on a jacket hood, a calm quiet wind. Seamless loop. |
+| `ambience/weather_storm.mp3` | 1:00 | Yes | A mountain blizzard: roaring wind, driving snow and ice pellets hitting rock and fabric, deep rumbling gusts. Intense but not deafening. Seamless loop. |
+
+## How the game uses them
+
+See the Audio section of documentation/ARCHITECTURE.md for which event plays which sound.

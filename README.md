@@ -28,6 +28,7 @@ A stylised mountain-climbing roguelike deck-builder (working title only). The cl
    - **Points target:** every section on the map has one (the TARGET chip under the score). Reach the top to pass; miss the target and you slip near the top and lose Grip. A slip that takes your last Grip is a fall.
    - **Rewards:** after a completed section the reward pops up by itself: pick 1 of 3 cards or take Supplies, then **Next** (or **Enter**) goes back to the mountain. **1-4** or a click select, **D** opens the deck. Beating the target by a quarter improves the rarity odds and the Supplies.
    - **Traders:** every act has at least one Trader on the map. It sells six cards (two techniques, two equipment, two active cards; one of them on sale) and a hot meal for Supplies. Hover a card to see it full size, click it twice (or press its number twice) to buy it, **Next** or **Enter** to leave.
+   - **Audio:** music, ambience and sounds play from placeholders made in code. To use real audio, save files under the names in [documentation/AUDIO_PROMPTS.md](documentation/AUDIO_PROMPTS.md) into `godot_project/assets/audio/` (MP3 is fine) and press F5; each real file replaces its placeholder. Volume buses are Music and SFX.
    - Other keys: **Space** playback speed, **D** deck. To play The Broken Ridge on its own (with **R** restart), open `scenes/climbing/climbing_encounter.tscn` and press F6.
 2. For the numbers behind each beat, open `scenes/debug/encounter_debug.tscn` and press F6: tick cards and the ward, then **Run encounter** or **Step one beat**.
 

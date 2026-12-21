@@ -210,6 +210,20 @@ When the climbing scene runs on its own it does all of this itself: it builds a 
 
 The passive row overlaps its cards when the build is longer than 1240 px (up to 11 cards), like a fanned hand.
 
+### Audio (21 Dec 2026)
+
+`scripts/audio/` holds all of it; no screen calls audio itself.
+
+- **AudioManager** (autoload `Audio`) plays music (two players crossfading, plus an optional synced `_layer` stem that fades in with Momentum), ambience (a bed per act plus a weather layer), stings, and pooled one-shot sounds. It looks for `res://assets/audio/<key>.mp3` (or `.ogg`/`.wav`; variants `<key>_01`, `_02` ...) and falls back to **PlaceholderSynth**, which makes every sound in code. Music and ambience placeholders are built on a worker thread at start. Buses: `Music`, `SFX` and `Ambience` (sends into SFX), created only if the bus layout lacks them; `AudioManager.set_bus_volume(bus, 0..1)` is there for settings sliders.
+- **AudioDirector** (child of the autoload) watches the tree. Nodes are matched by class name and signal, so a screen that changes only loses its sound, never crashes:
+  - buttons and PlaqueButtons: hover, click; text with back/close/cancel/quit plays `ui_back`, text with save plays `ui_save`; sliders: `ui_slider_tick`
+  - CardView and ChoiceTile: `card_hover`, `card_pickup`, `card_reorder`; a played active card: `card_drop_play`
+  - map: marker hover `map_hover`, route confirmed `route_chosen` then `trail_footsteps`; a new act `act_change`; arriving at a camp or cache `grip_restored` + `stamina_restored`; Supplies spent `buy`
+  - reward screen: `reward_popup` when it opens, `card_picked` or `coins` for the choice; trader opens `coins`; deck editor opens `card_shuffle`
+  - climb: shuffle and draw as the section opens; each beat (ClimbPresenter.beat_started) plays a hand/tool sound for the act's terrain (rock `grab_rock`, ice `ice_axe` + `crampon_step`, ridge `grab_rock` + `crampon_step`), `pullup_grunt` on difficult moves, `rope_clip` every third move, the hazard by name (rock `rockfall`, ice/snow/crevasse/cornice `ice_crack`, wind `wind_gust`; quieter when warded), `slip_scrape` + `grip_lost`, `fall_rope_whip`, `stamina_restored` on ledges; after the beat, one `trigger_tick` per card in the chain rising two semitones each, `score_tick`s, `score_mult_hit` or `combo_big` (4+ triggers), `momentum_gain`; `stamina_low_breath` loops under 25% Stamina; the section end plays `target_reached`/`target_missed`, `run_failed` or, on the last major challenge, `summit_reached`
+  - music: a scene whose path contains "menu" gets `menu_theme`; the map plays `map_actN` (`rest_camp` while standing at a rest camp); climbs play `climb_actN`, major challenges `challenge_actN`; ambience `amb_actN` with `weather_snow` (fresh snow, cold snap) or `weather_storm` (whiteout, high winds)
+- `-- --audio-log` prints every sound and music change, marking placeholders. `tests/unit/test_audio.gd` checks that every file named in AUDIO_PROMPTS.md has a placeholder and that real files replace them.
+
 ## 4. Resolution rules (all PROPOSALS, numbers are placeholders)
 
 - **Deterministic.** No dice. Outcomes come from resources, beat data, preparation and cards, as the doc asks.

@@ -9,6 +9,8 @@ extends Node
 ## is empty), so a path can have extra shaping points between beats.
 
 signal beat_animation_finished(resolution: BeatResolution)
+## Emitted as each beat's animation starts (the audio times its sounds to it).
+signal beat_started(resolution: BeatResolution)
 
 @export var path: Path3D
 @export var follow: PathFollow3D
@@ -65,6 +67,7 @@ func play_beat(r: BeatResolution) -> void:
 	var from := offset_for_beat_end(r.beat_index - 1)
 	var to := offset_for_beat_end(r.beat_index)
 	var d := (rest_duration if r.beat.is_rest() else beat_duration) / playback_speed
+	beat_started.emit(r)
 	_kill_tween()
 	_tween = create_tween()
 	match r.outcome:
