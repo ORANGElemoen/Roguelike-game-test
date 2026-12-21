@@ -15,7 +15,7 @@ extends Node
 ## checks in the README work as before.
 
 const EXPEDITION_SCENE := "res://scenes/main/expedition.tscn"
-const DEV_FLAGS := ["--smoke", "--smoke-expedition", "--capture=", "--capture-deck=", "--capture-map=", "--seed="]
+const DEV_FLAGS := ["--smoke", "--smoke-expedition", "--capture=", "--capture-deck=", "--capture-hand=", "--capture-map=", "--seed="]
 
 ## The run being played (null on the main menu).
 var game: ExpeditionGame = null
