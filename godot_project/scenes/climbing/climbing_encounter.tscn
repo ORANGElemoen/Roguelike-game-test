@@ -16,6 +16,9 @@
 [ext_resource type="Script" path="res://scripts/presentation/follow_camera.gd" id="14_camera"]
 [ext_resource type="Script" path="res://scripts/presentation/climb_presenter.gd" id="15_presenter"]
 [ext_resource type="Script" path="res://scripts/ui/climb_hud.gd" id="16_hud"]
+[ext_resource type="Resource" path="res://resources/cards/active/calculated_risk.tres" id="17_calculated_risk"]
+[ext_resource type="Resource" path="res://resources/cards/active/adrenaline_rush.tres" id="18_adrenaline_rush"]
+[ext_resource type="Resource" path="res://resources/cards/active/last_push.tres" id="19_last_push"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.36, 0.55, 0.82, 1)
@@ -52,6 +55,7 @@ point_count = 8
 script = ExtResource("1_encounter")
 route = ExtResource("2_route")
 cards = Array[ExtResource("3_card_script")]([ExtResource("4_dynamic"), ExtResource("5_flow"), ExtResource("6_watch"), ExtResource("7_footwork")])
+active_cards = Array[ExtResource("3_card_script")]([ExtResource("17_calculated_risk"), ExtResource("18_adrenaline_rush"), ExtResource("19_last_push")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_main")

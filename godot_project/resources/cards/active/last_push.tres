@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_ooqll"]
+[ext_resource type="Script" path="res://scripts/cards/effects/boost_next_movement_effect.gd" id="2_173ak"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="3_u60si"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="4_ewo6u"]
+
+[sub_resource type="Resource" id="Resource_mva5n"]
+script = ExtResource("2_173ak")
+
+[resource]
+script = ExtResource("3_u60si")
+id = &"last_push"
+display_name = "Last Push"
+description = "Your next movement scores x2 points."
+category = 1
+play_windows = 6
+cost_momentum = 20
+play_effects = Array[ExtResource("1_ooqll")]([SubResource("Resource_mva5n")])

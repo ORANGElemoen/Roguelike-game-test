@@ -87,11 +87,17 @@ func play_beat(r: BeatResolution) -> void:
 			_tween.tween_property(follow, "progress", mid, d * 0.5).from(from)
 			_tween.tween_callback(animator.set_state.bind(ClimberAnimator.State.FALL))
 			_tween.tween_method(_fall_to_ground, 0.0, 1.0, d * 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		BeatResolution.Outcome.SAFE:
+			# The longer way round: steady climbing, a bit slower.
+			animator.set_state(ClimberAnimator.State.CLIMB)
+			_tween.tween_property(follow, "progress", to, d * 1.4).from(from).set_trans(Tween.TRANS_SINE)
 		BeatResolution.Outcome.REST:
 			animator.set_state(ClimberAnimator.State.CLIMB)
 			_tween.tween_property(follow, "progress", to, d * 0.5).from(from)
 			_tween.tween_callback(animator.set_state.bind(ClimberAnimator.State.REST))
 			_tween.tween_interval(d * 0.5)
+		_:
+			_tween.tween_property(follow, "progress", to, d).from(from)
 	await _tween.finished
 	beat_animation_finished.emit(r)
 

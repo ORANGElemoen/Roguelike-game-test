@@ -108,6 +108,20 @@ Players reorder cards with ▲ ▼ in the debug panel, or by pressing a card's n
 
 Difficult and perfect are no longer separate events: they are conditions (`BeatFlagCondition`) on `movement_succeeded`, so every scoring card shares one ordered pass. Event numbers 8, 9, 10 and 12 are retired.
 
+### Decision windows and active cards
+
+`EncounterRunner` opens a `DecisionWindow` before the climb, before each hazard beat and after each resting ledge (decision 8). While it's open the player may do one thing (decision 23): play one of up to three active cards taken into the section, each once per section (decision 22), or take the safer route at a hazard (decision 9). Then they call `continue_climb()`. `step()` and `run_to_end()` continue past any open window, so code that ignores windows still works.
+
+- Active cards are `CardDefinition`s with category ACTIVE, `play_windows` flags, a Momentum or Stamina cost (decision 24) and `play_effects`. Playing one pays the cost, applies its effects, then raises `active_card_played` so passive cards can react, left to right.
+- **Calculated Risk** (10 Momentum; before the climb or at a hazard): cancels the next hazard (decision 29).
+- **Adrenaline Rush** (15 Stamina; any window): +20 Momentum now.
+- **Last Push** (20 Momentum; hazard or resting ledge): the next movement's points x2, applied after its card pass.
+- **Safer route:** normal Stamina and Grip costs, no hazard damage, half the base points (times the multiplier), no Momentum, no scoring pass, and the chain is kept: neither broken nor extended.
+
+On The Broken Ridge with the default build, the Loose Rock choice now spans three results: do nothing and slip (385), take the safer route (698), or play Calculated Risk (960).
+
+PROPOSALS: the costs, which windows each card allows, and "one action per window" covering the safer route too. If the route's first beat is a hazard, only the before-climb window opens.
+
 ### Card data model
 
 A card is a `CardDefinition` resource with a list of `CardTrigger`s. A trigger is **event type + conditions + effects**. The starter cards all listen on `movement_succeeded`:

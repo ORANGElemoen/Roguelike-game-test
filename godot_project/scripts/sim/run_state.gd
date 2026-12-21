@@ -24,9 +24,11 @@ var peak_multiplier: float = 1.0
 ## Successful movements in a row. Rests do not break or extend the chain;
 ## a slip or fall resets it.
 var consecutive_successes: int = 0
-## PLACEHOLDER for the Calculated Risk active card (not built yet): each ward
-## cancels the next hazard. Debug tools set this directly for now.
+## Each ward cancels the next hazard completely (Calculated Risk adds one).
 var hazard_wards: int = 0
+## Multiplies the points of the next movement after its card pass (Last Push).
+## Resets to 1 once a movement uses it.
+var next_move_points_factor: float = 1.0
 
 
 func _init(p_max_grip: int = 100, p_max_stamina: int = 100) -> void:

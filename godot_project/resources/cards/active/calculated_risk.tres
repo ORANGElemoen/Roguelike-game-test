@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_b5pkb"]
+[ext_resource type="Script" path="res://scripts/cards/effects/add_hazard_ward_effect.gd" id="2_x13he"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="3_nja3y"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="4_mm64e"]
+
+[sub_resource type="Resource" id="Resource_yh35k"]
+script = ExtResource("2_x13he")
+
+[resource]
+script = ExtResource("3_nja3y")
+id = &"calculated_risk"
+display_name = "Calculated Risk"
+description = "Cancel the next hazard completely."
+category = 1
+play_windows = 3
+cost_momentum = 10
+play_effects = Array[ExtResource("1_b5pkb")]([SubResource("Resource_yh35k")])

@@ -22,6 +22,7 @@ const MAX_CHAIN_DEPTH := 4
 const MAX_TRIGGERS_PER_CHAIN := 64
 
 var cards: Array[CardDefinition] = []
+var _label: String = "section"
 ## event type -> Array of [CardDefinition, CardTrigger] pairs, in build order.
 var _listeners: Dictionary = {}
 
@@ -95,7 +96,10 @@ func card_names() -> PackedStringArray:
 ## [param trigger_log] and on the beat's resolution. Returns the follow-up
 ## events that were raised and resolved, in order, so the caller can record
 ## them.
-func handle_event(event: ClimbEvent, state: RunState, resolution: BeatResolution, trigger_log: TriggerLog) -> Array[ClimbEvent]:
+## [param label] names where it happened when there is no beat resolution
+## (e.g. "Before Loose Rock" for a decision window).
+func handle_event(event: ClimbEvent, state: RunState, resolution: BeatResolution, trigger_log: TriggerLog, label: String = "section") -> Array[ClimbEvent]:
+	_label = label
 	var followups: Array[ClimbEvent] = []
 	var queue: Array = [[event, 0]]
 	var fired := 0
@@ -152,7 +156,7 @@ func _note_limit(trigger_log: TriggerLog, resolution: BeatResolution, event: Cli
 
 
 func _beat_name(resolution: BeatResolution) -> String:
-	return resolution.beat.display_name if resolution != null else "section"
+	return resolution.beat.display_name if resolution != null else _label
 
 
 func _rebuild_index() -> void:

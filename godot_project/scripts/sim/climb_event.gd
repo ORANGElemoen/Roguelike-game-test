@@ -29,6 +29,13 @@ enum Type {
 	REST_STARTED = 14,
 	SECTION_COMPLETED = 15,
 	SECTION_FAILED = 16,
+	## A decision window opened. data: window ("before_climb" | "hazard" | "rest").
+	DECISION_WINDOW_OPENED = 17,
+	## The player played an active card. data: card, window. Passive cards can
+	## react to it, left to right, like any other event.
+	ACTIVE_CARD_PLAYED = 18,
+	## The player took the safer route around a hazard.
+	SAFER_ROUTE_TAKEN = 19,
 }
 
 var type: Type
