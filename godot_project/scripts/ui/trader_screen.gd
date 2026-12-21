@@ -1,15 +1,16 @@
 class_name TraderScreen
 extends Control
-## The travelling trader's stall (see "Traders" in DESIGN_DECISIONS.md): three cards and a hot meal
-## for Supplies. Buy as much as you can pay for, then Next goes back to the
-## mountain.
+## The travelling trader's stall (see "Traders" in DESIGN_DECISIONS.md):
+## six cards (techniques, equipment and active cards), one of them on sale,
+## and a hot meal, for Supplies. Buy as much as you can pay for, then Next
+## goes back to the mountain. Hover or pick a card to see it full size.
 ##
 ##   var screen := TraderScreen.new()
 ##   some_canvas_layer.add_child(screen)
 ##   screen.open(expedition, expedition.trader_stock(node, pool))
 ##   await screen.finished
 ##
-## Controls: 1 2 3 pick a card, 4 the meal; the same key again or the Buy
+## Controls: 1-6 pick a card, 7 the meal; the same key again or the Buy
 ## plaque buys it; Enter or the Next plaque leaves; Esc clears; D asks for
 ## the deck editor. Everything also works by mouse (click to pick, click
 ## again to buy).
@@ -17,14 +18,21 @@ extends Control
 signal finished
 signal deck_requested
 
-const CARD_GAP := 26.0
-const NOTE_H := 40.0
+const CARD_GAP := 14.0
+const NOTE_H := 34.0
+const SIDE_W := 196.0
+## The meal's index in the selection (after the cards).
+const MEAL := 99
 
 var expedition: ExpeditionState
 var stock: TraderStock
 
 var _views: Array[CardView] = []
 var _prices: Array[Label] = []
+var _sale_tags: Array[Label] = []
+## Full-size view of the hovered or picked card.
+var _detail: CardView
+var _hovered: int = -1
 var _notes: Array[Label] = []
 var _meal: MealTile
 var _meal_note: Label
@@ -34,7 +42,7 @@ var _title: Label
 var _sub: Label
 var _status: Label
 var _hint: Label
-var _selected: int = -1  # 0..2 cards, 3 the meal
+var _selected: int = -1  # 0..5 cards, MEAL the meal
 var _frame: Rect2
 var _open: bool = false
 
@@ -87,29 +95,44 @@ func _build() -> void:
 		child.queue_free()
 	_views.clear()
 	_prices.clear()
+	_sale_tags.clear()
 	_notes.clear()
+	_hovered = -1
 	_title = UIStyle.label(self, "TRAVELLING TRADER", 30, UIStyle.CREAM, UIStyle.display_font(900), 6)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sub = UIStyle.label(self, "", 17, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for i in stock.cards.size():
 		var v := CardView.new()
-		v.setup(stock.cards[i], CardView.Layout.FULL, i, str(i + 1))
-		v.lift_height = 18.0
+		v.setup(stock.cards[i], CardView.Layout.COMPACT, i, str(i + 1))
+		v.lift_height = 10.0
 		v.pressed.connect(func(_view: CardView) -> void: _click(i))
+		v.hover_changed.connect(func(_view: CardView, on: bool) -> void:
+			_hovered = i if on else (-1 if _hovered == i else _hovered)
+			_refresh_detail())
 		add_child(v)
 		_views.append(v)
-		var price := UIStyle.label(self, "", 17, UIStyle.GOLD, UIStyle.display_font(900), 4)
+		var price := UIStyle.label(self, "", 15, UIStyle.GOLD, UIStyle.display_font(900), 4)
 		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		price.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_prices.append(price)
-		var note := UIStyle.label(self, "", 13, UIStyle.CREAM, UIStyle.body_bold(), 0, CardView.FULL_SIZE.x + 16)
+		var tag := UIStyle.label(self, "", 13, UIStyle.CREAM, UIStyle.display_font(900), 4)
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tag.visible = stock.is_on_sale(i)
+		tag.text = "SALE  -%d%%" % stock.sale_percent
+		_sale_tags.append(tag)
+		var note := UIStyle.label(self, "", 12, UIStyle.CREAM, UIStyle.body_bold(), 0, CardView.COMPACT_SIZE.x + 12)
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_notes.append(note)
+	_detail = CardView.new()
+	_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_detail.visible = false
+	add_child(_detail)
 	_meal = MealTile.new()
 	_meal.key_text = str(stock.cards.size() + 1)
-	_meal.pressed.connect(func(_t: ChoiceTile) -> void: _click(3))
+	_meal.pressed.connect(func(_t: ChoiceTile) -> void: _click(MEAL))
 	add_child(_meal)
 	_meal_note = UIStyle.label(self, "", 13, UIStyle.CREAM, UIStyle.body_bold(), 0, MealTile.SIZE.x + 30)
 	_meal_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -139,26 +162,30 @@ func _layout() -> void:
 	var w := size.x
 	var h := size.y
 	var n := stock.cards.size()
-	var row_w := n * CardView.FULL_SIZE.x + n * CARD_GAP + MealTile.SIZE.x
-	var frame_w := maxf(row_w + 80, 760)
-	var frame_h := 600.0
+	var row_w := n * CardView.COMPACT_SIZE.x + n * CARD_GAP + MealTile.SIZE.x
+	var frame_w := minf(maxf(row_w + SIDE_W + 90, 760), w - 24)
+	var frame_h := 560.0
 	_frame = Rect2(Vector2((w - frame_w) * 0.5, (h - frame_h) * 0.5 - 10), Vector2(frame_w, frame_h))
 	_title.size = Vector2(frame_w, 40)
 	_title.position = _frame.position + Vector2(0, 24)
 	_sub.size = Vector2(frame_w, 24)
 	_sub.position = _frame.position + Vector2(0, 64)
-	var x := _frame.position.x + (frame_w - row_w) * 0.5
-	var y := _frame.position.y + 136
+	var x := _frame.position.x + 30
+	var y := _frame.position.y + 150
+	var cs := CardView.COMPACT_SIZE
 	for i in n:
 		_views[i].home = Vector2(x, y)
-		_prices[i].size = Vector2(CardView.FULL_SIZE.x, 24)
-		_prices[i].position = Vector2(x, y + CardView.FULL_SIZE.y + 6)
-		_notes[i].size = Vector2(CardView.FULL_SIZE.x + 16, NOTE_H)
-		_notes[i].position = Vector2(x - 8, y + CardView.FULL_SIZE.y + 32)
-		x += CardView.FULL_SIZE.x + CARD_GAP
-	_meal.home = Vector2(x, y + (CardView.FULL_SIZE.y - MealTile.SIZE.y) * 0.5)
-	_meal_note.size = Vector2(MealTile.SIZE.x + 30, NOTE_H)
-	_meal_note.position = Vector2(x - 15, y + CardView.FULL_SIZE.y + 6)
+		_sale_tags[i].size = Vector2(cs.x, 20)
+		_sale_tags[i].position = Vector2(x, y - 26)
+		_prices[i].size = Vector2(cs.x, 22)
+		_prices[i].position = Vector2(x, y + cs.y + 8)
+		_notes[i].size = Vector2(cs.x + 12, NOTE_H)
+		_notes[i].position = Vector2(x - 6, y + cs.y + 32)
+		x += cs.x + CARD_GAP
+	_meal.home = Vector2(x + 4, y + (cs.y - MealTile.SIZE.y) * 0.5 + 10)
+	_meal_note.size = Vector2(MealTile.SIZE.x + 20, NOTE_H + 16)
+	_meal_note.position = Vector2(x - 6, y + cs.y + 32)
+	_refresh_detail()
 	_status.size = Vector2(frame_w, 20)
 	_status.position = Vector2(_frame.position.x, _frame.end.y - 92)
 	var gap := 16.0
@@ -177,15 +204,23 @@ func _refresh() -> void:
 		var why := stock.why_not_card(expedition.deck, i)
 		_views[i].modulate = Color(1, 1, 1, 0.35) if stock.sold[i] else (Color.WHITE if why == "" else Color(0.7, 0.66, 0.62))
 		_views[i].selected = i == _selected
-		_prices[i].text = "SOLD" if stock.sold[i] else "%d SUPPLIES" % TraderStock.price_of(card)
+		_sale_tags[i].visible = stock.is_on_sale(i) and not stock.sold[i]
+		if stock.sold[i]:
+			_prices[i].text = "SOLD"
+		elif stock.is_on_sale(i):
+			_prices[i].text = "%d  (was %d)" % [stock.price_at(i), TraderStock.price_of(card)]
+		else:
+			_prices[i].text = "%d SUPPLIES" % stock.price_at(i)
 		_prices[i].add_theme_color_override("font_color", UIStyle.CREAM_DIM if stock.sold[i] else (UIStyle.GOLD if why == "" else Color("ff9a7a")))
 		_notes[i].text = "" if stock.sold[i] else expedition.deck.add_preview(card)
 	var meal_why := stock.why_not_meal(expedition)
 	_meal.price = TraderStock.MEAL_PRICE
 	_meal.eaten = stock.meal_eaten
-	_meal.selected = _selected == 3
+	_meal.selected = _selected == MEAL
 	_meal.modulate = Color(1, 1, 1, 0.35) if stock.meal_eaten else (Color.WHITE if meal_why == "" else Color(0.7, 0.66, 0.62))
-	_meal_note.text = "Eaten." if stock.meal_eaten else "+%d Grip, +%d Stamina now (you have %d Grip, %d Stamina)." % [TraderStock.MEAL_GRIP, TraderStock.MEAL_STAMINA, expedition.grip, expedition.stamina]
+	_meal_note.text = "Eaten." if stock.meal_eaten else "+%d Grip, +%d Stamina (you have %d and %d)." % [TraderStock.MEAL_GRIP, TraderStock.MEAL_STAMINA, expedition.grip, expedition.stamina]
+	_refresh_detail()
+	queue_redraw()
 	var why := _why_selected()
 	_buy.visible = _selected >= 0 and why == ""
 	if _selected < 0:
@@ -197,21 +232,33 @@ func _refresh() -> void:
 	_layout()
 
 
+## The hovered card, else the picked one, full size on the right.
+func _refresh_detail() -> void:
+	if _detail == null:
+		return
+	var i := _hovered if _hovered >= 0 else (_selected if _selected >= 0 and _selected < stock.cards.size() else -1)
+	_detail.visible = i >= 0
+	if i >= 0:
+		_detail.setup(stock.cards[i], CardView.Layout.FULL, 0)
+		_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_detail.home = Vector2(_frame.end.x - SIDE_W - 14 + (SIDE_W - CardView.FULL_SIZE.x) * 0.5, _frame.position.y + 124)
+
+
 func _set_status(text: String, col: Color) -> void:
 	_status.text = text
 	_status.add_theme_color_override("font_color", col)
 
 
 func _item_name(i: int) -> String:
-	return "the hot meal" if i == 3 else stock.cards[i].display_name
+	return "the hot meal" if i == MEAL else stock.cards[i].display_name
 
 
 func _item_price(i: int) -> int:
-	return TraderStock.MEAL_PRICE if i == 3 else TraderStock.price_of(stock.cards[i])
+	return TraderStock.MEAL_PRICE if i == MEAL else stock.price_at(i)
 
 
 func _why_selected() -> String:
-	if _selected == 3:
+	if _selected == MEAL:
 		return stock.why_not_meal(expedition)
 	if _selected >= 0:
 		return stock.why_not_card(expedition.deck, _selected)
@@ -225,6 +272,17 @@ func _draw() -> void:
 	UIStyle.draw_panel(self, _frame, 14, UIStyle.CHARCOAL)
 	var dy := _frame.position.y + 100
 	draw_line(Vector2(_frame.position.x + 60, dy), Vector2(_frame.end.x - 60, dy), Color(UIStyle.EDGE, 0.8), 1.0)
+	# Sale ribbon over the card that's on sale.
+	for i in _sale_tags.size():
+		if _sale_tags[i].visible:
+			var r := Rect2(_sale_tags[i].position + Vector2(-6, -2), _sale_tags[i].size + Vector2(12, 4))
+			UIStyle.draw_ribbon(self, r.grow(2), UIStyle.INK, 8)
+			UIStyle.draw_ribbon(self, r, UIStyle.BAD, 8)
+	# The full-size view's place on the right.
+	var side := Rect2(Vector2(_frame.end.x - SIDE_W - 14, _frame.position.y + 112), Vector2(SIDE_W, 276))
+	draw_style_box(UIStyle.box(Color(0, 0, 0, 0.18), 8, Color(UIStyle.EDGE, 0.5), 1), side)
+	if _detail == null or not _detail.visible:
+		UIStyle.draw_text_centered(self, UIStyle.body_bold(), side.get_center(), "Hover a card to see it", 13, UIStyle.CREAM_DIM, 0)
 
 
 # ---- Buying -------------------------------------------------------------------------
@@ -245,17 +303,17 @@ func _buy_selected() -> void:
 	if _selected < 0:
 		return
 	var i := _selected
-	var why := stock.buy_meal(expedition) if i == 3 else stock.buy_card(expedition.deck, i)
+	var why := stock.buy_meal(expedition) if i == MEAL else stock.buy_card(expedition.deck, i)
 	if why != "":
 		_set_status(why, Color("ff9a7a"))
 		return
-	if i == 3:
+	if i == MEAL:
 		_meal.flash()
 	else:
 		_views[i].flash()
 	_selected = -1
 	_refresh()
-	_set_status("Bought %s. %d Supplies left." % [_item_name(i) if i != 3 else "a hot meal", expedition.deck.supplies], UIStyle.GOLD)
+	_set_status("Bought %s. %d Supplies left." % [_item_name(i) if i != MEAL else "a hot meal", expedition.deck.supplies], UIStyle.GOLD)
 
 
 func _input(event: InputEvent) -> void:
@@ -263,12 +321,12 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k: int = event.keycode
-		if k >= KEY_1 and k <= KEY_4:
+		if k >= KEY_1 and k <= KEY_9:
 			var i: int = k - KEY_1
 			if i < stock.cards.size():
 				_click(i)
 			elif i == stock.cards.size():
-				_click(3)
+				_click(MEAL)
 		elif k == KEY_ENTER or k == KEY_KP_ENTER:
 			close()
 		elif k == KEY_ESCAPE:

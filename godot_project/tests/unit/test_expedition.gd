@@ -360,11 +360,11 @@ func test_trader_sells_cards_and_a_meal_for_supplies() -> void:
 	node.id = 999
 	node.kind = MapNode.Kind.SHOP
 	var stock := e.trader_stock(node, pool)
-	assert_eq(stock.cards.size(), 3)
+	assert_eq(stock.cards.size(), 6)
 	assert_true(stock == e.trader_stock(node, pool), "the same stock each time")
 	assert_true(stock.why_not_card(e.deck, 0).begins_with("Needs"), "no Supplies, no sale")
 	e.deck.add_supplies(200)
-	var price := TraderStock.price_of(stock.cards[0])
+	var price := stock.price_at(0)
 	assert_eq(stock.buy_card(e.deck, 0), "")
 	assert_true(e.deck.owns(stock.cards[0]), "the card joins the deck")
 	assert_eq(e.deck.supplies, 200 - price)
@@ -375,3 +375,34 @@ func test_trader_sells_cards_and_a_meal_for_supplies() -> void:
 	assert_eq(e.grip, 50 + TraderStock.MEAL_GRIP)
 	assert_eq(e.stamina, 30 + TraderStock.MEAL_STAMINA)
 	assert_eq(stock.buy_meal(e), "You've already eaten.")
+
+
+func test_trader_stocks_every_kind_with_one_card_on_sale() -> void:
+	var pool := CardPool.load_all()
+	var deck := PlayerDeck.from_preset(load("res://resources/decks/starter_deck.tres"))
+	for seed in [1, 2, 3, 4, 5, 6, 7, 8]:
+		var stock := TraderStock.make(deck, pool, seed)
+		var kinds := [0, 0, 0]
+		for c in stock.cards:
+			kinds[RewardGenerator._kind(c)] += 1
+			assert_false(deck.owns(c), "never sells a card you own")
+		assert_eq(kinds, [2, 2, 2], "seed %d: two techniques, two active cards, two equipment" % seed)
+		assert_true(stock.sale_index >= 0 and stock.sale_index < stock.cards.size(), "one card on sale")
+		assert_true(TraderStock.SALE_DISCOUNTS.has(stock.sale_percent))
+		for i in stock.cards.size():
+			var full := TraderStock.price_of(stock.cards[i])
+			if i == stock.sale_index:
+				assert_true(stock.price_at(i) < full, "the sale is cheaper")
+				assert_eq(stock.price_at(i) % 5, 0, "sale prices are round")
+			else:
+				assert_eq(stock.price_at(i), full)
+
+
+func test_every_act_has_a_trader() -> void:
+	for seed in range(30, 70):
+		var map := MountainMapGenerator.generate(_config(), seed)
+		for a in map.act_count():
+			var found := false
+			for n in map.nodes:
+				found = found or (n.act == a and n.kind == MapNode.Kind.SHOP)
+			assert_true(found, "seed %d act %d has a trader" % [seed, a + 1])

@@ -437,11 +437,13 @@ func _trader_panel(n: MapNode) -> void:
 	p.title = "TRAVELLING TRADER"
 	p.title_color = MapIcon.colour(n.kind).lightened(0.2)
 	p.art_id = &"rest"
-	p.sentence = "A trader camped on the trail. Spend Supplies on new cards or a hot meal."
+	p.sentence = "A trader camped on the trail. Spend Supplies on new cards or a hot meal. One card is always on sale."
 	p.section_title = "FOR SALE"
 	p.rows = [
-		[HudIcon.Kind.FLAG, "Three cards", "%d to %d Supplies" % [TraderStock.CARD_PRICES[0], TraderStock.CARD_PRICES[2]], UIStyle.CREAM],
-		[HudIcon.Kind.GRIP, "Hot meal: +%d Grip, +%d Stamina" % [TraderStock.MEAL_GRIP, TraderStock.MEAL_STAMINA], "%d Supplies" % TraderStock.MEAL_PRICE, UIStyle.GRIP],
+		[HudIcon.Kind.FLAG, "Six cards, two of each kind", "", UIStyle.CREAM],
+		[HudIcon.Kind.SCORE, "Common, uncommon, rare", "%d / %d / %d" % TraderStock.CARD_PRICES, UIStyle.GOLD],
+		[HudIcon.Kind.SCORE, "One card on sale", "-%d to -%d%%" % [TraderStock.SALE_DISCOUNTS[0], TraderStock.SALE_DISCOUNTS[2]], UIStyle.BAD.lightened(0.3)],
+		[HudIcon.Kind.GRIP, "Hot meal: Grip and Stamina", "%d Supplies" % TraderStock.MEAL_PRICE, UIStyle.GRIP],
 		[HudIcon.Kind.SCORE, "Your Supplies", "%d" % expedition.deck.supplies, UIStyle.GOLD],
 	]
 

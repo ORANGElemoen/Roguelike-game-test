@@ -1,34 +1,83 @@
 class_name TraderStock
 extends RefCounted
-## What a trader on the mountain sells for Supplies (see "Traders" in DESIGN_DECISIONS.md): three
-## cards and a hot meal. Seeded, so the same point always has the same
+## What a travelling trader on the mountain sells for Supplies (see
+## "Traders" in DESIGN_DECISIONS.md): six cards, two of each kind
+## (techniques, equipment, active cards) where the pool allows, one of them
+## on sale, and a hot meal. Seeded, so the same point always has the same
 ## stock. Each card can be bought once; the meal once per visit.
 ##
 ## PROPOSALS (placeholder numbers for balancing):
 ## - Card prices by rarity: common 50, uncommon 75, rare 110 Supplies.
+## - One card per trader is on sale at 30, 40 or 50% off (rounded to 5).
 ## - Hot meal: 40 Supplies for +25 Grip and +40 Stamina (capped).
-## - Stock is drawn like a Strong reward (rarity 55/35/10).
+## - Rarity per card is drawn like a Strong reward (55/35/10).
 
 const CARD_PRICES := [50, 75, 110]
+const PER_KIND := 2
+const SALE_DISCOUNTS := [30, 40, 50]
 const MEAL_PRICE := 40
 const MEAL_GRIP := 25
 const MEAL_STAMINA := 40
 
 var cards: Array[CardDefinition] = []
 var sold: Array[bool] = []
+## Which card is on sale (-1 = none) and its discount in percent.
+var sale_index: int = -1
+var sale_percent: int = 0
 var meal_eaten: bool = false
 
 
 static func make(deck: PlayerDeck, pool: CardPool, seed: int) -> TraderStock:
 	var t := TraderStock.new()
-	t.cards = RewardGenerator.draw_cards(deck, pool, RewardOffer.Tier.STRONG, seed)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var weights: Array = RewardGenerator.RARITY_WEIGHTS[RewardOffer.Tier.STRONG]
+	var candidates: Array[CardDefinition] = []
+	for card in pool.cards:
+		if card.category == CardDefinition.Category.RELIC:
+			continue
+		if deck != null and deck.owns(card):
+			continue
+		candidates.append(card)
+	# Two of each kind: techniques (0), active cards (1), equipment (2).
+	for kind in [0, 2, 1]:
+		for k in PER_KIND:
+			var allowed := candidates.filter(func(c: CardDefinition) -> bool:
+				return RewardGenerator._kind(c) == kind and not t.cards.has(c))
+			if allowed.is_empty():
+				break
+			var rarity := RewardGenerator._roll_rarity(rng, weights, allowed)
+			var of_rarity := allowed.filter(func(c: CardDefinition) -> bool: return c.rarity == rarity)
+			t.cards.append(of_rarity[rng.randi_range(0, of_rarity.size() - 1)])
+	# Fill up from any kind when one ran out (a big deck owns most of it).
+	while t.cards.size() < PER_KIND * 3:
+		var rest := candidates.filter(func(c: CardDefinition) -> bool: return not t.cards.has(c))
+		if rest.is_empty():
+			break
+		t.cards.append(rest[rng.randi_range(0, rest.size() - 1)])
 	for c in t.cards:
 		t.sold.append(false)
+	if not t.cards.is_empty():
+		t.sale_index = rng.randi_range(0, t.cards.size() - 1)
+		t.sale_percent = SALE_DISCOUNTS[rng.randi_range(0, SALE_DISCOUNTS.size() - 1)]
 	return t
 
 
+## The full price of [param card] by rarity.
 static func price_of(card: CardDefinition) -> int:
 	return CARD_PRICES[clampi(card.rarity, 0, CARD_PRICES.size() - 1)]
+
+
+## What card [param i] costs here, the sale included.
+func price_at(i: int) -> int:
+	var price := price_of(cards[i])
+	if i == sale_index:
+		price = maxi(roundi(price * (100 - sale_percent) / 500.0) * 5, 5)
+	return price
+
+
+func is_on_sale(i: int) -> bool:
+	return i == sale_index
 
 
 ## Why card [param i] can't be bought now, or "" if it can.
@@ -37,7 +86,7 @@ func why_not_card(deck: PlayerDeck, i: int) -> String:
 		return "Nothing there."
 	if sold[i]:
 		return "Already bought."
-	var price := price_of(cards[i])
+	var price := price_at(i)
 	if deck.supplies < price:
 		return "Needs %d Supplies (you have %d)." % [price, deck.supplies]
 	return ""
@@ -49,7 +98,7 @@ func buy_card(deck: PlayerDeck, i: int) -> String:
 	var why := why_not_card(deck, i)
 	if why != "":
 		return why
-	deck.add_supplies(-price_of(cards[i]))
+	deck.add_supplies(-price_at(i))
 	deck.add_card(cards[i])
 	sold[i] = true
 	return ""

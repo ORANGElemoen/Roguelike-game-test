@@ -174,7 +174,8 @@ From Orange's ask for money to spend "at a shop, a local vendor or a travelling 
 
 | Rule | Detail |
 | --- | --- |
-| Where | A Trader route point on the map (weight 10 per act, against climb 45, technical 18, rest camp 12, cache 18). Not on an act's first two rows, never straight after another trader. |
-| Stock | Three cards you don't own, drawn like a Strong reward, and a hot meal. The same point always has the same stock. |
+| Where | A Trader route point on the map (weight 10 per act, against climb 45, technical 18, rest camp 12, cache 18). Not on an act's first two rows, never straight after another trader. Every act has at least one: if the roll gave none, a supply cache on a middle row becomes a trader (a climb if there's no cache). |
+| Stock | Six cards you don't own, two of each kind (techniques, equipment, active cards) where the pool allows, rarity drawn like a Strong reward (55/35/10), and a hot meal. The same point always has the same stock. |
 | Prices | Common 50, uncommon 75, rare 110 Supplies. Hot meal: 40 Supplies for +25 Grip and +40 Stamina, once per visit. |
+| Sale | One card per trader is on sale at 30, 40 or 50% off (rounded to 5), with a SALE ribbon and the old price shown. |
 | Buying | Click or press a number to pick, click or press again (or Buy) to buy, Next or Enter to leave. A bought card goes into your build, hand or bench like a reward. |
