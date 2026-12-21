@@ -101,7 +101,7 @@ Every act now has at least one trader (a cache turns into one when the roll gave
 
 ### Third pass: a bigger hand, a smaller passive row (21 December 2026, night)
 
-Orange's playtest asked for fewer passive cards than cards you play. The passive row is now 3 techniques plus equipment, and each section deals a hand of 6 from a climbing deck of up to 10. Careful + first card summits 38% (was 51%), sloppy 25% (was 11%), careful without rewards 42% (was 13%). Details, and why rewards matter less to the autopilot now, are in [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md#hand-and-passive-row-orange-s-playtest-21-december-2026).
+Orange's playtest asked for fewer passive cards than cards you play. The passive row is now 3 techniques plus equipment, and each section deals a hand of 6 from a climbing deck of up to 10. Careful + first card summits 39% (was 53%), careful + random card 46% (was 51%), sloppy 26% (was 11%), careful without rewards 45% (was 13%). Details, and why rewards matter less to the autopilot now, are in [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md#hand-and-passive-row-orange-s-playtest-21-december-2026).
 
 ### Next steps (not built)
 
