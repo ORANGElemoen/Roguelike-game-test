@@ -12,16 +12,20 @@ extends Control
 ##   only) and the Continue seal
 ##
 ## Interaction: hover lifts a card and previews it; click or its key
-## selects it; clicking it again, its key again, Enter, or the Confirm
-## plaque plays it. Esc clears the selection. Enter with nothing selected
-## continues. Every preview comes from EncounterForecast, so it is exact.
+## (Q W E R T Y) selects it; clicking it again, its key again, Enter, or the
+## Confirm plaque plays it. Or drag a card out of the hand and drop it on
+## the climb to play it at once. Esc clears the selection. Enter with
+## nothing selected continues. Up to DecisionWindow.MAX_PLAYS cards per
+## window. Every preview comes from EncounterForecast, so it is exact.
 
 signal confirmed(option: Dictionary)
 signal preview_changed(state: Dictionary)
 signal message(text: String)
 
-const KEYS := ["Q", "W", "E"]
-const IDS := ["q", "w", "e"]
+const KEYS := ["Q", "W", "E", "R", "T", "Y"]
+const IDS := ["q", "w", "e", "r", "t", "y"]
+## Gap between hand cards; it shrinks (cards overlap) when the hand is wide.
+const HAND_GAP := 16.0
 const C := EncounterForecast.Choice
 
 var runner: EncounterRunner
@@ -41,11 +45,19 @@ var _confirm: PlaqueButton
 var _hand: Control
 var _is_open: bool = false
 var _busy: bool = false
+var _drop_zone: DropZone
+## The option being dragged ("" when none), and where it was dropped.
+var _dragging: String = ""
+var _drop_at: Vector2 = Vector2(-1, -1)
+var _hand_top: float = 0.0
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_drop_zone = DropZone.new()
+	_drop_zone.ui = self
+	add_child(_drop_zone)
 	_ahead = HazardPanel.new()
 	add_child(_ahead)
 	_preview = OutcomePreview.new()
@@ -150,6 +162,10 @@ func _build_options() -> void:
 		var card := runner.active_cards[i]
 		var view := ActiveCard.new()
 		view.setup_active(card, i, KEYS[i])
+		view.option_id = IDS[i]
+		view.play_drag_enabled = true
+		view.play_drag_started.connect(_on_drag_started)
+		view.play_drag_ended.connect(_on_drag_ended)
 		_hand.add_child(view)
 		_options.append({"id": IDS[i], "choice": C.ACTIVE_CARD, "card": card, "index": i, "key": KEYS[i], "view": view})
 	if runner.window.kind == DecisionWindow.Kind.HAZARD:
@@ -190,12 +206,12 @@ func _refresh_all() -> void:
 			C.SAFER_ROUTE:
 				var why := ""
 				if w.acted:
-					why = "One choice per window"
+					why = "Window used"
 				(view as ChoiceTile).set_state(why == "", why)
 			C.CONTINUE:
 				var seal := view as ContinueSeal
 				seal.label_text = "CLIMB ON" if w.acted else "CONTINUE"
-				seal.sub_text = "to the next move" if w.acted else "without a card"
+				seal.sub_text = "to the next move" if w.plays > 0 or w.acted else "without a card"
 		view.set("selected", opt.id == _selected)
 	_set_header()
 	_update_ahead()
@@ -208,7 +224,7 @@ func _short_reason(card: CardDefinition) -> String:
 	if runner.is_active_used(card):
 		return "Used this section"
 	if w.acted:
-		return "One card per window"
+		return "Window used" if w.safer_route_chosen else "%d cards per window" % DecisionWindow.MAX_PLAYS
 	if (card.play_windows & w.kind) == 0:
 		match w.kind:
 			DecisionWindow.Kind.BEFORE_CLIMB:
@@ -238,6 +254,8 @@ func _set_header() -> void:
 			_header_color = UIStyle.EARTH
 	if w.acted:
 		_header_sub = "Choice made. Continue when ready."
+	elif w.plays > 0:
+		_header_sub = "You can play %d more card here, or continue." % w.plays_left()
 
 
 # ---- Hover / select / confirm -------------------------------------------------------
@@ -301,6 +319,10 @@ func animate_play(opt: Dictionary, on_land: Callable) -> void:
 		ghost = SignpostView.new()
 	add_child(ghost)
 	ghost.global_position = view.global_position
+	if _drop_at.x >= 0.0:
+		# Dropped on the climb: fly on from where the card was let go.
+		ghost.global_position = _drop_at - ghost.size * 0.5
+		_drop_at = Vector2(-1, -1)
 	ghost.pivot_offset = ghost.size * 0.5
 	ghost.z_index = 60
 	var t := create_tween()
@@ -372,17 +394,25 @@ func _layout() -> void:
 	_preview.position = Vector2(w - InfoPanel.W - 16, 104)
 	if _confirm.visible:
 		_confirm.position = _preview.position + Vector2(InfoPanel.W * 0.5 - _confirm.size.x * 0.5, _preview.size.y - 52)
-	# Hand: cards, then the signpost and the seal, bottom-aligned.
-	var total := 0.0
-	var gap := 16.0
+	# Hand: cards, then the signpost and the seal, bottom-aligned. A wide
+	# hand overlaps its cards a little rather than leave the screen.
+	var widths := 0.0
 	for opt in _options:
-		total += (opt.view as Control).size.x
-	total += gap * maxf(_options.size() - 1, 0)
+		widths += (opt.view as Control).size.x
+	var n := maxf(_options.size() - 1, 0)
+	var gap := HAND_GAP
+	if n > 0 and widths + gap * n > w - 24:
+		gap = (w - 24 - widths) / n
+	var total := widths + gap * n
 	var x := w * 0.5 - total * 0.5
+	_hand_top = h
 	for opt in _options:
 		var v: Control = opt.view
 		v.set("home", Vector2(x, h - v.size.y - 14))
+		_hand_top = minf(_hand_top, h - v.size.y - 14)
 		x += v.size.x + gap
+	_drop_zone.position = Vector2.ZERO
+	_drop_zone.size = Vector2(w, maxf(_hand_top - 8, 0))
 	queue_redraw()
 
 
@@ -411,9 +441,87 @@ func _draw() -> void:
 	HudIcon.paint(self, icon, Vector2(r.position.x + 40, r.position.y + 28), 26, UIStyle.GOLD)
 	UIStyle.draw_text_centered(self, f, Vector2(w * 0.5 + 8, r.position.y + 20), _header, 22, UIStyle.CREAM, 5)
 	UIStyle.draw_text_centered(self, UIStyle.body_heavy(), Vector2(w * 0.5 + 8, r.position.y + 42), _header_sub, 15, Color(1, 0.93, 0.82), 4)
+	if _dragging != "":
+		_draw_drop_target()
 	# Hint under the hand.
-	var hint := "Hover to preview  ·  click or key to select  ·  again or Enter to confirm  ·  Esc to cancel"
+	var hint := "Drag a card onto the climb to play it  ·  or click / key to select, again or Enter to confirm  ·  Esc to cancel"
 	var hf := UIStyle.body_bold()
 	var hwid := hf.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	draw_string_outline(hf, Vector2(w * 0.5 - hwid * 0.5, h - 2), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8))
 	draw_string(hf, Vector2(w * 0.5 - hwid * 0.5, h - 2), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.CREAM_DIM)
+
+
+# ---- Drag to play -------------------------------------------------------------------
+
+func _on_drag_started(view: ActiveCard) -> void:
+	if not _is_open or _busy:
+		return
+	_dragging = view.option_id
+	_select(view.option_id)  # the outcome preview follows the dragged card
+	_drop_zone.mouse_filter = Control.MOUSE_FILTER_PASS
+	queue_redraw()
+
+
+func _on_drag_ended(_view: ActiveCard, _dropped: bool) -> void:
+	_dragging = ""
+	_drop_zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	queue_redraw()
+
+
+## A card was dropped on the climb at [param at] (global): play it.
+func drop_play(id: String, at: Vector2) -> void:
+	if not _is_open or _busy:
+		return
+	var opt := _option(id)
+	if opt.is_empty():
+		return
+	_drop_at = at
+	_selected = id
+	_confirm_option(id)
+	if _busy == false and _drop_at.x >= 0.0:
+		_drop_at = Vector2(-1, -1)  # refused: nothing flew
+
+
+## A ring around the climber and a line saying what letting go does.
+func _draw_drop_target() -> void:
+	var opt := _option(_dragging)
+	if opt.is_empty():
+		return
+	var view: Control = opt.view
+	var ok: bool = view.get("playable")
+	var col := UIStyle.GOLD if ok else UIStyle.BAD
+	var c: Vector2 = climber_screen_pos.call() - global_position
+	var t := Time.get_ticks_msec() / 1000.0
+	var r := 64.0 + 4.0 * sin(t * 6.0)
+	draw_circle(c, r, Color(col, 0.10))
+	var dashes := 28
+	for i in dashes:
+		if i % 2 == 0:
+			var a0 := TAU * i / dashes + t * 0.8
+			draw_arc(c, r, a0, a0 + TAU / dashes, 6, Color(col, 0.85), 3.0, true)
+	var text := ("Release to play %s" % opt.card.display_name) if ok else String(view.get("reason"))
+	UIStyle.draw_text_centered(self, UIStyle.display_font(800), c - Vector2(0, r + 22), text.to_upper() if ok else text, 16, UIStyle.CREAM if ok else Color("ffb4a0"), 5)
+	# The line above which a drop plays the card.
+	var y := _hand_top - 8
+	draw_line(Vector2(40, y), Vector2(size.x - 40, y), Color(col, 0.35), 2.0)
+
+
+func _process(_delta: float) -> void:
+	if _dragging != "":
+		queue_redraw()
+
+
+## Full-width area above the hand that accepts a dragged hand card.
+## It only catches the mouse while a card is being dragged.
+class DropZone:
+	extends Control
+	var ui: DecisionWindowUI
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _can_drop_data(_at: Vector2, data: Variant) -> bool:
+		return data is Dictionary and data.has("play_option")
+
+	func _drop_data(at: Vector2, data: Variant) -> void:
+		ui.drop_play(String(data.play_option), get_global_transform() * at)

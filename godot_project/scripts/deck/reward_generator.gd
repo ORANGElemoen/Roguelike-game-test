@@ -14,8 +14,9 @@ extends RefCounted
 ##   55/35/10, Outstanding 40/40/20; Outstanding always shows at least one
 ##   uncommon or rare when the pool has one.
 ## - Never offers a card the player owns, or the same card twice.
-## - At most two cards of the same kind (technique, equipment, active), so
-##   an offer has variety when the pool allows it.
+## - At most one technique, one piece of equipment and two active cards per
+##   offer (when the pool allows), because you play more cards than sit in
+##   the passive row (Orange's playtest, 21 Dec 2026).
 ## - Supplies: 15 + 1 per 25 points scored, +10 Strong, +25 Outstanding.
 ## - A failed section offers nothing (a fall ends the expedition).
 
@@ -34,6 +35,10 @@ const SUPPLIES_TIER_BONUS := {
 	RewardOffer.Tier.STRONG: 10,
 	RewardOffer.Tier.OUTSTANDING: 25,
 }
+## Most cards of each kind in one offer: technique, active, equipment
+## (indexed by _kind()). Falls back to any card when the pool runs short.
+const MAX_PER_KIND := [1, 2, 1]
+## Kept for older code: the most of any one kind.
 const MAX_SAME_KIND := 2
 
 
@@ -93,7 +98,7 @@ static func draw_cards(deck: PlayerDeck, pool: CardPool, tier: RewardOffer.Tier,
 	var weights: Array = RARITY_WEIGHTS[tier]
 	while picked.size() < CARDS_OFFERED:
 		var allowed := candidates.filter(func(c: CardDefinition) -> bool:
-			return not picked.has(c) and _kind_count(picked, c) < MAX_SAME_KIND)
+			return not picked.has(c) and _kind_count(picked, c) < int(MAX_PER_KIND[_kind(c)]))
 		if allowed.is_empty():
 			allowed = candidates.filter(func(c: CardDefinition) -> bool: return not picked.has(c))
 		if allowed.is_empty():

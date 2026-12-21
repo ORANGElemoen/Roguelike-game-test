@@ -74,13 +74,18 @@ func test_cannot_afford_card_before_climb() -> void:
 	assert_false(r.window.acted)
 
 
-func test_one_card_per_window_and_once_per_section() -> void:
+func test_two_cards_per_window_and_once_per_section() -> void:
 	var state := RunState.new()
 	var r := _runner(state)
 	assert_eq(r.play_active(_card(ADRENALINE_RUSH)), "")
 	assert_eq(state.momentum, 20)
 	assert_eq(state.stamina, 85)
-	assert_true(r.play_active(_card(CALCULATED_RISK)).contains("already acted"))
+	assert_false(r.window.acted, "one play left")
+	assert_eq(r.window.plays_left(), 1)
+	assert_eq(r.play_active(_card(CALCULATED_RISK)), "", "the second card in the same window")
+	assert_true(r.window.acted)
+	assert_true(r.play_active(_card(LAST_PUSH)).contains("2 cards"))
+	assert_false(r.take_safer_route())
 	_step_to_window(r)
 	assert_true(r.play_active(_card(ADRENALINE_RUSH)).contains("already used"))
 
@@ -139,9 +144,22 @@ func test_passive_cards_react_to_an_active_play_left_to_right() -> void:
 	assert_true(r.trigger_log.records[0].effect_text.contains("paid 15 Stamina"))
 
 
-func test_at_most_three_active_cards() -> void:
-	var four: Array[CardDefinition] = [_card(CALCULATED_RISK), _card(ADRENALINE_RUSH), _card(LAST_PUSH), _card(CALCULATED_RISK)]
-	var r := EncounterRunner.new(RunState.new(), load(ROUTE), null, four)
+func test_safer_route_after_one_card_ends_the_window() -> void:
+	var state := RunState.new()
+	state.change_momentum(30)
+	var r := _runner(state)
+	_step_to_window(r)  # hazard window
+	assert_eq(r.play_active(_card(ADRENALINE_RUSH)), "")
+	assert_true(r.take_safer_route())
+	assert_true(r.window.acted)
+	assert_true(r.play_active(_card(LAST_PUSH)).contains("safer route"))
+
+
+func test_at_most_a_hand_of_active_cards() -> void:
+	var six: Array[CardDefinition] = []
+	for i in EncounterRunner.MAX_ACTIVE_CARDS + 1:
+		six.append(_card(CALCULATED_RISK))
+	var r := EncounterRunner.new(RunState.new(), load(ROUTE), null, six)
 	assert_eq(r.active_cards.size(), EncounterRunner.MAX_ACTIVE_CARDS)
 
 

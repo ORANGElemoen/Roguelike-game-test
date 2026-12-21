@@ -179,7 +179,7 @@ Rules in [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md#deck-rewards-and-the-card-poo
 | --- | --- | --- |
 | CardPool | `deck/card_pool.gd` | Loads every `CardDefinition` under `resources/cards` (sub-folders too). A new card is just a new `.tres`. |
 | DeckPreset | `deck/deck_preset.gd` | A starting deck resource (build order, actives, Supplies). Specialities will each be one. |
-| PlayerDeck | `deck/player_deck.gd` | Owned cards, the build (≤ 8 techniques + one item per Hands / Feet / Pack slot, one ordered row), the hand (≤ 3 actives), the bench and Supplies. `add_card`, `take` (equipment swaps in place), `bench_card`, `move_in_build`, `build_cards()`, `active_cards()`, `validate()`, `to_dict()` / `from_dict()`. |
+| PlayerDeck | `deck/player_deck.gd` | Owned cards, the build (≤ 3 techniques + one item per Hands / Feet / Pack slot, one ordered row), the climbing deck `actives` (≤ 10), the bench and Supplies. `draw_hand(seed)` deals a section's hand of 6 (seeded, kept in deck order). `add_card`, `take` (equipment swaps in place), `bench_card`, `move_in_build`, `build_cards()`, `active_cards()`, `validate()`, `to_dict()` / `from_dict()`. |
 | RewardGenerator | `deck/reward_generator.gd` | Seeded offer from an `EncounterResult`: tier from score, rarity odds, 3 unowned cards with at most 2 of a kind, Supplies. `apply_choice()`. |
 | RewardScreen | `ui/reward_screen.gd` | Pick 1 of 3 or the Supplies cache; shows where each card would go. |
 | DeckEditor | `ui/deck_editor.gd` | Build row with empty sockets, Hands / Feet / Pack plates, hand, scrolling bench, full-size detail panel with the action. |
@@ -209,6 +209,8 @@ var changed: bool = await editor.closed
 When the climbing scene runs on its own it does all of this itself: it builds a `PlayerDeck` from the starter preset, D opens the editor before the first move (closing it restarts the not-yet-started climb with the new loadout) or after the section, and a completed section shows the reward. `--smoke` and `--capture` keep the scene's fixed exported build so their numbers stay comparable (385 / 960 / 698); `--smoke --deck` uses the starter deck.
 
 The passive row overlaps its cards when the build is longer than 1240 px (up to 11 cards), like a fanned hand.
+
+**Hand and drag to play (21 Dec 2026).** The scene deals `deck.draw_hand(hand_seed)`; the expedition sets `hand_seed` from `ExpeditionAutopilot.hand_seed(expedition, node)` so the game and the autopilot deal the same hand. `DecisionWindow.plays` counts cards played in a window (`MAX_PLAYS` 2); `acted` is now true once the plays are used or the safer route is taken. In the UI, `ActiveCard` starts a Godot drag (`play_drag_enabled`), and `DecisionWindowUI` has a `DropZone` above the hand that only catches the mouse during a drag and calls `drop_play(id, at)`, which goes through the same confirm path as a key or a click. `godot -- --capture-hand=<folder>` sends a real mouse drag through `Input` and fails if the card wasn't played.
 
 ### Audio (21 Dec 2026)
 

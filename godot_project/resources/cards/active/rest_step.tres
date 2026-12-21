@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_t0jdq"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_grip_effect.gd" id="2_w5mpx"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_stamina_effect.gd" id="3_8rw16"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="4_60n8e"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="5_2yxmu"]
+
+[sub_resource type="Resource" id="Resource_oqa86"]
+script = ExtResource("2_w5mpx")
+amount = 6
+
+[sub_resource type="Resource" id="Resource_hloab"]
+script = ExtResource("3_8rw16")
+amount = 12
+
+[resource]
+script = ExtResource("4_60n8e")
+id = &"rest_step"
+display_name = "Rest Step"
+description = "+6 Grip and +12 Stamina now."
+category = 1
+play_windows = 4
+play_effects = Array[ExtResource("1_t0jdq")]([SubResource("Resource_oqa86"), SubResource("Resource_hloab")])

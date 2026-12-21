@@ -8,7 +8,7 @@ const STARTER := "res://resources/decks/starter_deck.tres"
 
 func test_pool_loads_every_card_with_unique_ids() -> void:
 	var pool := CardPool.load_all()
-	assert_true(pool.size() >= 29, "pool has %d cards" % pool.size())
+	assert_true(pool.size() >= 35, "pool has %d cards" % pool.size())
 	var seen := {}
 	for card in pool.cards:
 		assert_false(String(card.id).is_empty(), card.resource_path)

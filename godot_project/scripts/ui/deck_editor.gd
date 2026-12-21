@@ -3,11 +3,11 @@ extends Control
 ## The deck screen: choose which of your cards you take into the next
 ## section, and in what order the build resolves.
 ##
-## - BUILD: up to 8 techniques plus your equipment (one per Hands, Feet and
-##   Pack slot), resolved strictly left to right. Drag to reorder, or select
-##   a card and press ← →.
-## - HAND: up to 3 active cards. In a section each can be played once, one
-##   per decision window.
+## - PASSIVE ROW: up to 3 techniques plus your equipment (one per Hands,
+##   Feet and Pack slot), resolved strictly left to right. Drag to reorder,
+##   or select a card and press ← →.
+## - CLIMBING DECK: up to 10 active cards. Each section deals a hand of 6;
+##   each card in it can be played once, up to 2 per decision window.
 ## - BENCH: cards you own but aren't taking.
 ## Select a card (click, or Tab to cycle) to see it full size on the right.
 ## Enter takes a benched card in (equipment swaps with what's in its slot)
@@ -104,7 +104,7 @@ func _rebuild() -> void:
 	var y := _frame.position.y + 62
 	# Build row.
 	_rows["build"] = Rect2(Vector2(left, y), Vector2(left_w, ROW_LABEL_H + SLOT.y + 8))
-	_row_label("BUILD", "resolves left to right  ·  drag or ← → to reorder", Vector2(left, y))
+	_row_label("PASSIVE ROW", "always on  ·  resolves left to right  ·  drag or ← → to reorder", Vector2(left, y))
 	var x := left
 	for i in deck.build.size():
 		_place(deck.build[i], "build", i, Vector2(x, y + ROW_LABEL_H + 8))
@@ -130,12 +130,12 @@ func _rebuild() -> void:
 
 	# Hand row.
 	_rows["hand"] = Rect2(Vector2(left, y), Vector2(left_w, ROW_LABEL_H + SLOT.y + 8))
-	_row_label("HAND", "active cards  ·  each once per section, one per decision window", Vector2(left, y))
+	_row_label("CLIMBING DECK", "active cards you play  ·  each section deals a hand of %d  ·  up to %d per decision window" % [PlayerDeck.HAND_SIZE, DecisionWindow.MAX_PLAYS], Vector2(left, y))
 	x = left
-	for i in deck.hand.size():
-		_place(deck.hand[i], "hand", i, Vector2(x, y + ROW_LABEL_H + 8))
+	for i in deck.actives.size():
+		_place(deck.actives[i], "hand", i, Vector2(x, y + ROW_LABEL_H + 8))
 		x += STEP
-	for i in PlayerDeck.MAX_ACTIVES - deck.hand.size():
+	for i in PlayerDeck.MAX_ACTIVES - deck.actives.size():
 		_empty_socket(Vector2(x, y + ROW_LABEL_H + 8), "active")
 		x += STEP
 	y += ROW_LABEL_H + SLOT.y + 18
@@ -241,8 +241,8 @@ func _empty_socket(at: Vector2, kind: String) -> void:
 
 func _count_text() -> String:
 	var eq := deck.equipment_count()
-	return "Techniques %d/%d    Equipment %d/3    Active %d/%d    Supplies %d" % [
-		deck.technique_count(), PlayerDeck.MAX_TECHNIQUES, eq, deck.hand.size(), PlayerDeck.MAX_ACTIVES, deck.supplies]
+	return "Passive: techniques %d/%d, equipment %d/3    Climbing deck %d/%d    Supplies %d" % [
+		deck.technique_count(), PlayerDeck.MAX_TECHNIQUES, eq, deck.actives.size(), PlayerDeck.MAX_ACTIVES, deck.supplies]
 
 
 # ---- Selection and actions -------------------------------------------------------
@@ -275,7 +275,7 @@ func _refresh_detail() -> void:
 		PlayerDeck.Place.BUILD:
 			where = "In your build, position %d of %d." % [deck.build.find(card) + 1, deck.build.size()]
 		PlayerDeck.Place.HAND:
-			where = "In your hand."
+			where = "In your climbing deck, card %d of %d. Each section deals %d of them into your hand." % [deck.actives.find(card) + 1, deck.actives.size(), mini(PlayerDeck.HAND_SIZE, deck.actives.size())]
 		PlayerDeck.Place.BENCH:
 			where = "On the bench. " + deck.take_preview(card)
 	_detail_title.text = "%s  ·  %s" % [card.rarity_name().to_upper(), _kind_text(card)]
@@ -324,8 +324,8 @@ func _move_selected(step: int) -> void:
 			var i := deck.build.find(_selected)
 			deck.move_in_build(i, clampi(i + step, 0, deck.build.size() - 1))
 		PlayerDeck.Place.HAND:
-			var i := deck.hand.find(_selected)
-			deck.move_in_hand(i, clampi(i + step, 0, deck.hand.size() - 1))
+			var i := deck.actives.find(_selected)
+			deck.move_in_hand(i, clampi(i + step, 0, deck.actives.size() - 1))
 		_:
 			return
 	_changed = true

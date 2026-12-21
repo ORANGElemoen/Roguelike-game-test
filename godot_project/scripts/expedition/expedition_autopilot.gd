@@ -70,21 +70,32 @@ static func climb(e: ExpeditionState, node: MapNode, policy: Policy, rng: Random
 	var cards := CardManager.new()
 	for c in e.deck.build_cards():
 		cards.add_card(c)
-	var runner := EncounterRunner.new(state, node.route, cards, e.deck.active_cards())
+	var runner := EncounterRunner.new(state, node.route, cards, e.deck.draw_hand(hand_seed(e, node)))
 	runner.target_points = node.target_points
 	runner.target_slip_grip = node.slip_grip
 	runner.start()
 	while not runner.is_finished():
-		if runner.has_open_window() and policy != Policy.PASSIVE and runner.window.kind == DecisionWindow.Kind.HAZARD:
-			var miss := policy == Policy.SLOPPY and rng != null and rng.randf() < SLOPPY_MISS_RATE
-			if not miss:
-				var played := false
-				for card in runner.active_cards:
-					if card.id == &"calculated_risk" and runner.why_not_playable(card) == "":
-						runner.play_active(card)
-						played = true
-				if not played:
-					runner.take_safer_route()
+		if runner.has_open_window() and policy != Policy.PASSIVE:
+			if runner.window.kind == DecisionWindow.Kind.HAZARD:
+				var miss := policy == Policy.SLOPPY and rng != null and rng.randf() < SLOPPY_MISS_RATE
+				if not miss:
+					# Any card in hand that cancels the hazard (Calculated Risk,
+					# Brace, Read the Rock), else the safer route.
+					var warded := false
+					for card in runner.active_cards:
+						if not warded and _cancels_hazard(card) and runner.why_not_playable(card) == "":
+							runner.play_active(card)
+							warded = true
+					if warded:
+						_play_recovery(runner, DecisionWindow.MAX_PLAYS)
+					else:
+						# Keep one play free: the safer route ends the window.
+						_play_recovery(runner, DecisionWindow.MAX_PLAYS - 1)
+						runner.take_safer_route()
+				else:
+					_play_recovery(runner, DecisionWindow.MAX_PLAYS)
+			else:
+				_play_recovery(runner, DecisionWindow.MAX_PLAYS)
 		runner.continue_climb()
 		if runner.has_next_beat():
 			runner.step()
@@ -96,12 +107,64 @@ static func climb(e: ExpeditionState, node: MapNode, policy: Policy, rng: Random
 	return runner.result
 
 
+## The seed that deals [param node]'s hand, shared by the game and the
+## autopilot so both deal the same cards.
+static func hand_seed(e: ExpeditionState, node: MapNode) -> int:
+	return absi(hash([e.seed, node.id, "hand"]))
+
+
+## Plays Grip and Stamina cards from the hand when they wouldn't be wasted
+## (the resource is low enough to take the whole amount), up to
+## [param max_plays] plays in this window. Keeps 10 Momentum back for a
+## hazard card while one is still in the hand.
+static func _play_recovery(runner: EncounterRunner, max_plays: int) -> void:
+	var s := runner.state
+	for card in runner.active_cards:
+		if runner.window == null or runner.window.plays >= max_plays or runner.window.acted:
+			return
+		if runner.why_not_playable(card) != "" or _cancels_hazard(card):
+			continue
+		var grip := 0
+		var stamina := 0
+		for effect in card.play_effects:
+			if effect is ChangeGripEffect:
+				grip += effect.amount
+			elif effect is ChangeStaminaEffect:
+				stamina += effect.amount
+		var useful := (grip > 0 and s.grip <= s.max_grip - grip) or (stamina > 0 and s.stamina <= s.max_stamina - stamina and s.stamina < 50)
+		if not useful:
+			continue
+		if card.cost_momentum > 0 and s.momentum - card.cost_momentum < 10 and _ward_left(runner):
+			continue
+		runner.play_active(card)
+
+
+static func _ward_left(runner: EncounterRunner) -> bool:
+	for card in runner.active_cards:
+		if _cancels_hazard(card) and not runner.is_active_used(card):
+			return true
+	return false
+
+
+static func _cancels_hazard(card: CardDefinition) -> bool:
+	for effect in card.play_effects:
+		if effect is AddHazardWardEffect:
+			return true
+	return false
+
+
 ## Takes the first offered card the deck accepts, else the Supplies.
 static func take_first_reward(e: ExpeditionState, node: MapNode, result: EncounterResult, pool: CardPool) -> String:
 	var offer := RewardGenerator.make_offer(e.deck, result, pool, hash([e.seed, node.id]))
 	if not offer.cards.is_empty():
-		RewardGenerator.apply_choice(e.deck, offer, offer.cards[0])
-		return offer.cards[0].display_name
+		# The first card that would go straight into the loadout, else the first.
+		var pick := offer.cards[0]
+		for c in offer.cards:
+			if not e.deck.add_preview(c).contains("bench"):
+				pick = c
+				break
+		RewardGenerator.apply_choice(e.deck, offer, pick)
+		return pick.display_name
 	RewardGenerator.apply_choice(e.deck, offer, null)
 	return "Supplies"
 

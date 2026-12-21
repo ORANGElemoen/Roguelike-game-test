@@ -8,9 +8,10 @@ extends Node3D
 ## Animation can never change an outcome.
 ##
 ## Decision windows pause the climb before it starts, before each hazard and
-## on each resting ledge. Q W E select an active card (Calculated Risk,
-## Adrenaline Rush, Last Push), S the safer route at a hazard; the same key
-## again, Enter or the Confirm plaque plays it; Esc clears the selection;
+## on each resting ledge. Q W E R T Y select a card in the hand (dealt from
+## the deck's climbing deck), S the safer route at a hazard; the same key
+## again, Enter or the Confirm plaque plays it; or drag a card onto the
+## climb to play it. Up to two cards per window. Esc clears the selection;
 ## Enter with nothing selected continues. Everything also works by mouse.
 ##
 ## The passive build can be reordered between encounters only: before the
@@ -56,6 +57,8 @@ const STARTER_DECK_PATH := "res://resources/decks/starter_deck.tres"
 ## The player's deck. When set, [member cards] and [member active_cards]
 ## come from its loadout at the start of each climb.
 var deck: PlayerDeck
+## Seed for dealing the hand from [member deck]; -1 = a new deal each climb.
+var hand_seed: int = -1
 var _overlay: CanvasLayer
 var _rewards: RewardScreen
 var _editor: DeckEditor
@@ -141,6 +144,10 @@ func _ready() -> void:
 			var deck_cap: Node = load("res://scripts/debug/deck_capture.gd").new()
 			deck_cap.set("out_dir", a.trim_prefix("--capture-deck="))
 			add_child.call_deferred(deck_cap)
+		elif a.begins_with("--capture-hand="):
+			var hand_cap: Node = load("res://scripts/debug/hand_capture.gd").new()
+			hand_cap.set("out_dir", a.trim_prefix("--capture-hand="))
+			add_child.call_deferred(hand_cap)
 	var capturing := false
 	for a in args:
 		capturing = capturing or a.begins_with("--capture=")
@@ -158,7 +165,9 @@ func play() -> void:
 	_section_over = false
 	if deck != null:
 		cards = deck.build_cards()
-		active_cards = deck.active_cards()
+		# Deal this section's hand from the climbing deck. The expedition
+		# passes a seed per route point, so a section always deals the same.
+		active_cards = deck.draw_hand(hand_seed if hand_seed >= 0 else absi(hash([_run_id, Time.get_ticks_usec()])))
 	var state := start_state.copy() if start_state != null else RunState.new()
 	var manager := CardManager.new()
 	for card in cards:
@@ -470,8 +479,17 @@ func handle_key(keycode: Key) -> void:
 		KEY_D:
 			open_deck_editor()
 		KEY_R:
-			if not expedition_mode:
+			# R is the fourth hand card in a decision window, restart otherwise.
+			if window:
+				hud.decision.key_option("r")
+			elif not expedition_mode:
 				play()
+		KEY_T:
+			if window:
+				hud.decision.key_option("t")
+		KEY_Y:
+			if window:
+				hud.decision.key_option("y")
 		KEY_Q:
 			if window:
 				hud.decision.key_option("q")

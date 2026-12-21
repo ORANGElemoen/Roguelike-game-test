@@ -13,7 +13,7 @@ extends Node
 ##   --smoke-expedition   play a whole expedition fast with no input and
 ##                        exit 0 when it ends (summit or fall), 1 on a hang
 ##   --capture-map=DIR    save map screenshots (needs a display)
-##   --smoke / --capture=DIR / --capture-deck=DIR   the climbing view's own
+##   --smoke / --capture=DIR / --capture-deck=DIR / --capture-hand=DIR   the climbing view's own
 ##                        checks: these open The Broken Ridge on its own,
 ##                        as before the map
 
@@ -53,7 +53,7 @@ var _seed: int = -1
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	for a in args:
-		if a == "--smoke" or a.begins_with("--capture=") or a.begins_with("--capture-deck="):
+		if a == "--smoke" or a.begins_with("--capture=") or a.begins_with("--capture-deck=") or a.begins_with("--capture-hand="):
 			# The climbing view's own checks run on The Broken Ridge alone.
 			get_tree().change_scene_to_file.call_deferred(CLIMBING_SCENE)
 			return
@@ -159,6 +159,7 @@ func _climb(node: MapNode) -> void:
 	var enc: Node = load(CLIMBING_SCENE).instantiate()
 	enc.route = node.route
 	enc.deck = expedition.deck  # the build, hand and order come from the deck
+	enc.hand_seed = ExpeditionAutopilot.hand_seed(expedition, node)
 	enc.standalone_rewards = false  # the reward shows here, in reward_step()
 	enc.expedition_mode = true
 	enc.start_state = expedition.make_run_state()

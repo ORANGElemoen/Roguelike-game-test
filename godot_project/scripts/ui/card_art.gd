@@ -51,6 +51,12 @@ const SCENES := {
 	&"dyno": [Color("4a2010"), Color("f8c070"), Color("e8834a")],
 	&"read_the_rock": [Color("1e2a3a"), Color("c0d4ea"), Color("6f8fb8")],
 	&"all_in": [Color("3c1414"), Color("f6d58a"), Color("e9a93b")],
+	&"brace": [Color("232c3a"), Color("b8c8dc"), Color("6f8fb8")],
+	&"rest_step": [Color("1c2e2a"), Color("b0dccd"), Color("5aa58c")],
+	&"warm_up": [Color("4a2414"), Color("f6c58a"), Color("e8834a")],
+	&"big_reach": [Color("3a2614"), Color("f0c890"), Color("c98a55")],
+	&"bolt_anchor": [Color("2a2a2e"), Color("d0d4dc"), Color("9098a8")],
+	&"crimp_focus": [Color("341a3c"), Color("dcb4ec"), Color("a874c8")],
 }
 
 ## Emblems for cards without a hand-drawn scene: HudIcon kinds, drawn
@@ -78,6 +84,12 @@ const EMBLEMS := {
 	&"dyno": [HudIcon.Kind.MOVE, HudIcon.Kind.SCORE],
 	&"read_the_rock": [HudIcon.Kind.WARD, HudIcon.Kind.HAZARD],
 	&"all_in": [HudIcon.Kind.MULTIPLIER, HudIcon.Kind.HAZARD],
+	&"brace": [HudIcon.Kind.WARD, HudIcon.Kind.STAMINA],
+	&"rest_step": [HudIcon.Kind.REST, HudIcon.Kind.STAMINA],
+	&"warm_up": [HudIcon.Kind.MOMENTUM, HudIcon.Kind.MULTIPLIER],
+	&"big_reach": [HudIcon.Kind.MOVE, HudIcon.Kind.GRIP],
+	&"bolt_anchor": [HudIcon.Kind.GRIP, HudIcon.Kind.LOCK],
+	&"crimp_focus": [HudIcon.Kind.MULTIPLIER, HudIcon.Kind.DIFFICULT],
 }
 
 

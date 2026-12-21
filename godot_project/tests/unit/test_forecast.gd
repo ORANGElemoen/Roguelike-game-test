@@ -109,6 +109,6 @@ func test_fork_keeps_build_order_and_used_cards() -> void:
 	var f := r.fork()
 	assert_eq(f.cards.card_names(), r.cards.card_names())
 	assert_true(f.is_active_used(load(ADRENALINE_RUSH)))
-	assert_true(f.window.acted)
+	assert_eq(f.window.plays, 1)
 	f.cards.move_card(0, 3)
 	assert_eq(r.cards.cards[0].id, &"dynamic_climber", "moving a card in the fork leaves the real build alone")

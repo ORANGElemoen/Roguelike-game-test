@@ -5,15 +5,19 @@
 [ext_resource type="Resource" path="res://resources/cards/dynamic_climber.tres" id="3_dynamic"]
 [ext_resource type="Resource" path="res://resources/cards/flow_state.tres" id="4_flow"]
 [ext_resource type="Resource" path="res://resources/cards/summiteers_watch.tres" id="5_watch"]
-[ext_resource type="Resource" path="res://resources/cards/precision_footwork.tres" id="6_footwork"]
-[ext_resource type="Resource" path="res://resources/cards/chalk_up.tres" id="7_chalk"]
+[ext_resource type="Resource" path="res://resources/cards/chalk_up.tres" id="6_chalk"]
 [ext_resource type="Resource" path="res://resources/cards/active/calculated_risk.tres" id="8_risk"]
 [ext_resource type="Resource" path="res://resources/cards/active/adrenaline_rush.tres" id="9_rush"]
+[ext_resource type="Resource" path="res://resources/cards/active/last_push.tres" id="10_push"]
+[ext_resource type="Resource" path="res://resources/cards/active/chalk_pause.tres" id="11_chalk"]
+[ext_resource type="Resource" path="res://resources/cards/active/deep_breath.tres" id="12_breath"]
+[ext_resource type="Resource" path="res://resources/cards/active/emergency_supplies.tres" id="14_supplies"]
+[ext_resource type="Resource" path="res://resources/cards/active/rest_step.tres" id="15_rest"]
 
 [resource]
 script = ExtResource("1_preset")
 id = &"starter"
 display_name = "Starter deck"
-description = "Four techniques, one piece of equipment and two active cards (decision 32). Specialities will each get their own preset."
-build = Array[ExtResource("2_card")]([ExtResource("3_dynamic"), ExtResource("4_flow"), ExtResource("5_watch"), ExtResource("6_footwork"), ExtResource("7_chalk")])
-actives = Array[ExtResource("2_card")]([ExtResource("8_risk"), ExtResource("9_rush")])
+description = "Three techniques and one piece of equipment in the passive row, and a climbing deck of seven active cards; each section deals a hand of six. Specialities will each get their own preset."
+build = Array[ExtResource("2_card")]([ExtResource("3_dynamic"), ExtResource("4_flow"), ExtResource("5_watch"), ExtResource("6_chalk")])
+actives = Array[ExtResource("2_card")]([ExtResource("8_risk"), ExtResource("9_rush"), ExtResource("10_push"), ExtResource("11_chalk"), ExtResource("12_breath"), ExtResource("15_rest"), ExtResource("14_supplies")])

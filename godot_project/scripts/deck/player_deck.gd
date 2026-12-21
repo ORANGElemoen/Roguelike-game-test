@@ -9,10 +9,14 @@ extends RefCounted
 ##   MAX_TECHNIQUES techniques plus equipment, at most one item per
 ##   equipment slot (Hands, Feet, Pack). Equipment sits in the same row so it
 ##   takes part in combos like any card.
-## - Hand: up to MAX_ACTIVES active cards taken into a section. Each can be
-##   played once per section, one card per decision window (the encounter
-##   enforces that part).
-## - Bench: owned cards that aren't in the build or the hand.
+## - Climbing deck ([member actives]): up to MAX_ACTIVES active cards. Each
+##   section draws a hand of HAND_SIZE from it (draw_hand). A drawn card can
+##   be played once that section, up to DecisionWindow.MAX_PLAYS per decision
+##   window (the encounter enforces that part).
+## Orange's playtest (21 Dec 2026): you should play more cards than sit in
+## the passive row, so the row shrank from 8 techniques to 3 and the active
+## side grew from 3 cards to a deck of 10 with a hand of 6.
+## - Bench: owned cards that aren't in the build or the climbing deck.
 ## - New cards go straight into the loadout when there's room; otherwise
 ##   they wait on the bench.
 ## - The deck only changes between encounters; the UI enforces that.
@@ -22,8 +26,12 @@ extends RefCounted
 
 signal changed
 
-const MAX_TECHNIQUES := 8
-const MAX_ACTIVES := 3
+## PROPOSALS (21 Dec 2026), tune here.
+const MAX_TECHNIQUES := 3
+## Active cards in the climbing deck.
+const MAX_ACTIVES := 10
+## Active cards drawn into the hand at the start of each section.
+const HAND_SIZE := 6
 const SLOTS: Array[int] = [
 	CardDefinition.EquipmentSlot.HANDS,
 	CardDefinition.EquipmentSlot.FEET,
@@ -34,15 +42,15 @@ const SLOTS: Array[int] = [
 enum Place {
 	NOT_OWNED = 0,
 	BUILD = 1,
-	HAND = 2,
+	HAND = 2,  ## in the climbing deck (active cards)
 	BENCH = 3,
 }
 
 var owned: Array[CardDefinition] = []
 ## The passive row, left to right: techniques and equipment.
 var build: Array[CardDefinition] = []
-## Active cards taken into the next section, in key order (Q W E).
-var hand: Array[CardDefinition] = []
+## The climbing deck: active cards a section's hand is drawn from.
+var actives: Array[CardDefinition] = []
 ## Run currency for camps and shops (decision 16). Kept here until a
 ## run-level state exists.
 var supplies: int = 0
@@ -78,7 +86,7 @@ func place_of(card: CardDefinition) -> Place:
 		return Place.NOT_OWNED
 	if build.has(card):
 		return Place.BUILD
-	if hand.has(card):
+	if actives.has(card):
 		return Place.HAND
 	return Place.BENCH
 
@@ -87,7 +95,7 @@ func place_of(card: CardDefinition) -> Place:
 func bench() -> Array[CardDefinition]:
 	var out: Array[CardDefinition] = []
 	for card in owned:
-		if not build.has(card) and not hand.has(card):
+		if not build.has(card) and not actives.has(card):
 			out.append(card)
 	return out
 
@@ -121,9 +129,29 @@ func build_cards() -> Array[CardDefinition]:
 	return build.duplicate()
 
 
-## The active cards to take into the encounter.
+## The whole climbing deck (every active card you're taking).
 func active_cards() -> Array[CardDefinition]:
-	return hand.duplicate()
+	return actives.duplicate()
+
+
+## The hand for one section: HAND_SIZE cards drawn from the climbing deck,
+## seeded so the same section always deals the same hand (previews stay
+## exact and a replay deals the same cards). Kept in deck order, so the
+## keys follow the order you set in the deck editor.
+func draw_hand(seed: int) -> Array[CardDefinition]:
+	if actives.size() <= HAND_SIZE:
+		return actives.duplicate()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var pool := actives.duplicate()
+	var picked: Array[CardDefinition] = []
+	while picked.size() < HAND_SIZE:
+		picked.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+	var out: Array[CardDefinition] = []
+	for card in actives:
+		if picked.has(card):
+			out.append(card)
+	return out
 
 
 ## Why [param card] can't go into the loadout right now, or "" if it can.
@@ -139,8 +167,8 @@ func why_cannot_take(card: CardDefinition) -> String:
 	if card.category == CardDefinition.Category.RELIC:
 		return "Relics aren't in the game yet."
 	if card.is_active():
-		if hand.size() >= MAX_ACTIVES:
-			return "Your hand is full (%d active cards). Bench one first." % MAX_ACTIVES
+		if actives.size() >= MAX_ACTIVES:
+			return "Your climbing deck is full (%d active cards). Bench one first." % MAX_ACTIVES
 		return ""
 	if card.is_equipment():
 		if card.equipment_slot == CardDefinition.EquipmentSlot.NONE:
@@ -157,7 +185,7 @@ func take_preview(card: CardDefinition) -> String:
 	if why != "":
 		return why
 	if card.is_active():
-		return "Goes into your hand (%d of %d)." % [hand.size() + 1, MAX_ACTIVES]
+		return "Joins your climbing deck (%d of %d)." % [actives.size() + 1, MAX_ACTIVES]
 	if card.is_equipment():
 		var current := equipped(card.equipment_slot)
 		if current != null:
@@ -174,9 +202,9 @@ func add_preview(card: CardDefinition) -> String:
 	if owns(card):
 		return "Already in your deck."
 	if card.is_active():
-		if hand.size() < MAX_ACTIVES:
-			return "Goes into your hand (%d of %d)." % [hand.size() + 1, MAX_ACTIVES]
-		return "Your hand is full: goes to the bench."
+		if actives.size() < MAX_ACTIVES:
+			return "Joins your climbing deck (%d of %d)." % [actives.size() + 1, MAX_ACTIVES]
+		return "Your climbing deck is full: goes to the bench."
 	if card.is_equipment():
 		var current := equipped(card.equipment_slot)
 		if current == null:
@@ -211,7 +239,7 @@ func add_card(card: CardDefinition) -> Place:
 ## Moves a benched card into the loadout. Techniques and equipment go to
 ## [param index] in the build (-1 = right end); equipment swaps out what's
 ## in its slot, taking that item's place in the order. Actives go into the
-## hand. Returns "" or the reason it can't.
+## climbing deck. Returns "" or the reason it can't.
 func take(card: CardDefinition, index: int = -1) -> String:
 	var why := why_cannot_take(card)
 	if why != "":
@@ -223,7 +251,7 @@ func take(card: CardDefinition, index: int = -1) -> String:
 
 func _take(card: CardDefinition, index: int) -> void:
 	if card.is_active():
-		hand.insert(clampi(index, 0, hand.size()) if index >= 0 else hand.size(), card)
+		actives.insert(clampi(index, 0, actives.size()) if index >= 0 else actives.size(), card)
 		return
 	if card.is_equipment():
 		var current := equipped(card.equipment_slot)
@@ -238,8 +266,8 @@ func _take(card: CardDefinition, index: int) -> void:
 func bench_card(card: CardDefinition) -> bool:
 	if build.has(card):
 		build.erase(card)
-	elif hand.has(card):
-		hand.erase(card)
+	elif actives.has(card):
+		actives.erase(card)
 	else:
 		return false
 	changed.emit()
@@ -251,7 +279,7 @@ func remove_card(card: CardDefinition) -> bool:
 	if not owns(card):
 		return false
 	build.erase(card)
-	hand.erase(card)
+	actives.erase(card)
 	owned.remove_at(index_of_owned(card.id))
 	changed.emit()
 	return true
@@ -262,7 +290,7 @@ func move_in_build(from: int, to: int) -> void:
 
 
 func move_in_hand(from: int, to: int) -> void:
-	_move(hand, from, to)
+	_move(actives, from, to)
 
 
 func _move(list: Array[CardDefinition], from: int, to: int) -> void:
@@ -284,8 +312,8 @@ func validate() -> PackedStringArray:
 	var problems: PackedStringArray = []
 	if technique_count() > MAX_TECHNIQUES:
 		problems.append("More than %d techniques in the build." % MAX_TECHNIQUES)
-	if hand.size() > MAX_ACTIVES:
-		problems.append("More than %d active cards in the hand." % MAX_ACTIVES)
+	if actives.size() > MAX_ACTIVES:
+		problems.append("More than %d active cards in the climbing deck." % MAX_ACTIVES)
 	for slot in SLOTS:
 		var n := 0
 		for card in build:
@@ -298,11 +326,11 @@ func validate() -> PackedStringArray:
 			problems.append("%s is an active card in the build." % card.display_name)
 		if not owns(card):
 			problems.append("%s is in the build but not owned." % card.display_name)
-	for card in hand:
+	for card in actives:
 		if not card.is_active():
-			problems.append("%s is in the hand but isn't an active card." % card.display_name)
+			problems.append("%s is in the climbing deck but isn't an active card." % card.display_name)
 		if not owns(card):
-			problems.append("%s is in the hand but not owned." % card.display_name)
+			problems.append("%s is in the climbing deck but not owned." % card.display_name)
 	return problems
 
 
@@ -311,7 +339,7 @@ func to_dict() -> Dictionary:
 	return {
 		"owned": owned.map(func(c: CardDefinition) -> String: return String(c.id)),
 		"build": build.map(func(c: CardDefinition) -> String: return String(c.id)),
-		"hand": hand.map(func(c: CardDefinition) -> String: return String(c.id)),
+		"actives": actives.map(func(c: CardDefinition) -> String: return String(c.id)),
 		"supplies": supplies,
 	}
 
@@ -326,10 +354,10 @@ static func from_dict(data: Dictionary, pool: CardPool) -> PlayerDeck:
 		var card := pool.get_card(StringName(id))
 		if card != null and deck.owns(card) and not deck.build.has(card):
 			deck.build.append(card)
-	for id in data.get("hand", []):
+	for id in data.get("actives", data.get("hand", [])):
 		var card := pool.get_card(StringName(id))
-		if card != null and deck.owns(card) and not deck.hand.has(card):
-			deck.hand.append(card)
+		if card != null and deck.owns(card) and not deck.actives.has(card):
+			deck.actives.append(card)
 	deck.supplies = int(data.get("supplies", 0))
 	return deck
 
@@ -339,6 +367,6 @@ func copy() -> PlayerDeck:
 	var d := PlayerDeck.new()
 	d.owned = owned.duplicate()
 	d.build = build.duplicate()
-	d.hand = hand.duplicate()
+	d.actives = actives.duplicate()
 	d.supplies = supplies
 	return d
