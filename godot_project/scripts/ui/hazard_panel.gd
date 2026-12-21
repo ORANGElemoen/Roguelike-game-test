@@ -1,0 +1,64 @@
+class_name HazardPanel
+extends InfoPanel
+## Left-hand panel of a decision window: what's ahead. At a hazard it
+## gives the hazard its own illustration, heading and one-sentence danger
+## with its damage, then what doing nothing costs (from a real forecast).
+## How each choice changes the outcome is in the OutcomePreview opposite.
+
+const C := EncounterForecast.Choice
+
+
+func show_window(runner: EncounterRunner, options: Array, forecasts: Dictionary) -> void:
+	var w := runner.window
+	var base: EncounterForecast = forecasts.get("continue")
+	var beats := runner.route.beats
+	var next: BeatDefinition = beats[w.next_beat_index] if w.next_beat_index < beats.size() else null
+	kicker = "WHAT'S AHEAD"
+	footer = ""
+	match w.kind:
+		DecisionWindow.Kind.HAZARD:
+			art_id = &"hazard"
+			accent = UIStyle.BAD
+			title = next.hazard_name.to_upper()
+			title_color = Color("ff9a7a")
+			sentence = "%s Unprepared, you lose %d Grip and the combo." % [next.description.get_slice(".", 0) + ".", next.hazard_severity]
+		DecisionWindow.Kind.REST:
+			art_id = &"rest"
+			accent = UIStyle.STAMINA
+			title = "NEXT: %s" % next.display_name.to_upper() if next else ""
+			title_color = UIStyle.COOL
+			sentence = next.description if next else ""
+		_:
+			art_id = &"start"
+			accent = UIStyle.BURNT
+			title = "NEXT: %s" % next.display_name.to_upper() if next else ""
+			title_color = UIStyle.SANDSTONE_LIGHT
+			sentence = _route_sentence(runner.route)
+	section_title = "WHAT HAPPENS NEXT" if w.acted else "IF YOU DO NOTHING"
+	rows = _short_rows(base)
+	refresh()
+
+
+func _short_rows(f: EncounterForecast) -> Array:
+	var out: Array = []
+	if f == null or f.next_move == null:
+		return out
+	var nm := f.next_move
+	var after := f.after_next()
+	out.append([OutcomePreview.outcome_icon(nm), nm.beat.display_name, OutcomePreview.outcome_word(nm), OutcomePreview.outcome_color(nm)])
+	out.append(OutcomePreview.delta_row(HudIcon.Kind.GRIP, "Grip", int(f.now.grip), int(after.grip)))
+	out.append(OutcomePreview.combo_row(float(f.now.multiplier), float(after.multiplier)))
+	out.append([HudIcon.Kind.SCORE, "Points", "+%d" % nm.points_awarded, UIStyle.GOOD if nm.points_awarded > 0 else UIStyle.CREAM_DIM])
+	return out
+
+
+static func _route_sentence(route: RouteDefinition) -> String:
+	var hazards := 0
+	var rests := 0
+	for b in route.beats:
+		if b.has_hazard():
+			hazards += 1
+		if b.is_rest():
+			rests += 1
+	return "%d moves, %d hazard%s, %d resting ledge%s. Plan your active cards." % [
+		route.beat_count(), hazards, "" if hazards == 1 else "s", rests, "" if rests == 1 else "s"]

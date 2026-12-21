@@ -1,0 +1,110 @@
+class_name TopHud
+extends Control
+## The top band of the ExpeditionHUD. Composes EncounterHeader (left),
+## Grip and Stamina ResourceBars and the MomentumDisplay (centre) and the
+## ComboDisplay (right) on a charcoal band, plus chips for lasting
+## active-card effects (a hazard ward, a boosted next move).
+
+const BAND_H := 62.0
+
+var header: EncounterHeader
+var grip_bar: ResourceBar
+var stamina_bar: ResourceBar
+var momentum: MomentumDisplay
+var combo: ComboDisplay
+
+var _wards: int = 0
+var _points_factor: float = 1.0
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header = EncounterHeader.new()
+	add_child(header)
+	grip_bar = _bar("GRIP", HudIcon.Kind.GRIP, UIStyle.GRIP, UIStyle.GRIP_DEEP)
+	stamina_bar = _bar("STAMINA", HudIcon.Kind.STAMINA, UIStyle.STAMINA, UIStyle.STAMINA_DEEP)
+	momentum = MomentumDisplay.new()
+	add_child(momentum)
+	combo = ComboDisplay.new()
+	add_child(combo)
+	resized.connect(_layout)
+	_layout()
+
+
+func _bar(title: String, icon: HudIcon.Kind, fill: Color, deep: Color) -> ResourceBar:
+	var b := ResourceBar.new()
+	b.title = title
+	b.icon = icon
+	b.fill_color = fill
+	b.deep_color = deep
+	add_child(b)
+	return b
+
+
+func _layout() -> void:
+	var mid := size.x * 0.5
+	# On narrow screens the centre group shifts right of the header.
+	var centre := maxf(mid, 640.0)
+	grip_bar.position = Vector2(centre - 240, 8)
+	grip_bar.size = Vector2(190, 44)
+	stamina_bar.position = Vector2(centre - 30, 8)
+	stamina_bar.size = Vector2(190, 44)
+	momentum.position = Vector2(centre + 178, 0)
+	combo.position = Vector2(size.x - combo.size.x - 16, 0)
+	queue_redraw()
+
+
+func setup(route: RouteDefinition, act_text: String, section_text: String, max_grip: int, max_stamina: int) -> void:
+	header.setup(route, act_text, section_text)
+	grip_bar.max_value = max_grip
+	stamina_bar.max_value = max_stamina
+
+
+func show_state(s: Dictionary, animate: bool = true) -> void:
+	grip_bar.set_value(int(s.grip), animate)
+	stamina_bar.set_value(int(s.stamina), animate)
+	momentum.set_value(int(s.momentum), animate)
+	combo.set_values(int(s.score), float(s.multiplier), int(s.get("consecutive", 0)), animate)
+	_wards = int(s.get("wards", 0))
+	_points_factor = float(s.get("points_factor", 1.0))
+	queue_redraw()
+
+
+## Ghost preview of values after a choice ({} clears it).
+func set_preview(s: Dictionary) -> void:
+	grip_bar.set_preview(int(s.grip) if s.has("grip") else -1)
+	stamina_bar.set_preview(int(s.stamina) if s.has("stamina") else -1)
+	momentum.set_preview(int(s.momentum) if s.has("momentum") else -1)
+	combo.set_preview(int(s.score) if s.has("score") else -1, float(s.multiplier) if s.has("multiplier") else -1.0)
+
+
+func _draw() -> void:
+	var w := size.x
+	var band := Rect2(0, 0, w, BAND_H)
+	UIStyle.draw_vgradient(self, band, UIStyle.CHARCOAL_2, UIStyle.CHARCOAL)
+	draw_texture_rect(UIStyle.grain(), band, true, Color(1, 0.9, 0.8, 0.05))
+	draw_rect(Rect2(0, BAND_H, w, 3), UIStyle.BURNT_DEEP)
+	draw_rect(Rect2(0, BAND_H + 3, w, 1), UIStyle.SANDSTONE.darkened(0.2))
+	UIStyle.draw_vgradient(self, Rect2(0, BAND_H + 4, w, 10), Color(0, 0, 0, 0.35), Color(0, 0, 0, 0))
+	# Dividers between the groups.
+	for x in [grip_bar.position.x - 18, momentum.position.x + momentum.size.x + 6]:
+		draw_line(Vector2(x, 12), Vector2(x, BAND_H - 12), Color(UIStyle.SANDSTONE, 0.25), 1.0)
+		UIStyle.draw_diamond(self, Vector2(x, BAND_H * 0.5), 3, UIStyle.BURNT_DEEP)
+	_draw_effect_chips()
+
+
+func _draw_effect_chips() -> void:
+	var chips: Array = []
+	if _wards > 0:
+		chips.append([HudIcon.Kind.WARD, "Hazard ward ready", UIStyle.card_accent(&"calculated_risk")])
+	if _points_factor > 1.0:
+		chips.append([HudIcon.Kind.FLAG, "Next move x%d points" % roundi(_points_factor), UIStyle.card_accent(&"last_push")])
+	var x := grip_bar.position.x
+	for chip in chips:
+		var text: String = chip[1]
+		var tw := UIStyle.body_heavy().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var r := Rect2(x, BAND_H - 2, tw + 40, 26)
+		draw_style_box(UIStyle.box(UIStyle.CHARCOAL, 7, chip[2], 2), r)
+		HudIcon.paint(self, chip[0], r.position + Vector2(16, 13), 16, (chip[2] as Color).lightened(0.3))
+		draw_string(UIStyle.body_heavy(), r.position + Vector2(30, 18), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.CREAM)
+		x += r.size.x + 8

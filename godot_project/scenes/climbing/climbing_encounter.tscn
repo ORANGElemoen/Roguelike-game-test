@@ -15,7 +15,7 @@
 [ext_resource type="Script" path="res://scripts/presentation/climber_animator.gd" id="13_animator"]
 [ext_resource type="Script" path="res://scripts/presentation/follow_camera.gd" id="14_camera"]
 [ext_resource type="Script" path="res://scripts/presentation/climb_presenter.gd" id="15_presenter"]
-[ext_resource type="Script" path="res://scripts/ui/climb_hud.gd" id="16_hud"]
+[ext_resource type="Script" path="res://scripts/ui/expedition_hud.gd" id="16_hud"]
 [ext_resource type="Resource" path="res://resources/cards/active/calculated_risk.tres" id="17_calculated_risk"]
 [ext_resource type="Resource" path="res://resources/cards/active/adrenaline_rush.tres" id="18_adrenaline_rush"]
 [ext_resource type="Resource" path="res://resources/cards/active/last_push.tres" id="19_last_push"]
@@ -117,5 +117,5 @@ animator = NodePath("../ClimbPath/ClimberFollow/ClimberRoot")
 climber_root = NodePath("../ClimbPath/ClimberFollow/ClimberRoot")
 beat_end_points = PackedInt32Array(1, 2, 4, 5, 7)
 
-[node name="ClimbHUD" type="CanvasLayer" parent="."]
+[node name="ExpeditionHUD" type="CanvasLayer" parent="."]
 script = ExtResource("16_hud")

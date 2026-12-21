@@ -25,6 +25,13 @@ func _init(p_kind: Kind, p_next_beat_index: int) -> void:
 	next_beat_index = p_next_beat_index
 
 
+func copy() -> DecisionWindow:
+	var c := DecisionWindow.new(kind, next_beat_index)
+	c.acted = acted
+	c.safer_route_chosen = safer_route_chosen
+	return c
+
+
 func allows_safer_route() -> bool:
 	return kind == Kind.HAZARD and not acted
 

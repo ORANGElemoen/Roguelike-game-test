@@ -1,0 +1,90 @@
+class_name ComboDisplay
+extends Control
+## Climbing score and the combo multiplier (a flame plaque with the chain
+## length). The multiplier gets a brief punch when it rises; both show the
+## previewed value while a choice is considered.
+
+var score: int = 0
+var multiplier: float = 1.0
+var chain: int = 0
+var preview_score: int = -1
+var preview_multiplier: float = -1.0
+var _tween: Tween
+var score_shown: float = 0.0:
+	set(v):
+		score_shown = v
+		queue_redraw()
+var _mult_pulse: float = 0.0:
+	set(v):
+		_mult_pulse = v
+		queue_redraw()
+var _score_pulse: float = 0.0:
+	set(v):
+		_score_pulse = v
+		queue_redraw()
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	size = Vector2(270, 80)
+
+
+func set_values(p_score: int, p_mult: float, p_chain: int, animate: bool = true) -> void:
+	if animate and p_mult > multiplier + 0.001:
+		_punch("_mult_pulse")
+	if animate and p_score > score:
+		_punch("_score_pulse")
+	score = p_score
+	multiplier = p_mult
+	chain = p_chain
+	if _tween and _tween.is_valid():
+		_tween.kill()
+	if animate and is_inside_tree():
+		_tween = create_tween()
+		_tween.tween_property(self, "score_shown", float(score), 0.6).set_trans(Tween.TRANS_CUBIC)
+	else:
+		score_shown = score
+	queue_redraw()
+
+
+func set_preview(p_score: int, p_mult: float) -> void:
+	preview_score = p_score
+	preview_multiplier = p_mult
+	queue_redraw()
+
+
+## Screen position of the multiplier plaque.
+func multiplier_anchor() -> Vector2:
+	return global_position + Vector2(size.x - 49, 31)
+
+
+func _punch(prop: String) -> void:
+	set(prop, 1.0)
+	create_tween().tween_property(self, prop, 0.0, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _draw() -> void:
+	var right := size.x
+	var badge := Rect2(right - 98, 6, 98, 50)
+	var grow := _mult_pulse * 4.0
+	draw_style_box(UIStyle.box(UIStyle.BURNT_DEEP.darkened(0.3), 10, UIStyle.INK, 2, 6), badge.grow(grow))
+	UIStyle.draw_vgradient(self, badge.grow(grow - 4), UIStyle.BURNT.lightened(0.05 + 0.25 * _mult_pulse), UIStyle.BURNT_DEEP)
+	HudIcon.paint(self, HudIcon.Kind.MULTIPLIER, badge.position + Vector2(18, 25), 24 + 6 * _mult_pulse, Color("ffd27a"))
+	UIStyle.draw_text_centered(self, UIStyle.display_font(900), badge.position + Vector2(60, 21), "x%.1f" % multiplier, 22 + int(4 * _mult_pulse), UIStyle.CREAM, 5)
+	var chain_text := "%d in a row" % chain if chain > 0 else "no combo yet"
+	UIStyle.draw_text_centered(self, UIStyle.body_heavy(), badge.position + Vector2(60, 40), chain_text, 11, Color(1, 0.93, 0.8, 0.9))
+	if preview_multiplier >= 0.0 and not is_equal_approx(preview_multiplier, multiplier):
+		UIStyle.draw_text_centered(self, UIStyle.body_heavy(), badge.position + Vector2(49, 70), "→ x%.1f" % preview_multiplier, 14, UIStyle.GOOD if preview_multiplier > multiplier else UIStyle.BAD, 4)
+	var sx := badge.position.x - 14
+	var f := UIStyle.display_font(900)
+	var text := UIStyle.thousands(roundi(score_shown))
+	var size_px := 26 + int(_score_pulse * 4)
+	var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+	draw_string(UIStyle.body_heavy(), Vector2(sx - 62, 18), "SCORE", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UIStyle.CREAM_DIM)
+	HudIcon.paint(self, HudIcon.Kind.SCORE, Vector2(sx - 9, 13), 15, UIStyle.SANDSTONE_LIGHT)
+	draw_string(f, Vector2(sx - tw, 47), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, UIStyle.CREAM.lerp(UIStyle.GOLD, _score_pulse))
+	if preview_score >= 0 and preview_score != score:
+		var g := "%s pts" % UIStyle.signed(preview_score - score)
+		var gw := UIStyle.body_heavy().get_string_size(g, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		draw_string_outline(UIStyle.body_heavy(), Vector2(sx - gw, 72), g, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8))
+		draw_string(UIStyle.body_heavy(), Vector2(sx - gw, 72), g, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UIStyle.GOOD if preview_score > score else UIStyle.BAD)
