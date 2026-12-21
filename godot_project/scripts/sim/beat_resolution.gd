@@ -12,6 +12,9 @@ enum Outcome {
 	## Grip reached 0. The section fails.
 	FALL = 3,
 	REST = 4,
+	## The safer route around a hazard: no hazard damage, half points, no
+	## Momentum, chain kept (neither broken nor extended).
+	SAFE = 5,
 }
 
 var beat_index: int
@@ -53,6 +56,11 @@ func outcome_name() -> String:
 
 func is_success() -> bool:
 	return outcome == Outcome.SUCCESS or outcome == Outcome.PERFECT
+
+
+## True when points were awarded (a success or the safer route).
+func scored() -> bool:
+	return is_success() or outcome == Outcome.SAFE
 
 
 ## Card names that triggered during this beat, in order.

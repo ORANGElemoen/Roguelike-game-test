@@ -26,6 +26,8 @@ extends RefCounted
 
 ## Bonus points for a Perfect movement (design doc table lists 50).
 const PERFECT_BONUS_POINTS := 50
+## The safer route scores this share of the beat's base points.
+const SAFER_ROUTE_POINTS_SHARE := 0.5
 
 ## Callable(event: ClimbEvent, resolution: BeatResolution) -> void
 var dispatcher: Callable
@@ -35,14 +37,42 @@ func _init(p_dispatcher: Callable = Callable()) -> void:
 	dispatcher = p_dispatcher
 
 
-func resolve(state: RunState, beat: BeatDefinition, beat_index: int) -> BeatResolution:
+## [param safer_route]: the player chose the safer route at this beat's
+## hazard window (ignored on beats without a hazard).
+func resolve(state: RunState, beat: BeatDefinition, beat_index: int, safer_route: bool = false) -> BeatResolution:
 	var r := BeatResolution.new(beat_index, beat)
 	_emit(r, ClimbEvent.Type.MOVEMENT_STARTED, {"beat": String(beat.id), "kind": "rest" if beat.is_rest() else "movement"})
 	if beat.is_rest():
 		_resolve_rest(state, beat, r)
+	elif safer_route and beat.has_hazard():
+		_resolve_safer_route(state, beat, r)
 	else:
 		_resolve_movement(state, beat, r)
 	return r
+
+
+## Decision 9: no hazard damage, half points, no Momentum, chain kept.
+## Normal Stamina and Grip costs still apply; passive scoring cards don't fire.
+func _resolve_safer_route(state: RunState, beat: BeatDefinition, r: BeatResolution) -> void:
+	_emit(r, ClimbEvent.Type.HAZARD_ENCOUNTERED, {"hazard": beat.hazard_name, "severity": beat.hazard_severity})
+	r.hazard_avoided = true
+	_emit(r, ClimbEvent.Type.SAFER_ROUTE_TAKEN, {"hazard": beat.hazard_name})
+	var shortfall := maxi(beat.stamina_cost - state.stamina, 0)
+	_change_stamina(state, r, -beat.stamina_cost)
+	_change_grip(state, r, -(beat.grip_cost + shortfall))
+	if state.has_fallen():
+		r.outcome = BeatResolution.Outcome.FALL
+		r.reason = "Grip ran out on the safer route around %s." % beat.hazard_name
+		state.reset_chain()
+		_emit(r, ClimbEvent.Type.MOVEMENT_FAILED, {"fell": true, "reason": r.reason})
+		return
+	r.outcome = BeatResolution.Outcome.SAFE
+	r.reason = "Took the safer route around %s: half points, no Momentum, combo kept." % beat.hazard_name
+	r.pending_points = roundi(beat.base_points * SAFER_ROUTE_POINTS_SHARE)
+	r.multiplier_used = state.score_multiplier
+	r.points_awarded = roundi(r.pending_points * state.score_multiplier)
+	state.add_score(r.points_awarded)
+	_emit(r, ClimbEvent.Type.SCORE_AWARDED, {"base": r.pending_points, "multiplier": r.multiplier_used, "awarded": r.points_awarded})
 
 
 func _resolve_rest(state: RunState, beat: BeatDefinition, r: BeatResolution) -> void:
@@ -121,6 +151,13 @@ func _resolve_movement(state: RunState, beat: BeatDefinition, r: BeatResolution)
 		state.reset_chain()
 		_emit(r, ClimbEvent.Type.MOVEMENT_FAILED, {"fell": true, "reason": r.reason})
 		return
+
+	# Last Push and similar boosts apply after the card pass.
+	if not is_equal_approx(state.next_move_points_factor, 1.0):
+		var boosted := roundi(r.pending_points * state.next_move_points_factor)
+		r.reason += " Boosted: %d → %d points." % [r.pending_points, boosted]
+		r.pending_points = boosted
+		state.next_move_points_factor = 1.0
 
 	# 6. Commit Momentum, then score: awarded = points × multiplier.
 	r.momentum_gained = state.change_momentum(r.pending_momentum)

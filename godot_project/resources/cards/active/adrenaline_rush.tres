@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_55qk5"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_momentum_effect.gd" id="2_myd7q"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="3_vbehf"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="4_3bjln"]
+
+[sub_resource type="Resource" id="Resource_xk5mo"]
+script = ExtResource("2_myd7q")
+
+[resource]
+script = ExtResource("3_vbehf")
+id = &"adrenaline_rush"
+display_name = "Adrenaline Rush"
+description = "Gain 20 Momentum now."
+category = 1
+play_windows = 7
+cost_stamina = 15
+play_effects = Array[ExtResource("1_55qk5")]([SubResource("Resource_xk5mo")])

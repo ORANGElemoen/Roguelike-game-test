@@ -7,15 +7,19 @@ extends Node3D
 ## already-decided result → the HUD shows the new values. Animation can never
 ## change an outcome.
 ##
-## Keys: R restart · H toggle the hazard ward (Calculated Risk stand-in) ·
-## Space cycle playback speed (x1, x2, x4) · 1-9 pick a card, ← → move it
-## left or right in the build (the climb restarts with the new order).
-## Headless check: godot --headless res://scenes/climbing/climbing_encounter.tscn -- --smoke
-## (add --ward to start with the hazard ward on).
+## Decision windows pause the climb before it starts, before each hazard and
+## on each resting ledge: play one active card (Q W E), take the safer route
+## at a hazard (S), or continue (Enter).
+##
+## Other keys: R restart · Space playback speed (x1, x2, x4) · 1-9 pick a
+## passive card, ← → move it in the build (the climb restarts).
+## Headless check: godot --headless -- --smoke  (windows are passed)
+##   add --ward to play Calculated Risk at the hazard, --safer for the safer route.
 
 @export var route: RouteDefinition
 @export var cards: Array[CardDefinition] = []
-@export var use_hazard_ward: bool = false
+## Active cards taken into the climb (up to 3).
+@export var active_cards: Array[CardDefinition] = []
 
 @onready var presenter: ClimbPresenter = $ClimbPresenter
 @onready var hud: ClimbHUD = $ClimbHUD
@@ -27,14 +31,21 @@ var runner: EncounterRunner
 var _run_id: int = 0
 var _speed_index: int = 0
 var _smoke: bool = false
+var _smoke_ward: bool = false
+var _smoke_safer: bool = false
 var _selected_card: int = -1
+
+signal _window_closed
 
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	_smoke = "--smoke" in args
-	if "--ward" in args:
-		use_hazard_ward = true
+	_smoke_ward = "--ward" in args
+	_smoke_safer = "--safer" in args
+	hud.active_card_pressed.connect(_play_active)
+	hud.safer_route_pressed.connect(_take_safer_route)
+	hud.continue_pressed.connect(_continue)
 	if _smoke:
 		presenter.playback_speed = 20.0
 		get_tree().create_timer(30.0).timeout.connect(func() -> void:
@@ -49,18 +60,23 @@ func play() -> void:
 	_run_id += 1
 	var run_id := _run_id
 	var state := RunState.new()
-	state.hazard_wards = 1 if use_hazard_ward else 0
 	var manager := CardManager.new()
 	for card in cards:
 		manager.add_card(card)
-	runner = EncounterRunner.new(state, route, manager)
+	runner = EncounterRunner.new(state, route, manager, active_cards)
 	runner.start()
 
 	presenter.reset_to_start()
 	camera.snap()
 	hud.setup(route, cards, state.snapshot(), state.max_grip, state.max_stamina)
 	hud.set_selected_card.call_deferred(_selected_card)
+	hud.hide_window()
 	_update_hint()
+
+	hud.show_upcoming(route.beats[0])
+	await _handle_window()
+	if run_id != _run_id:
+		return
 
 	while runner.has_next_beat():
 		var beat: BeatDefinition = route.beats[runner.next_beat_index]
@@ -73,6 +89,12 @@ func play() -> void:
 		hud.show_state(r.state_after)
 		hud.show_outcome(r)
 		hud.show_triggers(r.triggers)
+		if runner.has_open_window():
+			hud.show_upcoming(route.beats[runner.next_beat_index])
+			hud.set_beat_info(runner.next_beat_index + 1, route.beat_count(), route.danger_label)
+			await _handle_window()
+			if run_id != _run_id:
+				return
 		if _smoke:
 			print("beat %d %s -> %s  grip %d stamina %d momentum %d score %d  [%s]" % [
 				r.beat_index + 1, r.beat.display_name, r.outcome_name(), r.state_after.grip,
@@ -86,6 +108,59 @@ func play() -> void:
 		return
 	if _smoke:
 		_finish_smoke()
+
+
+## Waits for the player to finish with the open decision window.
+func _handle_window() -> void:
+	if not runner.has_open_window():
+		return
+	if _smoke:
+		_smoke_decide()
+		runner.continue_climb()
+		return
+	hud.show_window(runner.window, runner)
+	await _window_closed
+	hud.hide_window()
+
+
+func _smoke_decide() -> void:
+	if runner.window.kind != DecisionWindow.Kind.HAZARD:
+		return
+	if _smoke_safer:
+		runner.take_safer_route()
+	elif _smoke_ward:
+		for card in runner.active_cards:
+			if card.id == &"calculated_risk":
+				var why := runner.play_active(card)
+				print("played Calculated Risk" if why == "" else "could not play Calculated Risk: " + why)
+
+
+func _play_active(index: int) -> void:
+	if runner == null or not runner.has_open_window() or index >= runner.active_cards.size():
+		return
+	var before := runner.trigger_log.size()
+	var why := runner.play_active(runner.active_cards[index])
+	if why != "":
+		hud.banner(why, ClimbHUD.BAD, 1.5)
+		return
+	hud.show_triggers(runner.trigger_log.records.slice(before))
+	hud.show_state(runner.state.snapshot())
+	hud.show_window(runner.window, runner)
+
+
+func _take_safer_route() -> void:
+	if runner == null or not runner.has_open_window():
+		return
+	if runner.take_safer_route():
+		hud.banner("Taking the safer route", Color(0.7, 0.85, 1.0))
+		hud.show_window(runner.window, runner)
+
+
+func _continue() -> void:
+	if runner == null or not runner.has_open_window():
+		return
+	runner.continue_climb()
+	_window_closed.emit()
 
 
 func _finish_smoke() -> void:
@@ -106,9 +181,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	match event.keycode:
 		KEY_R:
 			play()
-		KEY_H:
-			use_hazard_ward = not use_hazard_ward
-			play()
+		KEY_Q:
+			_play_active(0)
+		KEY_W:
+			_play_active(1)
+		KEY_E:
+			_play_active(2)
+		KEY_S:
+			_take_safer_route()
+		KEY_ENTER, KEY_KP_ENTER:
+			_continue()
 		KEY_SPACE:
 			_speed_index = (_speed_index + 1) % SPEEDS.size()
 			presenter.playback_speed = SPEEDS[_speed_index]
@@ -135,5 +217,4 @@ func _move_selected(step: int) -> void:
 
 
 func _update_hint() -> void:
-	hud.set_hint("R restart   H hazard ward (Calculated Risk stand-in): %s   Space speed x%d" % [
-		"ON" if use_hazard_ward else "off", int(presenter.playback_speed)])
+	hud.set_hint("Decision windows: Q W E active cards, S safer route, Enter continue.   R restart   Space speed x%d" % int(presenter.playback_speed))

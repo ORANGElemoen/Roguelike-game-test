@@ -1,5 +1,10 @@
 class_name ClimbHUD
 extends CanvasLayer
+
+## Decision panel buttons. The encounter scene decides what they do.
+signal active_card_pressed(index: int)
+signal safer_route_pressed
+signal continue_pressed
 ## Climbing screen HUD, laid out as in the design doc (section 11.1):
 ## top: section info, Grip, Stamina, Momentum; top right: combo and score;
 ## upcoming-movement preview; bottom: the build's cards, which flash when
@@ -29,6 +34,8 @@ var _banner: Label
 var _hint: Label
 var _cards_row: HBoxContainer
 var _card_panels: Dictionary = {}  # card_id -> PanelContainer
+var _decision: PanelContainer
+var _decision_box: VBoxContainer
 var _banner_tween: Tween
 
 
@@ -131,6 +138,59 @@ func set_selected_card(index: int) -> void:
 			style.set_border_width_all(4 if i == index else 2)
 
 
+## Shows the decision window: the active cards (greyed out with the reason
+## when they can't be played), the safer route at hazards, and Continue.
+func show_window(window: DecisionWindow, runner: EncounterRunner) -> void:
+	for child in _decision_box.get_children():
+		child.queue_free()
+	var title := _label(_decision_box, window.title().to_upper(), 16, ACCENT)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var info := "Play one active card, " if not window.acted else "Done. "
+	if not window.acted and window.allows_safer_route():
+		info += "take the safer route, "
+	info += "or continue." if not window.acted else "Continue when ready."
+	_label(_decision_box, info, 13, Color(0.9, 0.9, 0.9)).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_decision_box.add_child(row)
+	const KEYS := ["Q", "W", "E"]
+	for i in runner.active_cards.size():
+		var card := runner.active_cards[i]
+		var why := runner.why_not_playable(card)
+		var button := Button.new()
+		button.text = "[%s] %s\n%s\nCost: %s" % [KEYS[i], card.display_name, card.description, card.cost_text()]
+		button.custom_minimum_size = Vector2(170, 0)
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.add_theme_font_size_override("font_size", 13)
+		button.disabled = why != ""
+		button.tooltip_text = why if why != "" else card.description
+		button.pressed.connect(func() -> void: active_card_pressed.emit(i))
+		row.add_child(button)
+	if window.kind == DecisionWindow.Kind.HAZARD:
+		var safer := Button.new()
+		safer.text = "[S] Safer route\nNo hazard damage, half points, no Momentum, combo kept"
+		safer.custom_minimum_size = Vector2(170, 0)
+		safer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		safer.add_theme_font_size_override("font_size", 13)
+		safer.disabled = not window.allows_safer_route()
+		safer.pressed.connect(func() -> void: safer_route_pressed.emit())
+		row.add_child(safer)
+	var go := Button.new()
+	go.text = "[Enter] Continue"
+	go.custom_minimum_size = Vector2(160, 36)
+	go.pressed.connect(func() -> void: continue_pressed.emit())
+	var go_row := HBoxContainer.new()
+	go_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	go_row.add_child(go)
+	_decision_box.add_child(go_row)
+	_decision.visible = true
+
+
+func hide_window() -> void:
+	_decision.visible = false
+
+
 func show_outcome(r: BeatResolution) -> void:
 	match r.outcome:
 		BeatResolution.Outcome.PERFECT:
@@ -143,6 +203,8 @@ func show_outcome(r: BeatResolution) -> void:
 			banner("FALLEN", BAD)
 		BeatResolution.Outcome.REST:
 			banner("Resting", Color(0.7, 0.85, 1.0))
+		BeatResolution.Outcome.SAFE:
+			banner("Safer route  +%d" % r.points_awarded, Color(0.7, 0.85, 1.0))
 
 
 func show_result(result: EncounterResult) -> void:
@@ -234,6 +296,16 @@ func _build() -> void:
 	_cards_row = HBoxContainer.new()
 	_cards_row.add_theme_constant_override("separation", 10)
 	bottom_box.add_child(_cards_row)
+
+	# Decision window panel (hidden until a window opens).
+	_decision = _panel(root, Control.PRESET_CENTER, Vector2(0, 110))
+	_decision.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_decision.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_decision.mouse_filter = Control.MOUSE_FILTER_STOP
+	_decision_box = VBoxContainer.new()
+	_decision_box.add_theme_constant_override("separation", 8)
+	_decision.add_child(_decision_box)
+	_decision.visible = false
 
 	# Centre banner.
 	_banner = Label.new()
