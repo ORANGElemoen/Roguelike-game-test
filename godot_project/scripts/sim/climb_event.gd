@@ -15,17 +15,16 @@ enum Type {
 	HAZARD_HIT = 3,
 	GRIP_CHANGED = 4,
 	STAMINA_CHANGED = 5,
+	## The one scoring pass of a successful movement. Every card listening
+	## here resolves strictly left to right. data: consecutive, difficult,
+	## dangerous, perfect, hazard_avoided, pending_momentum, pending_points.
 	MOVEMENT_SUCCEEDED = 6,
 	MOVEMENT_FAILED = 7,
-	DIFFICULT_MOVEMENT_SUCCEEDED = 8,
-	PERFECT_MOVEMENT = 9,
-	## Modifier window: pending Momentum for this beat is known but not yet
-	## committed. Multiplier cards (e.g. Flow State) act here.
-	MOMENTUM_RESOLVING = 10,
+	# 8, 9, 10 and 12 are retired (difficult/perfect events and the old
+	# modifier windows). Difficult and perfect are now conditions on
+	# MOVEMENT_SUCCEEDED, so all scoring cards share one left-to-right pass.
+	# Don't reuse these numbers.
 	MOMENTUM_CHANGED = 11,
-	## Modifier window: pending points for this beat are known but the score
-	## multiplier has not been applied yet (e.g. Summiteer's Watch acts here).
-	SCORE_RESOLVING = 12,
 	SCORE_AWARDED = 13,
 	REST_STARTED = 14,
 	SECTION_COMPLETED = 15,

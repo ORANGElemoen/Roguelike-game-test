@@ -18,7 +18,8 @@ const CARD_PATHS: Array[String] = [
 
 var _route: RouteDefinition
 var _cards: Array[CardDefinition] = []
-var _card_toggles: Array[CheckBox] = []
+var _enabled: Dictionary = {}  # card id -> bool
+var _card_list: VBoxContainer
 var _ward_toggle: CheckBox
 var _output: RichTextLabel
 var _runner: EncounterRunner
@@ -56,10 +57,52 @@ func _make_runner(cards: Array[CardDefinition], use_ward: bool) -> EncounterRunn
 
 func _selected_cards() -> Array[CardDefinition]:
 	var selected: Array[CardDefinition] = []
-	for i in _cards.size():
-		if _card_toggles[i].button_pressed:
-			selected.append(_cards[i])
+	for card in _cards:
+		if _enabled.get(card.id, true):
+			selected.append(card)
 	return selected
+
+
+## Moves a card one place left (-1) or right (+1) in the build.
+func _move(index: int, step: int) -> void:
+	var to := index + step
+	if to < 0 or to >= _cards.size():
+		return
+	var card := _cards[index]
+	_cards.remove_at(index)
+	_cards.insert(to, card)
+	_refresh_card_list()
+	_reset()
+
+
+func _refresh_card_list() -> void:
+	for child in _card_list.get_children():
+		child.queue_free()
+	for i in _cards.size():
+		var card := _cards[i]
+		var row := HBoxContainer.new()
+		var toggle := CheckBox.new()
+		toggle.text = "%d. %s" % [i + 1, card.display_name]
+		toggle.tooltip_text = card.description
+		toggle.button_pressed = _enabled.get(card.id, true)
+		toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		toggle.toggled.connect(func(on: bool) -> void:
+			_enabled[card.id] = on
+			_reset())
+		row.add_child(toggle)
+		var up := Button.new()
+		up.text = "▲"
+		up.tooltip_text = "Move left (earlier in the chain)"
+		up.disabled = i == 0
+		up.pressed.connect(_move.bind(i, -1))
+		row.add_child(up)
+		var down := Button.new()
+		down.text = "▼"
+		down.tooltip_text = "Move right (later in the chain)"
+		down.disabled = i == _cards.size() - 1
+		down.pressed.connect(_move.bind(i, 1))
+		row.add_child(down)
+		_card_list.add_child(row)
 
 
 func _reset() -> void:
@@ -105,7 +148,7 @@ func _build_ui() -> void:
 	margin.add_child(root)
 
 	var controls := VBoxContainer.new()
-	controls.custom_minimum_size = Vector2(300, 0)
+	controls.custom_minimum_size = Vector2(340, 0)
 	root.add_child(controls)
 
 	var title := Label.new()
@@ -114,16 +157,11 @@ func _build_ui() -> void:
 	controls.add_child(title)
 
 	var cards_label := Label.new()
-	cards_label.text = "Build (trigger order = list order):"
+	cards_label.text = "Build: cards resolve top to bottom (left to right).\nUse ▲ ▼ to reorder."
 	controls.add_child(cards_label)
-	for card in _cards:
-		var toggle := CheckBox.new()
-		toggle.text = card.display_name
-		toggle.tooltip_text = card.description
-		toggle.button_pressed = true
-		toggle.toggled.connect(func(_on: bool) -> void: _reset())
-		controls.add_child(toggle)
-		_card_toggles.append(toggle)
+	_card_list = VBoxContainer.new()
+	controls.add_child(_card_list)
+	_refresh_card_list()
 
 	_ward_toggle = CheckBox.new()
 	_ward_toggle.text = "Prepare hazard ward (Calculated Risk stand-in)"

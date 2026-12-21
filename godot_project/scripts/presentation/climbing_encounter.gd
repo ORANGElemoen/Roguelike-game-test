@@ -8,7 +8,8 @@ extends Node3D
 ## change an outcome.
 ##
 ## Keys: R restart · H toggle the hazard ward (Calculated Risk stand-in) ·
-## Space cycle playback speed (x1, x2, x4).
+## Space cycle playback speed (x1, x2, x4) · 1-9 pick a card, ← → move it
+## left or right in the build (the climb restarts with the new order).
 ## Headless check: godot --headless res://scenes/climbing/climbing_encounter.tscn -- --smoke
 ## (add --ward to start with the hazard ward on).
 
@@ -26,6 +27,7 @@ var runner: EncounterRunner
 var _run_id: int = 0
 var _speed_index: int = 0
 var _smoke: bool = false
+var _selected_card: int = -1
 
 
 func _ready() -> void:
@@ -57,6 +59,7 @@ func play() -> void:
 	presenter.reset_to_start()
 	camera.snap()
 	hud.setup(route, cards, state.snapshot(), state.max_grip, state.max_stamina)
+	hud.set_selected_card.call_deferred(_selected_card)
 	_update_hint()
 
 	while runner.has_next_beat():
@@ -110,6 +113,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			_speed_index = (_speed_index + 1) % SPEEDS.size()
 			presenter.playback_speed = SPEEDS[_speed_index]
 			_update_hint()
+		KEY_LEFT, KEY_RIGHT:
+			_move_selected(-1 if event.keycode == KEY_LEFT else 1)
+		_:
+			var n: int = event.keycode - KEY_1
+			if n >= 0 and n < mini(cards.size(), 9):
+				_selected_card = -1 if _selected_card == n else n
+				hud.set_selected_card(_selected_card)
+
+
+## Rearranges the build: the same cards in a new order can score differently.
+func _move_selected(step: int) -> void:
+	var to := _selected_card + step
+	if _selected_card < 0 or to < 0 or to >= cards.size():
+		return
+	var card := cards[_selected_card]
+	cards.remove_at(_selected_card)
+	cards.insert(to, card)
+	_selected_card = to
+	play()
 
 
 func _update_hint() -> void:
