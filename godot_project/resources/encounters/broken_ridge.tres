@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="RouteDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/beat_definition.gd" id="1_mi2m1"]
+[ext_resource type="Script" path="res://scripts/data/route_definition.gd" id="2_h63tr"]
+
+[sub_resource type="Resource" id="Resource_u7qa5"]
+script = ExtResource("1_mi2m1")
+id = &"easy_ascent"
+display_name = "Easy Ascent"
+description = "A straightforward sequence. A chance to build Momentum."
+stamina_cost = 8
+grip_cost = 3
+momentum_gain = 5
+
+[sub_resource type="Resource" id="Resource_2cryk"]
+script = ExtResource("1_mi2m1")
+id = &"long_reach"
+display_name = "Long Reach"
+description = "A difficult reach that tests technique and Grip."
+is_difficult = true
+stamina_cost = 15
+grip_cost = 8
+momentum_gain = 8
+base_points = 25
+perfect_grip_threshold = 85
+
+[sub_resource type="Resource" id="Resource_8rda3"]
+script = ExtResource("1_mi2m1")
+id = &"loose_rock"
+display_name = "Loose Rock"
+description = "Unstable holds. Poor preparation means a slip."
+stamina_cost = 10
+grip_cost = 5
+momentum_gain = 5
+hazard_name = "Loose Rock"
+hazard_severity = 20
+
+[sub_resource type="Resource" id="Resource_sc1ge"]
+script = ExtResource("1_mi2m1")
+id = &"resting_ledge"
+display_name = "Resting Ledge"
+description = "A chance to recover Stamina and prepare."
+kind = 1
+base_points = 0
+can_be_perfect = false
+stamina_restore = 25
+grip_restore = 10
+
+[sub_resource type="Resource" id="Resource_sqpmc"]
+script = ExtResource("1_mi2m1")
+id = &"final_ascent"
+display_name = "Final Ascent"
+description = "A challenging finish and a strong score opportunity."
+is_difficult = true
+is_dangerous = true
+stamina_cost = 20
+grip_cost = 12
+momentum_gain = 12
+base_points = 75
+perfect_grip_threshold = 75
+
+[resource]
+script = ExtResource("2_h63tr")
+id = &"broken_ridge"
+display_name = "The Broken Ridge"
+description = "A short ridge section: five beats from an easy start to a dangerous finish."
+terrain = "Rock ridge"
+danger_label = "Moderate"
+beats = Array[ExtResource("1_mi2m1")]([SubResource("Resource_u7qa5"), SubResource("Resource_2cryk"), SubResource("Resource_8rda3"), SubResource("Resource_sc1ge"), SubResource("Resource_sqpmc")])

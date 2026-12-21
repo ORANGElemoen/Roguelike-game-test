@@ -1,0 +1,101 @@
+class_name RunState
+extends RefCounted
+## Expedition resources: Grip, Stamina, Momentum and Score, plus the combo
+## state (consecutive successes and the score multiplier).
+##
+## Pure data with clamped setters. It knows nothing about cards, beats or
+## animation; UI can listen to its signals.
+
+signal grip_changed(old_value: int, new_value: int)
+signal stamina_changed(old_value: int, new_value: int)
+signal momentum_changed(old_value: int, new_value: int)
+signal score_changed(old_value: int, new_value: int)
+signal multiplier_changed(old_value: float, new_value: float)
+
+var max_grip: int
+var max_stamina: int
+var grip: int
+var stamina: int
+var momentum: int = 0
+var score: int = 0
+var score_multiplier: float = 1.0
+## Highest multiplier reached this run (for the result screen).
+var peak_multiplier: float = 1.0
+## Successful movements in a row. Rests do not break or extend the chain;
+## a slip or fall resets it.
+var consecutive_successes: int = 0
+## PLACEHOLDER for the Calculated Risk active card (not built yet): each ward
+## cancels the next hazard. Debug tools set this directly for now.
+var hazard_wards: int = 0
+
+
+func _init(p_max_grip: int = 100, p_max_stamina: int = 100) -> void:
+	max_grip = p_max_grip
+	max_stamina = p_max_stamina
+	grip = max_grip
+	stamina = max_stamina
+
+
+## Changes Grip, clamped to 0..max_grip. Returns the delta actually applied.
+func change_grip(delta: int) -> int:
+	var old := grip
+	grip = clampi(grip + delta, 0, max_grip)
+	if grip != old:
+		grip_changed.emit(old, grip)
+	return grip - old
+
+
+## Changes Stamina, clamped to 0..max_stamina. Returns the applied delta.
+func change_stamina(delta: int) -> int:
+	var old := stamina
+	stamina = clampi(stamina + delta, 0, max_stamina)
+	if stamina != old:
+		stamina_changed.emit(old, stamina)
+	return stamina - old
+
+
+## Changes Momentum (never below 0). Returns the applied delta.
+func change_momentum(delta: int) -> int:
+	var old := momentum
+	momentum = maxi(momentum + delta, 0)
+	if momentum != old:
+		momentum_changed.emit(old, momentum)
+	return momentum - old
+
+
+func add_score(points: int) -> void:
+	var old := score
+	score += points
+	if score != old:
+		score_changed.emit(old, score)
+
+
+func set_score_multiplier(value: float) -> void:
+	var old := score_multiplier
+	score_multiplier = maxf(value, 0.0)
+	peak_multiplier = maxf(peak_multiplier, score_multiplier)
+	if not is_equal_approx(old, score_multiplier):
+		multiplier_changed.emit(old, score_multiplier)
+
+
+## Breaks the combo chain: consecutive count and multiplier go back to base.
+## PROPOSAL: the design doc does not yet say whether a slip resets the
+## multiplier; this is the current assumption.
+func reset_chain() -> void:
+	consecutive_successes = 0
+	set_score_multiplier(1.0)
+
+
+func has_fallen() -> bool:
+	return grip <= 0
+
+
+func snapshot() -> Dictionary:
+	return {
+		"grip": grip,
+		"stamina": stamina,
+		"momentum": momentum,
+		"score": score,
+		"multiplier": score_multiplier,
+		"consecutive": consecutive_successes,
+	}

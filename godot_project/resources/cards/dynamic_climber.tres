@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="1_m8q00"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="2_wmed7"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="3_h0n8b"]
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="4_d01hr"]
+[ext_resource type="Script" path="res://scripts/cards/effects/add_pending_momentum_effect.gd" id="5_d708i"]
+
+[sub_resource type="Resource" id="Resource_cgspu"]
+script = ExtResource("5_d708i")
+
+[sub_resource type="Resource" id="Resource_osiu4"]
+script = ExtResource("2_wmed7")
+event_type = 8
+effects = Array[ExtResource("4_d01hr")]([SubResource("Resource_cgspu")])
+
+[resource]
+script = ExtResource("1_m8q00")
+id = &"dynamic_climber"
+display_name = "Dynamic Climber"
+description = "When a difficult movement succeeds, gain 10 extra Momentum."
+triggers = Array[ExtResource("2_wmed7")]([SubResource("Resource_osiu4")])

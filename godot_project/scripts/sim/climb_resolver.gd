@@ -1,0 +1,146 @@
+class_name ClimbResolver
+extends RefCounted
+## Decides what happens on one beat: costs, hazards, success or failure,
+## Momentum and score. Deterministic: no random rolls (the design asks that
+## preparation, build and decisions decide outcomes, not dice).
+##
+## Every step emits a ClimbEvent through [member dispatcher], which the
+## EncounterRunner wires to the CardManager. Cards can change the pending
+## values in the modifier windows before they are committed.
+##
+## Event order for a movement beat:
+##   movement_started
+##   hazard_encountered → hazard_avoided | hazard_hit      (hazard beats only)
+##   stamina_changed, grip_changed
+##   movement_failed                                       (slip or fall; stops here)
+##   movement_succeeded
+##   difficult_movement_succeeded                          (difficult beats)
+##   perfect_movement                                      (perfect only)
+##   momentum_resolving → momentum_changed
+##   score_resolving → score_awarded
+##
+## PROPOSALS (labelled in documentation/ARCHITECTURE.md):
+## - A hazard that is not avoided always costs its severity in Grip and
+##   counts as a slip (chain broken, no points or Momentum).
+## - Missing Stamina is paid in Grip, point for point (exhaustion).
+## - Perfect = can_be_perfect, no hazard hit, Stamina before the move was at
+##   least twice its cost, and Grip after the move >= perfect_grip_threshold.
+
+## Bonus points for a Perfect movement (design doc table lists 50).
+const PERFECT_BONUS_POINTS := 50
+
+## Callable(event: ClimbEvent, resolution: BeatResolution) -> void
+var dispatcher: Callable
+
+
+func _init(p_dispatcher: Callable = Callable()) -> void:
+	dispatcher = p_dispatcher
+
+
+func resolve(state: RunState, beat: BeatDefinition, beat_index: int) -> BeatResolution:
+	var r := BeatResolution.new(beat_index, beat)
+	_emit(r, ClimbEvent.Type.MOVEMENT_STARTED, {"beat": String(beat.id), "kind": "rest" if beat.is_rest() else "movement"})
+	if beat.is_rest():
+		_resolve_rest(state, beat, r)
+	else:
+		_resolve_movement(state, beat, r)
+	return r
+
+
+func _resolve_rest(state: RunState, beat: BeatDefinition, r: BeatResolution) -> void:
+	r.outcome = BeatResolution.Outcome.REST
+	_emit(r, ClimbEvent.Type.REST_STARTED, {})
+	_change_stamina(state, r, beat.stamina_restore)
+	_change_grip(state, r, beat.grip_restore)
+	r.reason = "Rested on %s." % beat.display_name
+
+
+func _resolve_movement(state: RunState, beat: BeatDefinition, r: BeatResolution) -> void:
+	var stamina_before := state.stamina
+
+	# 1. Hazard check.
+	var hazard_hit := false
+	if beat.has_hazard():
+		_emit(r, ClimbEvent.Type.HAZARD_ENCOUNTERED, {"hazard": beat.hazard_name, "severity": beat.hazard_severity})
+		if state.hazard_wards > 0:
+			state.hazard_wards -= 1
+			r.hazard_avoided = true
+			_emit(r, ClimbEvent.Type.HAZARD_AVOIDED, {"hazard": beat.hazard_name})
+		else:
+			hazard_hit = true
+			_emit(r, ClimbEvent.Type.HAZARD_HIT, {"hazard": beat.hazard_name, "severity": beat.hazard_severity})
+
+	# 2. Costs. Missing Stamina is paid in Grip.
+	var shortfall := maxi(beat.stamina_cost - state.stamina, 0)
+	_change_stamina(state, r, -beat.stamina_cost)
+	var grip_loss := beat.grip_cost + shortfall
+	if hazard_hit:
+		grip_loss += beat.hazard_severity
+	_change_grip(state, r, -grip_loss)
+
+	# 3. Fall or slip.
+	if state.has_fallen():
+		r.outcome = BeatResolution.Outcome.FALL
+		r.reason = "Grip ran out on %s%s." % [beat.display_name, " after %s" % beat.hazard_name if hazard_hit else ""]
+		state.reset_chain()
+		_emit(r, ClimbEvent.Type.MOVEMENT_FAILED, {"fell": true, "reason": r.reason})
+		return
+	if hazard_hit:
+		r.outcome = BeatResolution.Outcome.SLIP
+		r.reason = "%s hit: lost %d Grip and the combo chain." % [beat.hazard_name, beat.hazard_severity]
+		state.reset_chain()
+		_emit(r, ClimbEvent.Type.MOVEMENT_FAILED, {"fell": false, "reason": r.reason})
+		return
+
+	# 4. Success.
+	state.consecutive_successes += 1
+	var perfect := beat.can_be_perfect and shortfall == 0 \
+			and stamina_before >= beat.stamina_cost * 2 \
+			and state.grip >= beat.perfect_grip_threshold
+	r.outcome = BeatResolution.Outcome.PERFECT if perfect else BeatResolution.Outcome.SUCCESS
+	r.pending_momentum = beat.momentum_gain
+	r.pending_points = beat.base_points + (PERFECT_BONUS_POINTS if perfect else 0)
+	r.reason = "%s %s." % [beat.display_name, "climbed perfectly" if perfect else "climbed"]
+	if shortfall > 0:
+		r.reason += " Exhausted: %d missing Stamina cost Grip." % shortfall
+
+	_emit(r, ClimbEvent.Type.MOVEMENT_SUCCEEDED, {"consecutive": state.consecutive_successes})
+	if beat.is_difficult:
+		_emit(r, ClimbEvent.Type.DIFFICULT_MOVEMENT_SUCCEEDED, {"consecutive": state.consecutive_successes})
+	if perfect:
+		_emit(r, ClimbEvent.Type.PERFECT_MOVEMENT, {})
+
+	# 5. Momentum modifier window, then commit.
+	_emit(r, ClimbEvent.Type.MOMENTUM_RESOLVING, {"pending": r.pending_momentum})
+	var momentum_gain := roundi(r.pending_momentum * r.momentum_factor)
+	r.momentum_gained = state.change_momentum(momentum_gain)
+	if r.momentum_gained != 0:
+		_emit(r, ClimbEvent.Type.MOMENTUM_CHANGED, {"delta": r.momentum_gained, "value": state.momentum})
+
+	# 6. Score modifier window, then commit: awarded = points × multiplier.
+	_emit(r, ClimbEvent.Type.SCORE_RESOLVING, {"pending": r.pending_points})
+	r.multiplier_used = state.score_multiplier
+	r.points_awarded = roundi(r.pending_points * state.score_multiplier)
+	state.add_score(r.points_awarded)
+	_emit(r, ClimbEvent.Type.SCORE_AWARDED, {"base": r.pending_points, "multiplier": r.multiplier_used, "awarded": r.points_awarded})
+
+
+func _change_grip(state: RunState, r: BeatResolution, delta: int) -> void:
+	var applied := state.change_grip(delta)
+	r.grip_delta += applied
+	if applied != 0:
+		_emit(r, ClimbEvent.Type.GRIP_CHANGED, {"delta": applied, "value": state.grip})
+
+
+func _change_stamina(state: RunState, r: BeatResolution, delta: int) -> void:
+	var applied := state.change_stamina(delta)
+	r.stamina_delta += applied
+	if applied != 0:
+		_emit(r, ClimbEvent.Type.STAMINA_CHANGED, {"delta": applied, "value": state.stamina})
+
+
+func _emit(r: BeatResolution, type: ClimbEvent.Type, data: Dictionary) -> void:
+	var event := ClimbEvent.new(type, r.beat_index, data)
+	r.events.append(event)
+	if dispatcher.is_valid():
+		dispatcher.call(event, r)
