@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_1qgpx"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_stamina_effect.gd" id="2_7bjgd"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="3_sflby"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="4_e5bc4"]
+
+[sub_resource type="Resource" id="Resource_mvwf8"]
+script = ExtResource("2_7bjgd")
+amount = 25
+
+[resource]
+script = ExtResource("3_sflby")
+id = &"deep_breath"
+display_name = "Deep Breath"
+description = "+25 Stamina now."
+category = 1
+play_windows = 5
+cost_momentum = 5
+play_effects = Array[ExtResource("1_1qgpx")]([SubResource("Resource_mvwf8")])

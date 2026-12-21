@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DeckPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/deck/deck_preset.gd" id="1_preset"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_card"]
+[ext_resource type="Resource" path="res://resources/cards/dynamic_climber.tres" id="3_dynamic"]
+[ext_resource type="Resource" path="res://resources/cards/flow_state.tres" id="4_flow"]
+[ext_resource type="Resource" path="res://resources/cards/summiteers_watch.tres" id="5_watch"]
+[ext_resource type="Resource" path="res://resources/cards/precision_footwork.tres" id="6_footwork"]
+[ext_resource type="Resource" path="res://resources/cards/chalk_up.tres" id="7_chalk"]
+[ext_resource type="Resource" path="res://resources/cards/active/calculated_risk.tres" id="8_risk"]
+[ext_resource type="Resource" path="res://resources/cards/active/adrenaline_rush.tres" id="9_rush"]
+
+[resource]
+script = ExtResource("1_preset")
+id = &"starter"
+display_name = "Starter deck"
+description = "Four techniques, one piece of equipment and two active cards (decision 32). Specialities will each get their own preset."
+build = Array[ExtResource("2_card")]([ExtResource("3_dynamic"), ExtResource("4_flow"), ExtResource("5_watch"), ExtResource("6_footwork"), ExtResource("7_chalk")])
+actives = Array[ExtResource("2_card")]([ExtResource("8_risk"), ExtResource("9_rush")])

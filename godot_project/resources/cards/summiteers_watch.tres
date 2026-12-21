@@ -25,5 +25,6 @@ id = &"summiteers_watch"
 display_name = "Summiteer's Watch"
 description = "From the second success in a row: +0.5 score multiplier."
 category = 3
+equipment_slot = 3
 rarity = 1
 triggers = Array[ExtResource("2_vlc4r")]([SubResource("Resource_27wwy")])

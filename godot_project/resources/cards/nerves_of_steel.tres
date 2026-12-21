@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_siqjw"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_s12eb"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_hm7kt"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_hue8a"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/resource_threshold_condition.gd" id="5_hahxr"]
+[ext_resource type="Script" path="res://scripts/cards/effects/multiply_pending_points_effect.gd" id="6_1r6d1"]
+
+[sub_resource type="Resource" id="Resource_uj23d"]
+script = ExtResource("5_hahxr")
+threshold = 40
+
+[sub_resource type="Resource" id="Resource_i3qu8"]
+script = ExtResource("6_1r6d1")
+
+[sub_resource type="Resource" id="Resource_kef07"]
+script = ExtResource("3_hm7kt")
+conditions = Array[ExtResource("4_hue8a")]([SubResource("Resource_uj23d")])
+effects = Array[ExtResource("1_siqjw")]([SubResource("Resource_i3qu8")])
+
+[resource]
+script = ExtResource("2_s12eb")
+id = &"nerves_of_steel"
+display_name = "Nerves of Steel"
+description = "A success with Grip below 40: x2 its points so far."
+rarity = 1
+triggers = Array[ExtResource("3_hm7kt")]([SubResource("Resource_kef07")])

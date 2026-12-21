@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_rqq8q"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_rwq68"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_j5a8c"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_4lxyd"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/beat_flag_condition.gd" id="5_ot4vn"]
+[ext_resource type="Script" path="res://scripts/cards/effects/add_pending_points_effect.gd" id="6_u716k"]
+
+[sub_resource type="Resource" id="Resource_wclb4"]
+script = ExtResource("5_ot4vn")
+require_difficult = true
+
+[sub_resource type="Resource" id="Resource_eifqx"]
+script = ExtResource("6_u716k")
+amount = 20
+
+[sub_resource type="Resource" id="Resource_3ron1"]
+script = ExtResource("3_j5a8c")
+conditions = Array[ExtResource("4_4lxyd")]([SubResource("Resource_wclb4")])
+effects = Array[ExtResource("1_rqq8q")]([SubResource("Resource_eifqx")])
+
+[resource]
+script = ExtResource("2_rwq68")
+id = &"precision_crampons"
+display_name = "Precision Crampons"
+description = "A successful difficult movement: +20 points."
+category = 3
+rarity = 1
+equipment_slot = 2
+triggers = Array[ExtResource("3_j5a8c")]([SubResource("Resource_3ron1")])

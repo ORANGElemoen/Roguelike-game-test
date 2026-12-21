@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_4dxgl"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_xw61e"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_ducew"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_dspjb"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/resource_threshold_condition.gd" id="5_x6b3u"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_stamina_effect.gd" id="6_ngsn6"]
+
+[sub_resource type="Resource" id="Resource_onpum"]
+script = ExtResource("5_x6b3u")
+resource = 1
+threshold = 30
+
+[sub_resource type="Resource" id="Resource_s0rlt"]
+script = ExtResource("6_ngsn6")
+amount = 10
+
+[sub_resource type="Resource" id="Resource_a5ep1"]
+script = ExtResource("3_ducew")
+conditions = Array[ExtResource("4_dspjb")]([SubResource("Resource_onpum")])
+effects = Array[ExtResource("1_4dxgl")]([SubResource("Resource_s0rlt")])
+
+[resource]
+script = ExtResource("2_xw61e")
+id = &"second_wind"
+display_name = "Second Wind"
+description = "A success with Stamina below 30: +10 Stamina."
+rarity = 1
+triggers = Array[ExtResource("3_ducew")]([SubResource("Resource_a5ep1")])

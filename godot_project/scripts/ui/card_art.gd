@@ -28,6 +28,56 @@ const SCENES := {
 	&"hazard": [Color("3a1d14"), Color("d9935a"), Color("e85d43")],
 	&"rest": [Color("1c2a3a"), Color("8fb2cf"), Color("e9a93b")],
 	&"start": [Color("3a2418"), Color("e9b884"), Color("d8692c")],
+	# Card pool, batch 2: palette here, emblem from EMBLEMS below.
+	&"chalk_up": [Color("2a2c33"), Color("e8e4dc"), Color("b9b2a4")],
+	&"steady_breathing": [Color("1b3346"), Color("a9d4f0"), Color("58ade0")],
+	&"hazard_reader": [Color("3a2a14"), Color("e9c27a"), Color("c98a35")],
+	&"climbing_rhythm": [Color("3d2216"), Color("f2b278"), Color("e0803a")],
+	&"quick_thinking": [Color("2e2346"), Color("c7b4f0"), Color("8f74d6")],
+	&"bold_line": [Color("4a1616"), Color("f29b7a"), Color("d6493a")],
+	&"second_wind": [Color("163a3a"), Color("9fe0d6"), Color("4fb3a5")],
+	&"nerves_of_steel": [Color("26282c"), Color("c4ccd6"), Color("8a96a6")],
+	&"unstoppable_pace": [Color("4a3010"), Color("f6d58a"), Color("f2b542")],
+	&"crux_master": [Color("3a1838"), Color("e6a6dc"), Color("b45aa6")],
+	&"sticky_gloves": [Color("3b2414"), Color("e6b483"), Color("b8743f")],
+	&"chalk_bag": [Color("2f2b26"), Color("efe6d4"), Color("a89a80")],
+	&"approach_shoes": [Color("24301c"), Color("c9d8a0"), Color("7e9a5a")],
+	&"precision_crampons": [Color("1a2c3c"), Color("cfe6f5"), Color("7fb0d0")],
+	&"guide_rope": [Color("3c2a14"), Color("ecc66e"), Color("c9963a")],
+	&"trail_rations": [Color("3a2a1c"), Color("e3c59a"), Color("a8794a")],
+	&"emergency_supplies": [Color("4a1a14"), Color("f2a48a"), Color("e85d43")],
+	&"deep_breath": [Color("16304a"), Color("b8dcf4"), Color("58ade0")],
+	&"chalk_pause": [Color("2c2a28"), Color("eee4d0"), Color("c0a983")],
+	&"dyno": [Color("4a2010"), Color("f8c070"), Color("e8834a")],
+	&"read_the_rock": [Color("1e2a3a"), Color("c0d4ea"), Color("6f8fb8")],
+	&"all_in": [Color("3c1414"), Color("f6d58a"), Color("e9a93b")],
+}
+
+## Emblems for cards without a hand-drawn scene: HudIcon kinds, drawn
+## large, with a smaller second icon where the card has two parts.
+const EMBLEMS := {
+	&"chalk_up": [HudIcon.Kind.GRIP, HudIcon.Kind.REST],
+	&"steady_breathing": [HudIcon.Kind.STAMINA, HudIcon.Kind.REST],
+	&"hazard_reader": [HudIcon.Kind.WARD, HudIcon.Kind.SCORE],
+	&"climbing_rhythm": [HudIcon.Kind.MOMENTUM, HudIcon.Kind.MOVE],
+	&"quick_thinking": [HudIcon.Kind.MOMENTUM, HudIcon.Kind.FLAG],
+	&"bold_line": [HudIcon.Kind.SCORE, HudIcon.Kind.HAZARD],
+	&"second_wind": [HudIcon.Kind.STAMINA, HudIcon.Kind.ARROW_UP],
+	&"nerves_of_steel": [HudIcon.Kind.SCORE, HudIcon.Kind.GRIP],
+	&"unstoppable_pace": [HudIcon.Kind.MULTIPLIER, HudIcon.Kind.MOMENTUM],
+	&"crux_master": [HudIcon.Kind.MULTIPLIER, HudIcon.Kind.DIFFICULT],
+	&"sticky_gloves": [HudIcon.Kind.GRIP, HudIcon.Kind.HAZARD],
+	&"chalk_bag": [HudIcon.Kind.GRIP, HudIcon.Kind.DIFFICULT],
+	&"approach_shoes": [HudIcon.Kind.STAMINA, HudIcon.Kind.MOVE],
+	&"precision_crampons": [HudIcon.Kind.SCORE, HudIcon.Kind.DIFFICULT],
+	&"guide_rope": [HudIcon.Kind.MOMENTUM, HudIcon.Kind.WARD],
+	&"trail_rations": [HudIcon.Kind.STAMINA, HudIcon.Kind.GRIP],
+	&"emergency_supplies": [HudIcon.Kind.GRIP, HudIcon.Kind.ARROW_UP],
+	&"deep_breath": [HudIcon.Kind.STAMINA, HudIcon.Kind.ARROW_UP],
+	&"chalk_pause": [HudIcon.Kind.GRIP, HudIcon.Kind.STAMINA],
+	&"dyno": [HudIcon.Kind.MOVE, HudIcon.Kind.SCORE],
+	&"read_the_rock": [HudIcon.Kind.WARD, HudIcon.Kind.HAZARD],
+	&"all_in": [HudIcon.Kind.MULTIPLIER, HudIcon.Kind.HAZARD],
 }
 
 
@@ -70,10 +120,27 @@ func _draw() -> void:
 		&"start":
 			_start(c, s, accent, light)
 		_:
-			HudIcon.paint(self, HudIcon.Kind.SCORE, c, s * 0.5, light)
+			_emblem(c, s, accent, light)
 	# Inner vignette.
 	draw_rect(r, Color(0, 0, 0, 0.0), false)
 	UIStyle.draw_vgradient(self, Rect2(r.position, Vector2(r.size.x, r.size.y * 0.25)), Color(0, 0, 0, 0.25), Color(0, 0, 0, 0))
+
+
+## Generic emblem: a ringed medallion with the card's main icon and,
+## where it has one, a small second icon on a badge.
+func _emblem(c: Vector2, s: float, accent: Color, light: Color) -> void:
+	var icons: Array = EMBLEMS.get(art_id, [HudIcon.Kind.SCORE])
+	var r := s * 0.34
+	draw_circle(c + Vector2(0, 3), r + 3, Color(0, 0, 0, 0.35))
+	draw_circle(c, r + 2, UIStyle.INK)
+	draw_circle(c, r, accent.darkened(0.35))
+	draw_arc(c, r - 3, 0, TAU, 40, Color(light, 0.55), 1.5, true)
+	HudIcon.paint(self, icons[0], c, r * 1.35, light)
+	if icons.size() > 1:
+		var b := c + Vector2(r * 0.95, r * 0.6)
+		draw_circle(b, r * 0.42 + 2, UIStyle.INK)
+		draw_circle(b, r * 0.42, accent)
+		HudIcon.paint(self, icons[1], b, r * 0.6, UIStyle.CREAM)
 
 
 func _ridge(r: Rect2, height: float, col: Color, freq: float, phase: float) -> void:

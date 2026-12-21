@@ -1,0 +1,141 @@
+class_name RewardGenerator
+extends RefCounted
+## Builds the reward after a section: three cards to choose from, or
+## Supplies instead (decision 31). The section's score sets the reward tier,
+## which improves the rarity odds and the Supplies (decision 17).
+##
+## Seeded, so the same seed, deck and result always give the same offer
+## (tests, replays, and the map can pass its own run seed).
+##
+## PROPOSALS (placeholder numbers for balancing):
+## - Tier from score gained: under 400 Steady, 400 to 799 Strong, 800+
+##   Outstanding.
+## - Rarity weights (common / uncommon / rare): Steady 70/25/5, Strong
+##   55/35/10, Outstanding 40/40/20; Outstanding always shows at least one
+##   uncommon or rare when the pool has one.
+## - Never offers a card the player owns, or the same card twice.
+## - At most two cards of the same kind (technique, equipment, active), so
+##   an offer has variety when the pool allows it.
+## - Supplies: 15 + 1 per 25 points scored, +10 Strong, +25 Outstanding.
+## - A failed section offers nothing (a fall ends the expedition).
+
+const CARDS_OFFERED := 3
+const STRONG_SCORE := 400
+const OUTSTANDING_SCORE := 800
+const RARITY_WEIGHTS := {
+	RewardOffer.Tier.STEADY: [70, 25, 5],
+	RewardOffer.Tier.STRONG: [55, 35, 10],
+	RewardOffer.Tier.OUTSTANDING: [40, 40, 20],
+}
+const SUPPLIES_BASE := 15
+const SUPPLIES_SCORE_STEP := 25
+const SUPPLIES_TIER_BONUS := {
+	RewardOffer.Tier.STEADY: 0,
+	RewardOffer.Tier.STRONG: 10,
+	RewardOffer.Tier.OUTSTANDING: 25,
+}
+const MAX_SAME_KIND := 2
+
+
+static func tier_for_score(score: int) -> RewardOffer.Tier:
+	if score >= OUTSTANDING_SCORE:
+		return RewardOffer.Tier.OUTSTANDING
+	if score >= STRONG_SCORE:
+		return RewardOffer.Tier.STRONG
+	return RewardOffer.Tier.STEADY
+
+
+static func supplies_for(score: int, tier: RewardOffer.Tier) -> int:
+	return SUPPLIES_BASE + maxi(score, 0) / SUPPLIES_SCORE_STEP + int(SUPPLIES_TIER_BONUS[tier])
+
+
+## The offer for [param result], drawn from [param pool] minus what
+## [param deck] already owns.
+static func make_offer(deck: PlayerDeck, result: EncounterResult, pool: CardPool, seed: int) -> RewardOffer:
+	var offer := RewardOffer.new()
+	if result == null or not result.completed:
+		return offer
+	offer.score_gained = result.score_gained
+	offer.tier = tier_for_score(result.score_gained)
+	offer.supplies = supplies_for(result.score_gained, offer.tier)
+	offer.cards = draw_cards(deck, pool, offer.tier, seed)
+	return offer
+
+
+static func draw_cards(deck: PlayerDeck, pool: CardPool, tier: RewardOffer.Tier, seed: int) -> Array[CardDefinition]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var candidates: Array[CardDefinition] = []
+	for card in pool.cards:
+		if card.category == CardDefinition.Category.RELIC:
+			continue  # relics come from their own rewards later
+		if deck != null and deck.owns(card):
+			continue
+		candidates.append(card)
+	var picked: Array[CardDefinition] = []
+	var weights: Array = RARITY_WEIGHTS[tier]
+	while picked.size() < CARDS_OFFERED:
+		var allowed := candidates.filter(func(c: CardDefinition) -> bool:
+			return not picked.has(c) and _kind_count(picked, c) < MAX_SAME_KIND)
+		if allowed.is_empty():
+			allowed = candidates.filter(func(c: CardDefinition) -> bool: return not picked.has(c))
+		if allowed.is_empty():
+			break
+		var need_better := tier == RewardOffer.Tier.OUTSTANDING and picked.size() == CARDS_OFFERED - 1 \
+				and picked.all(func(c: CardDefinition) -> bool: return c.rarity == CardDefinition.Rarity.COMMON)
+		if need_better:
+			var better := allowed.filter(func(c: CardDefinition) -> bool: return c.rarity != CardDefinition.Rarity.COMMON)
+			if not better.is_empty():
+				allowed = better
+		var rarity := _roll_rarity(rng, weights, allowed)
+		var of_rarity := allowed.filter(func(c: CardDefinition) -> bool: return c.rarity == rarity)
+		picked.append(of_rarity[rng.randi_range(0, of_rarity.size() - 1)])
+	return picked
+
+
+## Rolls a rarity, re-weighted to the rarities [param allowed] actually has.
+static func _roll_rarity(rng: RandomNumberGenerator, weights: Array, allowed: Array) -> int:
+	var present := [false, false, false]
+	for c in allowed:
+		present[c.rarity] = true
+	var total := 0
+	for r in 3:
+		if present[r]:
+			total += int(weights[r])
+	if total <= 0:
+		return allowed[0].rarity
+	var roll := rng.randi_range(1, total)
+	for r in 3:
+		if not present[r]:
+			continue
+		roll -= int(weights[r])
+		if roll <= 0:
+			return r
+	return allowed[0].rarity
+
+
+static func _kind(card: CardDefinition) -> int:
+	if card.is_active():
+		return 1
+	if card.is_equipment():
+		return 2
+	return 0
+
+
+static func _kind_count(list: Array[CardDefinition], card: CardDefinition) -> int:
+	var k := _kind(card)
+	var n := 0
+	for c in list:
+		if _kind(c) == k:
+			n += 1
+	return n
+
+
+## Applies the player's pick. [param card] null = take the Supplies.
+## Returns where the card went (PlayerDeck.Place), or NOT_OWNED for Supplies.
+static func apply_choice(deck: PlayerDeck, offer: RewardOffer, card: CardDefinition) -> PlayerDeck.Place:
+	if card == null:
+		deck.add_supplies(offer.supplies)
+		return PlayerDeck.Place.NOT_OWNED
+	assert(offer.cards.has(card), "Card isn't part of this offer")
+	return deck.add_card(card)

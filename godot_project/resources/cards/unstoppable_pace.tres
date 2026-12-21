@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_tydvj"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_76tfq"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_asrsn"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_tbgyb"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/resource_threshold_condition.gd" id="5_5lsoq"]
+[ext_resource type="Script" path="res://scripts/cards/effects/add_score_multiplier_effect.gd" id="6_65kke"]
+
+[sub_resource type="Resource" id="Resource_p0uaw"]
+script = ExtResource("5_5lsoq")
+resource = 2
+threshold = 50
+below = false
+
+[sub_resource type="Resource" id="Resource_w81qj"]
+script = ExtResource("6_65kke")
+
+[sub_resource type="Resource" id="Resource_lg5f5"]
+script = ExtResource("3_asrsn")
+conditions = Array[ExtResource("4_tbgyb")]([SubResource("Resource_p0uaw")])
+effects = Array[ExtResource("1_tydvj")]([SubResource("Resource_w81qj")])
+
+[resource]
+script = ExtResource("2_76tfq")
+id = &"unstoppable_pace"
+display_name = "Unstoppable Pace"
+description = "A success with 50+ Momentum: +0.5 score multiplier."
+rarity = 2
+triggers = Array[ExtResource("3_asrsn")]([SubResource("Resource_lg5f5")])

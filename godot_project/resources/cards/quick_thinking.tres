@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_rmne4"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_rubur"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_5d5ne"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_kxowa"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_momentum_effect.gd" id="5_3qg8c"]
+
+[sub_resource type="Resource" id="Resource_e6xjf"]
+script = ExtResource("5_3qg8c")
+amount = 6
+
+[sub_resource type="Resource" id="Resource_xrx3r"]
+script = ExtResource("3_5d5ne")
+event_type = 18
+effects = Array[ExtResource("1_rmne4")]([SubResource("Resource_e6xjf")])
+
+[resource]
+script = ExtResource("2_rubur")
+id = &"quick_thinking"
+display_name = "Quick Thinking"
+description = "When you play an active card: +6 Momentum."
+triggers = Array[ExtResource("3_5d5ne")]([SubResource("Resource_xrx3r")])

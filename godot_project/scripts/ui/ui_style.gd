@@ -53,8 +53,23 @@ const CARD_ACCENTS := {
 }
 
 
+## Rarity colours: common cream, uncommon cool blue, rare gold.
+static func rarity_color(rarity: int) -> Color:
+	match rarity:
+		1:
+			return COOL
+		2:
+			return GOLD
+	return CREAM_DIM
+
+
 static func card_accent(id: StringName) -> Color:
-	return CARD_ACCENTS.get(id, SANDSTONE)
+	if CARD_ACCENTS.has(id):
+		return CARD_ACCENTS[id]
+	# Newer cards take the accent from their art palette.
+	if CardArt.SCENES.has(id):
+		return CardArt.SCENES[id][2]
+	return SANDSTONE
 
 
 # ---- Fonts --------------------------------------------------------------------

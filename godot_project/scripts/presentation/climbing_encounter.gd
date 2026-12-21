@@ -17,11 +17,21 @@ extends Node3D
 ## first move and after the section ends (drag, or 1-9 then ← →). Enter
 ## after the section ends climbs again.
 ##
+## Deck: the build and hand come from [member deck] (the starter deck when
+## none is given). D opens the DeckEditor between encounters (before the
+## first move or after the section). After a completed section the
+## RewardScreen offers one of three cards or Supplies; then Enter climbs
+## again with the new deck. A run flow (the map) can set
+## [member standalone_rewards] false, listen to [signal encounter_ended] and
+## show the reward itself (see RewardScreen).
+##
 ## Other keys: R restart · Space playback speed (x1, x2, x4).
-## Headless check: godot --headless -- --smoke  (windows are passed)
+## Headless check: godot --headless -- --smoke  (windows are passed; uses the
+##   exported cards below unless --deck is given, so its numbers stay fixed)
 ##   add --ward to play Calculated Risk at the hazard, --safer for the safer route.
 ## Preview screenshots: godot -- --capture=<folder>  (needs a display; see
-##   scripts/debug/preview_capture.gd)
+##   scripts/debug/preview_capture.gd), and --capture-deck=<folder> for the
+##   deck editor and reward screen (scripts/debug/deck_capture.gd)
 
 @export var route: RouteDefinition
 @export var cards: Array[CardDefinition] = []
@@ -30,6 +40,25 @@ extends Node3D
 ## Shown in the header. Placeholder until the mountain map and acts exist.
 @export var act_text: String = "Act I"
 @export var section_text: String = "Section 1 of 1"
+## The deck to start from when no [member deck] is set. Empty = the starter.
+@export var starter_deck: DeckPreset
+## Show the reward screen here after a completed section. A run flow that
+## shows rewards on the map sets this false.
+@export var standalone_rewards: bool = true
+
+const STARTER_DECK_PATH := "res://resources/decks/starter_deck.tres"
+
+## The player's deck. When set, [member cards] and [member active_cards]
+## come from its loadout at the start of each climb.
+var deck: PlayerDeck
+var _overlay: CanvasLayer
+var _rewards: RewardScreen
+var _editor: DeckEditor
+var _reward_pending: bool = false
+var _rewards_given: int = 0
+
+## Emitted when a section ends (completed or failed), after its finish plays.
+signal encounter_ended(result: EncounterResult)
 
 @onready var presenter: ClimbPresenter = $ClimbPresenter
 @onready var hud: ExpeditionHUD = $ExpeditionHUD
@@ -72,6 +101,16 @@ func _ready() -> void:
 			cap.set("out_dir", a.trim_prefix("--capture="))
 			cap.set("quick", "--capture-quick" in args)
 			add_child(cap)
+		elif a.begins_with("--capture-deck="):
+			var deck_cap: Node = load("res://scripts/debug/deck_capture.gd").new()
+			deck_cap.set("out_dir", a.trim_prefix("--capture-deck="))
+			add_child.call_deferred(deck_cap)
+	var capturing := false
+	for a in args:
+		capturing = capturing or a.begins_with("--capture=")
+	if deck == null and ("--deck" in args or not (_smoke or capturing)):
+		deck = PlayerDeck.from_preset(starter_deck if starter_deck != null else load(STARTER_DECK_PATH))
+	_build_overlay()
 	if presenter.beat_count_on_path() != route.beat_count():
 		push_error("Route has %d beats but the climb path has %d segments" % [route.beat_count(), presenter.beat_count_on_path()])
 	play()
@@ -80,6 +119,9 @@ func _ready() -> void:
 func play() -> void:
 	_run_id += 1
 	var run_id := _run_id
+	if deck != null:
+		cards = deck.build_cards()
+		active_cards = deck.active_cards()
 	var state := RunState.new()
 	var manager := CardManager.new()
 	for card in cards:
@@ -137,8 +179,12 @@ func play() -> void:
 	await presenter.play_finish(runner.result.completed)
 	if run_id != _run_id:
 		return
+	encounter_ended.emit(runner.result)
 	if _smoke:
 		_finish_smoke()
+		return
+	if standalone_rewards and deck != null and runner.result.completed:
+		_show_rewards(runner.result)
 
 
 ## Waits for the player to finish with the open decision window.
@@ -239,6 +285,8 @@ func _reorder(from: int, to: int) -> void:
 		return
 	if from < 0 or from >= cards.size() or to < 0 or to >= cards.size() or from == to:
 		return
+	if deck != null:
+		deck.move_in_build(from, to)
 	var card := cards[from]
 	cards.remove_at(from)
 	cards.insert(to, card)
@@ -259,6 +307,72 @@ func _reorder(from: int, to: int) -> void:
 
 # ---- Input -------------------------------------------------------------------------
 
+# ---- Rewards and the deck editor ------------------------------------------------
+
+func _build_overlay() -> void:
+	_overlay = CanvasLayer.new()
+	_overlay.layer = 20
+	add_child(_overlay)
+	_rewards = RewardScreen.new()
+	_overlay.add_child(_rewards)
+	_rewards.deck_requested.connect(open_deck_editor)
+	_editor = DeckEditor.new()
+	_overlay.add_child(_editor)
+	_editor.closed.connect(_on_editor_closed)
+
+
+func overlay_open() -> bool:
+	return (_rewards != null and _rewards.is_open()) or (_editor != null and _editor.is_open())
+
+
+func _show_rewards(result: EncounterResult) -> void:
+	_reward_pending = true
+	_rewards_given += 1
+	var seed := hash([_rewards_given, Time.get_ticks_usec()])
+	_rewards.show_rewards(deck, result, seed)
+	var choice: Dictionary = await _rewards.finished
+	_reward_pending = false
+	if String(choice.get("text", "")) != "":
+		hud.toast(choice.text, UIStyle.GOLD, 2.6)
+	_after_deck_change()
+	_update_hint()
+
+
+## Opens the deck editor if the deck may change now: before the first move,
+## after the section, or from the reward screen.
+func open_deck_editor() -> void:
+	if deck == null or _editor.is_open():
+		return
+	if not can_reorder():
+		hud.toast("Your deck is locked while climbing. Change it before or after the climb.", UIStyle.CREAM_DIM)
+		return
+	_editor.open(deck)
+
+
+func _on_editor_closed(changed: bool) -> void:
+	if not changed:
+		return
+	if _rewards.is_open():
+		_rewards.refresh_notes()
+	if runner != null and not runner.has_started_climbing() and not runner.is_finished():
+		play()  # nothing has resolved yet: restart with the new loadout
+	else:
+		_after_deck_change()
+
+
+## Shows the deck's loadout in the passive row after the section.
+func _after_deck_change() -> void:
+	if deck == null:
+		return
+	cards = deck.build_cards()
+	active_cards = deck.active_cards()
+	_selected_card = -1
+	hud.row.setup(cards)
+	hud._layout()  # the row's width depends on how many cards it holds
+	hud.set_selected_card(-1)
+	_update_lock()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		handle_key(event.keycode)
@@ -266,8 +380,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Keyboard shortcuts complement the mouse; both drive the same actions.
 func handle_key(keycode: Key) -> void:
+	if overlay_open() or _reward_pending:
+		return
 	var window := hud.window_open()
 	match keycode:
+		KEY_D:
+			open_deck_editor()
 		KEY_R:
 			play()
 		KEY_Q:
@@ -306,7 +424,8 @@ func handle_key(keycode: Key) -> void:
 
 
 func _update_hint() -> void:
-	hud.set_hint("R restart   ·   Space speed x%d" % int(presenter.playback_speed))
+	var deck_hint := "   ·   D deck" if deck != null else ""
+	hud.set_hint("R restart   ·   Space speed x%d%s" % [int(presenter.playback_speed), deck_hint])
 
 
 # ---- Screen positions for the HUD ---------------------------------------------------

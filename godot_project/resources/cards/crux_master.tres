@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_wkbp4"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_e260y"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_1gwpg"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_7jtp8"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/beat_flag_condition.gd" id="5_tx7hd"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/consecutive_success_condition.gd" id="6_i10mh"]
+[ext_resource type="Script" path="res://scripts/cards/effects/multiply_score_multiplier_effect.gd" id="7_oudeg"]
+
+[sub_resource type="Resource" id="Resource_o60h2"]
+script = ExtResource("5_tx7hd")
+require_difficult = true
+
+[sub_resource type="Resource" id="Resource_v55qv"]
+script = ExtResource("6_i10mh")
+min_count = 3
+
+[sub_resource type="Resource" id="Resource_d82lj"]
+script = ExtResource("7_oudeg")
+
+[sub_resource type="Resource" id="Resource_qo7ec"]
+script = ExtResource("3_1gwpg")
+conditions = Array[ExtResource("4_7jtp8")]([SubResource("Resource_o60h2"), SubResource("Resource_v55qv")])
+effects = Array[ExtResource("1_wkbp4")]([SubResource("Resource_d82lj")])
+
+[resource]
+script = ExtResource("2_e260y")
+id = &"crux_master"
+display_name = "Crux Master"
+description = "A difficult success, third in a row or more: x1.5 the score multiplier."
+rarity = 2
+triggers = Array[ExtResource("3_1gwpg")]([SubResource("Resource_qo7ec")])

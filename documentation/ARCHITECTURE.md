@@ -48,7 +48,9 @@ godot_project/
 
 Climbing view (Phase 2): `scenes/climbing/climbing_encounter.tscn` (main scene) with `scripts/presentation/` (`climbing_encounter.gd`, `climb_presenter.gd`, `climber_animator.gd`, `follow_camera.gd`) and the encounter UI in `scripts/ui/` (see "Encounter UI" below).
 
-Planned (not built yet): `scenes/mountain/` (route map), `scenes/ui/` (decision windows, reward screen), `scenes/main/` (game flow).
+Deck and rewards: `scripts/deck/` (`player_deck.gd`, `deck_preset.gd`, `card_pool.gd`, `reward_generator.gd`, `reward_offer.gd`), `scripts/ui/reward_screen.gd`, `scripts/ui/deck_editor.gd`, `resources/decks/starter_deck.tres`, cards in `resources/cards/` (techniques), `resources/cards/equipment/` and `resources/cards/active/`.
+
+Planned (not built yet): `scenes/mountain/` (route map), `scenes/main/` (game flow).
 
 ### How the climbing view plays a beat
 
@@ -74,7 +76,8 @@ Animation never feeds back into the simulation. Swapping the procedural `Climber
 | Climbing HUD | `ExpeditionHUD` and its components (see "Encounter UI") | Built (redesign, 21 Dec 2026) |
 | Decision UI | `DecisionWindowUI` with `HazardPanel`, `ActiveCard`s, the safer-route signpost, the Continue seal and `OutcomePreview` | Built |
 | Outcome forecasts | `EncounterForecast` (runs a choice on `EncounterRunner.fork()`) | Built |
-| Reward Manager | | Not built (Phase 4) |
+| Reward Manager | `RewardGenerator` + `RewardOffer` (scripts/deck), `RewardScreen` (ui) | Built (see "Deck, rewards and the card pool") |
+| Deck / build screen | `PlayerDeck`, `DeckPreset`, `CardPool` (scripts/deck), `DeckEditor` (ui) | Built |
 | Mountain Map Manager | | Not built (Phase 5) |
 
 ### The rule that matters most
@@ -161,6 +164,45 @@ Reusable effects: add or multiply pending Momentum, add or multiply pending poin
 
 **Event type numbers are saved in the .tres files.** Never renumber `ClimbEvent.Type`; add new types at the end.
 
+### Deck, rewards and the card pool (21 Dec 2026)
+
+Rules in [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md#deck-rewards-and-the-card-pool-built-21-december-2026). None of this touches the simulation: the encounter still receives an ordered `Array[CardDefinition]` build and up to three actives.
+
+| Piece | Script | What it does |
+| --- | --- | --- |
+| CardPool | `deck/card_pool.gd` | Loads every `CardDefinition` under `resources/cards` (sub-folders too). A new card is just a new `.tres`. |
+| DeckPreset | `deck/deck_preset.gd` | A starting deck resource (build order, actives, Supplies). Specialities will each be one. |
+| PlayerDeck | `deck/player_deck.gd` | Owned cards, the build (≤ 8 techniques + one item per Hands / Feet / Pack slot, one ordered row), the hand (≤ 3 actives), the bench and Supplies. `add_card`, `take` (equipment swaps in place), `bench_card`, `move_in_build`, `build_cards()`, `active_cards()`, `validate()`, `to_dict()` / `from_dict()`. |
+| RewardGenerator | `deck/reward_generator.gd` | Seeded offer from an `EncounterResult`: tier from score, rarity odds, 3 unowned cards with at most 2 of a kind, Supplies. `apply_choice()`. |
+| RewardScreen | `ui/reward_screen.gd` | Pick 1 of 3 or the Supplies cache; shows where each card would go. |
+| DeckEditor | `ui/deck_editor.gd` | Build row with empty sockets, Hands / Feet / Pack plates, hand, scrolling bench, full-size detail panel with the action. |
+
+`CardDefinition` gained `equipment_slot` (Hands 1, Feet 2, Pack 3; saved in .tres, never renumber). Cards without a hand-drawn scene get a generated emblem in `CardArt` (`EMBLEMS`), and their accent comes from their palette.
+
+**Hooks for the run flow (map → encounter → reward → map).**
+
+```gdscript
+# Before an encounter: feed the loadout in.
+encounter.deck = run_deck                      # PlayerDeck; or set cards / active_cards yourself
+# After it: the scene emits encounter_ended(result: EncounterResult).
+encounter.standalone_rewards = false           # the map shows the reward instead:
+var screen := RewardScreen.new()
+canvas_layer.add_child(screen)
+screen.show_rewards(run_deck, result, run_seed)
+var choice: Dictionary = await screen.finished # {card, supplies, place, text}; already applied
+# Between encounters, e.g. a Deck button on the map:
+var editor := DeckEditor.new()
+canvas_layer.add_child(editor)
+editor.open(run_deck)
+var changed: bool = await editor.closed
+```
+
+`screen.deck_requested` fires when the player presses D on the reward screen; open the editor on a layer above it. A failed section's offer is empty, so `show_rewards` emits `finished` at once.
+
+When the climbing scene runs on its own it does all of this itself: it builds a `PlayerDeck` from the starter preset, D opens the editor before the first move (closing it restarts the not-yet-started climb with the new loadout) or after the section, and a completed section shows the reward. `--smoke` and `--capture` keep the scene's fixed exported build so their numbers stay comparable (385 / 960 / 698); `--smoke --deck` uses the starter deck.
+
+The passive row overlaps its cards when the build is longer than 1240 px (up to 11 cards), like a fanned hand.
+
 ## 4. Resolution rules (all PROPOSALS, numbers are placeholders)
 
 - **Deterministic.** No dice. Outcomes come from resources, beat data, preparation and cards, as the doc asks.
@@ -175,6 +217,9 @@ Reusable effects: add or multiply pending Momentum, add or multiply pending poin
 With these numbers The Broken Ridge with no cards scores 310 and ends at Grip 62 / Stamina 72 / Momentum 25. With the four cards in their default order and a hazard ward it scores 960 at a peak multiplier of x2.5; without the ward, the Loose Rock slip resets the chain and it scores 385. So the hazard decision already changes the result.
 
 ## 5. Testing
+
+`test_card_pool.gd` (every card loads with a unique id, is well formed for its kind, and plays The Broken Ridge to the end; specific checks for Chalk Up, Steady Breathing, Hazard Reader, Sticky Gloves, Guide Rope), `test_player_deck.gd` (starter make-up and order, slot and hand limits, equipment swaps in place, bench, no duplicates, reorder, save round trip) and `test_rewards.gd` (tiers and Supplies, three unowned distinct cards, kind mix, same seed same offer, rarer cards for better scores, failed sections, apply). Screenshots of the deck editor and reward screen: `godot -- --capture-deck=<folder>`.
+
 
 `tests/unit/test_forecast.gd` checks that forecasts match the real play exactly (Calculated Risk, the safer route, the whole section), that they never change the real encounter, that unaffordable cards give their reason, and that a fork keeps the build order and used cards. Screenshots: `godot -- --capture=<folder>` (see README).
 

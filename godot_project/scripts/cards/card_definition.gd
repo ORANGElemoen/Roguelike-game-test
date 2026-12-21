@@ -14,6 +14,15 @@ enum Category {
 	RELIC = 4,
 }
 
+## Which of the three equipment slots an EQUIPMENT card fills (decision 27).
+## Saved in .tres files: never renumber.
+enum EquipmentSlot {
+	NONE = 0,
+	HANDS = 1,
+	FEET = 2,
+	PACK = 3,
+}
+
 ## Saved in .tres files: never renumber.
 enum Rarity {
 	COMMON = 0,
@@ -26,6 +35,9 @@ enum Rarity {
 @export_multiline var description: String = ""
 @export var category: Category = Category.PASSIVE
 @export var rarity: Rarity = Rarity.COMMON
+## Equipment only: Hands (gloves, chalk, ice axes), Feet (shoes, crampons,
+## traction) or Pack (supplies, rope, emergency gear). One item per slot.
+@export var equipment_slot: EquipmentSlot = EquipmentSlot.NONE
 ## Passive behaviour: reactions to events, resolved left to right.
 @export var triggers: Array[CardTrigger] = []
 
@@ -43,6 +55,35 @@ enum Rarity {
 
 func is_active() -> bool:
 	return category == Category.ACTIVE
+
+
+func is_equipment() -> bool:
+	return category == Category.EQUIPMENT
+
+
+## Techniques: passive cards that are not equipment or relics.
+func is_technique() -> bool:
+	return category == Category.PASSIVE or category == Category.SPECIAL
+
+
+func slot_name() -> String:
+	return CardDefinition.equipment_slot_name(equipment_slot)
+
+
+static func equipment_slot_name(slot: int) -> String:
+	match slot:
+		EquipmentSlot.HANDS:
+			return "Hands"
+		EquipmentSlot.FEET:
+			return "Feet"
+		EquipmentSlot.PACK:
+			return "Pack"
+	return ""
+
+
+func rarity_name() -> String:
+	var keys: Array = Rarity.keys()
+	return String(keys[rarity]).capitalize()
 
 
 func cost_text() -> String:

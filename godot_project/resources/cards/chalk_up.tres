@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_kprdb"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_j24ku"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_3g50f"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_ybc7e"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_grip_effect.gd" id="5_sp32x"]
+
+[sub_resource type="Resource" id="Resource_8xq5c"]
+script = ExtResource("5_sp32x")
+amount = 8
+
+[sub_resource type="Resource" id="Resource_xipbg"]
+script = ExtResource("3_3g50f")
+event_type = 14
+effects = Array[ExtResource("1_kprdb")]([SubResource("Resource_8xq5c")])
+
+[resource]
+script = ExtResource("2_j24ku")
+id = &"chalk_up"
+display_name = "Chalk Up"
+description = "On a resting ledge: +8 Grip."
+triggers = Array[ExtResource("3_3g50f")]([SubResource("Resource_xipbg")])

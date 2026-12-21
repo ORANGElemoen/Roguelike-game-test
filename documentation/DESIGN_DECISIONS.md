@@ -38,13 +38,13 @@ Agreed by Orange on 21 December 2026, from the review of the 50 open design ques
 | 13 | Active cards cost Momentum or Stamina. Momentum above 50 gives a small bonus to dangerous moves. | Partly: active card costs built; the bonus above 50 Momentum isn't. |
 | 14 | Momentum resets to 0 between sections unless a card keeps some. | Not yet |
 | 15 | No Momentum decay during a section. | Built |
-| 16 | Supplies are the run currency for camps and shops, kept simple. No temperature, fatigue or injuries in the prototype. | Not yet |
+| 16 | Supplies are the run currency for camps and shops, kept simple. No temperature, fatigue or injuries in the prototype. | Partly: earned as a reward and kept on the deck; nothing spends them yet. |
 
 ## 3. Scoring and combos
 
 | # | Decision | Status |
 | --- | --- | --- |
-| 17 | Score decides reward quality and is the run's final result. | Not yet: there are no rewards. |
+| 17 | Score decides reward quality and is the run's final result. | Partly: the section's score sets the reward tier (rarity odds and Supplies). No run total yet. |
 | 18 | Section completion points use the multiplier. | Built |
 | 19 | The multiplier resets to x1 at the start of each section. | Partly: each encounter starts a fresh state, so it resets by accident. Needs an explicit reset once state carries over. |
 | 20 | No multiplier cap for now; watch it in balancing. | Built |
@@ -75,18 +75,18 @@ Status: Built.
 
 | # | Decision | Status |
 | --- | --- | --- |
-| 22 | Take up to three active cards into each section; each can be used once. | Built: Calculated Risk, Adrenaline Rush, Last Push. Choosing which three before a section comes with the run structure. |
+| 22 | Take up to three active cards into each section; each can be used once. | Built: the deck editor's hand holds up to three. |
 | 23 | One active card per decision window. | Built |
 | 24 | Active cards cost Momentum or Stamina; no separate energy. | Built |
 | 25 | Every passive card in the build is always active; no draw. | Built |
-| 26 | Eight passive slots and three active slots. | Not yet |
-| 27 | Passive cards are techniques; equipment fills three fixed slots; relics have no limit. | Partly: the categories exist, with no slot rules. |
+| 26 | Eight passive slots and three active slots. | Built: 8 technique slots (equipment doesn't count toward them) and 3 active slots. |
+| 27 | Passive cards are techniques; equipment fills three fixed slots; relics have no limit. | Partly: techniques and equipment slots built (equipment sits in the same left-to-right row). No relics yet. |
 | 28 | Summiteer's Watch is equipment. | Built |
 | 29 | Calculated Risk cancels the next hazard completely. | Built |
 | 30 | Each card has one numeric upgrade (prototype). | Not yet |
-| 31 | After a section, pick one of three cards or take Supplies. | Not yet |
-| 32 | Start with four passive cards, one equipment item and two active cards, set by the speciality. | Not yet |
-| — | Equipment slots: Hands (gloves, chalk, ice axes), Feet (shoes, crampons, traction), Pack (supplies, rope, emergency gear). | Not yet |
+| 31 | After a section, pick one of three cards or take Supplies. | Built: RewardScreen. |
+| 32 | Start with four passive cards, one equipment item and two active cards, set by the speciality. | Partly: one starter deck (DeckPreset) with that make-up; specialities not yet. |
+| — | Equipment slots: Hands (gloves, chalk, ice axes), Feet (shoes, crampons, traction), Pack (supplies, rope, emergency gear). | Built: `CardDefinition.equipment_slot`; two items per slot so far. |
 | — | Relics can change the rules: e.g. carry Momentum between sections, turn a near-fall into Momentum, better rewards for a slip-free section, a fourth active card. | Not yet: effects today can only change numbers, not rules. |
 
 ## 5. Starting specialities
@@ -132,3 +132,21 @@ Status: Built.
 | # | Decision | Status |
 | --- | --- | --- |
 | 50 | Title, mountain range and lore still open. PROJECT SUMMIT is internal only. | Open |
+
+## Deck, rewards and the card pool (built 21 December 2026)
+
+Proposed by Claude from decisions 17, 22, 26, 27, 31 and 32, and shared with Orange in the task thread. Numbers are placeholders for balancing.
+
+| Rule | Detail |
+| --- | --- |
+| Deck | Every card you own, one copy of each for now. |
+| Build | Up to 8 techniques plus equipment, one item per Hands, Feet and Pack slot, in one left-to-right row so equipment takes part in combos. |
+| Hand | Up to 3 active cards; each once per section, one per decision window. |
+| Bench | Owned cards you aren't taking. |
+| When | The deck changes only between encounters: before the first move, after a section, or on the map. |
+| New cards | Go straight into the loadout when there's room (equipment only into an empty slot), otherwise onto the bench. |
+| Reward | 3 cards you don't own (at most 2 of the same kind), or Supplies. |
+| Tier | Score under 400 Steady, 400 to 799 Strong, 800+ Outstanding. Rarity odds common/uncommon/rare: 70/25/5, 55/35/10, 40/40/20. Outstanding always shows an uncommon or rare. |
+| Supplies | 15 + 1 per 25 points, +10 Strong, +25 Outstanding. |
+| Starter deck | Dynamic Climber, Flow State, Summiteer's Watch, Precision Footwork, Chalk Up; Calculated Risk and Adrenaline Rush. Last Push became a reward card. |
+| Card pool | 29 cards: 13 techniques, 7 equipment, 9 active. Made only from existing effects, so no climbing calculation changed. |

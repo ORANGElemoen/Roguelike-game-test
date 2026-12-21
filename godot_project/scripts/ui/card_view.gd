@@ -192,6 +192,8 @@ func _type_text() -> String:
 		return "ACTIVE CARD"
 	match card.category:
 		CardDefinition.Category.EQUIPMENT:
+			if layout == Layout.FULL and card.slot_name() != "":
+				return "EQUIPMENT · %s" % card.slot_name().to_upper()
 			return "EQUIPMENT"
 		CardDefinition.Category.RELIC:
 			return "RELIC"
@@ -227,6 +229,9 @@ func _draw() -> void:
 	var dy := _desc.position.y - 2
 	draw_line(Vector2(size.x * 0.3, dy), Vector2(size.x * 0.7, dy), Color(UIStyle.INK_SOFT, 0.35), 1.0)
 	UIStyle.draw_diamond(self, Vector2(size.x * 0.5, dy), 2.5, Color(acc, 0.8))
+	# Rarity pip on the art window's top-right corner.
+	UIStyle.draw_diamond(self, art_r.position + Vector2(art_r.size.x - 2, 2), 6.0 if full else 5.0, UIStyle.INK)
+	UIStyle.draw_diamond(self, art_r.position + Vector2(art_r.size.x - 2, 2), 4.2 if full else 3.4, UIStyle.rarity_color(card.rarity))
 	# Cost gem (active cards) — Momentum amber, Stamina blue.
 	if card.is_active() and full:
 		var gem_c := Vector2(20, 20)
