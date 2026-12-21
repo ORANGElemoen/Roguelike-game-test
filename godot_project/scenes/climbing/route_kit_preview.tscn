@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environments/cliff_face.glb" id="1_cliff"]
+[ext_resource type="PackedScene" path="res://assets/environments/ledge_small.glb" id="2_ledge_small"]
+[ext_resource type="PackedScene" path="res://assets/environments/ledge_rest.glb" id="3_ledge_rest"]
+[ext_resource type="PackedScene" path="res://assets/environments/loose_rock.glb" id="4_loose_rock"]
+[ext_resource type="PackedScene" path="res://assets/characters/climber_placeholder.glb" id="5_climber"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
+sky_top_color = Color(0.36, 0.55, 0.82, 1)
+sky_horizon_color = Color(0.72, 0.8, 0.9, 1)
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("ProceduralSkyMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 2
+sky = SubResource("Sky_main")
+tonemap_mode = 2
+
+[node name="RouteKitPreview" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_main")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.8137334, -0.47239706, 0.33864275, 0, 0.58262295, 0.8127426, -0.5812382, -0.6613558, 0.4740998, 0, 10, 0)
+light_color = Color(1, 0.88, 0.74, 1)
+shadow_enabled = true
+
+[node name="CliffLeft" parent="." instance=ExtResource("1_cliff")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0)
+
+[node name="CliffRight" parent="." instance=ExtResource("1_cliff")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, -0.6, -0.3)
+
+[node name="LedgeSmall" parent="." instance=ExtResource("2_ledge_small")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 2.25, 0.65)
+
+[node name="LedgeRest" parent="." instance=ExtResource("3_ledge_rest")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 3.45, 0.45)
+
+[node name="LooseRock" parent="." instance=ExtResource("4_loose_rock")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 3.95, 1.25)
+
+[node name="Climber" parent="." instance=ExtResource("5_climber")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.9, 2.6, 1.05)
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(0.9495057, -0.041090943, 0.3110473, 0, 0.99138665, 0.13096727, -0.3137497, -0.12435417, 0.94132733, 3.8, 4.6, 11.5)
+fov = 50.0
+current = true

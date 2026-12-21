@@ -1,0 +1,146 @@
+"""Shared materials and mesh helpers for the placeholder assets.
+
+One palette for every asset so materials are not duplicated and the colours
+stay on the art direction: warm sandstone rock, snow and cool blues, orange
+expedition gear. Run from the build scripts; not a standalone script.
+"""
+import bpy
+import bmesh
+from mathutils import Vector, noise
+
+# Linear RGB base colours (Blender/glTF use linear values).
+PALETTE = {
+    "sandstone": (0.62, 0.30, 0.13),
+    "sandstone_dark": (0.33, 0.15, 0.07),
+    "rock_grey": (0.22, 0.19, 0.17),
+    "snow": (0.85, 0.89, 0.95),
+    "ice_blue": (0.38, 0.58, 0.78),
+    "jacket_orange": (0.95, 0.32, 0.04),
+    "pack_teal": (0.05, 0.22, 0.27),
+    "trousers_charcoal": (0.07, 0.07, 0.08),
+    "boot_brown": (0.15, 0.07, 0.03),
+    "skin": (0.80, 0.52, 0.38),
+    "helmet_white": (0.86, 0.86, 0.84),
+    "rope_yellow": (0.90, 0.68, 0.05),
+    "metal": (0.55, 0.56, 0.58),
+}
+
+ROUGHNESS = {"snow": 0.55, "metal": 0.35, "helmet_white": 0.4, "ice_blue": 0.3}
+METALLIC = {"metal": 1.0}
+
+
+def material(name: str) -> bpy.types.Material:
+    """Return the shared material `mat_<name>`, creating it once."""
+    mat_name = "mat_" + name
+    mat = bpy.data.materials.get(mat_name)
+    if mat:
+        return mat
+    mat = bpy.data.materials.new(mat_name)
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    r, g, b = PALETTE[name]
+    bsdf.inputs["Base Color"].default_value = (r, g, b, 1.0)
+    bsdf.inputs["Roughness"].default_value = ROUGHNESS.get(name, 0.85)
+    bsdf.inputs["Metallic"].default_value = METALLIC.get(name, 0.0)
+    mat.diffuse_color = (r, g, b, 1.0)
+    return mat
+
+
+def reset_scene() -> None:
+    """Start from an empty file (no default cube, camera or light)."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.scene.unit_settings.system = "METRIC"
+
+
+def assign(obj: bpy.types.Object, mat_name: str) -> bpy.types.Object:
+    obj.data.materials.clear()
+    obj.data.materials.append(material(mat_name))
+    return obj
+
+
+def link(obj: bpy.types.Object, parent: bpy.types.Object | None = None) -> bpy.types.Object:
+    if obj.name not in bpy.context.scene.collection.objects:
+        bpy.context.scene.collection.objects.link(obj)
+    if parent is not None:
+        obj.parent = parent
+    return obj
+
+
+def mesh_object(name: str, bm: bmesh.types.BMesh) -> bpy.types.Object:
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    link(obj)
+    return obj
+
+
+def shade_flat(obj: bpy.types.Object) -> None:
+    for poly in obj.data.polygons:
+        poly.use_smooth = False
+
+
+def shade_smooth(obj: bpy.types.Object) -> None:
+    for poly in obj.data.polygons:
+        poly.use_smooth = True
+
+
+def rocky_block(name: str, size: Vector, subdiv: int, strength: float, seed: float,
+                flat_bottom: bool = True, flat_back: bool = False) -> bpy.types.Object:
+    """A box subdivided and pushed around with noise: faceted stylised rock.
+
+    The mesh origin is at the bottom centre. Bottom (and optionally back) faces
+    stay flat so pieces sit and snap cleanly.
+    """
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=subdiv, use_grid_fill=True)
+    for v in bm.verts:
+        v.co.x *= size.x
+        v.co.y *= size.y
+        v.co.z = (v.co.z + 0.5) * size.z
+    for v in bm.verts:
+        p = v.co * 0.9 + Vector((seed, seed * 1.7, seed * 0.3))
+        n = noise.noise_vector(p) + noise.noise_vector(p * 2.7) * 0.45
+        d = Vector((n.x, n.y, n.z * 0.6)) * strength
+        if flat_bottom and v.co.z < 1e-4:
+            d.z = 0.0
+        if flat_back and v.co.y > size.y / 2 - 1e-4:
+            d.y = 0.0
+        v.co += d
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    obj = mesh_object(name, bm)
+    shade_flat(obj)
+    return obj
+
+
+def apply_transforms(obj: bpy.types.Object) -> None:
+    bpy.context.view_layer.objects.active = obj
+    for o in bpy.context.view_layer.objects:
+        o.select_set(False)
+    obj.select_set(True)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+
+
+def triangle_count(objects) -> int:
+    total = 0
+    for obj in objects:
+        if obj.type == "MESH":
+            total += sum(len(p.vertices) - 2 for p in obj.data.polygons)
+    return total
+
+
+def export_glb(path: str, objects) -> None:
+    """Export only the given objects as a binary glTF (+Y up, for Godot)."""
+    for o in bpy.context.view_layer.objects:
+        o.select_set(False)
+    for o in objects:
+        o.select_set(True)
+    bpy.ops.export_scene.gltf(
+        filepath=path,
+        export_format="GLB",
+        use_selection=True,
+        export_yup=True,
+        export_apply=True,
+        export_materials="EXPORT",
+    )
