@@ -18,6 +18,7 @@ const TEST_SCRIPTS: Array[String] = [
 	"res://tests/unit/test_player_deck.gd",
 	"res://tests/unit/test_rewards.gd",
 	"res://tests/unit/test_expedition.gd",
+	"res://tests/unit/test_audio.gd",
 ]
 
 
