@@ -1,0 +1,212 @@
+extends "res://tests/test_case.gd"
+## The mountain map, generated encounters and the expedition's carry-over
+## rules. Uses the real content in resources/expedition.
+
+const CONFIG := "res://resources/expedition/expedition_config.tres"
+
+
+func _config() -> ExpeditionConfig:
+	return load(CONFIG)
+
+
+func test_same_seed_gives_the_same_mountain() -> void:
+	var a := MountainMapGenerator.generate(_config(), 42)
+	var b := MountainMapGenerator.generate(_config(), 42)
+	assert_eq(a.describe(), b.describe())
+	var c := MountainMapGenerator.generate(_config(), 43)
+	assert_true(a.describe() != c.describe(), "a different seed should change the mountain")
+
+
+func test_every_point_is_reachable_and_leads_to_the_summit() -> void:
+	for seed in [1, 2, 3, 4, 5]:
+		var map := MountainMapGenerator.generate(_config(), seed)
+		var seen := {}
+		var queue: Array[int] = []
+		for n in map.start_nodes():
+			queue.append(n.id)
+		while not queue.is_empty():
+			var id: int = queue.pop_front()
+			if seen.has(id):
+				continue
+			seen[id] = true
+			for nid in map.node(id).next:
+				queue.append(nid)
+		assert_eq(seen.size(), map.nodes.size(), "seed %d: every point reachable" % seed)
+		for n in map.nodes:
+			if n.id != map.summit().id:
+				assert_false(n.next.is_empty(), "seed %d: point %d leads on" % [seed, n.id])
+		assert_true(map.summit().next.is_empty(), "the summit is the end")
+
+
+func test_trails_climb_one_row_and_never_cross() -> void:
+	var map := MountainMapGenerator.generate(_config(), 9)
+	for n in map.nodes:
+		for nid in n.next:
+			var m := map.node(nid)
+			assert_eq(map.global_row(m), map.global_row(n) + 1, "a trail climbs exactly one row")
+	for a in map.act_count():
+		for r in map.act(a).rows - 1:
+			var steps: Array = []
+			for n in map.row_nodes(a, r):
+				for nid in n.next:
+					steps.append([n.lane, map.node(nid).lane])
+			for s in steps:
+				for t in steps:
+					assert_false(s[0] < t[0] and s[1] > t[1], "act %d row %d: trails cross" % [a, r])
+
+
+func test_kind_rules() -> void:
+	for seed in [11, 12, 13]:
+		var map := MountainMapGenerator.generate(_config(), seed)
+		for n in map.nodes:
+			var rows := map.act(n.act).rows
+			if n.row == 0:
+				assert_eq(n.kind, MapNode.Kind.CLIMB, "first row is climbs")
+			elif n.row == rows - 1:
+				assert_eq(n.kind, MapNode.Kind.REST_CAMP, "the row before the crux is rest camps")
+			elif n.row == rows:
+				assert_eq(n.kind, MapNode.Kind.CRUX)
+			if n.row < 2:
+				assert_true(n.kind != MapNode.Kind.TECHNICAL and n.kind != MapNode.Kind.REST_CAMP, "no technical climb or camp on the first two rows")
+			assert_true(n.kind != MapNode.Kind.SHOP, "shops are not generated yet")
+		assert_eq(map.crux_ids.size(), 3)
+
+
+func test_every_climb_has_a_survivable_section() -> void:
+	var cfg := _config()
+	for seed in [21, 22, 23]:
+		var map := MountainMapGenerator.generate(cfg, seed)
+		var gen := EncounterGenerator.new(cfg)
+		for n in map.nodes:
+			if not n.is_climb():
+				assert_true(n.route == null, "camps have no section")
+				continue
+			assert_true(n.route != null, "climb %d has a section" % n.id)
+			var beats := n.route.beat_count()
+			assert_true(beats >= 4 and beats <= 10, "4 to 10 beats (got %d)" % beats)
+			if not n.is_set_piece:
+				assert_true(gen.passes_test_climb(n.route, map.act(n.act), n.kind), "%s passes its test climb" % n.route.display_name)
+
+
+func test_generated_sections_are_deterministic_and_scaled() -> void:
+	var cfg := _config()
+	var gen := EncounterGenerator.new(cfg)
+	var calm := WeatherDefinition.new()
+	var a := gen.generate(1, 3, MapNode.Kind.CLIMB, calm, 777)
+	var b := gen.generate(1, 3, MapNode.Kind.CLIMB, calm, 777)
+	assert_eq("\n".join(a.preview_lines()), "\n".join(b.preview_lines()))
+	var cold := WeatherDefinition.new()
+	cold.hazard_severity_add = 10
+	var c := gen.generate(1, 3, MapNode.Kind.CLIMB, cold, 777)
+	var hazard_a := 0
+	var hazard_c := 0
+	for beat in a.beats:
+		hazard_a += beat.hazard_severity
+	for beat in c.beats:
+		hazard_c += beat.hazard_severity
+	assert_true(hazard_c > hazard_a, "weather makes hazards hit harder")
+
+
+func test_generation_never_changes_the_templates() -> void:
+	var cfg := _config()
+	var before := {}
+	for p in cfg.pieces:
+		before[p] = [p.beat.stamina_cost, p.beat.grip_cost, p.beat.hazard_severity, p.beat.base_points]
+	MountainMapGenerator.generate(cfg, 5)
+	for p in cfg.pieces:
+		assert_eq([p.beat.stamina_cost, p.beat.grip_cost, p.beat.hazard_severity, p.beat.base_points], before[p], "%s unchanged" % p.beat.id)
+
+
+func test_broken_ridge_set_piece_is_the_hand_made_one() -> void:
+	var ridge: RouteDefinition = load("res://resources/encounters/broken_ridge.tres")
+	var found := false
+	for seed in range(1, 12):
+		var map := MountainMapGenerator.generate(_config(), seed)
+		for n in map.nodes:
+			if n.is_set_piece:
+				found = true
+				assert_true(n.route == ridge, "the set piece is the authored resource")
+				assert_eq(n.act, 0)
+	assert_true(found, "The Broken Ridge appears on some mountains")
+
+
+func test_carry_over_rules() -> void:
+	var e := ExpeditionState.create(_config(), 3, ExpeditionAutopilot.default_passives(), ExpeditionAutopilot.default_actives())
+	assert_eq(e.reachable().size(), e.map.start_nodes().size(), "base camp reaches Act I's first row")
+	var first := e.reachable()[0]
+	assert_true(e.enter(first.id) != null)
+	assert_eq(e.last_trail_stamina, 0, "no walk from base camp")
+	var s := e.make_run_state()
+	s.change_grip(-30)
+	s.change_stamina(-40)
+	s.change_momentum(25)
+	s.set_score_multiplier(2.5)
+	s.add_score(500)
+	var r := EncounterResult.new()
+	r.completed = true
+	e.finish_section(first, r, s)
+	assert_eq(e.grip, 70)
+	assert_eq(e.stamina, 60)
+	assert_eq(e.score, 500)
+	var s2 := e.make_run_state()
+	assert_eq(s2.grip, 70, "Grip carries over")
+	assert_eq(s2.momentum, 0, "Momentum resets between sections")
+	assert_eq(s2.score_multiplier, 1.0, "the multiplier resets between sections")
+	assert_eq(s2.score, 500, "the score is the expedition's total")
+	var next := e.reachable()[0]
+	e.enter(next.id)
+	assert_eq(e.last_trail_stamina, e.config.trail_stamina, "the walk restores Stamina")
+	assert_false(e.enter(first.id) != null, "can't go back down")
+
+
+func test_camps_cap_at_the_maximum() -> void:
+	var e := ExpeditionState.create(_config(), 3)
+	var camp := MapNode.new()
+	camp.kind = MapNode.Kind.REST_CAMP
+	e.grip = 90
+	e.stamina = 20
+	var gain := e.use_camp(camp)
+	assert_eq(int(gain.grip), 10)
+	assert_eq(e.grip, 100)
+	assert_eq(e.stamina, 20 + e.config.rest_camp_stamina)
+
+
+func test_a_fall_ends_the_expedition_and_the_summit_wins_it() -> void:
+	var e := ExpeditionState.create(_config(), 3)
+	var n := e.reachable()[0]
+	e.enter(n.id)
+	var fall := EncounterResult.new()
+	fall.completed = false
+	var s := e.make_run_state()
+	s.change_grip(-100)
+	e.finish_section(n, fall, s)
+	assert_eq(e.status, ExpeditionState.Status.LOST)
+	assert_true(e.reachable().is_empty(), "no moves after a fall")
+
+	var w := ExpeditionState.create(_config(), 3)
+	var summit := w.map.summit()
+	var done := EncounterResult.new()
+	done.completed = true
+	w.finish_section(summit, done, w.make_run_state())
+	assert_eq(w.status, ExpeditionState.Status.WON)
+
+
+func test_completing_an_act_makes_camp() -> void:
+	var e := ExpeditionState.create(_config(), 3)
+	var crux := e.map.node(e.map.crux_ids[0])
+	e.grip = 40
+	e.stamina = 10
+	var done := EncounterResult.new()
+	done.completed = true
+	e.finish_section(crux, done, e.make_run_state())
+	assert_eq(e.grip, 40 + e.config.rest_camp_grip)
+	assert_eq(e.stamina, e.max_stamina)
+	assert_eq(e.status, ExpeditionState.Status.CLIMBING)
+
+
+func test_autopilot_finishes_whole_expeditions() -> void:
+	var cfg := _config()
+	for seed in [100, 101, 102]:
+		var e := ExpeditionAutopilot.play(cfg, seed)
+		assert_true(e.status != ExpeditionState.Status.CLIMBING, "seed %d ends" % seed)
+		assert_true(e.sections_climbed > 0)

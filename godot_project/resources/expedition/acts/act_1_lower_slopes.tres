@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="ActDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/expedition/act_definition.gd" id="1_qrvwj"]
+[ext_resource type="Script" path="res://scripts/data/route_definition.gd" id="2_j5uuy"]
+[ext_resource type="Resource" path="res://resources/encounters/broken_ridge.tres" id="3_g2xxa"]
+[ext_resource type="Script" path="res://scripts/expedition/weather_definition.gd" id="4_6d31e"]
+
+[sub_resource type="Resource" id="Resource_tagoq"]
+script = ExtResource("4_6d31e")
+id = &"clear_skies"
+display_name = "Clear Skies"
+description = "Good conditions on the lower slopes."
+
+[sub_resource type="Resource" id="Resource_5hhbp"]
+script = ExtResource("4_6d31e")
+id = &"warm_afternoon"
+display_name = "Warm Afternoon"
+description = "The sun loosens the rock: hazards hit harder."
+hazard_severity_add = 3
+
+[sub_resource type="Resource" id="Resource_vmrr5"]
+script = ExtResource("4_6d31e")
+id = &"morning_drizzle"
+display_name = "Morning Drizzle"
+description = "Damp holds cost a little more Grip."
+hazard_severity_add = 2
+grip_cost_add = 1
+
+[resource]
+script = ExtResource("1_qrvwj")
+id = &"lower_slopes"
+display_name = "Lower Slopes"
+subtitle = "Rock, pine forest and warm air"
+terrain_label = "Rock and pine"
+test_start_grip = 55
+test_start_stamina = 55
+weathers = Array[ExtResource("4_6d31e")]([SubResource("Resource_tagoq"), SubResource("Resource_5hhbp"), SubResource("Resource_vmrr5")])
+set_pieces = Array[ExtResource("2_j5uuy")]([ExtResource("3_g2xxa")])
+name_adjectives = PackedStringArray("Broken", "Crumbling", "Mossy", "Sunlit", "Split", "Red", "Pine", "Hollow", "Weathered", "Leaning")
+name_features = PackedStringArray("Ridge", "Slab", "Buttress", "Gully", "Chimney", "Wall", "Arete", "Spur")
+crux_name = "The Old Buttress"
+crux_description = "The great rock buttress between the slopes and the glacier: the hardest climb of the act."
+rock_dark_color = Color(0.47843137, 0.2901961, 0.17254902, 1)
+cover_color = Color(0.30980393, 0.41960785, 0.21960784, 1)

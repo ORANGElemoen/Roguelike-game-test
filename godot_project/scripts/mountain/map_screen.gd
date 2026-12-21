@@ -1,0 +1,367 @@
+class_name MapScreen
+extends Node
+## The route map between encounters: the 3D MountainView plus its interface
+## (top bar, weather panel, route point panel, legend, hints).
+##
+## Hover a route point to inspect it. Click a point you can reach (they
+## glow) to select it, then click it again, press Enter or press the plaque
+## to go. ← → cycle the points in reach, mouse wheel or ↑ ↓ look up and down
+## the mountain, Home jumps back to the climber, N starts a new expedition.
+
+signal node_confirmed(id: int)
+signal new_expedition_requested
+
+var expedition: ExpeditionState
+var view: MountainView
+var layer: CanvasLayer
+var markers: MapMarkerLayer
+var top_bar: MapTopBar
+var weather_panel: InfoPanel
+var node_panel: InfoPanel
+var go_button: PlaqueButton
+var legend: MapLegend
+var end_panel: InfoPanel
+var _hint: Label
+var _toast: Label
+var _root: Control
+var _selected: int = -2
+var _hovered: int = -2
+## While false (e.g. a toast is playing before a climb), input is ignored.
+var accepting_input: bool = true
+
+
+func _ready() -> void:
+	view = MountainView.new()
+	add_child(view)
+	layer = CanvasLayer.new()
+	layer.layer = 10
+	add_child(layer)
+	_root = Control.new()
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_root)
+	markers = MapMarkerLayer.new()
+	markers.hovered.connect(_on_hover)
+	markers.clicked.connect(_on_click)
+	_root.add_child(markers)
+	top_bar = MapTopBar.new()
+	_root.add_child(top_bar)
+	weather_panel = InfoPanel.new()
+	_root.add_child(weather_panel)
+	node_panel = InfoPanel.new()
+	node_panel.bottom_space = 46.0
+	_root.add_child(node_panel)
+	go_button = PlaqueButton.new()
+	go_button.key_text = "Enter"
+	go_button.pressed.connect(_confirm_selected)
+	node_panel.add_child(go_button)
+	legend = MapLegend.new()
+	_root.add_child(legend)
+	end_panel = InfoPanel.new()
+	end_panel.visible = false
+	_root.add_child(end_panel)
+	_hint = UIStyle.label(_root, "", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_toast = UIStyle.label(_root, "", 20, UIStyle.CREAM, UIStyle.body_heavy(), 6)
+	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.modulate.a = 0.0
+	_root.resized.connect(_layout)
+
+
+func setup(p_expedition: ExpeditionState) -> void:
+	expedition = p_expedition
+	view.setup(expedition)
+	markers.setup(view, expedition)
+	_selected = -2
+	_hovered = -2
+	end_panel.visible = false
+	refresh(false)
+	_layout()
+
+
+## Updates everything after the expedition changed.
+func refresh(animate: bool = true) -> void:
+	view.refresh()
+	markers.refresh()
+	top_bar.show_values(expedition, animate)
+	_show_weather()
+	var reach := expedition.reachable()
+	if not reach.is_empty() and not _is_reachable(_selected):
+		_selected = reach[0].id if reach.size() == 1 else -2
+	markers.selected_id = _selected
+	_show_node()
+	_hint.text = "Hover to inspect   ·   click a glowing point, then again or Enter   ·   ← → choose   ·   wheel / ↑ ↓ look   ·   Home back to you   ·   N new expedition"
+	if expedition.status != ExpeditionState.Status.CLIMBING:
+		show_end()
+	_layout()
+
+
+func _layout() -> void:
+	var w := _root.size.x
+	var h := _root.size.y
+	top_bar.position = Vector2.ZERO
+	top_bar.size = Vector2(w, MapTopBar.BAND_H + 16)
+	weather_panel.position = Vector2(16, 84)
+	node_panel.position = Vector2(w - InfoPanel.W - 16, 84)
+	go_button.position = Vector2((InfoPanel.W - go_button.size.x) * 0.5, node_panel.size.y - 52)
+	legend.position = Vector2(16, h - legend.size.y - 34)
+	_hint.position = Vector2(16, h - 24)
+	_toast.size = Vector2(w, 30)
+	_toast.position = Vector2(0, h * 0.5 + 60)
+	end_panel.position = Vector2((w - InfoPanel.W) * 0.5, (h - end_panel.size.y) * 0.5)
+
+
+func toast(text: String, color: Color = UIStyle.CREAM, hold: float = 2.0) -> void:
+	_toast.text = text
+	_toast.add_theme_color_override("font_color", color)
+	_toast.modulate.a = 1.0
+	var t := _toast.create_tween()
+	t.tween_interval(hold)
+	t.tween_property(_toast, "modulate:a", 0.0, 0.5)
+
+
+# ---- Selection --------------------------------------------------------------------
+
+func _is_reachable(id: int) -> bool:
+	return id >= 0 and expedition.can_enter(id)
+
+
+func _on_hover(id: int) -> void:
+	_hovered = id
+	_show_node()
+
+
+func _on_click(id: int) -> void:
+	if not accepting_input or expedition.status != ExpeditionState.Status.CLIMBING:
+		return
+	if not _is_reachable(id):
+		_hovered = id
+		_show_node()
+		toast("Out of reach from where you are.", UIStyle.CREAM_DIM, 1.2)
+		return
+	if _selected == id:
+		_confirm_selected()
+		return
+	select(id)
+
+
+func select(id: int) -> void:
+	_selected = id
+	markers.selected_id = id
+	_show_node()
+	_layout()
+
+
+func _confirm_selected() -> void:
+	if not accepting_input or not _is_reachable(_selected):
+		return
+	node_confirmed.emit(_selected)
+
+
+func _cycle(step: int) -> void:
+	var reach := expedition.reachable()
+	if reach.is_empty():
+		return
+	var i := -1
+	for k in reach.size():
+		if reach[k].id == _selected:
+			i = k
+	i = wrapi(i + step, 0, reach.size()) if i >= 0 else (0 if step > 0 else reach.size() - 1)
+	select(reach[i].id)
+	view.focus_on_current()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_inside_tree() or expedition == null:
+		return
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			view.scroll(0.6)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			view.scroll(-0.6)
+	if event is InputEventKey and event.pressed and not event.echo:
+		handle_key(event.keycode)
+
+
+func handle_key(keycode: Key) -> void:
+	if not accepting_input:
+		return
+	match keycode:
+		KEY_N:
+			new_expedition_requested.emit()
+		KEY_ENTER, KEY_KP_ENTER:
+			if expedition.status != ExpeditionState.Status.CLIMBING:
+				new_expedition_requested.emit()
+			else:
+				_confirm_selected()
+		KEY_LEFT:
+			_cycle(-1)
+		KEY_RIGHT:
+			_cycle(1)
+		KEY_UP:
+			view.scroll(1.0)
+		KEY_DOWN:
+			view.scroll(-1.0)
+		KEY_HOME:
+			view.focus_on_current()
+		KEY_ESCAPE:
+			select(-2)
+
+
+# ---- Panels ---------------------------------------------------------------------------
+
+func _show_weather() -> void:
+	var a := expedition.current_act()
+	var act := expedition.map.act(a)
+	var w := expedition.map.weathers[a]
+	weather_panel.kicker = "%s OF %s  ·  %s" % [expedition.act_label(a).to_upper(), expedition.act_label(expedition.map.act_count() - 1).trim_prefix("Act ").to_upper(), act.display_name.to_upper()]
+	weather_panel.title = w.display_name.to_upper()
+	weather_panel.title_color = UIStyle.COOL if a > 0 else UIStyle.SANDSTONE_LIGHT
+	weather_panel.accent = UIStyle.COOL if a > 0 else UIStyle.BURNT
+	weather_panel.art_id = &""
+	weather_panel.sentence = "%s %s." % [w.description, act.subtitle]
+	weather_panel.section_title = "WEATHER THIS ACT"
+	var rows: Array = []
+	if w.hazard_severity_add != 0:
+		rows.append([HudIcon.Kind.HAZARD, "Hazard damage", "%s Grip" % UIStyle.signed(w.hazard_severity_add), Color("ff9a7a")])
+	if w.stamina_cost_add != 0:
+		rows.append([HudIcon.Kind.STAMINA, "Every move", "%s Stamina" % UIStyle.signed(w.stamina_cost_add), UIStyle.STAMINA])
+	if w.grip_cost_add != 0:
+		rows.append([HudIcon.Kind.GRIP, "Every move", "%s Grip" % UIStyle.signed(w.grip_cost_add), UIStyle.GRIP])
+	if w.rest_stamina_add != 0:
+		rows.append([HudIcon.Kind.REST, "Resting ledges", "%s Stamina" % UIStyle.signed(w.rest_stamina_add), UIStyle.COOL])
+	if rows.is_empty():
+		rows.append([HudIcon.Kind.FLAG, "No change to the climbs", "", UIStyle.CREAM])
+	weather_panel.rows = rows
+	weather_panel.footer = ""
+	weather_panel.refresh()
+
+
+## Shows the hovered route point, else the selected one, else a prompt.
+func _show_node() -> void:
+	var id := _hovered if _hovered >= 0 else _selected
+	var n := expedition.map.node(id)
+	var p := node_panel
+	go_button.visible = false
+	p.art_id = &""
+	p.footer = ""
+	if n == null:
+		var reach := expedition.reachable()
+		p.kicker = "YOUR NEXT MOVE"
+		p.title = "CHOOSE YOUR ROUTE"
+		p.title_color = UIStyle.SANDSTONE_LIGHT
+		p.accent = UIStyle.BURNT
+		p.sentence = "%d route point%s in reach. Hover one to see the climb, click it to choose." % [reach.size(), "" if reach.size() == 1 else "s"] if not reach.is_empty() else ""
+		p.section_title = ""
+		p.rows = []
+		p.refresh()
+		_layout()
+		return
+	var reach := _is_reachable(n.id)
+	var visited := expedition.visited.has(n.id)
+	p.kicker = "%s  ·  %s  ·  %s" % [expedition.act_label(n.act).to_upper(), expedition.section_label(n).to_upper(), n.kind_name().to_upper()]
+	p.accent = MapIcon.colour(n.kind)
+	if n.is_climb():
+		_climb_panel(n)
+	else:
+		_camp_panel(n, reach)
+	if visited:
+		p.footer = "You've been here."
+	elif reach:
+		var verb := "climb" if n.is_climb() else ("make camp" if n.kind == MapNode.Kind.REST_CAMP else "open the cache")
+		p.footer = "Click again or press Enter to %s." % verb if n.id == _selected else "Click to choose this route."
+	else:
+		p.footer = "Out of reach from where you are."
+	p.footer_color = UIStyle.CREAM if reach else UIStyle.CREAM_DIM
+	p.refresh()
+	go_button.visible = reach and n.id == _selected
+	if go_button.visible:
+		go_button.text = "CLIMB" if n.is_climb() else ("MAKE CAMP" if n.kind == MapNode.Kind.REST_CAMP else "OPEN CACHE")
+		go_button.color = UIStyle.BURNT if n.is_climb() else UIStyle.STAMINA_DEEP
+	_layout()
+
+
+func _climb_panel(n: MapNode) -> void:
+	var p := node_panel
+	var route := n.route
+	p.title = route.display_name.to_upper()
+	p.title_color = UIStyle.GOLD if n.kind == MapNode.Kind.CRUX else UIStyle.SANDSTONE_LIGHT
+	var hazards := 0
+	var stamina := 0
+	var grip := 0
+	for b in route.beats:
+		if b.is_rest():
+			stamina -= b.stamina_restore
+			grip -= b.grip_restore
+		else:
+			stamina += b.stamina_cost
+			grip += b.grip_cost
+			hazards += b.hazard_severity
+	if route.beats.size() <= 7:
+		p.art_id = &"hazard" if n.kind != MapNode.Kind.CLIMB else &"start"
+	var tag := "  Hand-made section." if n.is_set_piece else ""
+	p.sentence = "%s %s danger.%s" % [route.description, route.danger_label, tag]
+	p.section_title = "WHAT IT TAKES"
+	var rows: Array = [
+		[HudIcon.Kind.STAMINA, "Stamina, rests included", "%s" % UIStyle.signed(-stamina), UIStyle.STAMINA],
+		[HudIcon.Kind.GRIP, "Grip, rests included", "%s" % UIStyle.signed(-grip), UIStyle.GRIP],
+		[HudIcon.Kind.HAZARD, "If every hazard hits", "%s Grip" % UIStyle.signed(-hazards), Color("ff9a7a")],
+		[HudIcon.Kind.SCORE, "Completion bonus", "+%d" % route.completion_points, UIStyle.GOLD],
+		[-2, "THE ROUTE  ·  %d MOVES" % route.beats.size(), "", UIStyle.SANDSTONE_LIGHT],
+	]
+	for b in route.beats:
+		if b.is_rest():
+			rows.append([HudIcon.Kind.REST, b.display_name, "+%d Stamina" % b.stamina_restore, UIStyle.COOL])
+		elif b.has_hazard():
+			rows.append([HudIcon.Kind.HAZARD, b.display_name, "-%d Grip if hit" % b.hazard_severity, Color("ff9a7a")])
+		elif b.is_difficult:
+			rows.append([HudIcon.Kind.DIFFICULT, b.display_name, "%d pts" % b.base_points, UIStyle.SANDSTONE_LIGHT])
+		else:
+			rows.append([HudIcon.Kind.MOVE, b.display_name, "%d pts" % b.base_points, UIStyle.CREAM])
+	p.rows = rows
+
+
+func _camp_panel(n: MapNode, reach: bool) -> void:
+	var p := node_panel
+	var cfg := expedition.config
+	p.title = n.kind_name().to_upper()
+	p.title_color = UIStyle.COOL if n.kind == MapNode.Kind.REST_CAMP else Color("a9d08a")
+	p.art_id = &"rest"
+	var g := cfg.rest_camp_grip if n.kind == MapNode.Kind.REST_CAMP else cfg.supply_cache_grip
+	var s := cfg.rest_camp_stamina if n.kind == MapNode.Kind.REST_CAMP else cfg.supply_cache_stamina
+	if n.kind == MapNode.Kind.REST_CAMP:
+		p.sentence = "Pitch the tent, eat and sleep. Recover Grip and Stamina before the climb ahead."
+	else:
+		p.sentence = "A cache left by an earlier expedition: food and dry chalk for a small top-up."
+	p.section_title = "WHAT YOU GET"
+	var rows: Array = [
+		[HudIcon.Kind.GRIP, "Grip", "+%d" % g, UIStyle.GRIP],
+		[HudIcon.Kind.STAMINA, "Stamina", "+%d" % s, UIStyle.STAMINA],
+	]
+	if reach:
+		rows.append([-2, "FROM WHERE YOU ARE (MAX %d)" % expedition.max_grip, "", UIStyle.CREAM_DIM])
+		var after_walk := mini(expedition.stamina + cfg.trail_stamina, expedition.max_stamina)
+		rows.append([HudIcon.Kind.GRIP, "Grip after", "%d" % mini(expedition.grip + g, expedition.max_grip), UIStyle.GRIP])
+		rows.append([HudIcon.Kind.STAMINA, "Stamina after (walk included)", "%d" % mini(after_walk + s, expedition.max_stamina), UIStyle.STAMINA])
+	p.rows = rows
+
+
+func show_end() -> void:
+	var won := expedition.status == ExpeditionState.Status.WON
+	end_panel.kicker = "EXPEDITION OVER"
+	end_panel.title = "SUMMIT REACHED" if won else "YOU FELL"
+	end_panel.title_color = UIStyle.GOLD if won else UIStyle.BAD
+	end_panel.accent = UIStyle.GOLD if won else UIStyle.BAD
+	end_panel.art_id = &"start" if won else &"hazard"
+	end_panel.sentence = expedition.end_reason
+	end_panel.section_title = "THIS EXPEDITION"
+	var cur := expedition.current()
+	end_panel.rows = [
+		[HudIcon.Kind.SCORE, "Final score", UIStyle.thousands(expedition.score), UIStyle.GOLD],
+		[HudIcon.Kind.FLAG, "Sections climbed", str(expedition.sections_climbed), UIStyle.CREAM],
+		[HudIcon.Kind.ARROW_UP, "Highest point", "%s, %s" % [expedition.act_label(cur.act), expedition.section_label(cur).to_lower()] if cur else "Base camp", UIStyle.CREAM],
+	]
+	end_panel.footer = "Press Enter or N to start a new expedition on a new mountain."
+	end_panel.refresh()
+	end_panel.visible = true
+	node_panel.visible = false
+	_layout()

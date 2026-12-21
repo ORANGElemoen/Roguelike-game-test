@@ -26,6 +26,11 @@ extends Node3D
 ## show the reward itself (see RewardScreen).
 ##
 ## Other keys: R restart · Space playback speed (x1, x2, x4).
+## Expedition mode (set by ExpeditionGame before the scene enters the tree):
+## the section starts from the expedition's carried Grip and Stamina, a
+## generated route gets its own set (RouteStage), R is off, and Enter after
+## the section emits [signal finished] instead of climbing again.
+##
 ## Headless check: godot --headless -- --smoke  (windows are passed; uses the
 ##   exported cards below unless --deck is given, so its numbers stay fixed)
 ##   add --ward to play Calculated Risk at the hazard, --safer for the safer route.
@@ -60,6 +65,19 @@ var _rewards_given: int = 0
 ## Emitted when a section ends (completed or failed), after its finish plays.
 signal encounter_ended(result: EncounterResult)
 
+## Expedition mode, set before _ready by the expedition flow.
+var expedition_mode: bool = false
+## The RunState the section starts from (expedition mode). null = fresh.
+var start_state: RunState = null
+## The act, for a generated route's set and colours.
+var act: ActDefinition = null
+## Play through without input (expedition smoke run): windows use the
+## smoke choices and the result is reported at once.
+var auto_play: bool = false
+
+## The section the scene was authored for; any other route gets a built set.
+const AUTHORED_ROUTE := "res://resources/encounters/broken_ridge.tres"
+
 @onready var presenter: ClimbPresenter = $ClimbPresenter
 @onready var hud: ExpeditionHUD = $ExpeditionHUD
 @onready var camera: FollowCamera = $Camera
@@ -78,19 +96,27 @@ var _selected_card: int = -1
 signal _window_closed
 ## Emitted after each beat has been animated and shown (used by captures).
 signal beat_presented(resolution: BeatResolution)
+## Expedition mode: the player left the finished section (Enter).
+signal finished(result: EncounterResult, state: RunState)
 
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
-	_smoke = "--smoke" in args
-	_smoke_ward = "--ward" in args
+	_smoke = auto_play or ("--smoke" in args and not expedition_mode)
+	_smoke_ward = "--ward" in args or auto_play
 	_smoke_safer = "--safer" in args
 	hud.option_confirmed.connect(_on_option_confirmed)
 	hud.reorder_requested.connect(_reorder)
 	hud.passive_clicked.connect(_toggle_passive)
 	hud.climber_screen_pos = _climber_screen_pos
 	hud.hazard_screen_pos = _hazard_screen_pos
-	if _smoke:
+	if route.resource_path != AUTHORED_ROUTE:
+		presenter.beat_end_points = RouteStage.build(self, route, act)
+	elif act != null:
+		RouteStage.apply_look(self, act)
+	if _smoke and expedition_mode:
+		presenter.playback_speed = 20.0
+	elif _smoke:
 		presenter.playback_speed = 20.0
 		get_tree().create_timer(30.0).timeout.connect(func() -> void:
 			printerr("SMOKE FAIL: encounter did not finish in time")
@@ -123,6 +149,7 @@ func play() -> void:
 		cards = deck.build_cards()
 		active_cards = deck.active_cards()
 	var state := RunState.new()
+	var state := start_state.copy() if start_state != null else RunState.new()
 	var manager := CardManager.new()
 	for card in cards:
 		manager.add_card(card)
@@ -175,16 +202,29 @@ func play() -> void:
 	hud.show_upcoming(null)
 	hud.show_state(runner.result.final_state)
 	_update_lock()
-	hud.show_result(runner.result)
+	if expedition_mode:
+		hud.show_result(runner.result, _expedition_footer(runner.result))
+	else:
+		hud.show_result(runner.result)
 	await presenter.play_finish(runner.result.completed)
 	if run_id != _run_id:
 		return
 	encounter_ended.emit(runner.result)
+	if expedition_mode and _smoke:
+		print("  %s -> %s" % [route.display_name, runner.result.describe()])
+		finished.emit(runner.result, runner.state)
+		return
 	if _smoke:
 		_finish_smoke()
 		return
 	if standalone_rewards and deck != null and runner.result.completed:
 		_show_rewards(runner.result)
+
+
+func _expedition_footer(result: EncounterResult) -> String:
+	if not result.completed:
+		return "A fall ends the expedition. Enter: see how far you got."
+	return "Your build is unlocked: drag cards (or press 1-%d, then ← →) to change the order. Enter: back to the mountain." % mini(cards.size(), 9)
 
 
 ## Waits for the player to finish with the open decision window.
@@ -210,6 +250,8 @@ func _smoke_decide() -> void:
 			if card.id == &"calculated_risk":
 				var why := runner.play_active(card)
 				print("played Calculated Risk" if why == "" else "could not play Calculated Risk: " + why)
+				if why != "" and auto_play:
+					runner.take_safer_route()
 
 
 ## The decision window's choice, confirmed by the player. The simulation
@@ -387,7 +429,8 @@ func handle_key(keycode: Key) -> void:
 		KEY_D:
 			open_deck_editor()
 		KEY_R:
-			play()
+			if not expedition_mode:
+				play()
 		KEY_Q:
 			if window:
 				hud.decision.key_option("q")
@@ -404,7 +447,10 @@ func handle_key(keycode: Key) -> void:
 			if window:
 				hud.decision.key_enter()
 			elif runner != null and runner.is_finished():
-				play()
+				if expedition_mode:
+					finished.emit(runner.result, runner.state)
+				else:
+					play()
 		KEY_ESCAPE:
 			if window:
 				hud.decision.key_cancel()
@@ -425,7 +471,10 @@ func handle_key(keycode: Key) -> void:
 
 func _update_hint() -> void:
 	var deck_hint := "   ·   D deck" if deck != null else ""
-	hud.set_hint("R restart   ·   Space speed x%d%s" % [int(presenter.playback_speed), deck_hint])
+	if expedition_mode:
+		hud.set_hint("Space speed x%d%s" % [int(presenter.playback_speed), deck_hint])
+	else:
+		hud.set_hint("R restart   ·   Space speed x%d%s" % [int(presenter.playback_speed), deck_hint])
 
 
 # ---- Screen positions for the HUD ---------------------------------------------------

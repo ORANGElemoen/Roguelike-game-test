@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="ActDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/expedition/act_definition.gd" id="1_nsva4"]
+[ext_resource type="Script" path="res://scripts/data/route_definition.gd" id="2_naloo"]
+[ext_resource type="Script" path="res://scripts/expedition/weather_definition.gd" id="3_m0yas"]
+
+[sub_resource type="Resource" id="Resource_qremu"]
+script = ExtResource("3_m0yas")
+id = &"high_winds"
+display_name = "High Winds"
+description = "Gusts tear at the ridge: hazards hit much harder."
+hazard_severity_add = 6
+
+[sub_resource type="Resource" id="Resource_fclfb"]
+script = ExtResource("3_m0yas")
+id = &"whiteout"
+display_name = "Whiteout"
+description = "You can barely see: moves cost more Stamina and hazards hit harder."
+hazard_severity_add = 3
+stamina_cost_add = 2
+
+[sub_resource type="Resource" id="Resource_p4qeq"]
+script = ExtResource("3_m0yas")
+id = &"blue_sky"
+display_name = "Blue Sky"
+description = "A rare calm day on the ridge."
+hazard_severity_add = 1
+
+[resource]
+script = ExtResource("1_nsva4")
+id = &"summit_ridge"
+display_name = "Summit Ridge"
+subtitle = "Exposed, thin air, severe"
+terrain = &"ridge"
+terrain_label = "Exposed ridge"
+cost_scale = 1.2
+hazard_add = 4
+points_scale = 1.75
+completion_points = 180
+test_start_grip = 65
+test_start_stamina = 65
+weathers = Array[ExtResource("3_m0yas")]([SubResource("Resource_qremu"), SubResource("Resource_fclfb"), SubResource("Resource_p4qeq")])
+name_adjectives = PackedStringArray("Knife", "Windswept", "Cloud", "Corniced", "Last", "Thin", "Storm", "Frost")
+name_features = PackedStringArray("Ridge", "Step", "Traverse", "Spine", "Notch", "Crest", "Tower")
+crux_name = "The Summit"
+crux_description = "The final push along the ridge to the top of the mountain. Complete it to win the expedition."
+rock_color = Color(0.5411765, 0.5294118, 0.5647059, 1)
+rock_dark_color = Color(0.2901961, 0.27450982, 0.3137255, 1)
+cover_color = Color(0.9137255, 0.92941177, 0.94509804, 1)
+sky_top_color = Color(0.22, 0.33, 0.58, 1)
+sky_horizon_color = Color(0.7, 0.76, 0.86, 1)
+ground_color = Color(0.9, 0.92, 0.95, 1)
+snowfall = 0.7

@@ -7,9 +7,9 @@ A stylised mountain-climbing roguelike deck-builder (working title only). The cl
 | Folder | What lives there |
 | --- | --- |
 | `godot_project/` | The Godot 4.8 project (open `godot_project/project.godot`) |
-| `godot_project/scripts/` | GDScript: `sim/` (simulation), `data/` (beat and route resources), `cards/` (card system), `debug/` |
-| `godot_project/resources/` | Data: `encounters/` (routes), `cards/`, `relics/` |
-| `godot_project/scenes/` | Scenes: `debug/` now; `main/`, `climbing/`, `mountain/`, `character/`, `ui/` later |
+| `godot_project/scripts/` | GDScript: `sim/` (simulation), `data/` (beat and route resources), `cards/` (card system), `expedition/` (map and encounter generation), `mountain/` (route map screen), `main/` (game flow), `presentation/` and `ui/` (climbing view), `debug/`, `tools/` |
+| `godot_project/resources/` | Data: `expedition/` (acts, section patterns, beat pieces), `encounters/` (hand-made routes), `cards/`, `relics/` |
+| `godot_project/scenes/` | Scenes: `main/` (the game), `climbing/`, `debug/`; `character/`, `ui/` later |
 | `godot_project/assets/` | Game-ready exports (`.glb`, textures, audio, UI) |
 | `godot_project/tests/` | Headless test runner and unit tests |
 | `blender_source/` | Editable `.blend` files and the Python scripts that build them |
@@ -18,12 +18,15 @@ A stylised mountain-climbing roguelike deck-builder (working title only). The cl
 
 ## Quick start
 
-1. Open `godot_project/project.godot` in Godot 4.8 and press **Play** (F5). The main scene is the climbing view: the placeholder climber climbs The Broken Ridge by itself. The top HUD shows the encounter, route progress, Grip, Stamina, Momentum, score and combo; feedback appears next to the climber; your passive build sits at the bottom in resolution order.
-   - **Decision windows** (before the climb, before the Loose Rock hazard, on the Resting Ledge) pause the climb. Hover a card to preview exactly what it changes. **Q W E** (or a click) select Calculated Risk, Adrenaline Rush or Last Push, **S** the safer route at a hazard. Press the same key again, **Enter**, or the **Confirm** plaque to play it; **Esc** clears the selection. **Enter** with nothing selected continues.
-   - **Build order** can change only between encounters: before the first move and after the section ends. Drag a card, or press **1-4** then **← →**. After the section, **Enter** climbs again.
-   - **Your deck** starts as the starter deck: 4 techniques, Summiteer's Watch and 2 active cards. Press **D** before the first move or after the section to open the deck editor: choose what goes into your build (up to 8 techniques plus one item each for Hands, Feet and Pack), your hand (up to 3 active cards) and what sits on the bench. Click a card or press **Tab** to select it, **Enter** to take it in or bench it, **← →** or drag to reorder, **D** or **Esc** to close.
-   - **Rewards:** after a completed section, pick 1 of 3 cards or take Supplies instead. **1-4** or a click select, the same key again or **Enter** takes it, **D** opens the deck. A better score improves the rarity odds and the Supplies.
-   - Other keys: **R** restart, **Space** playback speed.
+1. Open `godot_project/project.godot` in Godot 4.8 and press **Play** (F5). You start at base camp below a generated three-act mountain (Lower Slopes, The Glacier, Summit Ridge). See [documentation/ROUTE_MAP.md](documentation/ROUTE_MAP.md).
+   - **Route map:** hover any route point to see its section (moves, costs, hazards, completion bonus) or what a camp gives. Click a glowing point to select it, then click it again, press **Enter** or press the plaque to go. **← →** cycle the points in reach, the mouse wheel or **↑ ↓** look up and down, **Home** jumps back to you, **N** starts a new expedition.
+   - Grip and Stamina carry between sections; Momentum and the multiplier start fresh each section. A fall ends the expedition; the last act's major challenge is the summit.
+   - **Climbing view:** the climber climbs the section by itself. The top HUD shows the encounter, route progress, Grip, Stamina, Momentum, score and combo; feedback appears next to the climber; your passive build sits at the bottom in resolution order.
+   - **Decision windows** (before the climb, before each hazard, on each resting ledge) pause the climb. Hover a card to preview exactly what it changes. **Q W E** (or a click) select Calculated Risk, Adrenaline Rush or Last Push, **S** the safer route at a hazard. Press the same key again, **Enter**, or the **Confirm** plaque to play it; **Esc** clears the selection. **Enter** with nothing selected continues.
+   - **Build order** can change only between encounters: before the first move and after the section ends. Drag a card, or press **1-4** then **← →**. The order carries over. After the section, **Enter** goes back to the mountain.
+   - **Your deck** starts as the starter deck: 4 techniques, Summiteer's Watch and 2 active cards. Press **D** on the map, before the first move or after the section to open the deck editor: choose what goes into your build (up to 8 techniques plus one item each for Hands, Feet and Pack), your hand (up to 3 active cards) and what sits on the bench. Click a card or press **Tab** to select it, **Enter** to take it in or bench it, **← →** or drag to reorder, **D** or **Esc** to close.
+   - **Rewards:** after a completed section, pick 1 of 3 cards or take Supplies instead, then you're back on the mountain. **1-4** or a click select, the same key again or **Enter** takes it, **D** opens the deck. A better score improves the rarity odds and the Supplies.
+   - Other keys: **Space** playback speed, **D** deck. To play The Broken Ridge on its own (with **R** restart), open `scenes/climbing/climbing_encounter.tscn` and press F6.
 2. For the numbers behind each beat, open `scenes/debug/encounter_debug.tscn` and press F6: tick cards and the ward, then **Run encounter** or **Step one beat**.
 
 Headless:
@@ -33,8 +36,10 @@ cd godot_project
 godot --headless --import                                  # first time only: registers class names
 godot --headless --script res://tests/run_tests.gd         # run the tests (exit code 0 = pass)
 godot --headless res://scenes/debug/encounter_debug.tscn -- --autorun   # print the debug encounter twice
-godot --headless -- --smoke                                # play the climbing view fast and check it finishes
+godot --headless -- --smoke                                # play The Broken Ridge's climbing view fast and check it finishes
 godot --headless -- --smoke --ward                         # same, playing Calculated Risk at the hazard (--safer: safer route)
+godot --headless -- --smoke-expedition --seed=3            # play a whole expedition through the map and climbing screens
+godot --headless --script res://scripts/tools/balance_report.gd -- --runs=200   # how far 200 autopilot expeditions get
 ```
 
 Preview screenshots (needs a display; on a server use `xvfb-run -a` and `--rendering-driver opengl3`):
@@ -42,9 +47,10 @@ Preview screenshots (needs a display; on a server use `xvfb-run -a` and `--rende
 ```bash
 godot --resolution 1280x720 -- --capture=/tmp/shots       # plays a scripted climb and saves 10 screenshots
 godot --resolution 1280x720 -- --capture-deck=/tmp/shots  # deck editor and reward screen
+godot --resolution 1280x720 -- --seed=7 --capture-map=/tmp/map   # route map and generated climbs in each act
 ```
 
-Current previews: [documentation/previews/encounter_ui](documentation/previews/encounter_ui) and [documentation/previews/deck_and_rewards](documentation/previews/deck_and_rewards).
+Current previews: [documentation/previews/encounter_ui](documentation/previews/encounter_ui), [documentation/previews/deck_and_rewards](documentation/previews/deck_and_rewards) and [documentation/previews/route_map](documentation/previews/route_map).
 
 The smoke check and `--capture` use the fixed build from the scene (so their numbers stay comparable); add `--deck` to smoke-test with the starter deck.
 
@@ -52,4 +58,5 @@ The smoke check and `--capture` use the fixed build from the scene (so their num
 
 - [Game design doc](documentation/GDD.md): the design source of truth.
 - [Architecture](documentation/ARCHITECTURE.md): systems, event flow, assumptions, open questions.
+- [Route map and generated encounters](documentation/ROUTE_MAP.md): map generation, route points, encounter generation, balance.
 - [Asset pipeline](documentation/ASSET_PIPELINE.md) and [asset inventory](documentation/ASSET_INVENTORY.md).
