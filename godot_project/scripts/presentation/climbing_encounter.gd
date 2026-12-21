@@ -91,6 +91,11 @@ const AUTHORED_ROUTE := "res://resources/encounters/broken_ridge.tres"
 @onready var camera: FollowCamera = $Camera
 
 const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
+## The playback speed carries from section to section (Space changes it).
+static var remembered_speed_index: int = 0
+## F: play fast until the next choice (decision window) or the end.
+const SKIP_SPEED := 10.0
+var _skipping: bool = false
 const C := EncounterForecast.Choice
 
 var runner: EncounterRunner
@@ -127,6 +132,9 @@ func _ready() -> void:
 		presenter.beat_end_points = RouteStage.build(self, route, act)
 	elif act != null:
 		RouteStage.apply_look(self, act)
+	if not _smoke:
+		_speed_index = clampi(remembered_speed_index, 0, SPEEDS.size() - 1)
+		presenter.playback_speed = SPEEDS[_speed_index]
 	if _smoke and expedition_mode:
 		presenter.playback_speed = 20.0
 	elif _smoke:
@@ -211,6 +219,7 @@ func play() -> void:
 				r.beat_index + 1, r.beat.display_name, r.outcome_name(), r.state_after.grip,
 				r.state_after.stamina, r.state_after.momentum, r.state_after.score, r.trigger_chain()])
 		if runner.has_open_window():
+			_stop_skipping()
 			hud.show_upcoming(route.beats[runner.next_beat_index])
 			if not _smoke:
 				# Let the beat's feedback play before the climb pauses.
@@ -221,6 +230,7 @@ func play() -> void:
 			if run_id != _run_id:
 				return
 
+	_stop_skipping()
 	hud.show_upcoming(null)
 	hud.show_state(runner.result.final_state)
 	_update_lock()
@@ -518,8 +528,15 @@ func handle_key(keycode: Key) -> void:
 				hud.set_selected_card(-1)
 		KEY_SPACE:
 			_speed_index = (_speed_index + 1) % SPEEDS.size()
-			presenter.playback_speed = SPEEDS[_speed_index]
+			remembered_speed_index = _speed_index
+			if not _skipping:
+				presenter.playback_speed = SPEEDS[_speed_index]
 			_update_hint()
+		KEY_F:
+			if not window and runner != null and not runner.is_finished():
+				_skipping = not _skipping
+				presenter.playback_speed = SKIP_SPEED if _skipping else SPEEDS[_speed_index]
+				_update_hint()
 		KEY_LEFT, KEY_RIGHT:
 			_move_selected(-1 if keycode == KEY_LEFT else 1)
 		_:
@@ -530,10 +547,21 @@ func handle_key(keycode: Key) -> void:
 
 func _update_hint() -> void:
 	var deck_hint := "   ·   D deck" if deck != null else ""
+	var speed := "Space speed x%d   ·   F %s" % [int(SPEEDS[_speed_index]), "skipping to the next choice" if _skipping else "skip to the next choice"]
 	if expedition_mode:
-		hud.set_hint("Space speed x%d%s" % [int(presenter.playback_speed), deck_hint])
+		hud.set_hint("%s%s" % [speed, deck_hint])
 	else:
-		hud.set_hint("R restart   ·   Space speed x%d%s" % [int(presenter.playback_speed), deck_hint])
+		hud.set_hint("R restart   ·   %s%s" % [speed, deck_hint])
+
+
+## Back to the chosen speed once a choice comes up or the section ends.
+func _stop_skipping() -> void:
+	if not _skipping:
+		return
+	_skipping = false
+	if not _smoke:
+		presenter.playback_speed = SPEEDS[_speed_index]
+	_update_hint()
 
 
 # ---- Screen positions for the HUD ---------------------------------------------------

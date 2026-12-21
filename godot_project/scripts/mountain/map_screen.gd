@@ -159,7 +159,12 @@ func select(id: int) -> void:
 
 
 func _confirm_selected() -> void:
-	if not accepting_input or not _is_reachable(_selected):
+	if not accepting_input:
+		return
+	if not _is_reachable(_selected):
+		# Enter with nothing picked picks the first point in reach to look at.
+		if not expedition.reachable().is_empty():
+			_cycle(1)
 		return
 	node_confirmed.emit(_selected)
 

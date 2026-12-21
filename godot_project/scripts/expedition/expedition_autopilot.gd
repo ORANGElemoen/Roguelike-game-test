@@ -22,6 +22,9 @@ enum Policy {
 enum RewardPick {
 	NONE = 0,
 	FIRST = 1,
+	## Takes the card that fits best and swaps it into the build over a
+	## weaker card (rarity), like a player who reads the offer.
+	BEST = 3,
 	RANDOM = 2,
 }
 
@@ -53,12 +56,16 @@ static func play_with(config: ExpeditionConfig, seed: int, policy: Policy, pick:
 			if pick != RewardPick.NONE and result.completed and e.status == ExpeditionState.Status.CLIMBING:
 				if pick == RewardPick.FIRST:
 					take_first_reward(e, node, result, pool)
+				elif pick == RewardPick.BEST:
+					take_best_reward(e, node, result, pool)
 				else:
 					take_random_reward(e, node, result, pool, rng)
 		elif node.kind == MapNode.Kind.SHOP:
 			if pool == null:
 				pool = CardPool.load_all()
 			shop(e, e.trader_stock(node, pool))
+			if pick == RewardPick.BEST:
+				_upgrade_build(e.deck)
 		else:
 			e.use_camp(node)
 	return e
@@ -151,6 +158,44 @@ static func _cancels_hazard(card: CardDefinition) -> bool:
 		if effect is AddHazardWardEffect:
 			return true
 	return false
+
+
+## Takes the rarest offered card (techniques and equipment first), then
+## swaps it into the build over a weaker card.
+static func take_best_reward(e: ExpeditionState, node: MapNode, result: EncounterResult, pool: CardPool) -> String:
+	var offer := RewardGenerator.make_offer(e.deck, result, pool, hash([e.seed, node.id]))
+	if offer.cards.is_empty():
+		RewardGenerator.apply_choice(e.deck, offer, null)
+		return "Supplies"
+	var best: CardDefinition = offer.cards[0]
+	for c in offer.cards:
+		if _card_rank(c) > _card_rank(best):
+			best = c
+	RewardGenerator.apply_choice(e.deck, offer, best)
+	_upgrade_build(e.deck)
+	return best.display_name
+
+
+static func _card_rank(c: CardDefinition) -> int:
+	return c.rarity * 10 + (2 if not c.is_active() else 0)
+
+
+## Moves better cards from the bench into the build: a technique over the
+## lowest-rarity technique, equipment over a lower-rarity item in its slot.
+static func _upgrade_build(deck: PlayerDeck) -> void:
+	for card in deck.bench():
+		if card.is_active():
+			continue
+		if deck.take(card) == "":
+			continue
+		var worst: CardDefinition = null
+		for b in deck.build:
+			var same_kind := (b.is_equipment() and card.is_equipment() and b.equipment_slot == card.equipment_slot) or (not b.is_equipment() and not card.is_equipment())
+			if same_kind and b.rarity < card.rarity and (worst == null or b.rarity < worst.rarity):
+				worst = b
+		if worst != null:
+			deck.bench_card(worst)
+			deck.take(card)
 
 
 ## Takes the first offered card the deck accepts, else the Supplies.

@@ -33,6 +33,9 @@ func _run() -> void:
 		"section_complete_opens_rewards_and_next_returns_to_map",
 		"a_fall_has_a_next_button_to_the_end_screen",
 		"trader_sells_and_next_returns_to_map",
+		"continuing_into_a_fall_asks_for_a_second_press",
+		"speed_carries_over_and_f_skips_to_the_next_choice",
+		"enter_on_the_map_with_nothing_picked_picks_a_point",
 	]:
 		_total += 1
 		_scenario = name
@@ -308,6 +311,88 @@ func trader_sells_and_next_returns_to_map() -> void:
 	_check(not game.trader_screen.is_open(), "Enter (Next) leaves the stall")
 	_check(game.map_screen.accepting_input, "back on the map")
 	_check(e.current_id == trader.id, "the climber is at the trader")
+
+
+## Quality of life: Continue when it falls on the very next move (and a
+## card or the safer route wouldn't) needs a second press.
+func continuing_into_a_fall_asks_for_a_second_press() -> void:
+	await _enter_first_climb()
+	var enc = game.encounter
+	if enc == null:
+		_check(false, "the climb opened")
+		return
+	enc.presenter.playback_speed = 20.0
+	var frames := 0
+	while frames < MAX_FRAMES and game.encounter != null:
+		await process_frame
+		frames += 1
+		if enc.hud.window_open():
+			if enc.runner.window != null and enc.runner.window.kind == DecisionWindow.Kind.HAZARD:
+				break
+			enc.handle_key(KEY_ENTER)
+	_check(enc.hud.window_open(), "reached a hazard window")
+	if not enc.hud.window_open():
+		return
+	# Find a Grip where only the hazard would make the next move a fall.
+	var found := false
+	for g in range(1, 60):
+		enc.runner.state.grip = g
+		enc.hud.refresh_window()
+		if enc.hud.decision.continue_falls():
+			found = true
+			break
+	_check(found, "some Grip makes continuing a fall that a choice avoids")
+	if not found:
+		return
+	var at: int = enc.runner.next_beat_index
+	enc.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(enc.hud.window_open() and enc.runner.next_beat_index == at, "the first Enter only warns")
+	enc.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(not enc.hud.window_open() or enc.runner.next_beat_index > at, "the second Enter continues")
+
+
+## Quality of life: Space's speed carries to the next section; F plays fast
+## until the next choice, then the chosen speed is back.
+func speed_carries_over_and_f_skips_to_the_next_choice() -> void:
+	var climbing := load("res://scripts/presentation/climbing_encounter.gd")
+	climbing.remembered_speed_index = 0
+	await _enter_first_climb()
+	var enc = game.encounter
+	if enc == null:
+		_check(false, "the climb opened")
+		return
+	enc.handle_key(KEY_SPACE)
+	_check(is_equal_approx(enc.presenter.playback_speed, 2.0), "Space sets x2")
+	enc.handle_key(KEY_ENTER)  # leave the first window
+	await _frames(2)
+	enc.handle_key(KEY_F)
+	_check(is_equal_approx(enc.presenter.playback_speed, enc.SKIP_SPEED), "F plays fast")
+	var frames := 0
+	while frames < MAX_FRAMES and not enc.hud.window_open() and not enc.is_section_over():
+		await process_frame
+		frames += 1
+	_check(is_equal_approx(enc.presenter.playback_speed, 2.0), "back to x2 at the next choice")
+	# A new climb starts at the remembered speed.
+	var again = load(enc.scene_file_path).instantiate()
+	again.route = enc.route
+	again.expedition_mode = true
+	again.auto_play = false
+	root.add_child(again)
+	await _frames(2)
+	_check(is_equal_approx(again.presenter.playback_speed, 2.0), "the next section keeps x2")
+	again.queue_free()
+	climbing.remembered_speed_index = 0
+
+
+## Quality of life: Enter on the map with nothing picked picks a point in
+## reach (a second Enter goes).
+func enter_on_the_map_with_nothing_picked_picks_a_point() -> void:
+	game.map_screen.select(-2)
+	game.map_screen.handle_key(KEY_ENTER)
+	_check(game.expedition.can_enter(game.map_screen._selected), "Enter picked a point in reach")
+	_check(game.encounter == null and game.expedition.current_id == -1, "and didn't go yet")
 
 
 # ---- Helpers ---------------------------------------------------------------------------

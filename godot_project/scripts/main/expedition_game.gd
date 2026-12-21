@@ -129,8 +129,8 @@ func _on_node_confirmed(id: int) -> void:
 	if node.is_climb():
 		map_screen.refresh()
 		if trail > 0 and not _smoke:
-			map_screen.toast("+%d Stamina on the walk to %s" % [trail, node.title()], UIStyle.COOL, 1.0)
-			await get_tree().create_timer(1.0).timeout
+			map_screen.toast("+%d Stamina on the walk to %s" % [trail, node.title()], UIStyle.COOL, 0.7)
+			await get_tree().create_timer(0.6).timeout
 		await _climb(node)
 	elif node.kind == MapNode.Kind.SHOP:
 		map_screen.refresh()

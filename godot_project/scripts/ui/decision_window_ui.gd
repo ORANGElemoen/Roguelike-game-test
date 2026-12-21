@@ -36,6 +36,9 @@ var _options: Array = []        # Dictionaries: id, choice, card, index, key, vi
 var _forecasts: Dictionary = {} # id -> EncounterForecast
 var _hovered: String = ""
 var _selected: String = ""
+## Continue was pressed once while it leads straight into a fall: the next
+## press goes through (quality of life: a confirm on a risky choice).
+var _continue_armed: bool = false
 var _header: String = ""
 var _header_sub: String = ""
 var _header_color: Color = UIStyle.BURNT
@@ -83,6 +86,7 @@ func open(p_runner: EncounterRunner) -> void:
 	_busy = false
 	_hovered = ""
 	_selected = ""
+	_continue_armed = false
 	_build_options()
 	_refresh_all()
 	_layout()
@@ -104,6 +108,7 @@ func refresh() -> void:
 	if not _is_open:
 		return
 	_selected = ""
+	_continue_armed = false
 	_refresh_all()
 
 
@@ -302,7 +307,27 @@ func _confirm_option(id: String) -> void:
 		message.emit(opt.view.get("reason"))
 		_shake(opt.view)
 		return
+	if int(opt.choice) == C.CONTINUE and not _continue_armed and continue_falls():
+		_continue_armed = true
+		message.emit("Continuing now falls on %s. A card or the safer route can stop it. Press again to continue anyway." % f.next_move.beat.display_name)
+		_shake(opt.view)
+		return
 	confirmed.emit(opt)
+
+
+## True when continuing falls on the very next move and some other choice
+## in this window doesn't.
+func continue_falls() -> bool:
+	var base: EncounterForecast = _forecasts.get("continue")
+	if base == null or base.next_move == null or base.next_move.outcome != BeatResolution.Outcome.FALL:
+		return false
+	for opt in _options:
+		if int(opt.choice) == C.CONTINUE:
+			continue
+		var f: EncounterForecast = _forecasts.get(opt.id)
+		if f != null and f.is_possible() and bool(opt.view.get("playable")) and f.next_move != null and f.next_move.outcome != BeatResolution.Outcome.FALL:
+			return true
+	return false
 
 
 ## The played card flies to the climber; [param on_land] runs when it hits.

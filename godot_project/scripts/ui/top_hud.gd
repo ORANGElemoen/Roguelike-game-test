@@ -31,8 +31,18 @@ func _ready() -> void:
 	add_child(momentum)
 	combo = ComboDisplay.new()
 	add_child(combo)
+	# Hover help for the resources (quality of life).
+	_tip(grip_bar, "Grip: your hold on the rock. Moves and hazards cost it; at 0 you fall and the expedition ends. It carries between sections.")
+	_tip(stamina_bar, "Stamina: your energy. Moves cost it; when it runs out, moves cost Grip instead. Rests and the walk between points restore it.")
+	_tip(momentum, "Momentum: built by good moves. Active cards spend it. Starts at 0 each section.")
+	_tip(combo, "Score and combo: successes in a row raise the multiplier on points. Beat the section's points target to avoid a slip at the top.")
 	resized.connect(_layout)
 	_layout()
+
+
+func _tip(c: Control, text: String) -> void:
+	c.tooltip_text = text
+	c.mouse_filter = Control.MOUSE_FILTER_PASS
 
 
 func _bar(title: String, icon: HudIcon.Kind, fill: Color, deep: Color) -> ResourceBar:
