@@ -43,6 +43,8 @@ Put this in Forge's style field, or at the start of each prompt, so every pictur
 
 The prompts leave room for the lore's cast if you want them in: the stranded climber can be Dez, the hut keeper Hennie, the other expedition Kasia's Apex team, and the marmot Gerald.
 
+**Story versions:** [LORE_INTEGRATION.md](LORE_INTEGRATION.md) has its own prompts for the same twelve events, with the lore's characters and the juniper crest, saved as `event_storm.png` and so on at 16:9. Use whichever set you like. Either way, put the picture in `godot_project/assets/ui/events/`: the game takes both sets of names, and shows the middle square of a 16:9 picture.
+
 ## Starting kit emblems
 
 - **Size:** 512 × 512, square, the emblem centred on a plain dark background (#1d1a1c).

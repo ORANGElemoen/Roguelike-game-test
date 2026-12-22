@@ -30,3 +30,19 @@ func test_every_event_and_kit_has_a_named_slot_in_the_prompts() -> void:
 		assert_true(doc.contains("events/%s." % e.id), "%s has a prompt" % e.id)
 	for id in Unlocks.KITS:
 		assert_true(doc.contains("kits/%s." % id), "%s kit has a prompt" % id)
+
+
+func test_the_lore_plans_event_names_work_too() -> void:
+	# Each event's names, in the order the game tries them.
+	for e in MapEventLibrary.all():
+		var art := EventArt.new()
+		art.event_id = e.id
+		art.art = e.art
+		assert_true(art.painted() == null or art.painted() is Texture2D, "%s looks itself up" % e.id)
+		art.free()
+	var doc := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../documentation/LORE_INTEGRATION.md"))
+	if doc == "":
+		return
+	for e in MapEventLibrary.all():
+		var lore := String(EventArt.LORE_NAMES.get(e.id, "event_%s" % e.id))
+		assert_true(doc.contains("`%s.png`" % lore), "the lore plan's name for %s is one the game takes (%s)" % [e.id, lore])

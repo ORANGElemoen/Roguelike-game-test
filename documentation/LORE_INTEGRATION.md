@@ -269,7 +269,7 @@ Story panel: morning outside a mountain pub, Jeff in weathered, no-longer-new or
 
 ### Event pictures
 
-Save in `concept_art/ui/events/`. 16:9. These replace the code-drawn pictures on the twelve map events; I’ll crop them to the event screen.
+Save in `concept_art/ui/events/`. 16:9. These replace the code-drawn pictures on the twelve map events; I’ll crop them to the event screen. To see one in the game straight away, put a copy in `godot_project/assets/ui/events/` under the same name: the game picks it up and shows its middle square (see [ART_PROMPTS.md](ART_PROMPTS.md), which also has a non-story version of each prompt).
 
 | Event | File | Prompt (then the style line) |
 | --- | --- | --- |

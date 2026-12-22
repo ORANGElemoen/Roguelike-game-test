@@ -22,9 +22,17 @@ var event_id: StringName = &"":
 		queue_redraw()
 
 
+## File names from the lore plan's prompts (LORE_INTEGRATION.md) that
+## differ from "event_<id>".
+const LORE_NAMES := {&"cairn": "event_old_cairn", &"high_view": "event_view_from_ridge"}
+
+
 ## The painted picture for this event, or null (the code-drawn one is used).
+## Takes the names in ART_PROMPTS.md ("storm") and in the lore plan
+## ("event_storm"), then the shared scene ("climber").
 func painted() -> Texture2D:
-	return ArtSlots.texture("events", [event_id, art])
+	var names: Array = [event_id, "event_%s" % event_id, LORE_NAMES.get(event_id, ""), art]
+	return ArtSlots.texture("events", names)
 
 
 func _ready() -> void:
