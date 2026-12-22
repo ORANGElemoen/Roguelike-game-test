@@ -380,6 +380,7 @@ func _climb_panel(n: MapNode) -> void:
 	p.title = route.display_name.to_upper()
 	p.title_color = UIStyle.GOLD if n.kind == MapNode.Kind.CRUX else UIStyle.SANDSTONE_LIGHT
 	var hazards := 0
+	var hits := 0
 	var stamina := 0
 	var grip := 0
 	for b in route.beats:
@@ -389,11 +390,16 @@ func _climb_panel(n: MapNode) -> void:
 		else:
 			stamina += b.stamina_cost
 			grip += b.grip_cost
-			hazards += b.hazard_severity
+			if b.has_hazard():
+				# Shifting Seracs: each earlier hit makes this one harder.
+				hazards += b.hazard_severity + CruxRule.escalation(route.rules) * hits
+				hits += 1
 	if route.beats.size() <= 7:
 		p.art_id = &"hazard" if n.kind != MapNode.Kind.CLIMB else &"start"
 	var tag := "  Hand-made section." if n.is_set_piece else ""
 	p.sentence = "%s %s danger.%s" % [route.description, route.danger_label, tag]
+	if route.is_major_challenge():
+		p.sentence += " Its reward is a tier better."
 	p.section_title = "WHAT IT TAKES"
 	var rows: Array = [
 		[HudIcon.Kind.FLAG, "Points target", UIStyle.thousands(n.target_points), UIStyle.GOLD],
@@ -405,6 +411,10 @@ func _climb_panel(n: MapNode) -> void:
 	]
 	if _is_reachable(n.id):
 		rows.insert(5, _no_choice_row(n))
+	if route.is_major_challenge():
+		rows.append([-2, "SPECIAL RULES", "", UIStyle.GOLD])
+		for rule in route.rules:
+			rows.append([HudIcon.Kind.FLAG, rule.display_name, rule.short_text, UIStyle.GOLD])
 	rows.append([-2, "THE ROUTE  ·  %d MOVES" % route.beats.size(), "", UIStyle.SANDSTONE_LIGHT])
 	for b in route.beats:
 		if b.is_rest():

@@ -56,6 +56,10 @@ func refresh() -> void:
 		_sentence.position = Vector2(16, y)
 		var sh := UIStyle.text_height(sentence, UIStyle.body_bold(), 15, W - 32)
 		_sentence.size = Vector2(W - 32, sh)
+		# The label can wrap onto one more line than the font measure says
+		# (long sentences, e.g. a major challenge's rules): use its own count.
+		sh = maxf(sh, _sentence.get_line_count() * _sentence.get_line_height())
+		_sentence.size = Vector2(W - 32, sh)
 		y += sh + 8.0
 	_layout_y.section = y
 	if section_title != "":

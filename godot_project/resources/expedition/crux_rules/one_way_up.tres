@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CruxRule" format=3]
+
+[ext_resource type="Script" path="res://scripts/expedition/crux_rule.gd" id="1_rule"]
+
+[resource]
+script = ExtResource("1_rule")
+id = &"one_way_up"
+display_name = "One Way Up"
+description = "There is no way round the buttress: no safer route at hazards, only cards can answer them."
+short_text = "No safer route"
+no_safer_route = true

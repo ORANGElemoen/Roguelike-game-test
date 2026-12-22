@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CruxRule" format=3]
+
+[ext_resource type="Script" path="res://scripts/expedition/crux_rule.gd" id="1_rule"]
+
+[resource]
+script = ExtResource("1_rule")
+id = &"thin_air"
+display_name = "Thin Air"
+description = "Every move costs a quarter more Stamina."
+short_text = "Moves +25% Stamina"
+stamina_cost_factor = 1.25

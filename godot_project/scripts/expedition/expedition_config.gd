@@ -38,5 +38,13 @@ extends Resource
 @export var technical_points_scale: float = 1.4
 @export var technical_hazard_add: int = 4
 @export var crux_points_scale: float = 2.5
+## Major challenges (see "Major challenges" in DESIGN_DECISIONS.md): added to
+## every crux hazard on top of the act's and the weather's.
+@export var crux_hazard_add: int = 4
+## A crux's test climb answers every hazard (as a careful player would) and
+## starts from the act's test Grip and Stamina plus this. Before the crux
+## rules it ignored hazards and started 20 higher, so cruxes almost never
+## killed.
+@export var crux_test_bonus: int = 15
 ## How many times the generator rebuilds a section that fails its test climb.
 @export_range(1, 20) var max_attempts: int = 10

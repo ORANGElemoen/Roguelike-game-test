@@ -199,14 +199,14 @@ func play() -> void:
 	_update_lock()
 	_update_hint()
 
-	hud.show_upcoming(route.beats[0])
+	hud.show_upcoming(route.beats[0], runner.state.hazard_bonus)
 	await _handle_window()
 	if run_id != _run_id:
 		return
 
 	while runner.has_next_beat():
 		var beat: BeatDefinition = route.beats[runner.next_beat_index]
-		hud.show_upcoming(beat)
+		hud.show_upcoming(beat, runner.state.hazard_bonus)
 		var r := runner.step()  # the simulation decides here
 		_update_lock()
 		await presenter.play_beat(r)
@@ -224,7 +224,7 @@ func play() -> void:
 				r.state_after.stamina, r.state_after.momentum, r.state_after.score, r.trigger_chain()])
 		if runner.has_open_window():
 			_stop_skipping()
-			hud.show_upcoming(route.beats[runner.next_beat_index])
+			hud.show_upcoming(route.beats[runner.next_beat_index], runner.state.hazard_bonus)
 			if not _smoke:
 				# Let the beat's feedback play before the climb pauses.
 				await get_tree().create_timer(0.8 / presenter.playback_speed, false).timeout
@@ -341,6 +341,8 @@ func _on_option_confirmed(opt: Dictionary) -> void:
 				hud.play_option(opt, func() -> void:
 					hud.option_landed(opt, after)
 					hud.refresh_window())
+			elif runner.safer_route_blocked():
+				hud.toast(runner.why_no_safer_route(), Color("ff9a7a"))
 
 
 # ---- Build order -------------------------------------------------------------------

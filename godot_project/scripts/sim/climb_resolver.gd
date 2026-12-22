@@ -54,7 +54,7 @@ func resolve(state: RunState, beat: BeatDefinition, beat_index: int, safer_route
 ## Decision 9: no hazard damage, half points, no Momentum, chain kept.
 ## Normal Stamina and Grip costs still apply; passive scoring cards don't fire.
 func _resolve_safer_route(state: RunState, beat: BeatDefinition, r: BeatResolution) -> void:
-	_emit(r, ClimbEvent.Type.HAZARD_ENCOUNTERED, {"hazard": beat.hazard_name, "severity": beat.hazard_severity})
+	_emit(r, ClimbEvent.Type.HAZARD_ENCOUNTERED, {"hazard": beat.hazard_name, "severity": hazard_damage(state, beat)})
 	r.hazard_avoided = true
 	_emit(r, ClimbEvent.Type.SAFER_ROUTE_TAKEN, {"hazard": beat.hazard_name})
 	var shortfall := maxi(beat.stamina_cost - state.stamina, 0)
@@ -75,6 +75,14 @@ func _resolve_safer_route(state: RunState, beat: BeatDefinition, r: BeatResoluti
 	_emit(r, ClimbEvent.Type.SCORE_AWARDED, {"base": r.pending_points, "multiplier": r.multiplier_used, "awarded": r.points_awarded})
 
 
+## Grip [param beat]'s hazard costs if it hits now: its severity plus the
+## section's hazard bonus (a major challenge rule). 0 without a hazard.
+static func hazard_damage(state: RunState, beat: BeatDefinition) -> int:
+	if beat == null or not beat.has_hazard():
+		return 0
+	return beat.hazard_severity + (state.hazard_bonus if state != null else 0)
+
+
 func _resolve_rest(state: RunState, beat: BeatDefinition, r: BeatResolution) -> void:
 	r.outcome = BeatResolution.Outcome.REST
 	_emit(r, ClimbEvent.Type.REST_STARTED, {})
@@ -88,22 +96,23 @@ func _resolve_movement(state: RunState, beat: BeatDefinition, r: BeatResolution)
 
 	# 1. Hazard check.
 	var hazard_hit := false
+	var severity := hazard_damage(state, beat)
 	if beat.has_hazard():
-		_emit(r, ClimbEvent.Type.HAZARD_ENCOUNTERED, {"hazard": beat.hazard_name, "severity": beat.hazard_severity})
+		_emit(r, ClimbEvent.Type.HAZARD_ENCOUNTERED, {"hazard": beat.hazard_name, "severity": severity})
 		if state.hazard_wards > 0:
 			state.hazard_wards -= 1
 			r.hazard_avoided = true
 			_emit(r, ClimbEvent.Type.HAZARD_AVOIDED, {"hazard": beat.hazard_name})
 		else:
 			hazard_hit = true
-			_emit(r, ClimbEvent.Type.HAZARD_HIT, {"hazard": beat.hazard_name, "severity": beat.hazard_severity})
+			_emit(r, ClimbEvent.Type.HAZARD_HIT, {"hazard": beat.hazard_name, "severity": severity})
 
 	# 2. Costs. Missing Stamina is paid in Grip.
 	var shortfall := maxi(beat.stamina_cost - state.stamina, 0)
 	_change_stamina(state, r, -beat.stamina_cost)
 	var grip_loss := beat.grip_cost + shortfall
 	if hazard_hit:
-		grip_loss += beat.hazard_severity
+		grip_loss += severity
 	_change_grip(state, r, -grip_loss)
 
 	# 3. Fall or slip.
@@ -115,7 +124,7 @@ func _resolve_movement(state: RunState, beat: BeatDefinition, r: BeatResolution)
 		return
 	if hazard_hit:
 		r.outcome = BeatResolution.Outcome.SLIP
-		r.reason = "%s hit: lost %d Grip and the combo chain." % [beat.hazard_name, beat.hazard_severity]
+		r.reason = "%s hit: lost %d Grip and the combo chain." % [beat.hazard_name, severity]
 		state.reset_chain()
 		_emit(r, ClimbEvent.Type.MOVEMENT_FAILED, {"fell": false, "reason": r.reason})
 		return

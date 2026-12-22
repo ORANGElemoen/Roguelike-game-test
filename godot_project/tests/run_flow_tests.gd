@@ -760,6 +760,10 @@ func _play_safe(enc) -> void:
 		if ward != null and runner.why_not_playable(ward) == "":
 			enc.handle_key(KEY_Q)
 			enc.handle_key(KEY_Q)
+		elif runner.safer_route_blocked():
+			# A major challenge with no way round: climb on into the hazard.
+			enc.handle_key(KEY_ENTER)
+			enc.handle_key(KEY_ENTER)
 		else:
 			enc.handle_key(KEY_S)
 			enc.handle_key(KEY_S)

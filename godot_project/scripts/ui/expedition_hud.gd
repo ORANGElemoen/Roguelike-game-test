@@ -26,6 +26,8 @@ var hazard_screen_pos: Callable = func() -> Vector2: return Vector2(-1, -1)
 var root: Control
 var top: TopHud
 var next_plate: NextMovePlate
+## A major challenge's special rules (hidden on other sections).
+var rules_plate: CruxRulesPlate
 var ticker: TriggerTicker
 var row: PassiveCardRow
 var decision: DecisionWindowUI
@@ -61,6 +63,8 @@ func _ready() -> void:
 	root.add_child(top)
 	next_plate = NextMovePlate.new()
 	root.add_child(next_plate)
+	rules_plate = CruxRulesPlate.new()
+	root.add_child(rules_plate)
 	ticker = TriggerTicker.new()
 	root.add_child(ticker)
 	row = PassiveCardRow.new()
@@ -98,6 +102,7 @@ func _layout() -> void:
 	top.position = Vector2.ZERO
 	top.size = Vector2(w, TopHud.BAND_H + 30)
 	next_plate.position = Vector2(16, 104)
+	rules_plate.position = Vector2(16, 104 + next_plate.size.y + 10)
 	ticker.position = Vector2(w - 336, 104)
 	ticker.size.x = 320
 	row.place_at(Vector2(w * 0.5 - row.size.x * 0.5, h - row.size.y + 4))
@@ -109,6 +114,7 @@ func _layout() -> void:
 
 func setup(route: RouteDefinition, cards: Array[CardDefinition], state: Dictionary, max_grip: int, max_stamina: int, act_text: String, section_text: String) -> void:
 	top.setup(route, act_text, section_text, max_grip, max_stamina)
+	rules_plate.setup(route)
 	top.show_state(state, false)
 	top.set_preview({})
 	row.setup(cards)
@@ -128,8 +134,11 @@ func show_state(s: Dictionary, animate: bool = true) -> void:
 	_last_state = s
 
 
-func show_upcoming(beat: BeatDefinition) -> void:
-	next_plate.show_beat(beat)
+## [param hazard_bonus]: extra Grip hazards cost now (a major challenge rule).
+func show_upcoming(beat: BeatDefinition, hazard_bonus: int = 0) -> void:
+	next_plate.show_beat(beat, hazard_bonus)
+	rules_plate.set_hazard_bonus(hazard_bonus)
+	rules_plate.visible = rules_plate.has_rules() and next_plate.visible
 	_hazard_next = beat != null and beat.has_hazard()
 
 
@@ -159,6 +168,7 @@ func toast(text: String, color: Color = UIStyle.CREAM, hold: float = 1.6) -> voi
 
 func open_window(runner: EncounterRunner) -> void:
 	next_plate.visible = false
+	rules_plate.visible = false
 	ticker.visible = false
 	row.collapse(true)
 	decision.open(runner)
@@ -280,6 +290,7 @@ func set_target(points: int, start_score: int) -> void:
 ## [param next_text] non-empty shows a plaque (and Enter) on the panel.
 func show_result(result: EncounterResult, footer_text: String = "", next_text: String = "") -> void:
 	next_plate.visible = false
+	rules_plate.visible = false
 	result_panel.kicker = "SECTION RESULT"
 	result_panel.art_id = &""
 	result_panel.sentence = ""

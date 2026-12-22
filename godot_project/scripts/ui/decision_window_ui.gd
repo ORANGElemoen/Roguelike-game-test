@@ -257,7 +257,9 @@ func _refresh_all() -> void:
 				(view as CardView).set_state(why == "", why, runner.is_active_used(card))
 			C.SAFER_ROUTE:
 				var why := ""
-				if w.acted:
+				if runner.safer_route_blocked():
+					why = "No way round"
+				elif w.acted:
 					why = "Window used"
 				(view as ChoiceTile).set_state(why == "", why)
 			C.CONTINUE:
@@ -304,6 +306,10 @@ func _set_header() -> void:
 			_header = "BEFORE THE CLIMB"
 			_header_sub = runner.route.display_name
 			_header_color = UIStyle.EARTH
+			if runner.route.is_major_challenge():
+				_header = "MAJOR CHALLENGE"
+				_header_sub = "%s  ·  %s" % [runner.route.display_name, CruxRule.names(runner.route.rules)]
+				_header_color = UIStyle.BURNT_DEEP
 	if w.acted:
 		_header_sub = "Choice made. Continue when ready."
 	elif w.plays > 0:

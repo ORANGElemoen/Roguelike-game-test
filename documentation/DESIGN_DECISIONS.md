@@ -253,3 +253,38 @@ Orange: "Maybe we need a way to upgrade cards ... if you get the duplicate, you 
 - **One level:** a card upgrades once. A later duplicate can merge with another plain copy, never into "++".
 - **What "+" does** (proposals, `CardUpgrades`): flat amounts x1.5, rounded to 5 from 20 up (+10 Momentum becomes +15, +20 Grip becomes +30); multipliers grow by half their bonus (x2 becomes x2.5, x1.5 becomes x1.75, +0.5 score multiplier becomes +0.75). Cards with nothing to scale, the hazard wards, cost about a third less instead (Brace 12 to 8 Stamina). The card text is rewritten to match; a unit test checks every card.
 - **No new card files:** "+" cards (`<id>_plus`) and copies (`<id>@2`) are made in code from the original, so every new card gets a "+" version for free and saved runs load them by id. Art and colours follow the original.
+
+## Major challenges (built 22 December 2026)
+
+From Orange's "Do all five" (22 December 2026), item 2: one big, harder climb at the end of each act with its own rules, like a boss fight. Each act's major challenge (crux) already existed as the top point of the act (9 or 10 moves, completion bonus x2.5), but it almost never ended a run. It now has two special rules each, a harder hazard set and better loot. All numbers are PROPOSALS for playtesting.
+
+| Act | Major challenge | Rule | What it does |
+| --- | --- | --- | --- |
+| I | The Old Buttress | Pumped Forearms | Each move costs 1 more Grip than the one before (+0, +1, +2 ...). A resting ledge shakes it out. |
+| I | | One Way Up | No safer route at hazards: only cards (Calculated Risk, Brace ...) answer them. The signpost shows "No way round". |
+| II | The Great Icefall | Shifting Seracs | Every hazard that hits you makes each later hazard hit 6 harder. Answered hazards don't count. |
+| II | | Bitter Cold | Resting ledges restore half the Stamina and no Grip. |
+| III | The Summit | Thin Air | Every move costs a quarter more Stamina (rounded up). |
+| III | | The Final Pitch | The last three moves score double points, and their hazards hit half again as hard. |
+
+Other changes for major challenges:
+
+- **Harder hazards:** +4 Grip on every crux hazard (`ExpeditionConfig.crux_hazard_add`), on top of the act's and the weather's.
+- **A boss's test climb:** every generated section must survive a test climb before it's offered. Ordinary sections still do it with no cards and no choices. A crux now only has to be survivable for a climber who answers every hazard, from the act's test Grip and Stamina +15 (`crux_test_bonus`; it was +20 with hazards ignored). So ignoring its hazards can kill you, which is what makes it a boss.
+- **Boss loot:** a crux's reward is one tier better (Steady → Strong → Outstanding).
+- **Shown everywhere:** the map's route panel lists the rules under SPECIAL RULES and says the reward is a tier better; the climbing view opens on a "MAJOR CHALLENGE" window with each rule in full; a gold plate under the next move lists the rules during the climb, and adds "Hazards now hit N harder" once the seracs shift. Every preview stays exact: the rules built into the moves change the move list itself, and the runner applies the others in forecasts too.
+
+**How it's built:** a rule is a `CruxRule` resource (`resources/expedition/crux_rules/*.tres`), listed in each act's `crux_rules`. Rules that are built into the moves (Grip ramp, Stamina and rest factors, the final pitch) change the generated moves; the rest (no safer route, hazard escalation) are applied by `EncounterRunner` during the climb, through `RunState.hazard_bonus`. A new rule is a new resource plus, for a new kind of effect, a field on `CruxRule`.
+
+**Balance** (`balance_report.gd`, the same 200 expeditions, before → after):
+
+| Autopilot | Summit | Falls on a major challenge |
+| --- | --- | --- |
+| Careful, best card | 54% → 47% | 0 → 8 |
+| Careful, first card | 49% → 49% | 0 → 2 |
+| Careful, random card | 48% → 47% | 0 → 3 |
+| Sloppy, random card | 29% → 21% | 3 → 28 |
+| Careful, no rewards | 45% → 42% | 0 → 8 |
+| Passive | 0% → 0% | 22 → 31 (all Act I) |
+
+What it means: a climber who answers hazards still gets through almost every major challenge, and a sloppy one now falls on one in about one run in seven. The Summit is the hardest (most careful falls there), the Icefall punishes hazards you ignore, and the Old Buttress stays gentle enough for a first expedition. `scripts/tools/crux_report.gd` prints each act's crux from full Grip with no cards: Act I survives with hazards ignored, Acts II and III almost never do (2% and 4%), and with hazards answered they end on about 67, 36 and 24 Grip. Tried and set aside: Thin Air at x1.5 Stamina made the Summit fail its test climb even from full Grip.

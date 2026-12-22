@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CruxRule" format=3]
+
+[ext_resource type="Script" path="res://scripts/expedition/crux_rule.gd" id="1_rule"]
+
+[resource]
+script = ExtResource("1_rule")
+id = &"shifting_seracs"
+display_name = "Shifting Seracs"
+description = "Every hazard that hits you shakes the ice: each later hazard hits 6 harder."
+short_text = "+6 per hazard hit"
+hazard_hit_escalation = 6

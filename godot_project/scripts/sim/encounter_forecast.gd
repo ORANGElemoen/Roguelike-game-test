@@ -47,7 +47,9 @@ static func make(runner: EncounterRunner, p_choice: Choice, p_card: CardDefiniti
 			f.why_not = sim.play_active(p_card)
 		Choice.SAFER_ROUTE:
 			if not sim.take_safer_route():
-				f.why_not = "The safer route is only offered at a hazard."
+				f.why_not = sim.why_no_safer_route()
+				if f.why_not == "":
+					f.why_not = "The safer route is only offered at a hazard."
 	f.after_choice = sim.state.snapshot()
 	if f.why_not != "":
 		return f

@@ -21,7 +21,7 @@ func show_window(runner: EncounterRunner, options: Array, forecasts: Dictionary)
 			accent = UIStyle.BAD
 			title = next.hazard_name.to_upper()
 			title_color = Color("ff9a7a")
-			sentence = "%s Unprepared, you lose %d Grip and the combo." % [next.description.get_slice(".", 0) + ".", next.hazard_severity]
+			sentence = "%s Unprepared, you lose %d Grip and the combo." % [next.description.get_slice(".", 0) + ".", runner.hazard_damage_at(w.next_beat_index)]
 		DecisionWindow.Kind.REST:
 			art_id = &"rest"
 			accent = UIStyle.STAMINA
@@ -53,6 +53,11 @@ func _short_rows(f: EncounterForecast) -> Array:
 
 
 static func _route_sentence(route: RouteDefinition) -> String:
+	if route.is_major_challenge():
+		var lines: PackedStringArray = []
+		for rule in route.rules:
+			lines.append(rule.line())
+		return " ".join(lines)
 	var hazards := 0
 	var rests := 0
 	for b in route.beats:

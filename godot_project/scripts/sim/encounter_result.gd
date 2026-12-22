@@ -20,6 +20,9 @@ var target_score: int = 0
 var target_met: bool = true
 ## Grip lost to the slip for a missed target (0 when met).
 var slip_grip_lost: int = 0
+## True for an act's major challenge (its route has crux rules): its reward
+## is one tier better (see "Major challenges" in DESIGN_DECISIONS.md).
+var major_challenge: bool = false
 
 
 ## How the section did against its target: 0 none, < 1 missed, >= 1 met.
