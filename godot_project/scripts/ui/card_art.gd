@@ -135,8 +135,9 @@ static func image_for(id: StringName) -> Texture2D:
 	if s == "":
 		return null
 	if s.begins_with("hazard_"):
-		return ArtSlots.texture("hazards", [s.trim_prefix("hazard_")])
-	return ArtSlots.texture("cards", [s])
+		return ArtSlots.texture("hazards", [s.trim_prefix("hazard_"), s])
+	# "card_<id>" is the lore plan's file name for the same picture.
+	return ArtSlots.texture("cards", [s, "card_" + s])
 
 
 func _draw() -> void:

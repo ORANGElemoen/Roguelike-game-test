@@ -6,7 +6,7 @@ Prompts for the 13 cards and 6 hazards added on 22 December 2026 (card batch 3 a
 
 Save each picture in `godot_project/assets/ui/cards/` under the name given with its prompt, as `.webp`, `.png` or `.jpg`, then press F5. This is the same picture slot system as the event and kit pictures in [ART_PROMPTS.md](ART_PROMPTS.md): with no file the code-drawn placeholder stays. A picture there shows everywhere that card does: hand, passive row, deck editor, rewards and traders. Upgraded "+" cards and second copies use the same picture. Pictures are cropped to fill the card's art box, so keep the subject near the middle.
 
-The same folder works for the older 35 cards too: `cards/<card id>.png`, for example `cards/dynamic_climber.png` or `cards/summiteers_watch.png` (the id is the card's `.tres` file name).
+The same folder works for the older 35 cards too: `cards/<card id>.png`, for example `cards/dynamic_climber.png` or `cards/summiteers_watch.png` (the id is the card's `.tres` file name). The lore plan's names work too: `cards/card_summiteers_watch.png` is found the same way.
 
 Hazard pictures go in `godot_project/assets/ui/hazards/` as `<name>.png` (the hazard's name in lower case, spaces as underscores) and show in the "What's ahead" panel before that hazard. The Loose Rock picture from the first doc works too, as `hazards/loose_rock.png`.
 
