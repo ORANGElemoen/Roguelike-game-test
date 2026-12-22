@@ -122,6 +122,19 @@ const CARD_FLAVOUR := {
 	&"precision_crampons": "Grandad Arthur's. Never used.",
 	&"sticky_gloves": "Not Arthur's. Arthur's were worse.",
 	&"trail_rations": "Prue's. She charges for them even when she says they're free.",
+	&"dig_deep": "Nine times up the hardest mountain in the world. Some days it's all nerve.",
+	&"pace_yourself": "Hennie's pace: slow to the woodpile, never tired at the top.",
+	&"send_it": "The Apex lot say it before every move. Jeff says it once, quietly.",
+	&"warm_hands": "Breathe into your fists. June's trick for cold mornings.",
+	&"climbing_helmet": "A strip of tape inside it says: A slip's not a fall.",
+	&"down_mittens": "Better than Arthur's gloves. Most things are.",
+	&"insulated_boots": "No longer new. Jeff misses the price tag, a bit.",
+	&"locking_carabiner": "Click, twist, click. Margaret the ice axe approves.",
+	&"grit": "\"No, no, I meant to do that.\"",
+	&"ice_in_the_veins": "The fewer fingers you can feel, the better you climb. Don't ask Jeff how.",
+	&"mirror_move": "Watch June's old chalk marks. Do what she did.",
+	&"patient_line": "\"The mountain lets you have this one.\"",
+	&"pitch_by_pitch": "Keep your own tally. It never matches the mountain's.",
 }
 
 ## What Mags says after a fall in act [param act] (0 to 2), picked by [param seed].
