@@ -128,6 +128,9 @@ func _ready() -> void:
 	hud.reorder_requested.connect(_reorder)
 	hud.passive_clicked.connect(_toggle_passive)
 	hud.next_pressed.connect(func() -> void: handle_key(KEY_ENTER))
+	presenter.act = act
+	presenter.fall_impact.connect(func(speed: float) -> void: camera.shake(clampf(0.05 + speed * 0.02, 0.06, 0.3)))
+	presenter.debris_struck.connect(func() -> void: camera.shake(0.14))
 	hud.climber_screen_pos = _climber_screen_pos
 	hud.hazard_screen_pos = _hazard_screen_pos
 	if route.resource_path != AUTHORED_ROUTE:
@@ -189,6 +192,7 @@ func play() -> void:
 	runner.start()
 
 	presenter.reset_to_start()
+	presenter.set_condition(float(state.grip) / maxf(state.max_grip, 1), float(state.stamina) / maxf(state.max_stamina, 1))
 	camera.snap()
 	if hud.window_open():
 		hud.close_window()
@@ -215,6 +219,7 @@ func play() -> void:
 			camera.shake(0.1)
 		elif r.outcome == BeatResolution.Outcome.FALL:
 			camera.shake(0.25)
+		presenter.set_condition(float(r.state_after.grip) / maxf(runner.state.max_grip, 1), float(r.state_after.stamina) / maxf(runner.state.max_stamina, 1))
 		hud.show_beat(r)
 		beat_presented.emit(r)
 		if _smoke:

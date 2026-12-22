@@ -49,3 +49,10 @@ static func front_z(space: PhysicsDirectSpaceState3D, at: Vector3) -> float:
 			if is_nan(best) or z > best:
 				best = z
 	return best
+
+
+## The z of the rock face at one point (x, y), or NAN. Used for small things like falling rocks.
+static func wall_z_at(space: PhysicsDirectSpaceState3D, x: float, y: float) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, y, RAY_FROM), Vector3(x, y, RAY_TO), LAYER_BIT)
+	var hit := space.intersect_ray(q)
+	return NAN if hit.is_empty() else float(hit.position.z)

@@ -71,3 +71,11 @@ Previews: `documentation/previews/camp_kit.png`, `ice_kit.png`, `cliff_deep_kit.
 
 Re-render with `godot --path godot_project --resolution 1280x720 -s
 res://scripts/debug/effects_capture.gd -- --out=<folder> --levels`.
+
+## Climber polish round 3 (impacts, falling rock, chalk, expressions)
+
+- Falls and landings now shake the camera by impact speed and play synthesized `sfx/body_impact`; bouncing debris plays `sfx/rock_bounce`.
+- Hazard beats named Loose Rock, Rockfall, Falling Ice or Cornice drop real debris (`falling_debris.gd`): gravity, tumbling, bounces off wall, ledges and ground, dust on knocks. The simulation still decides whether it hits; the "Loose Rock" on the wall is the one that comes away.
+- Chalk puffs on hand grabs (throttled, hands only) and a larger dust puff on landings (`climb_dust.gd`, scaled by the Graphics particle level).
+- Face: `climber_main.glb` has 10 blend shapes (brows, lids, mouth, sweat); `climber_face.gd` blends them from Grip and Stamina (confident when high, tired or scared when low, fear on slips/falls, joy at the top) and blinks. Before the first beat he faces the camera with a close-up, then turns to the wall as the camera pulls back.
+- Dev capture: `climb_sequence_capture.gd --mode=faces|rock|fall|slip`.

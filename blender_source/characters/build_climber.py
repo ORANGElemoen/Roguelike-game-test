@@ -58,11 +58,16 @@ for key, col in {
     "c_beard": (0.07, 0.04, 0.025),
     "c_housing": (0.06, 0.06, 0.07),
     "c_eye": (0.02, 0.015, 0.015),
+    "c_white": (0.85, 0.84, 0.78),
+    "c_iris": (0.2, 0.12, 0.07),
+    "c_lip": (0.5, 0.24, 0.21),
+    "c_sweat": (0.45, 0.7, 0.9),
 }.items():
     P.PALETTE.setdefault(key, col)
 
 # -- skeleton ------------------------------------------------------------------------
 
+HZ = 0.025   # how far the helmet sits above the original design (clears the eyes)
 SH = 0.215   # shoulder x
 HIP = 0.10   # hip x
 BONES = {
@@ -168,10 +173,11 @@ def box(bm, c, size, rot=(0, 0, 0)):
         vt.co = m @ Vector((vt.co.x * size[0], vt.co.y * size[1], vt.co.z * size[2])) + Vector(c)
 
 
-def ellipsoid(bm, c, radii, sub=2, keep_above=None):
+def ellipsoid(bm, c, radii, sub=2, keep_above=None, tilt=0.0):
     res = bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0)
+    rot = Euler((0, tilt, 0), "XYZ").to_matrix()
     for vt in res["verts"]:
-        vt.co = Vector((vt.co.x * radii[0], vt.co.y * radii[1], vt.co.z * radii[2])) + Vector(c)
+        vt.co = rot @ Vector((vt.co.x * radii[0], vt.co.y * radii[1], vt.co.z * radii[2])) + Vector(c)
     if keep_above is not None:
         bad = [f for f in bm.faces if f.calc_center_median().z < keep_above]
         bmesh.ops.delete(bm, geom=bad, context="FACES")
@@ -249,6 +255,75 @@ def part(name, builder, mat, skin, style="org1"):
     PARTS.append((name, me, mat, skin))
 
 
+HEAD_C = Vector((0, 0, 1.655))
+EYE_X = 0.031
+EYE_Z = 1.668
+
+
+def _head_point(p):
+    """A point on the unit sphere -> the head: narrower jaw, longer chin, brow ridge, eye sockets."""
+    x, y, z = p
+    if z < 0:
+        t = min(1.0, -z)
+        x *= 1 - 0.32 * t ** 1.3
+        y *= 1 - 0.12 * t
+        z *= 1.12
+    if y < 0:
+        y *= 0.95
+        # brow ridge
+        k = max(0.0, 1.0 - abs(z - 0.38) / 0.16) * max(0.0, 1.0 - abs(x) / 0.75)
+        y -= 0.05 * k
+    # cheek bones
+    if -0.45 < z < -0.05 and y < 0.2:
+        x *= 1 + 0.06 * math.sin((z + 0.45) / 0.4 * math.pi)
+    v = Vector((x * 0.078, y * 0.092, z * 0.098)) + HEAD_C
+    # eye sockets: recess the skin around each eye
+    for sx in (1, -1):
+        d2 = ((v.x - sx * EYE_X) ** 2 + (v.z - EYE_Z) ** 2)
+        if v.y < -0.05:
+            v.y += 0.0045 * math.exp(-d2 / (0.011 ** 2))
+    return v
+
+
+def head_shell(bm):
+    res = bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=20, radius=1.0)
+    for vt in res["verts"]:
+        vt.co = _head_point(vt.co.copy())
+
+
+def beard_shell(bm):
+    """A shell over the jaw and cheeks (sideburns to the chin), open round the mouth."""
+    head_shell(bm)
+
+    def covered(f):
+        c = f.calc_center_median()
+        if c.y > 0.015:
+            return False
+        if c.z > 1.628 + 0.16 * max(0.0, abs(c.x) - 0.045):
+            return False
+        if abs(c.x) < 0.026 and 1.59 < c.z < 1.618 and c.y < -0.07:
+            return False   # the mouth
+        return c.z < 1.628 + 0.16 * max(0.0, abs(c.x) - 0.045)
+    bm.faces.ensure_lookup_table()
+    bad = [f for f in bm.faces if not covered(f)]
+    bmesh.ops.delete(bm, geom=bad, context="FACES")
+    bm.normal_update()
+    for v in bm.verts:
+        v.co = v.co + v.normal * 0.0068
+
+
+def nose_shape(bm):
+    ellipsoid(bm, (0, -0.0875, 1.656), (0.0085, 0.012, 0.022), 2)
+    ellipsoid(bm, (0, -0.1, 1.636), (0.0105, 0.012, 0.0105), 2)
+    for sx in (1, -1):
+        ellipsoid(bm, (sx * 0.0095, -0.094, 1.633), (0.0065, 0.008, 0.0075), 1)
+
+
+def lips(bm):
+    ellipsoid(bm, (0, -0.1085, 1.6085), (0.0185, 0.006, 0.0036), 2)
+    ellipsoid(bm, (0, -0.1085, 1.6), (0.0165, 0.0066, 0.0046), 2)
+
+
 def define_parts():
     torso_skin = zskin(["chest", "spine", "hips"], [1.25, 1.05], 0.07)
     # Torso with chest and waist shaping, hem band, hood, details.
@@ -265,31 +340,40 @@ def define_parts():
     part("chest_pocket_L", lambda bm: box(bm, (0.09, -0.132, 1.36), (0.1, 0.018, 0.07), (0, 0, 0.12)), "c_jacket_dark", "chest", "hard")
     part("chest_pocket_R", lambda bm: box(bm, (-0.09, -0.132, 1.36), (0.1, 0.018, 0.07), (0, 0, -0.12)), "c_jacket_dark", "chest", "hard")
     part("chest_strap", lambda bm: box(bm, (0, -0.139, 1.34), (0.23, 0.012, 0.024)), "c_strap", "chest", "hard")
-    # Neck, head and face.
+    # Neck, head and face. The face parts named in FACE_PARTS get expression shapes (add_face_keys).
     part("neck", lambda bm: capsule(bm, (0, 0, 1.49), (0, 0, 1.58), 0.047, 0.046, 10, 1), "skin", zskin(["head", "neck", "chest"], [1.6, 1.49], 0.03), "org1")
-    part("head", lambda bm: ellipsoid(bm, (0, 0, 1.655), (0.079, 0.093, 0.1), 3), "skin", "head", "smooth")
-    part("nose", lambda bm: ellipsoid(bm, (0, -0.092, 1.645), (0.014, 0.02, 0.026), 2), "skin", "head", "smooth")
+    part("head", head_shell, "skin", "head", "smooth")
+    part("beard", beard_shell, "c_beard", "head", "smooth")
+    part("nose", nose_shape, "skin", "head", "smooth")
     for sx in (1, -1):
-        part(f"ear_{sx}", lambda bm, sx=sx: ellipsoid(bm, (sx * 0.08, 0.005, 1.652), (0.012, 0.02, 0.028), 2), "skin", "head", "smooth")
-        part(f"eye_{sx}", lambda bm, sx=sx: ellipsoid(bm, (sx * 0.032, -0.082, 1.667), (0.0085, 0.006, 0.0085), 1), "c_eye", "head", "smooth")
-        part(f"brow_{sx}", lambda bm, sx=sx: box(bm, (sx * 0.032, -0.086, 1.683), (0.03, 0.01, 0.007), (0, 0, sx * -0.12)), "c_beard", "head", "hard")
+        s_ = "L" if sx > 0 else "R"
+        part(f"ear_{sx}", lambda bm, sx=sx: ellipsoid(bm, (sx * 0.0775, 0.008, 1.655), (0.011, 0.02, 0.027), 2), "skin", "head", "smooth")
+        part(f"eye_white_{s_}", lambda bm, sx=sx: ellipsoid(bm, (sx * EYE_X, -0.0795, EYE_Z), (0.0135, 0.0085, 0.0115), 2), "c_white", "head", "smooth")
+        part(f"iris_{s_}", lambda bm, sx=sx: ellipsoid(bm, (sx * EYE_X, -0.0875, EYE_Z), (0.0078, 0.0042, 0.0078), 2), "c_iris", "head", "smooth")
+        part(f"pupil_{s_}", lambda bm, sx=sx: ellipsoid(bm, (sx * EYE_X, -0.0905, EYE_Z), (0.0042, 0.0034, 0.0042), 1), "c_eye", "head", "smooth")
+        part(f"glint_{s_}", lambda bm, sx=sx: ellipsoid(bm, (sx * EYE_X + 0.0025, -0.0925, EYE_Z + 0.0027), (0.0021, 0.0015, 0.0021), 1), "c_white", "head", "smooth")
+        part(f"lid_{s_}", lambda bm, sx=sx: ellipsoid(bm, (sx * EYE_X, -0.0815, EYE_Z + 0.0065), (0.0146, 0.0105, 0.0125), 2), "skin", "head", "smooth")
+        part(f"brow_{s_}", lambda bm, sx=sx: ellipsoid(bm, (sx * 0.0335, -0.0875, 1.6895), (0.0185, 0.0075, 0.0058), 2, tilt=sx * 0.18), "c_beard", "head", "smooth")
     part("hair", lambda bm: ellipsoid(bm, (0, 0.035, 1.645), (0.083, 0.078, 0.062), 2), "c_beard", "head", "smooth")
-    part("beard", lambda bm: ellipsoid(bm, (0, -0.052, 1.605), (0.07, 0.062, 0.052), 2), "c_beard", "head", "smooth")
-    part("moustache", lambda bm: ellipsoid(bm, (0, -0.085, 1.628), (0.034, 0.014, 0.011), 2), "c_beard", "head", "smooth")
-    # Helmet and headlamp.
-    part("helmet", lambda bm: ellipsoid(bm, (0, 0.0, 1.686), (0.108, 0.12, 0.099), 3, keep_above=1.672), "c_helmet", "head", "smooth")
-    part("helmet_rim", lambda bm: ring_loft(bm, [((0, 0, 1.667), 0.11, 0.122), ((0, 0, 1.678), 0.109, 0.121)], 16, cap=False), "c_housing", "head", "smooth")
-    part("helmet_brim", lambda bm: box(bm, (0, -0.122, 1.676), (0.15, 0.07, 0.012), (0.08, 0, 0)), "c_helmet", "head", "hard")
+    part("moustache", lambda bm: ellipsoid(bm, (0, -0.1045, 1.6215), (0.031, 0.0105, 0.0078), 2), "c_beard", "head", "smooth")
+    part("mouth", lips, "c_lip", "head", "smooth")
+    part("mouth_in", lambda bm: ellipsoid(bm, (0, -0.1065, 1.6045), (0.0135, 0.004, 0.0022), 1), "c_eye", "head", "smooth")
+    part("sweat", lambda bm: ellipsoid(bm, (0.068, -0.062, 1.706), (0.006, 0.0045, 0.0105), 2), "c_sweat", "head", "smooth")
+    # Helmet and headlamp (raised by HZ so the face shows under the brim).
+    z0 = HZ
+    part("helmet", lambda bm: ellipsoid(bm, (0, 0.0, 1.686 + z0), (0.108, 0.12, 0.099), 3, keep_above=1.672 + z0), "c_helmet", "head", "smooth")
+    part("helmet_rim", lambda bm: ring_loft(bm, [((0, 0, 1.667 + z0), 0.11, 0.122), ((0, 0, 1.678 + z0), 0.109, 0.121)], 16, cap=False), "c_housing", "head", "smooth")
+    part("helmet_brim", lambda bm: box(bm, (0, -0.122, 1.676 + z0), (0.15, 0.07, 0.012), (0.08, 0, 0)), "c_helmet", "head", "hard")
     for k, x in enumerate((-0.04, 0.0, 0.04)):
-        part(f"vent_{k}", lambda bm, x=x: box(bm, (x, -0.03, 1.781), (0.018, 0.07, 0.01)), "c_housing", "head", "flat")
-    part("lamp_band", lambda bm: ring_loft(bm, [((0, 0, 1.693), 0.113, 0.124), ((0, 0, 1.724), 0.11, 0.121)], 16, cap=False), "c_strap", "head", "smooth")
-    part("lamp_housing", lambda bm: box(bm, (0, -0.128, 1.717), (0.082, 0.052, 0.056)), "c_housing", "head", "hard")
-    part("lamp_bezel", lambda bm: box(bm, (0, -0.152, 1.717), (0.07, 0.008, 0.045)), "c_strap", "head", "hard")
-    part("lamp_lens", lambda bm: box(bm, (0, -0.1565, 1.717), (0.056, 0.006, 0.034)), "lamp_glow", "head", "flat")
-    part("lamp_button", lambda bm: box(bm, (0, -0.126, 1.749), (0.018, 0.018, 0.008)), "c_pack_teal", "head", "hard")
-    part("lamp_battery", lambda bm: box(bm, (0, 0.128, 1.704), (0.07, 0.05, 0.05)), "c_housing", "head", "hard")
+        part(f"vent_{k}", lambda bm, x=x: box(bm, (x, -0.03, 1.781 + z0), (0.018, 0.07, 0.01)), "c_housing", "head", "flat")
+    part("lamp_band", lambda bm: ring_loft(bm, [((0, 0, 1.693 + z0), 0.113, 0.124), ((0, 0, 1.724 + z0), 0.11, 0.121)], 16, cap=False), "c_strap", "head", "smooth")
+    part("lamp_housing", lambda bm: box(bm, (0, -0.128, 1.717 + z0), (0.082, 0.052, 0.056)), "c_housing", "head", "hard")
+    part("lamp_bezel", lambda bm: box(bm, (0, -0.152, 1.717 + z0), (0.07, 0.008, 0.045)), "c_strap", "head", "hard")
+    part("lamp_lens", lambda bm: box(bm, (0, -0.1565, 1.717 + z0), (0.056, 0.006, 0.034)), "lamp_glow", "head", "flat")
+    part("lamp_button", lambda bm: box(bm, (0, -0.126, 1.749 + z0), (0.018, 0.018, 0.008)), "c_pack_teal", "head", "hard")
+    part("lamp_battery", lambda bm: box(bm, (0, 0.128, 1.704 + z0), (0.07, 0.05, 0.05)), "c_housing", "head", "hard")
     for sx in (1, -1):
-        part(f"chin_strap_{sx}", lambda bm, sx=sx: (tube(bm, (sx * 0.095, -0.01, 1.668), (sx * 0.062, -0.05, 1.575), 0.0055, 5),
+        part(f"chin_strap_{sx}", lambda bm, sx=sx: (tube(bm, (sx * 0.097, -0.01, 1.7), (sx * 0.062, -0.05, 1.575), 0.0055, 5),
                                                     tube(bm, (sx * 0.062, -0.05, 1.575), (0, -0.078, 1.562), 0.0055, 5)), "c_strap", "head", "smooth")
     # Pack, straps, rope, bottle.
     part("pack_body", lambda bm: ring_loft(bm, [
@@ -362,6 +446,9 @@ def build_mesh(arm):
         else:
             vg = o.vertex_groups.new(name=skin)
             vg.add(list(range(len(me.vertices))), 1.0, "REPLACE")
+        if name in FACE_PARTS:
+            fg = o.vertex_groups.new(name="fk_" + name)
+            fg.add(list(range(len(me.vertices))), 1.0, "REPLACE")
         objs.append(o)
     bpy.context.view_layer.update()
     bpy.ops.object.select_all(action="DESELECT")
@@ -373,9 +460,75 @@ def build_mesh(arm):
     mesh.name = "climber"
     mesh.data.name = "climber"
     mesh.parent = arm
+    if not mesh.data.uv_layers:
+        mesh.data.uv_layers.new(name="UVMap")  # morph targets need UVs to build tangents
+    add_face_keys(mesh)
     mod = mesh.modifiers.new("Armature", "ARMATURE")
     mod.object = arm
     return mesh
+
+
+FACE_PARTS = ["brow_L", "brow_R", "lid_L", "lid_R", "mouth", "mouth_in", "sweat"]
+
+
+def add_face_keys(obj):
+    """Expression shape keys (glTF morph targets; Godot blend shapes) for the face parts.
+    brow_raise, brow_worry, brow_low, lids_wide, lids_droop, blink, mouth_smile, mouth_frown,
+    mouth_open, sweat. All are 0 at rest."""
+    me = obj.data
+    names = {g.index: g.name for g in obj.vertex_groups}
+    idx = {}
+    for v in me.vertices:
+        for g in v.groups:
+            n = names[g.group]
+            if n.startswith("fk_"):
+                idx.setdefault(n[3:], []).append(v.index)
+    base = [v.co.copy() for v in me.vertices]
+    centre = {k: sum((base[i] for i in ids), Vector()) / len(ids) for k, ids in idx.items()}
+    # The sweat drop is collapsed to a point at rest and grows in its key.
+    for i in idx["sweat"]:
+        me.vertices[i].co = centre["sweat"].copy()
+    obj.shape_key_add(name="Basis")
+
+    def key(name, fn):
+        sk = obj.shape_key_add(name=name, from_mix=False)
+        for part_name, ids in idx.items():
+            for i in ids:
+                sk.data[i].co = fn(part_name, base[i].copy(), centre[part_name])
+        return sk
+
+    def mv(co, dx=0.0, dy=0.0, dz=0.0):
+        return Vector((co.x + dx, co.y + dy, co.z + dz))
+
+    def inner(co, c):  # +1 at the end of a brow nearest the nose, -1 at the outer end
+        return max(-1.0, min(1.0, (abs(c.x) - abs(co.x)) / 0.014))
+
+    def brow(fn):
+        return lambda part_name, co, c: fn(co, c) if part_name.startswith("brow") else (co if part_name != "sweat" else centre["sweat"].copy())
+
+    def lid(fn):
+        return lambda part_name, co, c: fn(co, c) if part_name.startswith("lid") else (co if part_name != "sweat" else centre["sweat"].copy())
+
+    def mouth(fn):
+        return lambda part_name, co, c: fn(part_name, co, c) if part_name.startswith("mouth") else (co if part_name != "sweat" else centre["sweat"].copy())
+
+    key("brow_raise", brow(lambda co, c: mv(co, dz=0.016)))
+    key("brow_worry", brow(lambda co, c: mv(co, dz=0.006 + 0.013 * inner(co, c))))
+    key("brow_low", brow(lambda co, c: mv(co, dz=-0.009 - 0.006 * inner(co, c))))
+    key("lids_wide", lid(lambda co, c: mv(co, dz=0.011)))
+    key("lids_droop", lid(lambda co, c: mv(co, dz=-0.0065)))
+    key("blink", lid(lambda co, c: mv(co, dz=-0.014)))
+    key("mouth_smile", mouth(lambda n, co, c: mv(co, dz=0.017 * ((co.x - c.x) / 0.02) ** 2 + 0.0015, dy=0.0)))
+    key("mouth_frown", mouth(lambda n, co, c: mv(co, dz=-0.014 * ((co.x - c.x) / 0.02) ** 2 - 0.001)))
+
+    def open_mouth(n, co, c):
+        if n == "mouth_in":     # the dark inside opens up and drops
+            return Vector((co.x, co.y, c.z + (co.z - c.z) * 7.0 - 0.0045))
+        if co.z < c.z + 0.0015 and co.y < c.y + 0.02:   # the lower lip drops
+            return mv(co, dz=-0.0105)
+        return mv(co, dz=0.001)
+    key("mouth_open", mouth(open_mouth))
+    key("sweat", lambda part_name, co, c: (mv(co, dz=-0.012) if part_name == "sweat" else co))
 
 
 # -- animation: IK-driven poses -------------------------------------------------------------
@@ -705,7 +858,7 @@ def export(arm, mesh):
     bpy.ops.export_scene.gltf(
         filepath=GLB_PATH, export_format="GLB", use_selection=True, export_yup=True,
         export_apply=False, export_materials="EXPORT", export_animations=True,
-        export_animation_mode="NLA_TRACKS", export_skins=True, export_optimize_animation_size=False,
+        export_animation_mode="NLA_TRACKS", export_skins=True, export_morph=True, export_optimize_animation_size=False,
     )
 
 

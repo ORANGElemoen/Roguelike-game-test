@@ -51,6 +51,10 @@ func _ready() -> void:
 			limb_ik = ClimberLimbIK.new()
 			sk.add_child(limb_ik)
 			break
+		face = ClimberFace.new()
+		face.name = "ClimberFace"
+		add_child(face)
+		face.setup(self)
 		_play_clip()
 		set_state(state)
 		return
@@ -73,6 +77,8 @@ const CLIPS := {
 var _player: AnimationPlayer
 ## The runtime limb system (null for the unrigged placeholder).
 var limb_ik: ClimberLimbIK
+## The expression controller (null when the model has no face shapes).
+var face: ClimberFace
 
 
 ## Holds the current pose (a climber lying where he landed).
@@ -84,6 +90,13 @@ func freeze() -> void:
 func set_state(new_state: State) -> void:
 	state = new_state
 	_play_clip()
+	if face:
+		face.joy = 1.0 if state == State.CELEBRATE else 0.0
+		face.shock_hold = state == State.FALL
+		if state == State.FALL:
+			face.shock = 1.0
+		elif state == State.SLIP:
+			face.shock = maxf(face.shock, 0.7)
 	if limb_ik:
 		# On the wall, hands and feet go to real holds in the rock instead of the baked poses.
 		limb_ik.climbing = state in [State.CLIMB, State.REACH, State.REST]

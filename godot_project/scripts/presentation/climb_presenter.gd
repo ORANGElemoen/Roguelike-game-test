@@ -15,6 +15,10 @@ signal beat_started(resolution: BeatResolution)
 signal fall_landed
 ## The climber hit something during a fall (speed in m/s), for sound and camera shake.
 signal fall_impact(speed: float)
+## A piece of falling rock or ice hit something (speed in m/s), for sound.
+signal debris_knock(speed: float)
+## Falling rock or ice reached the climber (the hazard hit), for camera shake.
+signal debris_struck
 
 @export var path: Path3D
 @export var follow: PathFollow3D
@@ -60,6 +64,15 @@ var _fall_spin := 0.0
 var _fall_t := 0.0
 var _rest_t := 0.0
 var _hooked := false
+## The act (rock colours for falling rock and dust); set by the encounter.
+var act: ActDefinition = null
+## Before the first move he faces the camera and the camera is close, so his face shows.
+var _intro := true
+var _camera: FollowCamera
+var _dust: ClimbDust
+var _debris: FallingDebris
+var _chalk_cooldown := 0.0
+var _hidden_rocks: Array[Node] = []
 var _collider_set: int = 0
 var _wall_offset: float = 0.0
 
@@ -72,10 +85,16 @@ func reset_to_start() -> void:
 	_slip_state = 0
 	_falling = false
 	_settled = false
+	_intro = true
+	for rock in _hidden_rocks:
+		if is_instance_valid(rock):
+			(rock as Node3D).visible = true
+	_hidden_rocks.clear()
+	climber_root.rotation = Vector3.ZERO  # facing the camera
+	_set_zoom(1.0)
 	_apply_model_offset()
 	follow.progress = 0.0
 	climber_root.position = Vector3.ZERO
-	climber_root.rotation = Vector3(0, PI, 0)
 	animator.set_state(ClimberAnimator.State.IDLE)
 
 
@@ -103,10 +122,14 @@ func offset_for_point(index: int) -> float:
 
 ## Animates one resolved beat. Await it.
 func play_beat(r: BeatResolution) -> void:
+	if _intro:
+		_intro = false
+		await _turn_to_wall()
 	var from := offset_for_beat_end(r.beat_index - 1)
 	var to := offset_for_beat_end(r.beat_index)
 	var d := (rest_duration if r.beat.is_rest() else beat_duration) / playback_speed
 	beat_started.emit(r)
+	_launch_debris(r, from, to)
 	_kill_tween()
 	_tween = create_tween()
 	match r.outcome:
@@ -199,6 +222,7 @@ func _physics_process(delta: float) -> void:
 	if model == null:
 		return
 	var dt := delta * playback_speed
+	_chalk_cooldown = maxf(_chalk_cooldown - dt, 0.0)
 	var space := follow.get_world_3d().direct_space_state
 	if _falling:
 		_step_fall(space, dt)
@@ -251,9 +275,14 @@ func _hook_limbs() -> void:
 
 
 ## A hand lands and pulls the body up; a foot lands and takes his weight.
-func _on_limb_planted(is_hand: bool) -> void:
+func _on_limb_planted(is_hand: bool, at: Vector3) -> void:
 	_dyn_vel.y += 0.22 if is_hand else -0.16
 	_dyn_vel.z += -0.05 if is_hand else 0.05
+	# A small puff of chalk where a hand takes hold, but not on every grab.
+	if is_hand and _chalk_cooldown <= 0.0 and playback_speed < 6.0:
+		_ensure_fx()
+		_chalk_cooldown = 0.5
+		_dust.puff(at, 4, Color(0.97, 0.95, 0.9, 0.7), 0.05, 0.25)
 
 
 ## A limb leaves the rock: the weight swings a little off the wall until it lands again.
@@ -317,6 +346,9 @@ func _step_fall(space: PhysicsDirectSpaceState3D, dt: float) -> void:
 	climber_root.rotation.x = _fall_angle
 	if impact > 1.2:
 		fall_impact.emit(impact)
+		if impact > 2.5:
+			_ensure_fx()
+			_dust.puff(pos + Vector3(0, 0.1, 0.1), 12, Color(0.85, 0.78, 0.68, 0.6), 0.14, minf(impact * 0.25, 1.6))
 	if on_ground and _fall_vel.length() < 0.35:
 		_rest_t += dt
 	else:
@@ -355,3 +387,79 @@ func _refresh_colliders() -> void:
 		var prop := _terrain.get_node_or_null(prop_name)
 		if prop and prop.is_visible_in_tree():
 			ClimbSurface.add_colliders(prop)
+
+
+## The climber's remaining Grip and Stamina (fractions 0..1); the face shows how he is doing.
+func set_condition(grip_fraction: float, stamina_fraction: float) -> void:
+	if animator and animator.face:
+		animator.face.set_condition(grip_fraction, stamina_fraction)
+
+
+func _set_zoom(z: float) -> void:
+	if _camera == null:
+		_camera = get_parent().get_node_or_null("Camera") as FollowCamera
+	if _camera:
+		_camera.zoom = z
+
+
+## He turns from the camera to the wall as the camera pulls back to the normal view.
+func _turn_to_wall() -> void:
+	var d := 0.7 / playback_speed
+	var t := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_property(climber_root, "rotation:y", PI, d)
+	if _camera == null:
+		_camera = get_parent().get_node_or_null("Camera") as FollowCamera
+	if _camera:
+		t.tween_property(_camera, "zoom", 0.0, d)
+	await t.finished
+
+
+func _ensure_fx() -> void:
+	if _dust != null:
+		return
+	var host := get_parent()
+	_dust = ClimbDust.new()
+	host.add_child(_dust)
+	_debris = FallingDebris.new()
+	_debris.name = "FallingDebris"
+	_debris.speed_source = self
+	_debris.act = act
+	_debris.dust = _dust
+	_debris.knock.connect(func(speed: float, _at: Vector3) -> void: debris_knock.emit(speed))
+	_debris.struck.connect(_on_debris_struck)
+	host.add_child(_debris)
+
+
+## Falling rock or ice on hazard beats (Loose Rock, Rockfall, Falling Ice, Cornice). The simulation
+## has already decided if it hits; this only shows it.
+func _launch_debris(r: BeatResolution, from: float, to: float) -> void:
+	if not r.beat.has_hazard():
+		return
+	var kind := FallingDebris.kind_for(r.beat.hazard_name)
+	if kind.is_empty():
+		return
+	_ensure_fx()
+	var aimed := not r.hazard_avoided and r.outcome != BeatResolution.Outcome.SAFE
+	var mid := path.to_global(path.curve.sample_baked(lerpf(from, to, 0.5)))
+	var above := mid + Vector3(0, 3.4, 0)
+	var target := mid
+	var terrain := get_parent().get_node_or_null("Terrain")
+	var rock: Node3D = null
+	if terrain and String(r.beat.hazard_name).to_lower().contains("loose rock"):
+		rock = terrain.get_node_or_null("Generated/HazardRock%d" % r.beat_index) as Node3D
+	if rock != null:
+		# The rock on the wall is the one that comes away.
+		above = rock.global_position
+		target = path.to_global(path.curve.sample_baked(lerpf(from, to, 0.25)))
+		rock.visible = false
+		_hidden_rocks.append(rock)
+	_debris.launch(String(kind[0]), int(kind[1]), above, target, aimed, hash(r.beat.hazard_name) + r.beat_index)
+
+
+func _on_debris_struck(at: Vector3) -> void:
+	_dyn_vel += Vector3(0, -0.7, 0.35)
+	if animator and animator.face:
+		animator.face.shock = 1.0
+	if _dust:
+		_dust.puff(at, 6, Color(0.85, 0.8, 0.7, 0.6), 0.1, 0.8)
+	debris_struck.emit()

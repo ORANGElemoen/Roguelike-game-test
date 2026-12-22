@@ -61,6 +61,10 @@ func _run() -> void:
 		var enc := await _open(expedition, config, act - 1)
 		if enc == null:
 			continue
+		if mode == "faces":
+			await _faces(enc, act)
+			enc.free()
+			continue
 		enc.hud.visible = true
 		var t := 0.0
 		while enc.runner.resolutions.size() < 1 and t < 30.0:
@@ -73,6 +77,10 @@ func _run() -> void:
 		if mode == "fall":
 			presenter._kill_tween()
 			presenter._start_fall(0)
+		elif mode == "rock":
+			presenter._ensure_fx()
+			var here := presenter.climber_root.global_position
+			presenter._debris.launch("rock", 4, here + Vector3(0, 3.4, 0), here, true, 3)
 		elif mode == "slip":
 			presenter._start_slip()
 			presenter.animator.set_state(ClimberAnimator.State.SLIP)
@@ -98,6 +106,33 @@ func _run() -> void:
 		enc.free()
 		await _wait(0.3)
 	quit(0)
+
+
+## The intro close-up with the expression at several Grip/Stamina levels (head crops in a row).
+func _faces(enc: Node, act: int) -> void:
+	enc.hud.visible = false
+	await _wait(1.0)
+	var cam: Camera3D = enc.get_node("Camera")
+	var climber: Node3D = enc.get_node("ClimbPath/ClimberFollow/ClimberRoot")
+	var presenter: ClimbPresenter = enc.get_node("ClimbPresenter")
+	var levels := [[1.0, 1.0], [0.7, 0.65], [0.85, 0.25], [0.3, 0.8], [0.12, 0.12]]
+	var cw := 300
+	var ch := 340
+	var sheet := Image.create(cw * levels.size(), ch, false, Image.FORMAT_RGBA8)
+	for i in levels.size():
+		presenter.set_condition(levels[i][0], levels[i][1])
+		presenter.animator.face.pose_now()
+		await _wait(0.5)
+		await RenderingServer.frame_post_draw
+		var img := root.get_texture().get_image()
+		img.convert(Image.FORMAT_RGBA8)
+		var sp := cam.unproject_position(climber.global_position + Vector3(0, 1.62, 0))
+		var x := clampi(int(sp.x) - cw / 2, 0, img.get_width() - cw)
+		var y := clampi(int(sp.y) - ch / 2, 0, img.get_height() - ch)
+		sheet.blit_rect(img, Rect2i(x, y, cw, ch), Vector2i(i * cw, 0))
+	var path := out_dir.path_join("act%d_faces.png" % act)
+	sheet.save_png(path)
+	print("saved ", path)
 
 
 func _open(expedition: ExpeditionState, config, act: int) -> Node:

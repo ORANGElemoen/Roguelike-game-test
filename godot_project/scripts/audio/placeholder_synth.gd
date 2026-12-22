@@ -115,6 +115,13 @@ static func make(key: String, variant: int = 0) -> AudioStream:
 			_tone(b, 0.0, 0.25, 1500.0 * p, 0.35, 400.0)
 			_noise(b, rng, 0.0, 0.5, 0.5, 0.6, "decay")
 			_tone(b, 0.05, 0.6, 70.0, 0.4, 50.0)
+		"sfx/body_impact":
+			_tone(b, 0.0, 0.3, 90.0, 0.7, 40.0)
+			_noise(b, rng, 0.0, 0.25, 0.5, 0.25, "decay")
+			_noise(b, rng, 0.04, 0.4, 0.25, 0.1, "decay")
+		"sfx/rock_bounce":
+			_noise(b, rng, 0.0, 0.12, 0.5, 0.35 * p, "decay")
+			_tone(b, 0.0, 0.1, 160.0 * p, 0.4, 90.0)
 		"sfx/slip_scrape":
 			_noise(b, rng, 0.0, 0.7, 0.5, 0.45 * p, "swell")
 		"sfx/wind_gust":

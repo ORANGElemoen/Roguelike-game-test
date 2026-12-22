@@ -255,6 +255,12 @@ func _hook_encounter(n: Node) -> void:
 	var presenter: Node = n.get("presenter")
 	if presenter != null and presenter.has_signal("beat_started"):
 		presenter.connect("beat_started", _on_beat_started)
+	if presenter != null and presenter.has_signal("fall_impact"):
+		presenter.connect("fall_impact", func(speed: float) -> void:
+			audio.sfx("sfx/body_impact", 1.0, clampf(-10.0 + speed, -8.0, 2.0)))
+		presenter.connect("debris_knock", func(speed: float) -> void:
+			audio.sfx("sfx/rock_bounce", randf_range(0.85, 1.15), clampf(-14.0 + speed, -10.0, -2.0), 0.08))
+		presenter.connect("debris_struck", func() -> void: audio.sfx("sfx/grip_lost", 1.0, -6.0))
 	var hud: Node = n.get("hud")
 	if hud != null and hud.has_signal("option_confirmed"):
 		hud.connect("option_confirmed", func(opt: Dictionary) -> void:

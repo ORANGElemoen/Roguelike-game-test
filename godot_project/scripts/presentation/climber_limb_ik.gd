@@ -21,7 +21,7 @@ const GRID_Y := [-0.2, -0.07, 0.07, 0.2]
 
 ## A limb let go of its hold / planted on a new one (the presenter turns these into weight shifts).
 signal limb_lifted(is_hand: bool)
-signal limb_planted(is_hand: bool)
+signal limb_planted(is_hand: bool, at: Vector3)
 
 ## Set by ClimberAnimator: true while climbing, reaching or resting on the wall.
 var climbing: bool = false
@@ -170,7 +170,7 @@ func _update_hold(L: Dictionary, root_w: Vector3, delta: float, swinging_hands: 
 			L.swing = false
 			L.pos = L.to
 			L.nrm = L.to_nrm
-			limb_planted.emit(L.hand)
+			limb_planted.emit(L.hand, L.pos)
 		return
 	var reach: float = HAND_REACH if L.hand else FOOT_REACH
 	var rel: Vector3 = L.pos - root_w

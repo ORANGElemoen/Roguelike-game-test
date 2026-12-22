@@ -64,7 +64,8 @@ static func build(scene: Node3D, route: RouteDefinition, act: ActDefinition) -> 
 			if beat.has_hazard():
 				# On the wall behind the line, so it never hides the climber.
 				var rock := start.lerp(p, 0.55)
-				_place(set_root, LOOSE_ROCK, Vector3(rock.x + 0.35 * side, rock.y - 0.1, 0.65), rng.randf_range(0, TAU), 0.9)
+				var hazard_rock := _place(set_root, LOOSE_ROCK, Vector3(rock.x + 0.35 * side, rock.y - 0.1, 0.65), rng.randf_range(0, TAU), 0.9)
+				hazard_rock.name = "HazardRock%d" % i  # ClimbPresenter drops it on a falling-rock beat
 			elif beat.is_difficult and not last:
 				_place(set_root, LEDGE_SMALL, p + Vector3(-0.3, -0.4, -0.85), rng.randf_range(-0.15, 0.15))
 		if last:
@@ -126,6 +127,11 @@ static func _place(parent: Node3D, path: String, pos: Vector3, yaw: float = 0.0,
 	n.scale = Vector3.ONE * s
 	parent.add_child(n)
 	return n
+
+
+## Recolours one placed piece (a falling rock) like the rest of the set.
+static func recolour_node(node: Node, act: ActDefinition) -> void:
+	_recolour(node, act)
 
 
 ## Swaps the kit's sandstone for the act's rock, keeping light and dark
