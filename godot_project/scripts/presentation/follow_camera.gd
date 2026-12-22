@@ -1,11 +1,16 @@
 class_name FollowCamera
 extends Camera3D
-## Side-on camera that follows the climber smoothly, keeping the route
-## readable. Framing only: it never affects the simulation.
+## Camera that follows the climber smoothly, keeping the route readable.
+## Framing only: it never affects the simulation.
+##
+## Mountain scale pass (22 Dec 2026): it stands off to the side and a little
+## above, looking across the face and slightly down, so the rock runs off
+## the top and bottom of the screen and past the face's edge you see the
+## drop to the clouds. It used to sit square-on at the climber's height.
 
 @export var target: Node3D
-@export var offset: Vector3 = Vector3(2.2, 1.4, 8.5)
-@export var look_offset: Vector3 = Vector3(0.6, 1.0, 0.0)
+@export var offset: Vector3 = Vector3(5.0, 3.8, 8.6)
+@export var look_offset: Vector3 = Vector3(1.0, 0.1, 0.0)
 @export var smoothing: float = 3.0
 
 var _shake: float = 0.0

@@ -58,6 +58,8 @@ static func _trees(holder: Node3D, rng: RandomNumberGenerator, faces: PackedVect
 			continue
 		if z > -2.0 and absf(x) < half_w + 7.0:
 			continue
+		if not SceneryStage.on_ground(faces, x, z):
+			continue  # over the drop
 		var mi := MeshInstance3D.new()
 		mi.name = "FractalTree%d" % placed
 		mi.mesh = tree_mesh(rng.randi() % 3, leafy)
@@ -194,6 +196,8 @@ static func _ferns(holder: Node3D, scene: Node3D, rng: RandomNumberGenerator, fa
 		if absf(x - start_x) < 1.4:
 			continue  # leave the climber's first steps clear
 		var z := rng.randf_range(1.3, 2.6)
+		if not SceneryStage.on_ground(faces, x, z):
+			continue  # off the start ledge
 		var clump := MeshInstance3D.new()
 		clump.name = "Fern%d" % placed
 		clump.mesh = _fern_clump(rng)

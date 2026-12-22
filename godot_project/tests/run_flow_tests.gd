@@ -39,6 +39,7 @@ func _run() -> void:
 		"a_duplicate_reward_asks_merge_or_keep_both",
 		"a_duplicate_at_the_trader_can_merge",
 		"every_act_gets_its_effects_and_graphics_rebuilds_them",
+		"every_climb_hangs_high_on_the_mountain",
 	]:
 		_total += 1
 		_scenario = name
@@ -553,6 +554,76 @@ func every_act_gets_its_effects_and_graphics_rebuilds_them() -> void:
 		await _frames(3)
 	GameSettings.reset_to_defaults()
 	GameSettings.path = keep_path
+
+
+## Mountain scale pass (22 Dec 2026): no climb stands on flat ground. The
+## face carries on far below the start ledge into the haze, the clouds lie
+## well below, the foot lantern and camp stand on the start ledge, nothing
+## scattered floats over the drop, and the camera looks down the face.
+func every_climb_hangs_high_on_the_mountain() -> void:
+	for act in 4:
+		var enc: Node = load("res://scenes/climbing/climbing_encounter.tscn").instantiate()
+		var label := "Broken Ridge" if act == 3 else "act %d" % (act + 1)
+		if act < 3:
+			var node: MapNode = null
+			for n in game.expedition.map.nodes:
+				if n.act == act and n.kind == MapNode.Kind.CLIMB and not n.is_set_piece and n.route != null:
+					node = n
+					break
+			enc.route = node.route
+			enc.deck = game.expedition.deck
+			enc.expedition_mode = true
+			enc.standalone_rewards = false
+			enc.start_state = game.expedition.make_run_state()
+			enc.act = game.config.acts[act]
+		root.add_child(enc)
+		await _frames(3)
+		var backdrop: Node3D = enc.get_node_or_null("Terrain/Scenery/MountainBackdrop")
+		_check(backdrop != null, "%s: the mountain backdrop is built" % label)
+		if backdrop == null:
+			enc.queue_free()
+			await _frames(2)
+			continue
+		var start: Vector3 = (enc.get_node("ClimbPath") as Path3D).curve.get_point_position(0)
+		var cloud: Node3D = backdrop.get_node("CloudSea0")
+		_check(cloud.global_position.y < start.y - 40.0, "%s: the clouds lie far below the start" % label)
+		var lowest := INF
+		for c in backdrop.get_children():
+			var n3 := c as Node3D
+			if n3 and n3.scene_file_path.contains("cliff_face"):
+				lowest = minf(lowest, n3.global_position.y)
+		_check(lowest < start.y - 25.0, "%s: the face carries on far below the climb (lowest tile %.1f)" % [label, lowest])
+		var flat: Node3D = enc.get_node_or_null("Terrain/Ground")
+		_check(flat == null or not flat.visible, "%s: no flat ground" % label)
+		var faces: PackedVector3Array = backdrop.get_meta(&"standing_faces")
+		var rig: EffectsRig = enc.get_node("Effects")
+		var foot: OmniLight3D = rig.lantern_lights[rig.lantern_lights.size() - 1]
+		_check(absf(foot.global_position.y - start.y) < 0.8, "%s: the foot lantern stands on the start ledge" % label)
+		var camp: Node3D = enc.get_node_or_null("Terrain/BaseCamp")
+		if camp:
+			for piece in camp.get_children():
+				var p: Vector3 = (piece as Node3D).global_position
+				_check(SceneryStage.on_ground(faces, p.x, p.z), "%s: camp piece %s is on the ledge" % [label, piece.name])
+		var floating := 0
+		for c in enc.get_node("Terrain/Scenery").get_children():
+			var n3 := c as Node3D
+			if n3 == null or n3.scene_file_path == "":
+				continue
+			var f := n3.scene_file_path
+			if not (f.contains("pine") or f.contains("shrub") or f.contains("broadleaf") or f.contains("boulder") or f.contains("ice_shard")):
+				continue
+			var p := n3.global_position
+			# The crest pines stand on the wall's top edge, not the shoulder.
+			if absf(p.z) < 0.6 and absf(p.y - SceneryStage._crest_y(enc)) < 0.5:
+				continue
+			if not SceneryStage.on_ground(faces, p.x, p.z):
+				floating += 1
+		_check(floating == 0, "%s: nothing scattered floats over the drop (%d did)" % [label, floating])
+		var cam: Camera3D = enc.get_node("Camera")
+		var climber: Node3D = enc.get_node("ClimbPath/ClimberFollow")
+		_check(cam.global_position.y > climber.global_position.y + 2.0, "%s: the camera looks down the face" % label)
+		enc.queue_free()
+		await _frames(3)
 
 
 func _start_game(seed: int) -> void:

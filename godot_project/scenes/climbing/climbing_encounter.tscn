@@ -104,7 +104,7 @@ script = ExtResource("13_animator")
 [node name="Model" parent="ClimbPath/ClimberFollow/ClimberRoot" instance=ExtResource("12_climber")]
 
 [node name="Camera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
-fov = 50.0
+fov = 54.0
 current = true
 script = ExtResource("14_camera")
 target = NodePath("../ClimbPath/ClimberFollow")

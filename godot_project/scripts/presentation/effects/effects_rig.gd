@@ -100,7 +100,11 @@ func _build_weather() -> void:
 		spindrift = null
 	_attach(self, WeatherFX.mist(scale, fog_col.lerp(Color.WHITE, 0.4), half_w))
 	if k["fog_volumes"]:
-		_attach(self, WeatherFX.ground_fog(fog_col, half_w))
+		# Mountain scale pass: there is no ground now, so the fog bank hangs
+		# just under the start ledge, a cloud band clinging to the face.
+		var bank := WeatherFX.ground_fog(fog_col, half_w)
+		bank.position = Vector3(0, -5.0, -1.0)
+		_attach(self, bank)
 
 
 func _attach(parent: Node, n: Node) -> void:
