@@ -383,4 +383,5 @@ Next to tune after a human playtest: how often the new hazard kinds appear (piec
 - Three saved runs per profile (proposal). Start run takes a free slot; with all full, the player picks one to replace.
 - Deleting a run or a profile always asks first. Deleting a profile clears everything of it, for good.
 - The save, profile and tips from before profiles move into Profile 1 once, so nobody loses progress.
+- Profiles and saved runs can be renamed; each profile has a colour (8) and a picture (12, cropped from the card and hazard art).
 - Rules and file layout in PROGRESSION.md "Profiles and saved runs".

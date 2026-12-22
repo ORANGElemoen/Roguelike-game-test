@@ -50,6 +50,8 @@ var _traders := {}
 ## rules) and starting kit (Unlocks.KITS). Saved with the run.
 var grade: int = 0
 var kit: StringName = &"starter"
+## The name the player gave this run on the Saved runs screen ("" = "Run N").
+var run_name: String = ""
 ## The config before the grade's rules (null = config itself).
 var base_config: ExpeditionConfig = null
 ## Each map event as met, by route point id (not saved: the run saves at the

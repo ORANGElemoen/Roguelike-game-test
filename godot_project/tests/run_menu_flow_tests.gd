@@ -38,6 +38,7 @@ func _run() -> void:
 		"profiles_keep_their_own_unlocks_and_runs",
 		"deleting_a_profile_asks_first",
 		"old_saves_move_into_profile_1",
+		"rename_a_run_and_edit_a_profile",
 		"settings_change_the_buses_and_persist",
 		"esc_on_the_map_pauses_and_resumes",
 		"esc_mid_climb_pauses_and_quitting_keeps_the_stop_before",
@@ -248,7 +249,9 @@ func load_save_lists_the_runs_and_deletes_one() -> void:
 	await _frames(2)
 	_check(RunSave.exists(1) and rs.accepting_input, "Esc keeps it")
 	rs.handle_key(KEY_RIGHT)
-	_check(rs.focused_col() == 1, "→ goes to the Delete beside it")
+	_check(rs.focused_col() == 1, "→ goes to Rename beside it")
+	rs.handle_key(KEY_RIGHT)
+	_check(rs.focused_col() == 2, "→ again goes to Delete")
 	rs.handle_key(KEY_ENTER)
 	await _frames(2)
 	shell.confirm.handle_key(KEY_LEFT)
@@ -677,6 +680,91 @@ func a_finished_run_is_recorded_and_the_end_screen_lists_unlocks() -> void:
 
 
 # ---- Helpers ---------------------------------------------------------------------------
+
+## Rename beside a run names it; Edit beside a profile names it and picks
+## its colour and picture; both show on the menus and survive a restart.
+func rename_a_run_and_edit_a_profile() -> void:
+	SaveProfiles.active_slot = 1
+	await shell.start_new_run(11)
+	await _frames(3)
+	shell.save_and_quit_to_menu()
+	await _frames(2)
+	shell.open_runs()
+	await _frames(2)
+	var rs := shell.runs_screen
+	_check(not rs.edit_buttons[0].disabled and rs.edit_buttons[1].disabled, "a saved run can be renamed, an empty slot can't")
+	rs.handle_key(KEY_E)
+	await _frames(2)
+	var ep := shell.edit_panel
+	_check(ep.is_open() and ep.mode == ProfileEditPanel.Mode.RUN, "E opens Rename run")
+	_check(not rs.accepting_input, "the list waits")
+	_check(ep.name_field.placeholder_text == "Run 1", "an empty name means Run 1")
+	ep.name_field.text = "  Sunday   attempt  "
+	ep.handle_key(KEY_ESCAPE)
+	await _frames(2)
+	_check(not ep.is_open() and rs.accepting_input, "Esc cancels")
+	_check(rs.rows[0].title == "RUN 1", "the name didn't change")
+	rs.handle_key(KEY_E)
+	await _frames(2)
+	ep.name_field.text = "  Sunday   attempt  "
+	ep.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(not ep.is_open(), "Enter saves")
+	_check(rs.rows[0].title == "SUNDAY ATTEMPT", "the run shows its new name: %s" % rs.rows[0].title)
+	_check(String(rs.rows[0].line).begins_with("Run 1 · "), "and still says which slot: %s" % rs.rows[0].line)
+	var data := RunSave.load_run(shell.config, null, 1)
+	_check(not data.is_empty() and data.expedition.run_name == "Sunday attempt", "the name is in the save")
+	rs.handle_key(KEY_ESCAPE)
+	await _frames(2)
+	# Loading and saving the run again keeps the name.
+	await shell.load_saved_run(1)
+	await _frames(3)
+	shell.save_and_quit_to_menu()
+	await _frames(2)
+	_check(RunSave.load_run(shell.config, null, 1).expedition.run_name == "Sunday attempt", "playing on keeps the name")
+	# Edit Profile 2 before it's played: name, colour, picture.
+	shell.open_profiles()
+	await _frames(2)
+	var ps := shell.profiles_screen
+	_check(not ps.edit_buttons[1].disabled, "an empty profile can be edited")
+	ps.handle_key(KEY_DOWN)
+	ps.handle_key(KEY_RIGHT)
+	_check(ps.focused_col() == 1, "→ goes to Edit")
+	ps.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(ep.is_open() and ep.mode == ProfileEditPanel.Mode.PROFILE, "Edit opens Edit profile")
+	_check(ep.color_index == ProfileLook.default_color(2) and ep.avatar_index == ProfileLook.default_avatar(2), "it starts on Profile 2's own colour and picture")
+	ep.name_field.text = "Second Climber"
+	ep.handle_key(KEY_DOWN)
+	_check(ep.focused_row() == ProfileEditPanel.ROW_COLOR, "↓ goes to the colours")
+	var c0 := ep.color_index
+	ep.handle_key(KEY_RIGHT)
+	_check(ep.color_index == (c0 + 1) % ProfileLook.COLORS.size(), "→ picks the next colour")
+	ep.handle_key(KEY_DOWN)
+	var a0 := ep.avatar_index
+	ep.handle_key(KEY_LEFT)
+	_check(ep.avatar_index == posmod(a0 - 1, ProfileLook.AVATARS.size()), "← picks the picture before")
+	_check(ProfileLook.AVATARS.size() == 12, "there are 12 pictures")
+	var picked_color := ep.color_index
+	var picked_avatar := ep.avatar_index
+	ep.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(not ep.is_open() and ps.accepting_input, "Enter saves and goes back to the list")
+	_check(String(ps.rows[1].title).begins_with("SECOND CLIMBER"), "Profile 2 shows its name: %s" % ps.rows[1].title)
+	_check(int(ps.rows[1].color) == picked_color and int(ps.rows[1].avatar) == picked_avatar, "and its colour and picture")
+	_check(SaveProfiles.active == 1, "editing doesn't switch profile")
+	_check(ps.focused_col() == 1, "focus stays on Edit")
+	ps.handle_key(KEY_LEFT)
+	ps.handle_key(KEY_ENTER)  # play Profile 2
+	await _frames(2)
+	_check(shell.menu.profile_button.subtitle.begins_with("Second Climber"), "the menu says Second Climber: %s" % shell.menu.profile_button.subtitle)
+	# After a restart everything is still there.
+	await _stop()
+	SaveProfiles.reset()
+	await _start()
+	_check(SaveProfiles.active == 2 and shell.profile.display_name == "Second Climber", "after a restart Second Climber is played")
+	_check(shell.profile.color_in_slot(2) == picked_color and shell.profile.avatar_in_slot(2) == picked_avatar, "with its colour and picture")
+
 
 func _clear_legacy() -> void:
 	var dir := ProjectSettings.globalize_path(SaveProfiles.legacy_dir)

@@ -196,3 +196,50 @@ func test_moving_keeps_what_profile_1_already_has() -> void:
 func test_saved_when_reads_the_time() -> void:
 	assert_eq(RunSave.saved_when("2026-12-22 18:40:05"), "22 Dec, 18:40", "a short date and time")
 	assert_eq(RunSave.saved_when(""), "", "nothing for no time")
+
+
+func test_a_profile_keeps_its_name_colour_and_picture() -> void:
+	_fresh()
+	var p := PlayerProfile.current()
+	assert_eq(p.name_in_slot(1), "Profile 1", "no name means Profile 1")
+	assert_eq(p.color_in_slot(1), ProfileLook.default_color(1), "the slot's own colour")
+	assert_eq(p.avatar_in_slot(1), ProfileLook.default_avatar(1), "and picture")
+	assert_true(ProfileLook.default_color(1) != ProfileLook.default_color(2), "profiles start on different colours")
+	p.set_look("   A very long climbing name indeed   ", 5, 11)
+	PlayerProfile.reset_cache()
+	var back := PlayerProfile.current()
+	assert_eq(back.display_name, "A very long climbi", "the name is trimmed to %d letters" % ProfileLook.NAME_MAX)
+	assert_eq(back.color_in_slot(1), 5, "the colour is kept")
+	assert_eq(back.avatar_in_slot(1), 11, "the picture is kept")
+	back.set_look("", 0, 0)
+	assert_eq(PlayerProfile.current().name_in_slot(1), "Profile 1", "an empty name goes back to Profile 1")
+	_done()
+
+
+func test_the_twelve_pictures_are_real_art() -> void:
+	assert_eq(ProfileLook.AVATARS.size(), 12, "12 pictures")
+	var ids := {}
+	for i in ProfileLook.AVATARS.size():
+		var a: Dictionary = ProfileLook.AVATARS[i]
+		assert_false(ids.has(a.id), "%s is listed once" % a.id)
+		ids[a.id] = true
+		var tex := ProfileLook.texture(i)
+		assert_true(tex != null, "%s loads" % a.path)
+		if tex != null:
+			var r := ProfileLook.crop(i, tex)
+			assert_true(is_equal_approx(r.size.x, r.size.y) and Rect2(Vector2.ZERO, tex.get_size()).encloses(r), "%s crops to a square inside the art" % a.id)
+
+
+func test_renaming_a_run_keeps_the_run() -> void:
+	_fresh()
+	var config: ExpeditionConfig = load(CONFIG)
+	SaveProfiles.active_slot = 2
+	RunSave.save(_run(31), null)
+	assert_true(RunSave.rename(2, "Night  push"), "the run is renamed")
+	var data := RunSave.load_run(config, null, 2)
+	assert_eq(String(data.expedition.run_name), "Night push", "the name is saved, tidied")
+	assert_eq(int(data.expedition.seed), 31, "the run itself is the same")
+	RunSave.save(data.expedition, null)
+	assert_eq(String(RunSave.load_run(config, null, 2).expedition.run_name), "Night push", "saving the run again keeps the name")
+	assert_false(RunSave.rename(1, "Nothing here"), "an empty slot can't be renamed")
+	_done()
