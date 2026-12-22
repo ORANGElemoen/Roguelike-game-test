@@ -12,8 +12,10 @@ extends Control
 ##
 ## Controls: 1-6 pick a card, 7 the meal; the same key again or the Buy
 ## plaque buys it; Enter or the Next plaque leaves; Esc clears; D asks for
-## the deck editor. Everything also works by mouse (click to pick, click
-## again to buy).
+## the deck editor. ← → (D-pad on a controller) step through the stall,
+## and then Enter (A) buys what they're on; Enter with nothing picked leaves.
+## Mouse: click to pick, click
+## again to buy.
 
 signal finished
 signal deck_requested
@@ -43,6 +45,8 @@ var _sub: Label
 var _status: Label
 var _hint: Label
 var _selected: int = -1  # 0..5 cards, MEAL the meal
+## The pick came from ← → (so Enter buys it rather than leaving).
+var _stepped: bool = false
 ## Merge or keep both, when buying a card you already have.
 var _choice: DuplicateChoice
 var _frame: Rect2
@@ -50,6 +54,7 @@ var _open: bool = false
 
 
 func _ready() -> void:
+	add_to_group(&"input_device_listeners")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
@@ -152,7 +157,7 @@ func _build() -> void:
 	_next.key_text = "Enter"
 	_next.pressed.connect(close)
 	add_child(_next)
-	_hint = UIStyle.label(self, "1-%d choose  ·  same key again buys  ·  Enter next  ·  D view your deck" % (stock.cards.size() + 1), 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_hint = UIStyle.label(self, _hint_text(), 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_choice = DuplicateChoice.new()
 	add_child(_choice)
@@ -300,7 +305,32 @@ func _click(i: int) -> void:
 
 func _select(i: int) -> void:
 	_selected = i
+	_stepped = false
 	_refresh()
+
+
+## ← →: step through the six cards and the meal, selecting each.
+func _cycle(step: int) -> void:
+	var order: Array[int] = []
+	for i in stock.cards.size():
+		order.append(i)
+	order.append(MEAL)
+	var at := order.find(_selected)
+	at = (0 if step > 0 else order.size() - 1) if at < 0 else posmod(at + step, order.size())
+	_select(order[at])
+	_stepped = true
+	MenuSounds.play(&"hover")
+
+
+func _hint_text() -> String:
+	if InputMode.using_pad():
+		return "← → choose  ·  %s buy  ·  %s clear  ·  %s with nothing picked: next  ·  %s view your deck" % [InputMode.pad_name("accept"), InputMode.pad_name("back"), InputMode.pad_name("accept"), InputMode.pad_name("y")]
+	return "1-%d or ← → choose  ·  same key again buys  ·  Enter next  ·  D view your deck" % (stock.cards.size() + 1)
+
+
+func on_input_device_changed() -> void:
+	if _hint != null and stock != null:
+		_hint.text = _hint_text()
 
 
 func _buy_selected() -> void:
@@ -354,8 +384,15 @@ func _input(event: InputEvent) -> void:
 				_click(i)
 			elif i == stock.cards.size():
 				_click(MEAL)
+		elif k == KEY_LEFT or k == KEY_RIGHT:
+			_cycle(-1 if k == KEY_LEFT else 1)
 		elif k == KEY_ENTER or k == KEY_KP_ENTER:
-			close()
+			# After ← →, Enter buys what they stepped to; a pick made by
+			# number or click keeps Enter as "leave", as before.
+			if _selected >= 0 and _stepped:
+				_buy_selected()
+			else:
+				close()
 		elif k == KEY_ESCAPE:
 			if _selected < 0:
 				return  # nothing to clear: Esc opens the pause menu

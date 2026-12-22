@@ -18,6 +18,8 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 [autoload]
 
 Audio="*res://scripts/audio/audio_manager.gd"
+PadBridge="*res://scripts/input/pad_bridge.gd"
+CardTips="*res://scripts/ui/card_tips.gd"
 
 [display]
 

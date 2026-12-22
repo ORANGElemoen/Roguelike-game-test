@@ -1,9 +1,11 @@
 class_name SettingsPanel
 extends MenuPanel
 ## Settings: music volume, sound-effect volume, brightness with a test
-## picture, and Graphics (Low, Medium, High: how much lighting and weather
-## is drawn, see GraphicsQuality). Changes apply at once and save when the
-## panel closes.
+## picture, Graphics (Low, Medium, High: how much lighting and weather
+## is drawn, see GraphicsQuality), Display (Windowed, Borderless,
+## Fullscreen; F11 also toggles fullscreen) and Resolution (the window size,
+## greyed while the game fills the screen). Changes apply at once and save
+## when the panel closes.
 ##
 ## Keys: ↑ ↓ choose a row, ← → change it, Enter on a button, Esc closes.
 
@@ -11,6 +13,8 @@ var music: SettingSlider
 var sfx: SettingSlider
 var brightness: SettingSlider
 var graphics: SettingSlider
+var display: SettingSlider
+var resolution: SettingSlider
 var test: BrightnessTest
 var reset_button: MenuPlaque
 var back_button: MenuPlaque
@@ -22,7 +26,7 @@ var _focus: int = 0
 func _build() -> void:
 	kicker = "OPTIONS"
 	title = "SETTINGS"
-	panel_size = Vector2(600, 540)
+	panel_size = Vector2(600, 640)
 	music = _slider("Music", UIStyle.SANDSTONE)
 	music.value_changed.connect(func(v: float) -> void: GameSettings.set_music(v))
 	sfx = _slider("Sound effects", UIStyle.BURNT)
@@ -40,6 +44,25 @@ func _build() -> void:
 	graphics.whole_steps = true
 	graphics.formatter = func(v: float) -> String: return GraphicsQuality.level_name(roundi(v))
 	graphics.value_changed.connect(func(v: float) -> void: GameSettings.set_graphics(roundi(v)))
+	display = _slider("Display", UIStyle.SANDSTONE)
+	display.min_value = 0.0
+	display.max_value = GameSettings.DISPLAY_NAMES.size() - 1
+	display.step = 1.0
+	display.whole_steps = true
+	display.value_width = 130.0
+	display.formatter = func(v: float) -> String: return GameSettings.display_name(roundi(v))
+	display.value_changed.connect(func(v: float) -> void:
+		GameSettings.set_display(roundi(v))
+		_sync_resolution())
+	resolution = _slider("Resolution", UIStyle.SANDSTONE)
+	resolution.min_value = 0.0
+	resolution.step = 1.0
+	resolution.whole_steps = true
+	resolution.value_width = 130.0
+	resolution.formatter = func(_v: float) -> String: return GameSettings.resolution_label()
+	resolution.value_changed.connect(func(v: float) -> void:
+		var list := GameSettings.resolutions()
+		GameSettings.set_resolution(list[clampi(roundi(v), 0, list.size() - 1)]))
 	test = BrightnessTest.new()
 	body.add_child(test)
 	_hint = UIStyle.label(body, "Brightness test: raise or lower it until the middle mountain is just visible and the left one is hidden.", 14, UIStyle.CREAM_DIM, UIStyle.body_bold(), 0, 540)
@@ -52,7 +75,7 @@ func _build() -> void:
 	back_button.primary = true
 	back_button.pressed.connect(close)
 	body.add_child(back_button)
-	_rows = [music, sfx, brightness, graphics, reset_button, back_button]
+	_rows = [music, sfx, brightness, graphics, display, resolution, reset_button, back_button]
 	for i in _rows.size():
 		var idx := i
 		_rows[i].hovered.connect(func() -> void: _set_focus(idx))
@@ -81,6 +104,10 @@ func _layout_body() -> void:
 	_hint.position = Vector2(30, y + 108)
 	_hint.size = Vector2(panel_size.x - 60, 40)
 	graphics.position = Vector2(30, y + 152)
+	display.size = Vector2(panel_size.x - 60, 44)
+	display.position = Vector2(30, y + 202)
+	resolution.size = Vector2(panel_size.x - 60, 44)
+	resolution.position = Vector2(30, y + 252)
 	var by := panel_size.y - 74.0
 	reset_button.size = Vector2(220, 50)
 	back_button.size = Vector2(220, 50)
@@ -94,6 +121,8 @@ func open() -> void:
 	sfx.value = GameSettings.sfx_volume
 	brightness.value = GameSettings.brightness
 	graphics.value = GameSettings.graphics
+	display.value = GameSettings.display
+	_sync_resolution()
 	super.open()
 	_set_focus(0)
 
@@ -110,6 +139,18 @@ func _reset() -> void:
 	sfx.value = GameSettings.sfx_volume
 	brightness.value = GameSettings.brightness
 	graphics.value = GameSettings.graphics
+	display.value = GameSettings.display
+	_sync_resolution()
+
+
+## The Resolution row's steps are this screen's window sizes; it greys out
+## while the game fills the screen (the screen's own size is used then).
+func _sync_resolution() -> void:
+	var list := GameSettings.resolutions()
+	resolution.max_value = maxf(1.0, list.size() - 1)
+	resolution.value = GameSettings.resolution_index()
+	resolution.disabled = GameSettings.display != GameSettings.Display.WINDOWED
+	resolution.queue_redraw()
 
 
 func _set_focus(i: int) -> void:
@@ -141,8 +182,8 @@ func handle_key(keycode: Key) -> void:
 			var dir := -1 if keycode == KEY_LEFT else 1
 			if _rows[_focus] is SettingSlider:
 				_rows[_focus].nudge(dir)
-			elif _focus >= 4:
-				_set_focus(4 if dir < 0 else 5)
+			elif _rows[_focus] is MenuPlaque:
+				_set_focus(_rows.find(reset_button) if dir < 0 else _rows.find(back_button))
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			if _rows[_focus] is MenuPlaque:
 				_rows[_focus].press()

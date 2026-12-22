@@ -15,7 +15,8 @@ extends Control
 ## (or nothing to offer) emits finished at once with card null and 0
 ## supplies. [signal deck_requested] asks the owner to open the DeckEditor.
 ##
-## Controls: 1 2 3 pick a card, 4 the Supplies; the same key again, Enter or
+## Controls: 1 2 3 pick a card, 4 the Supplies, or ← → (D-pad on a
+## controller) step through them; the same key again, Enter or
 ## the Next plaque takes it and moves on; Esc clears; D asks for the deck
 ## editor. Everything also works by mouse (click to pick, click again or
 ## Next to take). Next with nothing picked asks you to pick first.
@@ -49,6 +50,7 @@ var _choice: DuplicateChoice
 
 
 func _ready() -> void:
+	add_to_group(&"input_device_listeners")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
@@ -145,7 +147,7 @@ func _build() -> void:
 	_taking.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_confirm.pressed.connect(_confirm_selected)
 	add_child(_confirm)
-	_hint = UIStyle.label(self, "1-%d choose  ·  Enter next  ·  D view your deck" % (offer.cards.size() + 1), 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_hint = UIStyle.label(self, _hint_text(), 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_choice = DuplicateChoice.new()
 	add_child(_choice)
@@ -309,6 +311,8 @@ func _input(event: InputEvent) -> void:
 				_click(i)
 			elif i == n:
 				_click(3)
+		elif k == KEY_LEFT or k == KEY_RIGHT:
+			_cycle(-1 if k == KEY_LEFT else 1)
 		elif k == KEY_ENTER or k == KEY_KP_ENTER:
 			_confirm_selected()
 		elif k == KEY_ESCAPE:
@@ -318,6 +322,31 @@ func _input(event: InputEvent) -> void:
 		elif k == KEY_D:
 			deck_requested.emit()
 		get_viewport().set_input_as_handled()
+
+
+## ← →: step through the cards and the Supplies (3), selecting each.
+func _cycle(step: int) -> void:
+	if _done:
+		return
+	var order: Array[int] = []
+	for i in offer.cards.size():
+		order.append(i)
+	order.append(3)
+	var at := order.find(_selected)
+	at = (0 if step > 0 else order.size() - 1) if at < 0 else posmod(at + step, order.size())
+	_select(order[at])
+	MenuSounds.play(&"hover")
+
+
+func _hint_text() -> String:
+	if InputMode.using_pad():
+		return "← → choose  ·  %s take it  ·  %s view your deck" % [InputMode.pad_name("accept"), InputMode.pad_name("y")]
+	return "1-%d or ← → choose  ·  Enter next  ·  D view your deck" % (offer.cards.size() + 1)
+
+
+func on_input_device_changed() -> void:
+	if _hint != null and offer != null:
+		_hint.text = _hint_text()
 
 
 ## True while the merge-or-keep-both choice is up (tests, the pause menu).

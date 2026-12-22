@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="KeywordDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/keyword_definition.gd" id="1_kw"]
+
+[resource]
+script = ExtResource("1_kw")
+id = &"difficult"
+title = "Difficult move"
+words = PackedStringArray("difficult")
+text = "A harder move, marked on the climb's header. It's worth more points than a normal move."
+color = Color(0.8902, 0.6980, 0.4863, 1)

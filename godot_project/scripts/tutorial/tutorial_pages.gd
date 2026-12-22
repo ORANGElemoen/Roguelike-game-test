@@ -158,16 +158,17 @@ static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 			"[b]Esc[/b] pauses anywhere in a run: resume, settings, how to play, or quit to the menu. If something is selected, Esc clears that first.",
 			"[b]Saving:[/b] the run saves itself at every stop on the map. Load save on the main menu puts you back on the map where you left. There is one save slot.",
 			"[b]Quitting mid-climb[/b] or at a trader keeps the save from the stop before.",
-			"[b]Settings:[/b] music, sound effects and brightness.",
+			"[b]Settings:[/b] music, sound effects, brightness, graphics, and the display: windowed, borderless or fullscreen, and the window size.",
 		]))
 	pages.append(_page(&"keys", "Controls",
 		"Everything works with the mouse. These are the keys.",
 		[
 			"[b]Map:[/b] click or Enter to go · ← → points in reach · wheel or ↑ ↓ look · Home back to you · D deck · Esc pause.",
-			"[b]Climb:[/b] Q W E R T Y cards · S safer route · Enter play or continue · Esc clear · Space speed · F skip · D deck.",
+			"[b]Climb:[/b] Q W E R T Y or ← → cards · S safer route · Enter play or continue · Esc clear · Space speed · F skip · D deck.",
 			"[b]Passive row:[/b] drag, or 1-4 then ← →, before the first move or after the climb.",
 			"[b]Rewards and traders:[/b] numbers or click to pick, the same again to take or buy · Enter or Next to leave · D deck.",
-			"[b]Menus:[/b] ↑ ↓ choose · Enter select · Esc back.",
+			"[b]Menus:[/b] ↑ ↓ choose · Enter select · Esc back. F11 switches fullscreen on and off.",
+			"[b]Controller:[/b] D-pad or stick to move, ← → through your hand · A select or play · B back · X speed · RT skip · LT safer route · Y deck · LB RB pick a passive card · Start pause.",
 		]))
 	return pages
 

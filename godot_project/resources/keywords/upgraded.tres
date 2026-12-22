@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="KeywordDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/keyword_definition.gd" id="1_kw"]
+
+[resource]
+script = ExtResource("1_kw")
+id = &"upgraded"
+title = "Upgraded (+)"
+words = PackedStringArray("upgraded")
+text = "A stronger version, made by merging a second copy of the card. Each card can be upgraded once."
+color = Color(0.9255, 0.7765, 0.4314, 1)
+on_plus_cards = true

@@ -23,6 +23,13 @@ var focused: bool = false:
 	set(v):
 		focused = v
 		queue_redraw()
+## Greyed out and ignores input (Resolution while the game fills the screen).
+var disabled: bool = false:
+	set(v):
+		disabled = v
+		queue_redraw()
+## Room for the value on the right (wider for "1920 × 1080").
+var value_width: float = VALUE_W
 var _dragging: bool = false
 
 const LABEL_W := 170.0
@@ -38,7 +45,7 @@ func _ready() -> void:
 
 
 func _track() -> Rect2:
-	return Rect2(LABEL_W, size.y * 0.5 - 6, size.x - LABEL_W - VALUE_W - 12, 12)
+	return Rect2(LABEL_W, size.y * 0.5 - 6, size.x - LABEL_W - value_width - 12, 12)
 
 
 func fraction() -> float:
@@ -46,6 +53,7 @@ func fraction() -> float:
 
 
 func _draw() -> void:
+	modulate = Color(1, 1, 1, 0.45) if disabled else Color.WHITE
 	if focused:
 		draw_style_box(UIStyle.box(Color(1, 0.85, 0.6, 0.07), 6), Rect2(Vector2(-10, 0), size + Vector2(20, 0)))
 		UIStyle.draw_diamond(self, Vector2(-2, size.y * 0.5), 4.0, UIStyle.GOLD)
@@ -69,6 +77,8 @@ func _draw() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if disabled:
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_dragging = event.pressed
 		if event.pressed:
@@ -90,6 +100,8 @@ func nudge(dir: int) -> void:
 
 
 func set_value_and_notify(v: float) -> void:
+	if disabled:
+		return
 	if whole_steps:
 		v = min_value + roundf((v - min_value) / step) * step
 	var old := value

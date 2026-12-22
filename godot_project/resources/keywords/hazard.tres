@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="KeywordDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/keyword_definition.gd" id="1_kw"]
+
+[resource]
+script = ExtResource("1_kw")
+id = &"hazard"
+title = "Hazard"
+words = PackedStringArray("hazard")
+text = "Loose rock, ice and the like. The climb pauses before each one. Unprepared, it always hits for its Grip damage, and that's a slip."
+color = Color(0.9098, 0.3647, 0.2627, 1)
