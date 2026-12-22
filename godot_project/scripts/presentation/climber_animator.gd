@@ -2,10 +2,10 @@ class_name ClimberAnimator
 extends Node3D
 ## Procedural placeholder animation for the Blender climber.
 ##
-## The placeholder model has no rig: its arms and legs are separate meshes
-## whose origins sit at the shoulders and hips, so this script swings them.
-## Replace with an AnimationPlayer once a rigged climber exists; the presenter
-## only calls set_state(), so nothing else needs to change.
+## With the rigged climber (climber_main.glb) it plays that model's own
+## AnimationPlayer clips. For the unrigged placeholder, whose arms and legs are
+## separate meshes with origins at the shoulders and hips, it swings them.
+## The presenter only calls set_state() either way.
 ##
 ## The climber model faces +Z in its own space. Rotating a limb by a negative
 ## angle around X swings it forwards and up (towards the wall).
@@ -44,15 +44,48 @@ func _ready() -> void:
 	_leg_r = find_child("leg_r", true, false) as Node3D
 	_body = find_child("body", true, false) as Node3D
 	_head = find_child("head", true, false) as Node3D
+	_player = find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if _player:
+		_play_clip()
+		return
 	if _arm_l == null or _leg_l == null:
 		push_warning("ClimberAnimator: limb nodes not found; is the climber model a child?")
 
 
+## Animation clip per state when the model has an AnimationPlayer (climber_main.glb).
+## Blender names them idle_loop etc.; Godot drops the suffix and loops them.
+const CLIPS := {
+	State.IDLE: "idle",
+	State.CLIMB: "climb",
+	State.REACH: "reach",
+	State.SLIP: "slip",
+	State.REST: "rest",
+	State.FALL: "fall",
+	State.CELEBRATE: "celebrate",
+}
+
+var _player: AnimationPlayer
+
+
 func set_state(new_state: State) -> void:
 	state = new_state
+	_play_clip()
+
+
+## The rigged climber carries its own animations; the procedural poses below
+## remain as the fallback for the unrigged placeholder.
+func _play_clip() -> void:
+	if _player == null:
+		return
+	var clip: String = CLIPS[state]
+	if _player.has_animation(clip):
+		_player.play(clip, 0.15)
 
 
 func _process(delta: float) -> void:
+	if _player:
+		_player.speed_scale = speed_scale
+		return
 	_time += delta * speed_scale
 	var phase := _time * TAU * cycle_rate
 	var arms := Vector2.ZERO  # x = left, y = right (X rotation, radians)

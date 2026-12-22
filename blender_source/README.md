@@ -4,6 +4,7 @@ Every asset here is built by a Python script, so it can be rebuilt and tweaked r
 
 | Script | Builds |
 | --- | --- |
+| `characters/build_climber.py` | `climber_main.blend` → `godot_project/assets/characters/climber_main.glb` (rigged, 7 animations) |
 | `characters/build_climber_placeholder.py` | `climber_placeholder.blend` → `godot_project/assets/characters/climber_placeholder.glb` |
 | `environments/build_cliff_kit.py` | `cliff_kit.blend` → `godot_project/assets/environments/{cliff_face,ledge_small,ledge_rest,loose_rock}.glb` |
 | `environments/build_scenery_kit.py` | `scenery_kit.blend` → `godot_project/assets/environments/scenery/{pine_a,pine_b,boulder,ice_shard,far_range,ground}.glb` |

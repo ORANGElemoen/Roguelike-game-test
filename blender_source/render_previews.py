@@ -104,6 +104,32 @@ def climber_preview():
     render("climber_placeholder.png")
 
 
+def climber_main_preview():
+    P.reset_scene()
+    setup_render(1600, 760)
+    # Front, side (the model faces -Y, so the side view is the rig's +X) and a back view in the rest
+    # pose, then three poses taken from the exported animations.
+    specs = [(-2.1, 0.0, None), (-1.05, 90.0, None), (0.0, 180.0, None),
+             (1.05, 0.0, "climb_loop"), (2.1, 0.0, "reach_loop")]
+    for x, rz, action in specs:
+        h = import_glb("characters/climber_main.glb", (x, 0, 0), math.radians(rz))
+        arms = [o for o in bpy.data.objects if o.type == "ARMATURE" and o.parent == h]
+        for a in arms:
+            if a.animation_data is None:
+                a.animation_data_create()
+            for tr in list(a.animation_data.nla_tracks):
+                a.animation_data.nla_tracks.remove(tr)
+            a.animation_data.action = bpy.data.actions[action] if action else None
+            if action and a.animation_data.action.slots:
+                a.animation_data.action_slot = a.animation_data.action.slots[0]
+    bpy.context.scene.frame_set(7)
+    ground(14, mat="sandstone_dark")
+    sun((50, 10, 35))
+    sun((60, 0, -140), energy=1.2, color=(0.7, 0.8, 1.0))
+    camera((0, -7.6, 1.0), (0, 0, 0.9), lens=50)
+    render("climber_main.png")
+
+
 def route_preview():
     P.reset_scene()
     setup_render(1280, 720)
@@ -194,7 +220,7 @@ def tree_preview():
     render("tree_kit.png")
 
 
-PREVIEWS = {"tree": tree_preview, "cliff": cliff_preview, "climber": climber_preview, "route": route_preview, "camp": camp_preview, "ice": ice_preview}
+PREVIEWS = {"tree": tree_preview, "cliff": cliff_preview, "climber": climber_preview, "climber_main": climber_main_preview, "route": route_preview, "camp": camp_preview, "ice": ice_preview}
 
 if __name__ == "__main__":
     # Optional: name the previews to render after "--", e.g.  blender -b -P render_previews.py -- camp ice

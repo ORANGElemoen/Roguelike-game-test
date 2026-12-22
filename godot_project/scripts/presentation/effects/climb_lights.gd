@@ -45,16 +45,34 @@ static func headlamp(climber_root: Node3D) -> SpotLight3D:
 	for v in verts:
 		lens += v
 	lens /= maxf(1.0, verts.size())
-	var centre := head.mesh.get_aabb().get_center()
-	var fwd := Vector3(lens.x - centre.x, 0.0, lens.z - centre.z)
-	if fwd.length() < 0.001:
-		fwd = Vector3(0, 0, 1)
 	var spot := SpotLight3D.new()
 	spot.name = "Headlamp"
-	head.add_child(spot)
-	# In the head's own space: a little ahead of the lens, tipped down a touch.
-	var aim := (fwd.normalized() + Vector3(0, -0.25, 0)).normalized()
-	spot.transform = Transform3D(Basis.looking_at(aim, Vector3.UP), lens + fwd.normalized() * 0.03)
+	var skeleton := head.get_parent() as Skeleton3D
+	var bone := skeleton.find_bone("head") if skeleton else -1
+	if bone >= 0:
+		# Rigged climber: ride on the head bone so the lamp follows every pose.
+		var attach := BoneAttachment3D.new()
+		attach.name = "HeadlampBone"
+		attach.bone_name = "head"
+		skeleton.add_child(attach)
+		attach.add_child(spot)
+		var rest := skeleton.get_bone_global_rest(bone)
+		var lens_s := head.transform * lens
+		var fwd_s := Vector3(lens_s.x - rest.origin.x, 0.0, lens_s.z - rest.origin.z)
+		if fwd_s.length() < 0.001:
+			fwd_s = Vector3(0, 0, 1)
+		var aim_s := (fwd_s.normalized() + Vector3(0, -0.25, 0)).normalized()
+		var world_pose := Transform3D(Basis.looking_at(aim_s, Vector3.UP), lens_s + fwd_s.normalized() * 0.03)
+		spot.transform = rest.affine_inverse() * world_pose
+	else:
+		var centre := head.mesh.get_aabb().get_center()
+		var fwd := Vector3(lens.x - centre.x, 0.0, lens.z - centre.z)
+		if fwd.length() < 0.001:
+			fwd = Vector3(0, 0, 1)
+		head.add_child(spot)
+		# In the head's own space: a little ahead of the lens, tipped down a touch.
+		var aim := (fwd.normalized() + Vector3(0, -0.25, 0)).normalized()
+		spot.transform = Transform3D(Basis.looking_at(aim, Vector3.UP), lens + fwd.normalized() * 0.03)
 	spot.light_color = Color("fff1d0")
 	spot.light_energy = 2.2
 	spot.spot_range = 3.5
