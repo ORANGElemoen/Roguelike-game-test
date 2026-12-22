@@ -101,6 +101,17 @@ func _build() -> void:
 			_trail.append(m)
 
 
+func _update_hints() -> void:
+	if _hint == null:
+		return
+	if InputMode.using_pad():
+		_hint.text = "%s step through the flags and stars   ·   %s back" % [InputMode.pad_name("dpad"), InputMode.pad_name("back")]
+		back_button.subtitle = InputMode.pad_name("back")
+	else:
+		_hint.text = "Point at a flag or a star   ·   ← → step through   ·   Esc back"
+		back_button.subtitle = "Esc"
+
+
 func open_for(p: PlayerProfile) -> void:
 	profile = p
 	chips = [

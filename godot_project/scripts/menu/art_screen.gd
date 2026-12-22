@@ -25,6 +25,18 @@ func _ready() -> void:
 	_build()
 	resized.connect(_layout)
 	_layout()
+	add_to_group(&"input_device_listeners")
+	_update_hints()
+
+
+## Called when the player switches between keyboard and controller.
+func on_input_device_changed() -> void:
+	_update_hints()
+
+
+## Subclasses word their key hints for the device in use (InputMode).
+func _update_hints() -> void:
+	pass
 
 
 ## Subclasses create their controls here (art exists, behind them).
@@ -43,6 +55,7 @@ func open() -> void:
 	art.process_mode = Node.PROCESS_MODE_INHERIT
 	_time = 0.0
 	intro = 0.0
+	_update_hints()
 	_layout()
 	modulate.a = 0.0
 	var t := create_tween()

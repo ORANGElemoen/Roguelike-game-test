@@ -69,17 +69,17 @@ Each grade changes only numbers in a copy of the expedition config, so the map, 
 
 | Grade | Name | Adds | Summit (careful, best card) | Summit (sloppy) |
 | --- | --- | --- | --- | --- |
-| 0 | Standard | The game as it is | 51% | 30% |
-| 1 | Thin air | Points targets 10% higher | 47% | 29% |
-| 2 | Cold hands | Start with 90 Grip, not 100 | 39% | 26% |
-| 3 | Short trails | Walks restore 10 Stamina, not 20 | 31% | 20% |
-| 4 | Hard slips | A missed target costs half as much Grip again | 26% | 11% |
-| 5 | Cold camps | Rest camps restore 20 Grip and 40 Stamina, not 30 and 60 | 21% | 9% |
-| 6 | Scarce caches | Supply caches give 10 Supplies, 8 Grip and 15 Stamina, not 20, 15 and 30 | 16% | 5% |
-| 7 | Storm season | Every hazard hits for 4 more Grip | 12% | 2% |
-| 8 | Heavy packs | Every move costs 10% more Stamina and Grip | 9% | 3% |
+| 0 | Standard | The game as it is | 50% | 19% |
+| 1 | Thin air | Points targets 10% higher | 43% | 17% |
+| 2 | Cold hands | Start with 90 Grip, not 100 | 34% | 15% |
+| 3 | Short trails | Walks restore 10 Stamina, not 20 | 21% | 9% |
+| 4 | Hard slips | A missed target costs half as much Grip again | 17% | 2% |
+| 5 | Cold camps | Rest camps restore 20 Grip and 40 Stamina, not 30 and 60 | 10% | 2% |
+| 6 | Scarce caches | Supply caches give 10 Supplies, 8 Grip and 15 Stamina, not 20, 15 and 30 | 9% | 2% |
+| 7 | Storm season | Every hazard hits for 4 more Grip | 9% | 2% |
+| 8 | Heavy packs | Every move costs 10% more Stamina and Grip | 5% | 0% |
 
-Autopilot, 100 to 200 runs each, `balance_report.gd -- --quick --grade=N`. Storm season also raises the Grip each section's test climb starts from by 15, because otherwise the generator rebuilds stormy sections into gentler ones and the rule does nothing (it measured no harder before that).
+Autopilot, 100 runs each, `balance_report.gd -- --quick --grade=N`, measured again on 22 December 2026 after map events and the major challenges' special rules landed (both made every grade harder; Grade 0 sloppy play went from 30% to 19%). Storm season also raises the Grip each section's test climb starts from by 15, because otherwise the generator rebuilds stormy sections into gentler ones and the rule does nothing (it measured no harder before that).
 
 ## Checking it
 
@@ -93,5 +93,5 @@ godot --resolution 1280x720 -- --capture-progress=/tmp/progress  # the screens (
 ## Open for Orange
 
 - The milestone list and which cards start locked.
-- Whether Grade 0 at 51% for careful play and Grade 8 at 9% is the right range.
+- Whether Grade 0 at 50% for careful play and Grade 8 at 5% is the right range. Grades VI and VII measure about the same now.
 - Cosmetics (decision 42) aren't in yet.

@@ -96,6 +96,14 @@ func _build() -> void:
 		_streaks.append([rng.randf(), rng.randf(), rng.randf_range(0.9, 1.6), rng.randf_range(60.0, 160.0)])
 
 
+func _update_hints() -> void:
+	if start_button == null:
+		return
+	var pad := InputMode.using_pad()
+	start_button.subtitle = InputMode.pad_name("accept") if pad else "Enter"
+	back_button.subtitle = InputMode.pad_name("back") if pad else "Esc"
+
+
 ## Opens with [param p]'s open grades and kits, on its last picks.
 func open_for(p: PlayerProfile, base: ExpeditionConfig) -> void:
 	profile = p
