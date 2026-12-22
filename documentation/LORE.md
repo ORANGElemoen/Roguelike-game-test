@@ -112,6 +112,196 @@ She texted back: *Lovely. Where’s that?*
 
 He didn’t answer. He packed up and walked onto the ice.
 
+### 5. The glacier
+
+The glacier is where Old Tally stops pretending to be friendly.
+
+Everything is blue and white and very loud. The ice cracks like gunshots in the night. Crevasses open between one morning and the next, and the snow bridges over them are old and soft and lie to you. On a cold snap every move takes twice the breath. After fresh snow you can’t see where the hard ice ends and the holes begin. And then some mornings the air goes perfectly still and the whole valley glitters, and Jeff would sit on a sheltered ledge with his flask and feel, for a minute, like the luckiest accountant alive.
+
+It was on the glacier that he met Prue.
+
+Prue Aldana is a trader, and she has been walking Old Tally’s trails with a mule called Biscuit for longer than she will say. She sells cards, which is what the climbers call the tricks and techniques and bits of kit that keep you alive up there: a bolt anchor, a new way of breathing, a pair of crampons with the points filed just so. She takes payment in **Supplies**, the mountain’s only real currency, because, as she says, “money’s no use on a ledge, but a tin of beans is.” She always has one thing on sale. She always says it’s a mistake to sell it that cheap. She always sells it anyway.
+
+“You’re June’s boy,” she said, the first time. Everybody says that.
+
+“Grandson.”
+
+“She bought her first crampons off my mother,” said Prue. “Haggled her down to half price and then tipped her double. Never understood that woman.” She put a hot meal in front of Jeff without being asked and charged him for it anyway.
+
+He met Dez on the glacier too. Dez was sitting on a ledge above a crevasse with a twisted ankle and an empty pack, and waved Jeff over with the air of someone who did this a lot. Jeff shared his food. Dez gave him a spare card from the bottom of their pack in return, a good one, and explained that they kept getting stranded because they kept stopping to help other people who were stranded, which was, Dez admitted, “a bit of a loop.”
+
+Jeff would meet Dez stranded on a ledge on almost every expedition after that. It never once stopped being a surprise to either of them.
+
+Halfway across the glacier, Jeff found an ice cave: a blue mouth in the wall, out of the wind, humming faintly the way Nana had described it. Something glinted deep inside. He went in. The floor turned out to be a slide, and he went down it on his back for about forty metres, shouting, and came out at the bottom with a bruised tailbone and an old climber’s cache frozen into the wall beside him. Inside, wrapped in oilcloth, was a card. The tin was stamped with a sprig of juniper.
+
+He’d seen that crest before, on another rusted tin he’d dug out of the scree on the lower slopes. And on the hook of the old fixed rope on the first pitch, the one that “nobody had the manners to take down.”
+
+Nana June had left these. Decades ago, for whoever came next.
+
+### 6. The Great Icefall
+
+At the top of the glacier, the ice falls off a cliff in slow motion. It’s a frozen river of towers and blocks and crevasses, tipped up on its end and creaking under its own weight. This is the Great Icefall, the second of Old Tally’s great climbs, and it is alive.
+
+The towers are called seracs, and they lean. When one comes down near you, the whole icefall shifts, and every tower above leans a little further. The guides call it **Shifting Seracs**: every hazard you fail to answer makes the next one worse. Answer them, and the icefall stays put. Ignore them, and the icefall starts to come down in earnest.
+
+And it is cold in a way the lower mountain never is. The resting ledges are no comfort. You sit on them and your hands don’t warm and your lungs don’t fill. That’s **Bitter Cold**: a ledge gives you half the breath back and none of the grip.
+
+Jeff did not get through the Icefall on his first try. Or his second. On his third expedition he got two-thirds of the way up, ignored one creaking tower because he was out of cards, and then spent the remaining third of the climb being chased up the ice by bits of the icefall like a man running up an escalator full of falling fridges. He woke up on the inn’s doorstep. Mags said, “Seracs?” and he said, “Seracs,” and she nodded and poured the tea.
+
+The thing that got him through, in the end, was not a card. It was Hennie.
+
+Hennie keeps the mountain hut below the Icefall: a stone hut tucked under the cliff, with smoke curling out of the chimney and a woodpile the size of a bus. He is huge and quiet and makes a stew that climbers have been known to cry over. You can pay him for a bed and a meal. You can chop wood for your supper. If you’re broke, he’ll let you sleep in the woodshed and pretend he didn’t notice.
+
+Hennie had been apprenticed to the hut’s old keeper, a terrible cook called Arthur Morrow who had once been sent down fourteen times in a single season, and who married the woman who finally showed him the way up.
+
+“Your grandad,” said Hennie, stirring the stew. “He used to say the Icefall’s like an argument with your wife. You answer every point she makes, as it comes, calmly, or the whole thing comes down on your head.”
+
+“Did Nana know he said that?”
+
+“She’s the one who told him.”
+
+On his fourth expedition, Jeff answered every point the Icefall made, as it came, calmly. And the Icefall let him through.
+
+### 7. Summit Ridge
+
+Above the Icefall, Old Tally narrows to a ridge so thin you could straddle it like a horse, if the horse were two kilometres high and trying to throw you off.
+
+The sky up there is a deep navy, almost black at the top, with a rosy band along the horizon at any hour of the day. The air is thin enough that every move costs more breath than it should. The wind on a bad day tears at the ridge hard enough to lift a man off his feet. In a whiteout, Jeff couldn’t see his own boots. And on a rare blue-sky day, the stillness was so complete that he could hear his own heartbeat in his ears, and Nana’s watch ticking on his wrist.
+
+On the ridge, he met the Apex lot: a big, well-funded expedition with matching jackets and a drone. They were the kind of climbers who called every move “sending it” and filmed themselves eating lunch. They looked at Jeff’s boots the way Mags had. But they shared a brew with him and swapped route notes, and when he traded them one of his cards, they gave him a better one back and seemed slightly embarrassed about it. By the third expedition, their leader, Kasia, was saving Jeff a seat by the stove.
+
+Near the top of the ridge, the clouds parted.
+
+The whole range lay below him. The glacier, the Icefall, the lower slopes, the pines, and very far down, a scatter of roofs that was Tallyford. Somewhere in there was Juniper Lane, and Nana’s old cottage, and Juniper House, where she was probably doing the crossword in pen and telling a nurse the tea was weak.
+
+For a moment, the mountain felt kind.
+
+Jeff sat on the ridge and let his hands stop shaking. Then he got up and went to finish it.
+
+### 8. The Summit
+
+The last climb on Old Tally is simply called the Summit, and it is the hardest thing on the mountain.
+
+The air is so thin by now that every move costs a quarter more breath than it ought to. That’s **Thin Air**. And the very top, the last three moves, is a pitch of exposed rock and ice with nothing beneath it but sky. The mountain watches those three moves more closely than anything else you’ll do on it. Climb them well and they count double on your tally. Get them wrong and they hit you half again as hard. The guides call it **The Final Pitch**, and they don’t joke about it.
+
+Jeff climbed the Final Pitch on his fifth expedition with no cards left in his hand, no Stamina to speak of, Kevin the chalk bag empty, and the hum so loud in his ears he couldn’t hear the wind. He pulled over the last block onto a little platform of snow the size of a kitchen table, and there was nowhere higher to go.
+
+He sat down. He cried a bit, which he would later deny to Mags. And then he looked for the register.
+
+It was where Nana had said it would be: a tin box, painted red once, chained to an iron stake in the rock. Inside was a fat old notebook wrapped in plastic. The first page said, in a handwriting he knew better than his own:
+
+*Old Tally. Summit register. Sign in, mind your manners, and put the lid back on.*
+
+*1966. J. Morrow. Not bad. Next time, harder.*
+
+The rest of the book was blank. Every page. Jeff flicked through it twice, then a third time, his heart sinking. There should have been dozens of entries. June had climbed it again and again.
+
+Then, as he watched, on the second page, a line of faded ink came slowly up through the paper, like a photo developing.
+
+*1966, still. I’ve been sat up here an hour and I don’t want to go down. Arty will say I’m showing off. I say I’m just getting started. Here’s what the summit looks like at sunrise, in case whoever reads this ever wondered...*
+
+It went on for a page. It was about the colour of the sky. It was about a raven, and a sandwich. It was about a man called Arthur who couldn’t climb and couldn’t cook and who had walked her to the foot of the mountain that morning and said he’d keep the kettle on.
+
+Jeff signed the register underneath. *J. Morrow (the other one). Here to fetch her.* He read the page three times so he wouldn’t forget it. Then he started down.
+
+### 9. Reading to Nana
+
+He read it to her the next afternoon, in her room at Juniper House, with the window open and the mountain filling it.
+
+She listened with her eyes closed. When he got to the raven, she smiled. When he got to the sandwich, she said, “Cheese and pickle,” quietly, before he’d read the words. And when he got to Arthur and the kettle, she opened her eyes and looked out of the window for a long time.
+
+“That’s Old Tally,” she said. “Isn’t it.”
+
+“Yes, Nana.”
+
+“I climbed that.”
+
+“You did.”
+
+She looked at him, properly, the way she used to look at him when he came home from school with grazed knees. “Did you?”
+
+“Yesterday.”
+
+Nana June considered this. Then she reached over and tapped the watch on his wrist with one finger, exactly where the glass was cracked. “Not bad,” she said. “Next time, harder.”
+
+He went back to the inn that night and asked Mags what she’d meant. Mags pointed up at the tally board. Next to his name, below his best tally, a new mark had appeared in chalk that nobody at the inn had written: a single short line.
+
+“Grade one,” said Mags. “The mountain’s noticed you. It’ll be harder now. Every time you top out, it gets harder.” She topped up his tea. “That’s what June did, you know. Climbed it, came down, and went back up harder. Nine times. Nobody else ever went past four.”
+
+“Why did she keep going?”
+
+Mags shrugged. “Ask her register,” she said.
+
+### 10. Grade by grade
+
+So Jeff kept climbing, and the mountain kept getting harder, and every time he reached the top, another of June’s pages came up through the paper.
+
+They were never in a hurry. A page only appeared to someone who had climbed Old Tally the way June had climbed it when she wrote it. She had made the mountain harder for herself one rule at a time, and the mountain, which keeps score of everything, had remembered every rule. Now it held Jeff to them.
+
+**Grade 1 · Thin air.** *1968.* The mountain expected more of her now. Every pitch wanted a bigger tally. June wrote about learning to keep the hum going from one move to the next, “like carrying a full cup of tea up the stairs without looking at it.” Jeff read it to her and she laughed out loud, and said, “Don’t think, Jeffrey. Hum.” It was the first time she’d said his name like that in months.
+
+**Grade 2 · Cold hands.** *1971.* June climbed in early winter and started each day with less grip than she’d like. Arthur knitted her a pair of gloves so bad that they stuck to everything, and she wore them anyway. They were married that spring, in the hut under the Icefall, and the stew was terrible. In her room at Juniper House, Nana June told Jeff about the stew for twenty minutes without stopping. The nurses came in to see what the laughing was.
+
+**Grade 3 · Short trails.** *1974.* Jeff’s mum, Lily, had been born the year before. June climbed with short breaks between pitches because, she wrote, “the walk always feels shorter when somebody’s waiting at home.” Jeff phoned his mum that night, in Perth, where she runs a dive shop and calls on Sundays. He read her the page. Lily was quiet for a long time, and then said, “She never told me she climbed it with me in mind.”
+
+**Grade 4 · Hard slips.** *1977.* June’s worst slip. She missed what the mountain expected of her on a pitch near the top, slid twenty metres down the rock and stopped on a ledge with her fingers raw. She climbed back up and finished it. *A slip’s not a fall,* she wrote. *A fall is the mountain’s opinion. A slip is just yours, and you can change your mind.* Jeff wrote that on a strip of tape and stuck it inside his helmet.
+
+**Grade 5 · Cold camps.** *1984.* This page was short. Arthur had died that winter. The camps were cold, June wrote, and there was nobody at the bottom keeping the kettle on, and she had climbed anyway because it was the only thing that felt like him. Jeff nearly didn’t read it to her. He did, in the end, holding her hand. She didn’t cry. She said, “I didn’t want that one back.” And then, after a while: “I’m glad it’s back.”
+
+**Grade 6 · Scarce caches.** *1987.* The mountain had started giving her less: thinner caches, fewer supplies, emptier tins in the scree. So June started leaving her own, stamped with the juniper crest, for climbers who’d come after. She fixed ropes on the worst pitches. *The mountain gives you less,* she wrote, *so give more.* After that page, Jeff started leaving his spare Supplies in caches on the way down. Dez found one of them on a later expedition and was so moved that they got stranded again.
+
+**Grade 7 · Storm season.** *1989.* Lily was pregnant. June climbed through every storm the mountain could throw at her that year, hail like gravel and wind like a slammed door, because, she wrote, “I’d like to finish this before the baby’s big enough to ask me to take him up.” Jeff read it twice to himself on the summit, in a hailstorm, with the register shielded under his jacket. The baby was him.
+
+### 11. Heavy packs
+
+Grade 8 is called Heavy Packs, and it is the last grade. Every move costs more, on every pitch, all the way up. It is the grade nobody but June Morrow had ever finished.
+
+Jeff fell on it eleven times.
+
+He fell off the Old Buttress twice, the Icefall six times, and the Final Pitch three times, the last time one move from the top. He woke up on the doorstep of the Sent-Down Inn so often that Mags started leaving a cushion out. Gerald the marmot stole his lunch on nine of those eleven expeditions. Prue put him on a loyalty scheme. Kasia and the Apex lot filmed a short documentary about him called *The Accountant*, which got eleven million views and which he has never watched.
+
+He got through, in the end, the way June had: by carrying less and leaving more. He gave his best cards to Dez. He left caches. He took the hot meal from Prue and didn’t haggle. He answered the Icefall calmly, point by point. And on the Final Pitch, with the hum in his ears and nothing beneath him but sky, he heard the watch on his wrist ticking very loudly, and climbed the last three moves without once looking down.
+
+The last page came up through the paper slowly, as if the mountain wasn’t quite ready to let it go.
+
+*1990. Jeffrey.*
+
+*You’re reading this, so I’ve forgotten. I’m sorry about that, love. My mum forgot everything in the end, and I always knew I would too. So I made a deal with the old thing. It keeps everything that’s ever been climbed on it. That’s what the tally is, you know. Every move anybody ever made up here, counted and kept. I asked it to keep mine. All of them. And I told it that when they started to go, it should take them up here and hold them till you came to fetch them.*
+
+*It agreed, on its usual terms. Harder every time. It’s a fair old mountain. It isn’t kind.*
+
+*I didn’t climb for the summit, you know. I climbed because every time I came down, somebody was waiting with the kettle on. First Arty. Then your mum. Now you. You’re four days old and you’ve got a face like a cross potato, and you’re the reason I don’t need to come up here any more.*
+
+*So take me down. Put the kettle on. And then, if you want, come back up and write your own.*
+
+*Not bad, Jeffrey. Not bad at all.*
+
+### 12. Jeff’s page
+
+He read it to her on a blue-sky afternoon, with the window open.
+
+When he’d finished, Nana June looked out at Old Tally for a long time. Then she told him about it. All of it, from the start. The raven and the sandwich. The terrible gloves. Grandad Arthur and the fourteen falls. The slip on the top pitch. The caches. The storms. She talked until the light went orange on the lower slopes and the nurses brought the tea, which she said was too weak.
+
+“Did you sign it?” she asked him, at the end.
+
+“Every time.”
+
+“What did you write?”
+
+Jeff went a bit pink. “Mostly ‘J. Morrow, here to fetch her.’ Once I wrote ‘Gerald, if you’re reading this, I want my biscuits back.’”
+
+Nana June sighed the long-suffering sigh of a woman whose grandson has climbed the hardest mountain in the world nine times and still writes like an accountant. “Go back,” she said, “and write a proper page.”
+
+The next morning, Jeff walked into the Sent-Down Inn in boots that were no longer new, ordered a cup of tea and asked Mags whether the mountain had moved in the night.
+
+“It always moves,” said Mags.
+
+On the tally board, beside his name, in the mountain’s chalk, there was a new mark that hadn’t been there before. It wasn’t a grade. It was a little sprig of juniper.
+
+Jeff wound the watch, shouldered his pack, and went to write his own page.
+
+*The end of the beginning.*
+
 ## Jeff
 
 Jeff Morrow is an ordinary man doing an extraordinary thing out of love, and he is not very good at it to begin with.
@@ -369,193 +559,3 @@ The lore leaves room for most features already on the roadmap, and for a few new
 - **Serious:** Jeff is a disgraced mountain guide who lost a client on Old Tally and climbs to find out what happened. Strong drama, but darker than the game’s warm art, and it doesn’t explain why falls send you home.
 
 I went with Nana June because it explains every system (the changing routes, being sent down, the score, the grades) and still leaves room for jokes on every run.
-
-### 5. The glacier
-
-The glacier is where Old Tally stops pretending to be friendly.
-
-Everything is blue and white and very loud. The ice cracks like gunshots in the night. Crevasses open between one morning and the next, and the snow bridges over them are old and soft and lie to you. On a cold snap every move takes twice the breath. After fresh snow you can’t see where the hard ice ends and the holes begin. And then some mornings the air goes perfectly still and the whole valley glitters, and Jeff would sit on a sheltered ledge with his flask and feel, for a minute, like the luckiest accountant alive.
-
-It was on the glacier that he met Prue.
-
-Prue Aldana is a trader, and she has been walking Old Tally’s trails with a mule called Biscuit for longer than she will say. She sells cards, which is what the climbers call the tricks and techniques and bits of kit that keep you alive up there: a bolt anchor, a new way of breathing, a pair of crampons with the points filed just so. She takes payment in **Supplies**, the mountain’s only real currency, because, as she says, “money’s no use on a ledge, but a tin of beans is.” She always has one thing on sale. She always says it’s a mistake to sell it that cheap. She always sells it anyway.
-
-“You’re June’s boy,” she said, the first time. Everybody says that.
-
-“Grandson.”
-
-“She bought her first crampons off my mother,” said Prue. “Haggled her down to half price and then tipped her double. Never understood that woman.” She put a hot meal in front of Jeff without being asked and charged him for it anyway.
-
-He met Dez on the glacier too. Dez was sitting on a ledge above a crevasse with a twisted ankle and an empty pack, and waved Jeff over with the air of someone who did this a lot. Jeff shared his food. Dez gave him a spare card from the bottom of their pack in return, a good one, and explained that they kept getting stranded because they kept stopping to help other people who were stranded, which was, Dez admitted, “a bit of a loop.”
-
-Jeff would meet Dez stranded on a ledge on almost every expedition after that. It never once stopped being a surprise to either of them.
-
-Halfway across the glacier, Jeff found an ice cave: a blue mouth in the wall, out of the wind, humming faintly the way Nana had described it. Something glinted deep inside. He went in. The floor turned out to be a slide, and he went down it on his back for about forty metres, shouting, and came out at the bottom with a bruised tailbone and an old climber’s cache frozen into the wall beside him. Inside, wrapped in oilcloth, was a card. The tin was stamped with a sprig of juniper.
-
-He’d seen that crest before, on another rusted tin he’d dug out of the scree on the lower slopes. And on the hook of the old fixed rope on the first pitch, the one that “nobody had the manners to take down.”
-
-Nana June had left these. Decades ago, for whoever came next.
-
-### 6. The Great Icefall
-
-At the top of the glacier, the ice falls off a cliff in slow motion. It’s a frozen river of towers and blocks and crevasses, tipped up on its end and creaking under its own weight. This is the Great Icefall, the second of Old Tally’s great climbs, and it is alive.
-
-The towers are called seracs, and they lean. When one comes down near you, the whole icefall shifts, and every tower above leans a little further. The guides call it **Shifting Seracs**: every hazard you fail to answer makes the next one worse. Answer them, and the icefall stays put. Ignore them, and the icefall starts to come down in earnest.
-
-And it is cold in a way the lower mountain never is. The resting ledges are no comfort. You sit on them and your hands don’t warm and your lungs don’t fill. That’s **Bitter Cold**: a ledge gives you half the breath back and none of the grip.
-
-Jeff did not get through the Icefall on his first try. Or his second. On his third expedition he got two-thirds of the way up, ignored one creaking tower because he was out of cards, and then spent the remaining third of the climb being chased up the ice by bits of the icefall like a man running up an escalator full of falling fridges. He woke up on the inn’s doorstep. Mags said, “Seracs?” and he said, “Seracs,” and she nodded and poured the tea.
-
-The thing that got him through, in the end, was not a card. It was Hennie.
-
-Hennie keeps the mountain hut below the Icefall: a stone hut tucked under the cliff, with smoke curling out of the chimney and a woodpile the size of a bus. He is huge and quiet and makes a stew that climbers have been known to cry over. You can pay him for a bed and a meal. You can chop wood for your supper. If you’re broke, he’ll let you sleep in the woodshed and pretend he didn’t notice.
-
-Hennie had been apprenticed to the hut’s old keeper, a terrible cook called Arthur Morrow who had once been sent down fourteen times in a single season, and who married the woman who finally showed him the way up.
-
-“Your grandad,” said Hennie, stirring the stew. “He used to say the Icefall’s like an argument with your wife. You answer every point she makes, as it comes, calmly, or the whole thing comes down on your head.”
-
-“Did Nana know he said that?”
-
-“She’s the one who told him.”
-
-On his fourth expedition, Jeff answered every point the Icefall made, as it came, calmly. And the Icefall let him through.
-
-### 7. Summit Ridge
-
-Above the Icefall, Old Tally narrows to a ridge so thin you could straddle it like a horse, if the horse were two kilometres high and trying to throw you off.
-
-The sky up there is a deep navy, almost black at the top, with a rosy band along the horizon at any hour of the day. The air is thin enough that every move costs more breath than it should. The wind on a bad day tears at the ridge hard enough to lift a man off his feet. In a whiteout, Jeff couldn’t see his own boots. And on a rare blue-sky day, the stillness was so complete that he could hear his own heartbeat in his ears, and Nana’s watch ticking on his wrist.
-
-On the ridge, he met the Apex lot: a big, well-funded expedition with matching jackets and a drone. They were the kind of climbers who called every move “sending it” and filmed themselves eating lunch. They looked at Jeff’s boots the way Mags had. But they shared a brew with him and swapped route notes, and when he traded them one of his cards, they gave him a better one back and seemed slightly embarrassed about it. By the third expedition, their leader, Kasia, was saving Jeff a seat by the stove.
-
-Near the top of the ridge, the clouds parted.
-
-The whole range lay below him. The glacier, the Icefall, the lower slopes, the pines, and very far down, a scatter of roofs that was Tallyford. Somewhere in there was Juniper Lane, and Nana’s old cottage, and Juniper House, where she was probably doing the crossword in pen and telling a nurse the tea was weak.
-
-For a moment, the mountain felt kind.
-
-Jeff sat on the ridge and let his hands stop shaking. Then he got up and went to finish it.
-
-### 8. The Summit
-
-The last climb on Old Tally is simply called the Summit, and it is the hardest thing on the mountain.
-
-The air is so thin by now that every move costs a quarter more breath than it ought to. That’s **Thin Air**. And the very top, the last three moves, is a pitch of exposed rock and ice with nothing beneath it but sky. The mountain watches those three moves more closely than anything else you’ll do on it. Climb them well and they count double on your tally. Get them wrong and they hit you half again as hard. The guides call it **The Final Pitch**, and they don’t joke about it.
-
-Jeff climbed the Final Pitch on his fifth expedition with no cards left in his hand, no Stamina to speak of, Kevin the chalk bag empty, and the hum so loud in his ears he couldn’t hear the wind. He pulled over the last block onto a little platform of snow the size of a kitchen table, and there was nowhere higher to go.
-
-He sat down. He cried a bit, which he would later deny to Mags. And then he looked for the register.
-
-It was where Nana had said it would be: a tin box, painted red once, chained to an iron stake in the rock. Inside was a fat old notebook wrapped in plastic. The first page said, in a handwriting he knew better than his own:
-
-*Old Tally. Summit register. Sign in, mind your manners, and put the lid back on.*
-
-*1966. J. Morrow. Not bad. Next time, harder.*
-
-The rest of the book was blank. Every page. Jeff flicked through it twice, then a third time, his heart sinking. There should have been dozens of entries. June had climbed it again and again.
-
-Then, as he watched, on the second page, a line of faded ink came slowly up through the paper, like a photo developing.
-
-*1966, still. I’ve been sat up here an hour and I don’t want to go down. Arty will say I’m showing off. I say I’m just getting started. Here’s what the summit looks like at sunrise, in case whoever reads this ever wondered...*
-
-It went on for a page. It was about the colour of the sky. It was about a raven, and a sandwich. It was about a man called Arthur who couldn’t climb and couldn’t cook and who had walked her to the foot of the mountain that morning and said he’d keep the kettle on.
-
-Jeff signed the register underneath. *J. Morrow (the other one). Here to fetch her.* He read the page three times so he wouldn’t forget it. Then he started down.
-
-### 9. Reading to Nana
-
-He read it to her the next afternoon, in her room at Juniper House, with the window open and the mountain filling it.
-
-She listened with her eyes closed. When he got to the raven, she smiled. When he got to the sandwich, she said, “Cheese and pickle,” quietly, before he’d read the words. And when he got to Arthur and the kettle, she opened her eyes and looked out of the window for a long time.
-
-“That’s Old Tally,” she said. “Isn’t it.”
-
-“Yes, Nana.”
-
-“I climbed that.”
-
-“You did.”
-
-She looked at him, properly, the way she used to look at him when he came home from school with grazed knees. “Did you?”
-
-“Yesterday.”
-
-Nana June considered this. Then she reached over and tapped the watch on his wrist with one finger, exactly where the glass was cracked. “Not bad,” she said. “Next time, harder.”
-
-He went back to the inn that night and asked Mags what she’d meant. Mags pointed up at the tally board. Next to his name, below his best tally, a new mark had appeared in chalk that nobody at the inn had written: a single short line.
-
-“Grade one,” said Mags. “The mountain’s noticed you. It’ll be harder now. Every time you top out, it gets harder.” She topped up his tea. “That’s what June did, you know. Climbed it, came down, and went back up harder. Nine times. Nobody else ever went past four.”
-
-“Why did she keep going?”
-
-Mags shrugged. “Ask her register,” she said.
-
-### 10. Grade by grade
-
-So Jeff kept climbing, and the mountain kept getting harder, and every time he reached the top, another of June’s pages came up through the paper.
-
-They were never in a hurry. A page only appeared to someone who had climbed Old Tally the way June had climbed it when she wrote it. She had made the mountain harder for herself one rule at a time, and the mountain, which keeps score of everything, had remembered every rule. Now it held Jeff to them.
-
-**Grade 1 · Thin air.** *1968.* The mountain expected more of her now. Every pitch wanted a bigger tally. June wrote about learning to keep the hum going from one move to the next, “like carrying a full cup of tea up the stairs without looking at it.” Jeff read it to her and she laughed out loud, and said, “Don’t think, Jeffrey. Hum.” It was the first time she’d said his name like that in months.
-
-**Grade 2 · Cold hands.** *1971.* June climbed in early winter and started each day with less grip than she’d like. Arthur knitted her a pair of gloves so bad that they stuck to everything, and she wore them anyway. They were married that spring, in the hut under the Icefall, and the stew was terrible. In her room at Juniper House, Nana June told Jeff about the stew for twenty minutes without stopping. The nurses came in to see what the laughing was.
-
-**Grade 3 · Short trails.** *1974.* Jeff’s mum, Lily, had been born the year before. June climbed with short breaks between pitches because, she wrote, “the walk always feels shorter when somebody’s waiting at home.” Jeff phoned his mum that night, in Perth, where she runs a dive shop and calls on Sundays. He read her the page. Lily was quiet for a long time, and then said, “She never told me she climbed it with me in mind.”
-
-**Grade 4 · Hard slips.** *1977.* June’s worst slip. She missed what the mountain expected of her on a pitch near the top, slid twenty metres down the rock and stopped on a ledge with her fingers raw. She climbed back up and finished it. *A slip’s not a fall,* she wrote. *A fall is the mountain’s opinion. A slip is just yours, and you can change your mind.* Jeff wrote that on a strip of tape and stuck it inside his helmet.
-
-**Grade 5 · Cold camps.** *1984.* This page was short. Arthur had died that winter. The camps were cold, June wrote, and there was nobody at the bottom keeping the kettle on, and she had climbed anyway because it was the only thing that felt like him. Jeff nearly didn’t read it to her. He did, in the end, holding her hand. She didn’t cry. She said, “I didn’t want that one back.” And then, after a while: “I’m glad it’s back.”
-
-**Grade 6 · Scarce caches.** *1987.* The mountain had started giving her less: thinner caches, fewer supplies, emptier tins in the scree. So June started leaving her own, stamped with the juniper crest, for climbers who’d come after. She fixed ropes on the worst pitches. *The mountain gives you less,* she wrote, *so give more.* After that page, Jeff started leaving his spare Supplies in caches on the way down. Dez found one of them on a later expedition and was so moved that they got stranded again.
-
-**Grade 7 · Storm season.** *1989.* Lily was pregnant. June climbed through every storm the mountain could throw at her that year, hail like gravel and wind like a slammed door, because, she wrote, “I’d like to finish this before the baby’s big enough to ask me to take him up.” Jeff read it twice to himself on the summit, in a hailstorm, with the register shielded under his jacket. The baby was him.
-
-### 11. Heavy packs
-
-Grade 8 is called Heavy Packs, and it is the last grade. Every move costs more, on every pitch, all the way up. It is the grade nobody but June Morrow had ever finished.
-
-Jeff fell on it eleven times.
-
-He fell off the Old Buttress twice, the Icefall six times, and the Final Pitch three times, the last time one move from the top. He woke up on the doorstep of the Sent-Down Inn so often that Mags started leaving a cushion out. Gerald the marmot stole his lunch on nine of those eleven expeditions. Prue put him on a loyalty scheme. Kasia and the Apex lot filmed a short documentary about him called *The Accountant*, which got eleven million views and which he has never watched.
-
-He got through, in the end, the way June had: by carrying less and leaving more. He gave his best cards to Dez. He left caches. He took the hot meal from Prue and didn’t haggle. He answered the Icefall calmly, point by point. And on the Final Pitch, with the hum in his ears and nothing beneath him but sky, he heard the watch on his wrist ticking very loudly, and climbed the last three moves without once looking down.
-
-The last page came up through the paper slowly, as if the mountain wasn’t quite ready to let it go.
-
-*1990. Jeffrey.*
-
-*You’re reading this, so I’ve forgotten. I’m sorry about that, love. My mum forgot everything in the end, and I always knew I would too. So I made a deal with the old thing. It keeps everything that’s ever been climbed on it. That’s what the tally is, you know. Every move anybody ever made up here, counted and kept. I asked it to keep mine. All of them. And I told it that when they started to go, it should take them up here and hold them till you came to fetch them.*
-
-*It agreed, on its usual terms. Harder every time. It’s a fair old mountain. It isn’t kind.*
-
-*I didn’t climb for the summit, you know. I climbed because every time I came down, somebody was waiting with the kettle on. First Arty. Then your mum. Now you. You’re four days old and you’ve got a face like a cross potato, and you’re the reason I don’t need to come up here any more.*
-
-*So take me down. Put the kettle on. And then, if you want, come back up and write your own.*
-
-*Not bad, Jeffrey. Not bad at all.*
-
-### 12. Jeff’s page
-
-He read it to her on a blue-sky afternoon, with the window open.
-
-When he’d finished, Nana June looked out at Old Tally for a long time. Then she told him about it. All of it, from the start. The raven and the sandwich. The terrible gloves. Grandad Arthur and the fourteen falls. The slip on the top pitch. The caches. The storms. She talked until the light went orange on the lower slopes and the nurses brought the tea, which she said was too weak.
-
-“Did you sign it?” she asked him, at the end.
-
-“Every time.”
-
-“What did you write?”
-
-Jeff went a bit pink. “Mostly ‘J. Morrow, here to fetch her.’ Once I wrote ‘Gerald, if you’re reading this, I want my biscuits back.’”
-
-Nana June sighed the long-suffering sigh of a woman whose grandson has climbed the hardest mountain in the world nine times and still writes like an accountant. “Go back,” she said, “and write a proper page.”
-
-The next morning, Jeff walked into the Sent-Down Inn in boots that were no longer new, ordered a cup of tea and asked Mags whether the mountain had moved in the night.
-
-“It always moves,” said Mags.
-
-On the tally board, beside his name, in the mountain’s chalk, there was a new mark that hadn’t been there before. It wasn’t a grade. It was a little sprig of juniper.
-
-Jeff wound the watch, shouldered his pack, and went to write his own page.
-
-*The end of the beginning.*
