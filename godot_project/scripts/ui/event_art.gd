@@ -1,8 +1,10 @@
 class_name EventArt
 extends Control
 ## Code-drawn picture for a map event (placeholder art, like the card
-## illustrations: swap for painted pictures later). The sky and rock take
-## the act's colours; [member art] picks the scene.
+## illustrations). The sky and rock take the act's colours; [member art]
+## picks the scene. A painted picture saved as
+## assets/ui/events/<event id>.webp (or <art>.webp) replaces it (ArtSlots,
+## prompts in documentation/ART_PROMPTS.md).
 
 var art: StringName = &"storm":
 	set(v):
@@ -13,6 +15,16 @@ var sky_bottom: Color = Color(0.74, 0.82, 0.92)
 var rock: Color = Color("c98a55")
 var rock_dark: Color = Color("8a5a38")
 var _t: float = 0.0
+## The event's own id: its painted picture can be its own, or shared by art.
+var event_id: StringName = &"":
+	set(v):
+		event_id = v
+		queue_redraw()
+
+
+## The painted picture for this event, or null (the code-drawn one is used).
+func painted() -> Texture2D:
+	return ArtSlots.texture("events", [event_id, art])
 
 
 func _ready() -> void:
@@ -22,6 +34,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if painted() != null:
+		return
 	if art == &"storm" or art == &"hut" or art == &"view":
 		queue_redraw()
 
@@ -29,6 +43,11 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var w := size.x
 	var h := size.y
+	var tex := painted()
+	if tex != null:
+		ArtSlots.draw_cover(self, tex, Rect2(0, 0, w, h))
+		UIStyle.draw_vgradient(self, Rect2(0, h * 0.82, w, h * 0.18), Color(0, 0, 0, 0), Color(0, 0, 0, 0.3))
+		return
 	var top := sky_top
 	var bottom := sky_bottom
 	if art == &"storm":

@@ -111,6 +111,7 @@ func _build() -> void:
 	_hovered = -1
 	_art = EventArt.new()
 	_art.art = visit.event.art if visit.event != null else &"storm"
+	_art.event_id = visit.event.id if visit.event != null else &""
 	if act != null:
 		_art.sky_top = act.sky_top_color
 		_art.sky_bottom = act.sky_horizon_color
