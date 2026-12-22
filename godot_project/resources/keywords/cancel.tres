@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="KeywordDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/keyword_definition.gd" id="1_kw"]
+
+[resource]
+script = ExtResource("1_kw")
+id = &"cancel"
+title = "Cancel"
+words = PackedStringArray("cancel", "cancelled", "cancels")
+text = "A cancelled hazard does nothing when you reach it: no Grip lost and no slip, so your combo and multiplier are kept."
+color = Color(0.6627, 0.8314, 0.9412, 1)

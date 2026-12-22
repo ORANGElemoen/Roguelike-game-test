@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="KeywordDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/keyword_definition.gd" id="1_kw"]
+
+[resource]
+script = ExtResource("1_kw")
+id = &"momentum"
+title = "Momentum"
+words = PackedStringArray("momentum")
+text = "Builds with every clean move and pays for some active cards. It starts at 0 every climb."
+color = Color(0.9490, 0.7098, 0.2588, 1)

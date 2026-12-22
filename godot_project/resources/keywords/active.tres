@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="KeywordDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/keyword_definition.gd" id="1_kw"]
+
+[resource]
+script = ExtResource("1_kw")
+id = &"active"
+title = "Active card"
+words = PackedStringArray("active card")
+text = "Dealt into your hand from your climbing deck ({hand_size} per climb). Play it when the climb pauses, once per climb, up to {max_plays} per pause."
+color = Color(0.9490, 0.7098, 0.2588, 1)

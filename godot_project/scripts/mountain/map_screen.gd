@@ -36,7 +36,20 @@ var _new_pressed_at: int = -1
 const NEW_CONFIRM_MS := 3000
 
 
+## The hint line in keys, or in controller buttons while one is in use.
+func _hint_text() -> String:
+	if InputMode.using_pad():
+		return "← → choose a point   ·   %s go   ·   ↑ ↓ look   ·   %s back to you   ·   %s deck   ·   %s pause" % [InputMode.pad_name("accept"), InputMode.pad_name("select"), InputMode.pad_name("y"), InputMode.pad_name("start")]
+	return "Hover to inspect   ·   click a glowing point, then again or Enter   ·   ← → choose   ·   wheel / ↑ ↓ look   ·   Home back to you   ·   D deck   ·   N new expedition"
+
+
+func on_input_device_changed() -> void:
+	if _hint != null:
+		_hint.text = _hint_text()
+
+
 func _ready() -> void:
+	add_to_group(&"input_device_listeners")
 	view = MountainView.new()
 	add_child(view)
 	layer = CanvasLayer.new()
@@ -96,7 +109,7 @@ func refresh(animate: bool = true) -> void:
 		_selected = reach[0].id if reach.size() == 1 else -2
 	markers.selected_id = _selected
 	_show_node()
-	_hint.text = "Hover to inspect   ·   click a glowing point, then again or Enter   ·   ← → choose   ·   wheel / ↑ ↓ look   ·   Home back to you   ·   D deck   ·   N new expedition"
+	_hint.text = _hint_text()
 	if expedition.status != ExpeditionState.Status.CLIMBING:
 		show_end()
 	_layout()

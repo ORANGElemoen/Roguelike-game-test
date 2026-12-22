@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="KeywordDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/keyword_definition.gd" id="1_kw"]
+
+[resource]
+script = ExtResource("1_kw")
+id = &"technique"
+title = "Technique"
+words = PackedStringArray("technique")
+text = "Always on. It sits in your passive row and fires on every move, left to right, so its place in the row matters."
+color = Color(0.7882, 0.5412, 0.3333, 1)

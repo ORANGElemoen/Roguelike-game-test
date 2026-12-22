@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="KeywordDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/keyword_definition.gd" id="1_kw"]
+
+[resource]
+script = ExtResource("1_kw")
+id = &"perfect"
+title = "Perfect move"
+words = PackedStringArray("perfect")
+text = "No hazard hit, Stamina at least twice the move's cost before it, and enough Grip after it. Scores bonus points."
+color = Color(0.9255, 0.7765, 0.4314, 1)

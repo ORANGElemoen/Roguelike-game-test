@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="KeywordDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/keyword_definition.gd" id="1_kw"]
+
+[resource]
+script = ExtResource("1_kw")
+id = &"dangerous"
+title = "Dangerous move"
+words = PackedStringArray("dangerous")
+text = "A risky move worth the most points. The previews flag it as a warning."
+color = Color(0.9098, 0.3647, 0.2627, 1)

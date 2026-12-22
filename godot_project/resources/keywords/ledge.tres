@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="KeywordDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/keyword_definition.gd" id="1_kw"]
+
+[resource]
+script = ExtResource("1_kw")
+id = &"ledge"
+title = "Resting ledge"
+words = PackedStringArray("resting ledge", "ledge")
+text = "A ledge on the climb that gives Grip and Stamina back. The climb pauses there, so you can play active cards."
+color = Color(0.6627, 0.8314, 0.9412, 1)

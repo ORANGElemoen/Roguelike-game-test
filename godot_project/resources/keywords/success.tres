@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="KeywordDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/keyword_definition.gd" id="1_kw"]
+
+[resource]
+script = ExtResource("1_kw")
+id = &"success"
+title = "Success"
+words = PackedStringArray("success", "successful")
+text = "A clean move: the climber makes it without a hazard hit. A slip is not a success."
+color = Color(0.6039, 0.7961, 0.4235, 1)

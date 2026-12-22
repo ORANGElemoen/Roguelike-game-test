@@ -30,6 +30,7 @@ func _get_drag_data(at: Vector2) -> Variant:
 	if not play_drag_enabled:
 		return super._get_drag_data(at)
 	var ghost := CardView.new()
+	ghost.tips_enabled = false
 	ghost.setup(card, CardView.Layout.FULL, index, key_text)
 	ghost.set_state(playable, reason, used)
 	ghost.rotation = -0.06
@@ -38,6 +39,9 @@ func _get_drag_data(at: Vector2) -> Variant:
 	holder.add_child(ghost)
 	ghost.position = -at
 	set_drag_preview(holder)
+	var tips := get_node_or_null(^"/root/CardTips")
+	if tips != null:
+		tips.release(self)
 	_dragging = true
 	modulate.a = 0.3
 	play_drag_started.emit(self)

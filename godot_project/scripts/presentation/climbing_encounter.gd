@@ -120,6 +120,7 @@ signal finished(result: EncounterResult, state: RunState)
 
 
 func _ready() -> void:
+	add_to_group(&"input_device_listeners")
 	var args := OS.get_cmdline_user_args()
 	_smoke = auto_play or ("--smoke" in args and not expedition_mode)
 	_smoke_ward = "--ward" in args or auto_play
@@ -356,7 +357,9 @@ func is_section_over() -> bool:
 
 
 func _update_lock() -> void:
-	if can_reorder():
+	if can_reorder() and InputMode.using_pad():
+		hud.set_build_locked(false, "%s / %s pick a card, then ← → move it" % [InputMode.pad_name("lb"), InputMode.pad_name("rb")])
+	elif can_reorder():
 		hud.set_build_locked(false, "Drag to reorder  ·  or press 1-%d, then ← →" % mini(cards.size(), 9))
 	else:
 		hud.set_build_locked(true, "Locked while climbing  ·  reorder before or after the climb")
@@ -488,9 +491,33 @@ func _after_deck_change() -> void:
 	_update_lock()
 
 
+## Shift was held with the key being handled (Shift+Tab, the controller's LB).
+var _shift_tab: bool = false
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
+		_shift_tab = event.shift_pressed
 		handle_key(event.keycode)
+		_shift_tab = false
+
+
+## Tab / Shift+Tab (RB / LB on a controller): pick the next passive card,
+## then ← → move it. Same rules as 1-4.
+func _cycle_passive(step: int) -> void:
+	if cards.is_empty():
+		return
+	var n := mini(cards.size(), 9)
+	var next := (0 if step > 0 else n - 1) if _selected_card < 0 else posmod(_selected_card + step, n)
+	if _selected_card == next:
+		return
+	_toggle_passive(next)
+
+
+## The hint line follows the device (keys or controller buttons).
+func on_input_device_changed() -> void:
+	_update_hint()
+	_update_lock()
 
 
 ## Keyboard shortcuts complement the mouse; both drive the same actions.
@@ -551,7 +578,17 @@ func handle_key(keycode: Key) -> void:
 				presenter.playback_speed = SKIP_SPEED if _skipping else SPEEDS[_speed_index]
 				_update_hint()
 		KEY_LEFT, KEY_RIGHT:
-			_move_selected(-1 if keycode == KEY_LEFT else 1)
+			# A picked passive card moves; otherwise, in a pause, ← → walk
+			# the hand (the controller's way to pick a card).
+			var dir := -1 if keycode == KEY_LEFT else 1
+			if _selected_card < 0 and window:
+				hud.decision.key_cycle(dir)
+			else:
+				_move_selected(dir)
+		KEY_TAB:
+			# The passive row is under the hand during a pause.
+			if not window:
+				_cycle_passive(-1 if _shift_tab else 1)
 		_:
 			var n: int = keycode - KEY_1
 			if n >= 0 and n < mini(cards.size(), 9):
@@ -559,6 +596,15 @@ func handle_key(keycode: Key) -> void:
 
 
 func _update_hint() -> void:
+	if InputMode.using_pad():
+		var pad_deck := "   ·   %s deck" % InputMode.pad_name("y") if deck != null else ""
+		var pad_speed := "%s speed x%d   ·   %s %s" % [InputMode.pad_name("x"), int(SPEEDS[_speed_index]), InputMode.pad_name("rt"), "skipping to the next choice" if _skipping else "skip to the next choice"]
+		var pad_cards := "← → choose, %s play   ·   " % InputMode.pad_name("accept")
+		if expedition_mode:
+			hud.set_hint("%s%s%s%s" % [pad_cards, pad_speed, pad_deck, "   ·   %s pause" % InputMode.pad_name("start") if pause_hint else ""])
+		else:
+			hud.set_hint("%s%s%s" % [pad_cards, pad_speed, pad_deck])
+		return
 	var deck_hint := "   ·   D deck" if deck != null else ""
 	var speed := "Space speed x%d   ·   F %s" % [int(SPEEDS[_speed_index]), "skipping to the next choice" if _skipping else "skip to the next choice"]
 	if expedition_mode:

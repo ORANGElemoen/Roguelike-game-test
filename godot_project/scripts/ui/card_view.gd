@@ -3,6 +3,9 @@ extends Control
 ## One illustrated card: frame, cost gem, name, art, type line, effect text,
 ## keyboard shortcut and its play state.
 ##
+## Hovering the card (after a moment) or moving onto it with the keyboard or
+## a controller shows a tooltip explaining its keywords (CardTips).
+##
 ## States: hover (lifts and grows), selected (pulsing highlight), not
 ## playable (dimmed, with the reason on a ribbon), used, and a flash when the
 ## card triggers. The parent places the card by setting [member home]; the
@@ -37,7 +40,12 @@ var selected: bool = false:
 	set(value):
 		selected = value
 		_set_lift_target()
+		_update_tips()
+		if not playable:
+			_apply_dim()
 		queue_redraw()
+## Keyword tooltip on hover and focus (off for drag ghosts).
+var tips_enabled: bool = true
 var reorder_enabled: bool = false
 ## How far the card rises when hovered or selected (px).
 var lift_height: float = 26.0
@@ -87,8 +95,19 @@ func set_state(p_playable: bool, p_reason: String, p_used: bool = false) -> void
 	_reason.text = ("USED THIS SECTION" if used else reason)
 	_reason.visible = not playable
 	_reason_bg.visible = not playable
-	modulate = Color(1, 1, 1) if playable else Color(0.62, 0.58, 0.55)
+	_apply_dim()
 	queue_redraw()
+
+
+## Unplayable cards are dimmed, less so while selected so the keyboard or
+## controller focus stays easy to see.
+func _apply_dim() -> void:
+	if playable:
+		modulate = Color(1, 1, 1)
+	elif selected:
+		modulate = Color(0.88, 0.84, 0.8)
+	else:
+		modulate = Color(0.62, 0.58, 0.55)
 
 
 func is_hovered() -> bool:
@@ -278,8 +297,33 @@ func _on_hover(on: bool) -> void:
 		return
 	_hovered = on
 	_set_lift_target()
+	_update_tips(true)
 	hover_changed.emit(self, on)
 	queue_redraw()
+
+
+## Keyword tooltip: after a moment under the mouse; at once when the
+## keyboard or controller selects the card.
+func _update_tips(from_hover: bool = false) -> void:
+	if not is_inside_tree():
+		return
+	var tips := get_node_or_null(^"/root/CardTips")
+	if tips == null or card == null:
+		return
+	if not tips_enabled:
+		return
+	if selected and not InputMode.using_mouse() and not from_hover:
+		tips.focus(self, card)
+	elif _hovered and from_hover:
+		tips.hover(self, card)
+	elif not _hovered and not (selected and not InputMode.using_mouse()):
+		tips.release(self)
+
+
+func _exit_tree() -> void:
+	var tips := get_node_or_null(^"/root/CardTips")
+	if tips != null:
+		tips.release(self)
 
 
 func _set_lift_target() -> void:
@@ -310,6 +354,7 @@ func _get_drag_data(_at: Vector2) -> Variant:
 	if not reorder_enabled:
 		return null
 	var ghost := CardView.new()
+	ghost.tips_enabled = false
 	ghost.setup(card, layout, index)
 	ghost.modulate = Color(1, 1, 1, 0.85)
 	ghost.rotation = -0.05

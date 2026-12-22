@@ -39,6 +39,8 @@ var _selected: String = ""
 ## Continue was pressed once while it leads straight into a fall: the next
 ## press goes through (quality of life: a confirm on a risky choice).
 var _continue_armed: bool = false
+## The keyboard or controller is on Continue (highlighted, nothing selected).
+var _continue_focused: bool = false
 var _header: String = ""
 var _header_sub: String = ""
 var _header_color: Color = UIStyle.BURNT
@@ -87,8 +89,14 @@ func open(p_runner: EncounterRunner) -> void:
 	_hovered = ""
 	_selected = ""
 	_continue_armed = false
+	_continue_focused = false
 	_build_options()
 	_refresh_all()
+	# On a controller something always shows focus: start on Continue, which
+	# is what A did anyway.
+	if InputMode.using_pad() and not _options.is_empty():
+		_continue_focused = true
+		_options[_options.size() - 1].view.set("selected", true)
 	_layout()
 	visible = true
 	modulate.a = 0.0
@@ -109,7 +117,11 @@ func refresh() -> void:
 		return
 	_selected = ""
 	_continue_armed = false
+	_continue_focused = false
 	_refresh_all()
+	if InputMode.using_pad() and not _options.is_empty():
+		_continue_focused = true
+		_options[_options.size() - 1].view.set("selected", true)
 
 
 func close() -> void:
@@ -143,7 +155,42 @@ func key_enter() -> void:
 
 func key_cancel() -> void:
 	if _is_open:
+		_continue_focused = false
 		_select("")
+
+
+## ← → (or the controller's D-pad / stick): move along the hand, the safer
+## route and Continue, selecting each in turn; Enter then plays it.
+## Continue gets the highlight but leaves nothing selected, as before.
+func key_cycle(dir: int) -> void:
+	if not _is_open or _busy or _options.is_empty():
+		return
+	var i := -1
+	if _selected != "":
+		for k in _options.size():
+			if _options[k].id == _selected:
+				i = k
+	elif _continue_focused:
+		i = _options.size() - 1
+	if i < 0:
+		i = 0 if dir > 0 else _options.size() - 1
+	else:
+		i = posmod(i + dir, _options.size())
+	var id: String = _options[i].id
+	if id == "continue":
+		_select("")
+		_continue_focused = true
+		_options[i].view.set("selected", true)
+	else:
+		_continue_focused = false
+		_select(id)
+
+
+## The option the keyboard or controller is on ("continue" for the seal).
+func focused_id() -> String:
+	if _selected != "":
+		return _selected
+	return "continue" if _continue_focused else ""
 
 
 func selected_id() -> String:
