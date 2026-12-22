@@ -32,6 +32,7 @@ func _run() -> void:
 	await _shot("01_main_menu", 30)
 	shell.menu.handle_key(KEY_DOWN)  # Load save is greyed out: skips to How to play
 	shell.menu.handle_key(KEY_DOWN)  # Progress
+	shell.menu.handle_key(KEY_DOWN)  # Profile
 	shell.menu.handle_key(KEY_DOWN)
 	await _shot("02_main_menu_settings_focused")
 	shell.menu.handle_key(KEY_ENTER)

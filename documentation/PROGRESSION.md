@@ -11,17 +11,18 @@ Two things carry from run to run, and neither makes you stronger on its own (dec
 
 | What | Where |
 | --- | --- |
-| The profile: totals, milestones, open grades, last picks, the last 8 runs | `user://profile.json` (`scripts/progress/player_profile.gd`), beside the one-slot run save `user://run_save.json` |
+| The profile: totals, milestones, open grades, last picks, the last 8 runs, June's pages | `user://profiles/profile_N/profile.json` (`scripts/progress/player_profile.gd`), one per profile (see Profiles and saved runs below) |
+| Profiles and run slots | `scripts/progress/save_profiles.gd`; screens in `scripts/menu/slots_screen.gd` |
 | Grades and their rules | `scripts/progress/difficulty_grades.gd` |
 | Milestones, locked cards, kits | `scripts/progress/unlocks.gd`; kits are `DeckPreset`s in `resources/decks/` |
 | Making a run from a grade and kit | `scripts/progress/run_setup.gd` |
 | Screens | `scripts/menu/progress_panel.gd` (the Summit Log), `scripts/menu/run_setup_panel.gd` (Choose your climb), both on `scripts/menu/art_screen.gd` (the painting, fades, sounds); `scripts/menu/unlock_reveal.gd` on the end screen |
 
-- Only **finished** runs count (a summit or a fall). A run abandoned with Start run over a save, or still saved, adds nothing yet.
+- Only **finished** runs count (a summit or a fall). A run that is replaced or deleted, or still saved, adds nothing yet.
 - The run save keeps the run's grade and kit, so Load save rebuilds the same harsher mountain.
 - **N** on the map starts the next mountain with the same grade and kit.
 - The guided climb is always Grade 0 with the starter deck.
-- Tests point `PlayerProfile.path` at their own file, so running them never touches the player's progress.
+- Tests point `SaveProfiles.root` at their own folder (or `PlayerProfile.path` at their own file), so running them never touches the player's progress.
 
 ## Main menu
 
@@ -31,6 +32,42 @@ Both screens sit on the main menu's own painting, with its parallax, rather than
 - **Start run** works as before until there's something to choose. Then it opens **Choose your climb**. On the left, the grade is a row of carved tablets (0, then I to VIII; locked ones carry a lock) with every rule in force. On the right, the starting kit: a seal for each kit (locked ones carry a lock and say how to open them), its passive row dealt out as real cards in a fan (hover one to lift it), and its climbing deck and Supplies. The mountain answers the grade: the light cools and darkens as it rises, snow starts at Grade III, wind streaks from Grade VI and the storm flashes at Grade VII and VIII. Switching kits deals the new cards in. **↑ ↓** choose a row, **← →** change it (or click a tablet or a seal), **Enter** begins the climb, **Esc** goes back. The last picks come up again next time.
 - The end screen turns over what the run unlocked, one by one with a burst of light, under **New on the mountain**: a card as the card, a kit as its first cards, a grade as a star, each with the milestone that opened it. Show stats takes its room.
 - The pause menu and the Load save line show the grade when it's above 0.
+
+## Profiles and saved runs (built 22 December 2026, Orange's ask)
+
+Four **profiles**, so different people (or different attempts) each keep their own progress. Each profile has its own:
+
+- unlocks (milestones, so the cards and kits they open), open grades, the Summit Log totals and last 8 runs, the last grade and kit picked
+- June's register pages and whether the opening has played
+- guided-climb tips seen (a new profile gets the guided climb fresh)
+- up to **3 saved runs** (run slots), each saved at every stop on the map as before
+
+Settings (sound, brightness, graphics, display, card tooltips, side panels) stay **shared** by every profile.
+
+A new run on a profile starts with that profile's unlocks only. Profile 1 at Grade 3 with the Alpinist open keeps them; Profile 2 that hasn't cleared Act I starts with the starter kit, the Standard grade and none of the locked cards, whatever Profile 1 has.
+
+On disk, in the game's user folder:
+
+| File | What |
+| --- | --- |
+| `profiles/profiles.json` | which profile was played last (the game opens on it) |
+| `profiles/profile_N/profile.json` | that profile's progress (`PlayerProfile`) |
+| `profiles/profile_N/tutorial.cfg` | its guided-climb tips (`TutorialProgress`) |
+| `profiles/profile_N/run_1.json` to `run_3.json` | its saved runs (`RunSave`) |
+
+**Main menu.** A **Profile** plaque (between Progress and Settings) says which profile is played and how far it has got ("Profile 1 · Grade 3 open · 4 summits · 9 runs", or "Profile 2 · new"). It opens **Profiles**: four rows, each with its progress and saved runs, the one being played marked PLAYING with a gold mark. Enter plays the picked profile (an empty one starts fresh); **Delete** beside a row (or D, or Y on a controller) asks first ("Delete profile 2? Its unlocks, grades, June's pages, Summit Log and 1 saved run are deleted for good"), then clears everything of that profile. Deleting the profile being played leaves it played, empty. An empty profile can't be deleted.
+
+**Load save** says where the newest run stands, and how many runs are saved ("2 saved runs · newest: Act I · Section 5 of 7 ..."). It opens **Saved runs**: the profile's three slots, focus on the newest. Enter continues a run; Enter on an empty slot starts a new run there; **Delete** asks first, then deletes that run only (unlocks and progress stay).
+
+**Start run** takes the first free slot, so starting never loses a save. With all three slots full it opens Saved runs and asks which run to replace, then asks again before replacing it. The guided climb from How to play does the same.
+
+A finished run (summit or fall) empties its slot, as before. Quitting from the pause menu saves back into the slot the run came from.
+
+**Moving in.** The first time this version starts, the files from before profiles (`run_save.json`, `profile.json`, `tutorial.cfg`) move into Profile 1 (the run into run slot 1), so nobody loses a run, an unlock or a page. It happens once; files Profile 1 already has are kept. This runs after the Summit Tally rename's own move (`UserDataMove`), so a save from the working-title folder ends up in Profile 1 too.
+
+Proposals: 3 run slots per profile, profiles named Profile 1 to 4 (no renaming yet).
+
+Screenshots: `documentation/previews/profiles/` (remake with `godot --resolution 1280x720 -- --capture-profiles=DIR`).
 
 ## Milestones
 

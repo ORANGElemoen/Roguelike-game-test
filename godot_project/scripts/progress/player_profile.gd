@@ -1,7 +1,7 @@
 class_name PlayerProfile
 extends RefCounted
-## What carries from run to run (user://profile.json, beside the one-slot
-## run save): totals over every finished run, the milestones reached
+## What carries from run to run in one profile (SaveProfiles: each of the
+## four profiles has its own profile.json, beside its saved runs): totals over every finished run, the milestones reached
 ## (Unlocks), the highest grade open (DifficultyGrades) and the last
 ## grade and kit picked, so Start run offers them again.
 ##
@@ -9,10 +9,13 @@ extends RefCounted
 ## Start run over a save, or still saved, adds nothing yet. record_run()
 ## adds a finished run and returns what it newly unlocked.
 
-const PATH := "user://profile.json"
+## "" = the active profile's file (SaveProfiles.profile_path()).
+const PATH := ""
+## Where it was kept before profiles (moved into Profile 1 once).
+const LEGACY_PATH := "user://profile.json"
 const VERSION := 1
 
-## Where to save; tests point this somewhere else.
+## Where to save; tests point this somewhere else ("" = the active profile).
 static var path: String = PATH
 static var _current: PlayerProfile = null
 
@@ -46,6 +49,9 @@ const RECENT_MAX := 8
 ## register pages (by grade) a summit has brought back.
 var opening_seen: bool = false
 var pages_read: Array[int] = []
+## The file it was read from, so it saves back there even after the
+## player switches profile ("" = wherever file() points).
+var _file: String = ""
 
 
 ## The profile on disk (loaded once, then kept).
@@ -60,33 +66,46 @@ static func reset_cache() -> void:
 	_current = null
 
 
+## The file this profile is saved to.
+static func file() -> String:
+	return path if path != "" else SaveProfiles.profile_path()
+
+
 static func exists() -> bool:
-	return FileAccess.file_exists(path)
+	return FileAccess.file_exists(file())
 
 
 static func delete() -> void:
 	if exists():
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(file()))
 	_current = null
 
 
 static func load_profile() -> PlayerProfile:
-	var p := PlayerProfile.new()
-	if not exists():
-		return p
-	var f := FileAccess.open(path, FileAccess.READ)
+	return load_from(file())
+
+
+## Reads the profile at [param p] (a new, empty one if there is none).
+static func load_from(p: String) -> PlayerProfile:
+	var prof := PlayerProfile.new()
+	prof._file = p
+	if not FileAccess.file_exists(p):
+		return prof
+	var f := FileAccess.open(p, FileAccess.READ)
 	if f == null:
-		return p
+		return prof
 	var json := JSON.new()
 	var ok := json.parse(f.get_as_text()) == OK
 	f.close()
 	if ok and json.data is Dictionary:
-		p.from_dict(json.data)
-	return p
+		prof.from_dict(json.data)
+	return prof
 
 
 func save() -> bool:
-	var f := FileAccess.open(path, FileAccess.WRITE)
+	var to := _file if _file != "" else file()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(to.get_base_dir()))
+	var f := FileAccess.open(to, FileAccess.WRITE)
 	if f == null:
 		push_warning("Could not save the profile: %s" % error_string(FileAccess.get_open_error()))
 		return false

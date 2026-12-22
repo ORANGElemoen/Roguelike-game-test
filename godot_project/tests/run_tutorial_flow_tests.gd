@@ -20,10 +20,11 @@ var _focus_seen: Dictionary = {}
 
 
 func _initialize() -> void:
-	RunSave.path = "user://test_tutorial_run_save.json"
 	GameSettings.path = "user://test_tutorial_settings.cfg"
-	TutorialProgress.path = "user://test_tutorial_progress.cfg"
-	PlayerProfile.path = "user://test_tutorial_profile.json"
+	# Profiles, run saves, progress and tips in a test folder.
+	SaveProfiles.root = "user://test_tutorial_profiles"
+	SaveProfiles.legacy_dir = "user://test_tutorial_legacy/"
+	SaveProfiles.wipe_all()
 	# Stories have their own tests; elsewhere they would wait for a key.
 	StoryScene.auto_skip = true
 	PlayerProfile.delete()

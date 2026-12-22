@@ -1,7 +1,9 @@
 class_name RunSave
 extends RefCounted
-## One saved expedition (a single slot), so Load save on the main menu
-## picks a run back up where it was left on the mountain map.
+## One saved expedition, so Load save on the main menu picks a run back up
+## where it was left on the mountain map. Each profile has
+## SaveProfiles.RUN_SLOTS slots; this reads and writes the active one
+## (SaveProfiles.active_slot) unless a slot is named.
 ##
 ## Saved: the seed (the map, encounters and rewards all come from it), where
 ## the climber is and has been, every plain field of ExpeditionState (Grip,
@@ -11,22 +13,32 @@ extends RefCounted
 ## middle of a climb: loading puts you back on the map where you were.
 ## A finished run (summit or fall) deletes the save, as in most roguelikes.
 
-const PATH := "user://run_save.json"
+## "" = the active profile's active slot (SaveProfiles.run_path()).
+const PATH := ""
+## Where the one run was kept before profiles (moved into Profile 1 once).
+const LEGACY_PATH := "user://run_save.json"
 const VERSION := 1
 ## Fields written by hand or rebuilt from the seed.
 const SKIP := ["config", "map", "deck", "base_config"]
 
-## Where to save; tests point this somewhere else.
+## Where to save; tests point this somewhere else ("" = the active slot).
 static var path: String = PATH
 
 
-static func exists() -> bool:
-	return FileAccess.file_exists(path)
+## The file of run slot [param slot] (0 = the active slot) of the active profile.
+static func file(slot: int = 0) -> String:
+	if path != "":
+		return path
+	return SaveProfiles.run_path(slot)
 
 
-static func delete() -> void:
-	if exists():
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+static func exists(slot: int = 0) -> bool:
+	return FileAccess.file_exists(file(slot))
+
+
+static func delete(slot: int = 0) -> void:
+	if exists(slot):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(file(slot)))
 
 
 ## Writes the expedition and its stats. Returns true on success.
@@ -34,7 +46,8 @@ static func save(expedition: ExpeditionState, stats: RunStats) -> bool:
 	if expedition == null:
 		return false
 	var data := to_dict(expedition, stats)
-	var f := FileAccess.open(path, FileAccess.WRITE)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(file().get_base_dir()))
+	var f := FileAccess.open(file(), FileAccess.WRITE)
 	if f == null:
 		push_warning("Could not save the run: %s" % error_string(FileAccess.get_open_error()))
 		return false
@@ -54,6 +67,7 @@ static func to_dict(expedition: ExpeditionState, stats: RunStats) -> Dictionary:
 	return {
 		"version": VERSION,
 		"saved_at": Time.get_datetime_string_from_system(false, true),
+		"saved_unix": Time.get_unix_time_from_system(),
 		"seed": expedition.seed,
 		"fields": fields,
 		"deck": expedition.deck.to_dict() if expedition.deck != null else {},
@@ -62,12 +76,13 @@ static func to_dict(expedition: ExpeditionState, stats: RunStats) -> Dictionary:
 	}
 
 
-## Reads the save: {"expedition": ExpeditionState, "stats": RunStats,
-## "saved_at": String}, or {} if there is none or it can't be read.
-static func load_run(config: ExpeditionConfig, pool: CardPool = null) -> Dictionary:
-	if not exists():
+## Reads the save in [param slot] (0 = the active slot): {"expedition":
+## ExpeditionState, "stats": RunStats, "saved_at": String}, or {} if there
+## is none or it can't be read.
+static func load_run(config: ExpeditionConfig, pool: CardPool = null, slot: int = 0) -> Dictionary:
+	if not exists(slot):
 		return {}
-	var f := FileAccess.open(path, FileAccess.READ)
+	var f := FileAccess.open(file(slot), FileAccess.READ)
 	if f == null:
 		return {}
 	var json := JSON.new()
@@ -101,6 +116,15 @@ static func from_dict(data: Dictionary, config: ExpeditionConfig, pool: CardPool
 		"stats": RunStats.from_dict(data.get("stats", {})),
 		"saved_at": String(data.get("saved_at", "")),
 	}
+
+
+## "22 Dec, 18:40" from a save's saved_at ("" if there is none).
+static func saved_when(saved_at: String) -> String:
+	var d := Time.get_datetime_dict_from_datetime_string(saved_at, false)
+	if saved_at == "" or not d.has("month"):
+		return ""
+	const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+	return "%d %s, %02d:%02d" % [int(d.day), MONTHS[clampi(int(d.month) - 1, 0, 11)], int(d.hour), int(d.minute)]
 
 
 ## A short line for the menu: "Act II · Section 3 of 7 · score 2,140".

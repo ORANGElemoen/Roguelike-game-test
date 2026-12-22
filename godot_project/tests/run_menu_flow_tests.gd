@@ -18,10 +18,11 @@ var _total := 0
 
 
 func _initialize() -> void:
-	RunSave.path = "user://test_flow_run_save.json"
 	GameSettings.path = "user://test_flow_settings.cfg"
-	TutorialProgress.path = "user://test_flow_tutorial.cfg"
-	PlayerProfile.path = "user://test_flow_profile.json"
+	# Profiles, run saves, progress and tips in a test folder.
+	SaveProfiles.root = "user://test_flow_profiles"
+	SaveProfiles.legacy_dir = "user://test_flow_legacy/"
+	SaveProfiles.wipe_all()
 	# Stories have their own tests; elsewhere they would wait for a key.
 	StoryScene.auto_skip = true
 	_run.call_deferred()
@@ -32,7 +33,11 @@ func _run() -> void:
 		"the_game_opens_on_the_main_menu",
 		"start_run_fall_show_stats_done_back_to_menu",
 		"save_and_quit_then_load_resumes",
-		"start_over_a_save_asks_first",
+		"start_run_uses_a_free_slot_and_asks_which_to_replace_when_full",
+		"load_save_lists_the_runs_and_deletes_one",
+		"profiles_keep_their_own_unlocks_and_runs",
+		"deleting_a_profile_asks_first",
+		"old_saves_move_into_profile_1",
 		"settings_change_the_buses_and_persist",
 		"esc_on_the_map_pauses_and_resumes",
 		"esc_mid_climb_pauses_and_quitting_keeps_the_stop_before",
@@ -48,16 +53,15 @@ func _run() -> void:
 		_total += 1
 		_scenario = name
 		var before := failures.size()
-		RunSave.delete()
-		PlayerProfile.delete()
+		SaveProfiles.wipe_all()
 		await _start()
 		await call(name)
 		StoryScene.auto_skip = true
 		await _stop()
 		if failures.size() == before:
 			print("  PASS  menu::%s" % name)
-	RunSave.delete()
-	PlayerProfile.delete()
+	SaveProfiles.wipe_all()
+	_clear_legacy()
 	if FileAccess.file_exists(GameSettings.path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
 	for f in failures:
@@ -138,6 +142,10 @@ func save_and_quit_then_load_resumes() -> void:
 	_check(shell.menu.load_button.subtitle.begins_with("Act I"), "Load save says where the run is: %s" % shell.menu.load_button.subtitle)
 	_check(shell.menu._focus == 1, "the menu starts on Load save")
 	shell.menu.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(shell.runs_screen.is_open(), "Load save lists the saved runs")
+	_check(shell.runs_screen.focused_row() == 0, "on the saved run")
+	shell.runs_screen.handle_key(KEY_ENTER)
 	await _frames(3)
 	_check(shell.game != null, "Load save starts the run")
 	if shell.game == null:
@@ -150,30 +158,232 @@ func save_and_quit_then_load_resumes() -> void:
 	_check(shell.game.map_screen.accepting_input, "the map takes keys")
 
 
-func start_over_a_save_asks_first() -> void:
+## Start run with a save takes the next free slot and keeps the save; with
+## every slot full it lists the runs to pick one to replace, and asks.
+func start_run_uses_a_free_slot_and_asks_which_to_replace_when_full() -> void:
 	await shell.start_new_run(11)
 	await _frames(3)
 	shell.save_and_quit_to_menu()
 	await _frames(2)
-	_check(RunSave.exists(), "there is a save")
+	_check(RunSave.exists(1), "run 1 is saved")
+	shell.menu._set_focus(0)
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(not shell.confirm.is_open() and shell.game != null, "Start run starts at once in a free slot")
+	_check(SaveProfiles.active_slot == 2 and RunSave.exists(2), "the new run saves in slot 2")
+	_check(RunSave.exists(1), "run 1 is kept")
+	shell.save_and_quit_to_menu()
+	await _frames(2)
+	SaveProfiles.active_slot = 3
+	await shell.start_new_run(13)
+	await _frames(3)
+	shell.save_and_quit_to_menu()
+	await _frames(2)
+	_check(SaveProfiles.free_slot() == -1, "every slot is full")
+	_check(shell.menu.load_button.subtitle.begins_with("3 saved runs"), "Load save counts them: %s" % shell.menu.load_button.subtitle)
 	shell.menu._set_focus(0)
 	shell.menu.handle_key(KEY_ENTER)
 	await _frames(2)
-	_check(shell.confirm.is_open(), "Start run over a save asks first")
-	_check(not shell.menu.accepting_input, "the menu waits")
-	shell.confirm.handle_key(KEY_ENTER)  # focus starts on Keep my save
+	_check(shell.runs_screen.is_open() and shell.runs_screen.replacing, "with every slot full, Start run asks which run to replace")
+	_check(shell.game == null, "no run yet")
+	shell.runs_screen.handle_key(KEY_ESCAPE)
 	await _frames(2)
-	_check(shell.game == null and RunSave.exists(), "Keep my save keeps it")
-	_check(shell.menu.accepting_input, "the menu takes keys again")
+	_check(not shell.runs_screen.is_open() and shell.menu.accepting_input, "Esc goes back to the menu")
+	_check(SaveProfiles.used_slots().size() == 3, "every run is kept")
 	shell.menu._set_focus(0)
 	shell.menu.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(shell.runs_screen.focused_row() == 2, "on run 3, the newest")
+	shell.runs_screen.handle_key(KEY_UP)  # run 2
+	shell.runs_screen.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(shell.confirm.is_open(), "replacing a run asks first")
+	shell.confirm.handle_key(KEY_ENTER)  # focus starts on Keep it
+	await _frames(2)
+	_check(shell.runs_screen.is_open() and shell.game == null, "Keep it keeps it")
+	shell.runs_screen.handle_key(KEY_ENTER)
 	await _frames(2)
 	shell.confirm.handle_key(KEY_LEFT)
 	shell.confirm.handle_key(KEY_ENTER)
 	await _frames(3)
-	_check(shell.game != null, "Start new run starts one")
+	_check(shell.game != null, "Replace it starts a new run")
+	_check(SaveProfiles.active_slot == 2, "in slot 2")
 	if shell.game != null:
 		_check(shell.stats != null and shell.stats.sections.is_empty(), "fresh stats")
+		var data := RunSave.load_run(shell.config, null, 2)
+		_check(not data.is_empty() and data.expedition.seed == shell.game.expedition.seed, "slot 2 now holds the new run")
+		_check(RunSave.load_run(shell.config, null, 1).expedition.seed == 11, "run 1 is untouched")
+
+
+## Load save lists the profile's runs: Enter on one continues it, D asks
+## before deleting one, and an empty slot starts a new run.
+func load_save_lists_the_runs_and_deletes_one() -> void:
+	SaveProfiles.active_slot = 1
+	await shell.start_new_run(11)
+	await _frames(3)
+	shell.save_and_quit_to_menu()
+	await _frames(2)
+	SaveProfiles.active_slot = 3
+	await shell.start_new_run(17)
+	await _frames(3)
+	shell.save_and_quit_to_menu()
+	await _frames(2)
+	shell.menu._set_focus(1)
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(2)
+	var rs := shell.runs_screen
+	_check(rs.is_open() and rs.rows.size() == SaveProfiles.RUN_SLOTS, "Load save lists %d run slots" % SaveProfiles.RUN_SLOTS)
+	_check(rs.rows[0].filled and not rs.rows[1].filled and rs.rows[2].filled, "runs 1 and 3 are saved, slot 2 is empty")
+	_check(String(rs.rows[2].line).contains("saved "), "a run says when it was saved: %s" % rs.rows[2].line)
+	_check(rs.focused_row() == 2, "the newest run has focus")
+	_check(rs.delete_buttons[1].disabled, "an empty slot can't be deleted")
+	rs.handle_key(KEY_UP)
+	_check(rs.focused_row() == 1, "↑ goes to the empty slot")
+	rs.handle_key(KEY_UP)
+	rs.handle_key(KEY_D)
+	await _frames(2)
+	_check(shell.confirm.is_open(), "D asks before deleting run 1")
+	_check(not rs.accepting_input, "the list waits")
+	shell.confirm.handle_key(KEY_ESCAPE)
+	await _frames(2)
+	_check(RunSave.exists(1) and rs.accepting_input, "Esc keeps it")
+	rs.handle_key(KEY_RIGHT)
+	_check(rs.focused_col() == 1, "→ goes to the Delete beside it")
+	rs.handle_key(KEY_ENTER)
+	await _frames(2)
+	shell.confirm.handle_key(KEY_LEFT)
+	shell.confirm.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(not RunSave.exists(1), "Delete run deletes run 1")
+	_check(RunSave.exists(3), "run 3 stays")
+	_check(rs.is_open() and not rs.rows[0].filled, "the list shows slot 1 empty")
+	rs.handle_key(KEY_ESCAPE)
+	await _frames(2)
+	_check(shell.menu.load_button.subtitle.contains("Act I") or shell.menu.load_button.subtitle.contains("Base camp"), "Load save shows the one run left: %s" % shell.menu.load_button.subtitle)
+	shell.menu._set_focus(1)
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(2)
+	rs.handle_key(KEY_ENTER)  # run 3, the only one
+	await _frames(3)
+	_check(shell.game != null and shell.game.expedition.seed == 17, "Enter continues run 3")
+	_check(SaveProfiles.active_slot == 3, "and it saves back to slot 3")
+
+
+## Each profile has its own unlocks and runs: a new run on a fresh profile
+## starts with none of another profile's unlocks.
+func profiles_keep_their_own_unlocks_and_runs() -> void:
+	shell.profile.unlocked.append("clear_act_1")
+	shell.profile.unlocked.append("finish_3_runs")
+	shell.profile.highest_grade = 3
+	shell.profile.opening_seen = true
+	shell.profile.save()
+	SaveProfiles.active_slot = 1
+	await shell.start_new_run(11)
+	await _frames(3)
+	shell.save_and_quit_to_menu()
+	await _frames(2)
+	_check(shell.menu.profile_button.subtitle.begins_with("Profile 1"), "the menu says Profile 1: %s" % shell.menu.profile_button.subtitle)
+	shell.menu._set_focus(shell.menu.buttons.find(shell.menu.profile_button))
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(2)
+	var ps := shell.profiles_screen
+	_check(ps.is_open() and ps.rows.size() == SaveProfiles.COUNT, "Profile lists %d profiles" % SaveProfiles.COUNT)
+	_check(ps.focused_row() == 0 and ps.rows[0].active, "on Profile 1, the one being played")
+	_check(String(ps.rows[0].line).contains("Grade 3 open") and String(ps.rows[0].line).contains("1 saved run"), "Profile 1 shows its progress: %s" % ps.rows[0].line)
+	_check(not ps.rows[1].filled and ps.delete_buttons[1].disabled, "Profile 2 is empty")
+	ps.handle_key(KEY_DOWN)
+	ps.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(not ps.is_open() and shell.menu.accepting_input, "picking Profile 2 goes back to the menu")
+	_check(SaveProfiles.active == 2, "Profile 2 is played")
+	_check(shell.menu.profile_button.subtitle == "Profile 2 · new", "the menu says so: %s" % shell.menu.profile_button.subtitle)
+	_check(shell.menu.load_button.disabled, "Profile 2 has no saved run")
+	_check(shell.profile.unlocked.is_empty() and shell.profile.highest_grade == 0, "and no unlocks")
+	_check(not shell.profile.has_choices(), "so Start run has nothing to choose")
+	StoryScene.auto_skip = true
+	shell.menu._set_focus(0)
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(not shell.run_setup.is_open() and shell.game != null, "Start run starts at once, at the standard grade")
+	if shell.game != null:
+		_check(shell.game.run_grade == 0 and shell.game.run_kit == Unlocks.STARTER_KIT, "with the starter kit")
+		_check(Unlocks.locked_cards(shell.profile).has(&"guide_rope"), "Profile 2 hasn't unlocked Guide Rope")
+		_check(shell.game.card_pool.cards.all(func(c: CardDefinition) -> bool: return c.id != &"guide_rope"), "so it's not in the run's cards")
+		_check(SaveProfiles.used_slots(2).size() == 1, "the run saves in Profile 2")
+	shell.save_and_quit_to_menu()
+	await _frames(2)
+	shell.switch_profile(1)
+	_check(shell.profile.has_unlocked(&"clear_act_1") and shell.profile.highest_grade == 3, "back on Profile 1, its unlocks are there")
+	_check(SaveProfiles.used_slots(1).size() == 1, "and its own saved run")
+	_check(shell.profile.has_choices(), "so Start run offers grades and kits")
+
+
+## Delete on a profile asks first, then clears it; the others stay.
+func deleting_a_profile_asks_first() -> void:
+	shell.profile.highest_grade = 2
+	shell.profile.save()
+	shell.switch_profile(2)
+	shell.profile.summits = 4
+	shell.profile.save()
+	SaveProfiles.active_slot = 1
+	await shell.start_new_run(11)
+	await _frames(3)
+	shell.save_and_quit_to_menu()
+	await _frames(2)
+	shell.open_profiles()
+	await _frames(2)
+	var ps := shell.profiles_screen
+	_check(ps.focused_row() == 1, "on Profile 2, the one being played")
+	ps.handle_key(KEY_D)
+	await _frames(2)
+	_check(shell.confirm.is_open(), "Delete asks first")
+	_check(shell.confirm.sentence.contains("1 saved run"), "it says what goes: %s" % shell.confirm.sentence)
+	shell.confirm.handle_key(KEY_ENTER)  # Keep it
+	await _frames(2)
+	_check(SaveProfiles.has_data(2), "Keep it keeps Profile 2")
+	ps.handle_key(KEY_D)
+	await _frames(2)
+	shell.confirm.handle_key(KEY_LEFT)
+	shell.confirm.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(not SaveProfiles.has_data(2), "Delete profile clears Profile 2")
+	_check(SaveProfiles.used_slots(2).is_empty(), "and its saved run")
+	_check(SaveProfiles.active == 2 and shell.profile.summits == 0, "Profile 2 is still played, now fresh")
+	_check(not ps.rows[1].filled, "the list shows it empty")
+	_check(SaveProfiles.load_profile(1).highest_grade == 2, "Profile 1 is untouched")
+	ps.handle_key(KEY_ESCAPE)
+	await _frames(2)
+	_check(shell.menu.accepting_input and shell.menu.load_button.disabled, "back on the menu with no save")
+
+
+## The save and unlocks from before profiles become Profile 1's.
+func old_saves_move_into_profile_1() -> void:
+	await _stop()
+	SaveProfiles.wipe_all()
+	_clear_legacy()
+	var old := PlayerProfile.new()
+	old.summits = 2
+	old.highest_grade = 1
+	old.unlocked.append("clear_act_1")
+	old.opening_seen = true
+	PlayerProfile.path = SaveProfiles.legacy_dir + "profile.json"
+	old.save()
+	PlayerProfile.path = PlayerProfile.PATH
+	PlayerProfile.reset_cache()
+	RunSave.path = SaveProfiles.legacy_dir + "run_save.json"
+	RunSave.save(ExpeditionState.create(load("res://resources/expedition/expedition_config.tres"), 23), null)
+	RunSave.path = RunSave.PATH
+	await _start()
+	_check(SaveProfiles.active == 1, "Profile 1 is played")
+	_check(shell.profile.summits == 2 and shell.profile.has_unlocked(&"clear_act_1"), "with the old unlocks and totals")
+	_check(not shell.menu.load_button.disabled, "the old run can be loaded")
+	_check(RunSave.exists(1), "it's in run slot 1")
+	_check(not FileAccess.file_exists(SaveProfiles.legacy_dir + "run_save.json"), "the old file moved")
+	shell.menu.handle_key(KEY_ENTER)  # Load save has focus
+	await _frames(2)
+	shell.runs_screen.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(shell.game != null and shell.game.expedition.seed == 23, "and it plays on")
 
 
 func settings_change_the_buses_and_persist() -> void:
@@ -291,6 +501,8 @@ func esc_mid_climb_pauses_and_quitting_keeps_the_stop_before() -> void:
 	await _frames(3)
 	_check(shell.game == null and shell.menu_layer.visible and not paused, "Quit goes to the main menu")
 	shell.menu.handle_key(KEY_ENTER)  # Load save has focus
+	await _frames(2)
+	shell.runs_screen.handle_key(KEY_ENTER)  # the newest run has focus
 	await _frames(3)
 	_check(shell.game != null, "Load save starts the run")
 	if shell.game == null:
@@ -465,6 +677,13 @@ func a_finished_run_is_recorded_and_the_end_screen_lists_unlocks() -> void:
 
 
 # ---- Helpers ---------------------------------------------------------------------------
+
+func _clear_legacy() -> void:
+	var dir := ProjectSettings.globalize_path(SaveProfiles.legacy_dir)
+	if DirAccess.dir_exists_absolute(dir):
+		for f in DirAccess.get_files_at(dir):
+			DirAccess.remove_absolute(dir.path_join(f))
+
 
 func _start() -> void:
 	shell = load(GAME_SCENE).instantiate()

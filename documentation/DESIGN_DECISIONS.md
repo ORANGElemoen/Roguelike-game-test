@@ -376,3 +376,11 @@ What it means:
 - A person who takes hits or plays for points gets real use from these cards, so expect a smaller effect in play. Four of the new cards are now locked behind milestones (see "Locked at first" above), so a first run's offers stay closer to the old pool. The autopilot plays with every card open, so these numbers don't change.
 
 Next to tune after a human playtest: how often the new hazard kinds appear (piece weight 1.0 each) and Numb's size (a quarter of the damage per move).
+
+## Profiles and saved runs (Orange's ask, 22 December 2026)
+
+- Four profiles. Each keeps its own unlocks, grades, June's pages, Summit Log, guided-climb tips and saved runs; a new run uses only that profile's unlocks. Settings are shared.
+- Three saved runs per profile (proposal). Start run takes a free slot; with all full, the player picks one to replace.
+- Deleting a run or a profile always asks first. Deleting a profile clears everything of it, for good.
+- The save, profile and tips from before profiles move into Profile 1 once, so nobody loses progress.
+- Rules and file layout in PROGRESSION.md "Profiles and saved runs".
