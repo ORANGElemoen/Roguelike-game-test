@@ -21,7 +21,8 @@ var stats_button: MenuPlaque
 var done_button: MenuPlaque
 var _sentence: Label
 var _cards: Label
-var _unlocks: Label
+## What the run unlocked, turning over one by one (UnlockReveal).
+var reveal: UnlockReveal
 var _stats: Control
 var _focus: int = 1
 
@@ -41,8 +42,8 @@ func _build() -> void:
 	_stats.draw.connect(_draw_stats)
 	body.add_child(_stats)
 	_cards = UIStyle.label(body, "", 14, UIStyle.CREAM_DIM, UIStyle.body_bold(), 0, W - 60)
-	_unlocks = UIStyle.label(body, "", 14, UIStyle.GOLD, UIStyle.body_heavy(), 0, W - 60)
-	_unlocks.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	reveal = UnlockReveal.new()
+	body.add_child(reveal)
 	stats_button = MenuPlaque.new()
 	stats_button.text = "SHOW STATS"
 	stats_button.subtitle = "S"
@@ -66,7 +67,7 @@ func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = []) -> void
 	unlock_lines = []
 	for u in unlocked:
 		unlock_lines.append("UNLOCKED  ·  %s" % String(u.get("text", "")))
-	_unlocks.text = "\n".join(unlock_lines)
+	reveal.set_items(unlocked)
 	won = e.status == ExpeditionState.Status.WON
 	title = "SUMMIT REACHED" if won else "YOU FELL"
 	title_color = UIStyle.GOLD if won else UIStyle.BAD.lightened(0.15)
@@ -111,6 +112,7 @@ func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = []) -> void
 	_apply_stats_shown()
 	open()
 	_set_focus(1)
+	reveal.play()
 
 
 func toggle_stats() -> void:
@@ -137,8 +139,9 @@ func _layout_body() -> void:
 	# Headline numbers sit in the panel's own _draw at this y.
 	_headline_y = y
 	y += 86.0
-	_unlocks.position = Vector2(30, y - 6)
-	_unlocks.size = Vector2(W - 60, _unlocks_h())
+	reveal.position = Vector2(24, y - 6)
+	reveal.size = Vector2(W - 48, maxf(_unlocks_h(), 1.0))
+	reveal.visible = _unlocks_h() > 0.0
 	y += _unlocks_h()
 	_stats.position = Vector2(24, y)
 	_stats.size = Vector2(W - 48, ceili(stat_rows.size() / 2.0) * ROW_H + 30)
@@ -155,14 +158,12 @@ func _layout_body() -> void:
 var _headline_y: float = 0.0
 
 
-## Room for the unlock lines (they wrap at the panel's width).
+## Room for the unlocks turning over.
 func _unlocks_h() -> float:
-	if unlock_lines.is_empty():
+	# The stats take the room once shown; the unlocks have had their moment.
+	if reveal == null or reveal.is_empty() or stats_shown:
 		return 0.0
-	var lines := 0
-	for l in unlock_lines:
-		lines += ceili(l.length() / 78.0)
-	return lines * 20.0 + 10.0
+	return reveal.strip_height() + 6.0
 
 
 func _draw() -> void:

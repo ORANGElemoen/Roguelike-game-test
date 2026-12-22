@@ -22,6 +22,8 @@ func _initialize() -> void:
 	RunSave.path = "user://test_pad_run_save.json"
 	GameSettings.path = "user://test_pad_settings.cfg"
 	TutorialProgress.path = "user://test_pad_tutorial.cfg"
+	PlayerProfile.path = "user://test_pad_profile.json"
+	PlayerProfile.delete()
 	_run.call_deferred()
 
 
@@ -37,6 +39,7 @@ func _run() -> void:
 		"tooltips_close_and_turn_off",
 		"side_panels_minimise_and_stay_minimised",
 		"the_target_chip_opens_its_details_and_supplies_show",
+		"the_pad_walks_the_summit_log_and_picks_a_climb",
 	]:
 		_total += 1
 		_scenario = name
@@ -50,6 +53,7 @@ func _run() -> void:
 		if failures.size() == before:
 			print("  PASS  pad::%s" % name)
 	RunSave.delete()
+	PlayerProfile.delete()
 	for p in [GameSettings.path, TutorialProgress.path]:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
@@ -83,6 +87,37 @@ func the_pad_moves_through_the_menu_and_settings() -> void:
 	_check(GameSettings.music_volume < before, "the stick pushed left turns the music down")
 	await _pad(JOY_BUTTON_B)
 	_check(not shell.settings.is_open() and shell.menu.accepting_input, "B closes Settings")
+
+
+## Progress and the run setup by pad: the D-pad steps through the flags,
+## B goes back; with a grade open, A on Start run opens the setup, the
+## D-pad picks a grade and A begins the climb.
+func the_pad_walks_the_summit_log_and_picks_a_climb() -> void:
+	var menu := shell.menu
+	var guard := 0
+	while menu.buttons[menu._focus] != menu.progress_button and guard < 10:
+		await _pad(JOY_BUTTON_DPAD_DOWN)
+		guard += 1
+	await _pad(JOY_BUTTON_A)
+	_check(shell.progress.is_open(), "A opens Progress")
+	_check(shell.progress.back_button.subtitle == InputMode.pad_name("back"), "the hint names the pad's button")
+	await _pad(JOY_BUTTON_DPAD_RIGHT)
+	_check(shell.progress.selected == 0, "the D-pad steps to the first flag")
+	await _pad(JOY_BUTTON_B)
+	_check(not shell.progress.is_open() and menu.accepting_input, "B goes back to the menu")
+	shell.profile.highest_grade = 1
+	while menu.buttons[menu._focus] != menu.start_button and guard < 20:
+		await _pad(JOY_BUTTON_DPAD_UP)
+		guard += 1
+	await _pad(JOY_BUTTON_A)
+	_check(shell.run_setup.is_open(), "A on Start run opens the setup once a grade is open")
+	await _pad(JOY_BUTTON_DPAD_UP)
+	await _pad(JOY_BUTTON_DPAD_UP)
+	await _pad(JOY_BUTTON_DPAD_RIGHT)
+	_check(shell.run_setup.chosen_grade() == 1, "the D-pad picks Grade I")
+	await _pad(JOY_BUTTON_A)
+	await _frames(3)
+	_check(shell.game != null and shell.game.expedition.grade == 1, "A begins the climb at Grade I")
 
 
 func display_rows_change_and_grey_out() -> void:
