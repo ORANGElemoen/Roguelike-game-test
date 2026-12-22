@@ -8,7 +8,11 @@ extends RefCounted
 ## same everywhere and can be edited in one place. Presentation only: the
 ## simulation never reads any of it.
 
-## Under the title on the main menu.
+## The game's name (Orange's pick, 22 Dec 2026), and as the menu shows it.
+const TITLE := "Summit Tally"
+const GAME_TITLE := "SUMMIT TALLY"
+
+## Over the title on the main menu.
 const TAGLINE := "A MOUNTAIN THAT KEEPS SCORE"
 
 ## Main menu subtitle for Progress.

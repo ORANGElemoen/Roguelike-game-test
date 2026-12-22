@@ -1,6 +1,6 @@
 # Jeff and the mountain: lore bible
 
-Drafted 22 December 2026 as the game's lore. The working title is still PROJECT SUMMIT. Nothing here changes the game's rules or in-game text yet; the live, editable copy is the Claude Doc of the same name.
+Drafted 22 December 2026 as the game's lore. The game is called Summit Tally (Orange's pick). Phases 1 to 3 of [LORE_INTEGRATION.md](LORE_INTEGRATION.md) put this story in the game; the live, editable copy is the Claude Doc of the same name.
 
 ## Premise
 
@@ -18,7 +18,7 @@ The tone is warm and funny with a real heart underneath. Jeff is an ordinary, sl
 - **Why a fall ends the run but not the story:** the mountain doesn’t kill. A climber who falls wakes at base camp the next morning, bruised, with an empty pack. The locals call it being sent down.
 - **Why score matters:** the mountain keeps a tally of how you climb. Points targets are what it expects of you, and missing one means it shrugs you a little way down the rock.
 
-The working title stays PROJECT SUMMIT. Two title ideas that come out of this lore: *Old Tally* and *Sent Down*.
+The game is called *Summit Tally*: the summit you reach, and the tally you keep over many runs (Orange's pick, 22 Dec 2026).
 
 ## The story
 

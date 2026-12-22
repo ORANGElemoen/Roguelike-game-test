@@ -5,9 +5,9 @@
 > implementation guidance. It is intended to be given to Claude as the
 > main project context before coding begins.
 >
-> **Project status:** Early design / pre-production. The game does not
-> yet have a confirmed title. "PROJECT SUMMIT" may be used as a
-> temporary working label only; it is not an approved final title.
+> **Project status:** Early design / pre-production. The title is
+> **Summit Tally** (chosen 22 December 2026; "PROJECT SUMMIT" was the
+> working label before that). The story is in LORE.md.
 >
 > **Important separation:** This is a new game concept. It is separate
 > from the user's existing VERTEX project.

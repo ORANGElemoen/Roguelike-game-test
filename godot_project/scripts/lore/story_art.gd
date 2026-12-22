@@ -126,3 +126,30 @@ static func draw_juniper(ci: CanvasItem, c: Vector2, s: float, color: Color) -> 
 	for b in [Vector2(-0.3, 0.55), Vector2(0.3, 0.6), Vector2(0.0, 0.8)]:
 		ci.draw_circle(c + b * s, s * 0.14, Color("3d5a8a"))
 	ci.draw_arc(c + Vector2(0, s * 0.05), s * 1.25, 0, TAU, 40, color, maxf(1.0, s * 0.06))
+
+
+## [param count] tally marks in chalk, in fives (four strokes and the fifth
+## across them), from [param at]'s x, centred on its height, [param h]
+## tall. The game's name (Summit Tally) and the Summit Log's summits use it.
+static func draw_tally(ci: CanvasItem, at: Vector2, h: float, k: float, count: int, alpha: float = 1.0) -> void:
+	var gap := h * 0.3
+	var chalk := Color(UIStyle.CREAM, 0.95 * alpha)
+	var shadow := Color(0.08, 0.04, 0.03, 0.55 * alpha)
+	var x0 := at.x
+	var left := count
+	while left > 0:
+		var strokes := mini(left, 5)
+		for i in mini(strokes, 4):
+			var x := x0 + i * gap
+			var lean := (1.5 if i % 2 == 0 else -1.0) * k
+			var top := Vector2(x + lean, at.y - h * 0.5)
+			var bottom := Vector2(x - lean, at.y + h * 0.5)
+			ci.draw_line(top + Vector2(2, 3) * k, bottom + Vector2(2, 3) * k, shadow, 5.0 * k)
+			ci.draw_line(top, bottom, chalk, 4.0 * k, true)
+		if strokes == 5:
+			var a := Vector2(x0 - gap * 0.5, at.y + h * 0.36)
+			var b := Vector2(x0 + gap * 3.5, at.y - h * 0.36)
+			ci.draw_line(a + Vector2(2, 3) * k, b + Vector2(2, 3) * k, shadow, 5.5 * k)
+			ci.draw_line(a, b, Color(UIStyle.BURNT, alpha), 4.5 * k, true)
+		left -= strokes
+		x0 += gap * 4.0 + h * 0.45

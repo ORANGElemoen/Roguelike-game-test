@@ -474,6 +474,10 @@ func _draw_left() -> void:
 		HudIcon.paint(_left, chips[i][2], Vector2(x + 13 * k + dx, cy + 18 * k), 22 * k, Color(UIStyle.SANDSTONE_LIGHT, appear))
 		_left.draw_string(UIStyle.display_font(800), Vector2(x + 38 * k + dx, cy + 27 * k), chips[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, int(27 * k), Color(UIStyle.GOLD, appear))
 		_left.draw_string(UIStyle.body_heavy(), Vector2(x + 40 * k + dx, cy + 43 * k), chips[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), Color(UIStyle.CREAM_DIM, appear))
+		if chips[i][0] == "SUMMITS" and profile != null and profile.summits > 0:
+			# Summit Tally: the summits chalked up beside the number.
+			var nw := UIStyle.display_font(800).get_string_size(chips[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, int(27 * k)).x
+			StoryArt.draw_tally(_left, Vector2(x + 52 * k + nw + dx, cy + 18 * k), 20 * k, k * 0.6, mini(profile.summits, 20), appear)
 	y += chips.size() * 50 * k + 12 * k
 	# Milestones reached, as a bar that fills.
 	var n := reached_count()
