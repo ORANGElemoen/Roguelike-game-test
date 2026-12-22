@@ -11,7 +11,7 @@ Every asset here is built by a Python script, so it can be rebuilt and tweaked r
 | `environments/build_tree_kit.py` | `tree_kit.blend` → `.../scenery/{broadleaf_a,broadleaf_b,shrub_a,shrub_b,shrub_dead,pine_a_cards,pine_b_cards}.glb` (needs numpy, which Blender bundles) |
 | `environments/build_ice_kit.py` | `ice_kit.blend` → `godot_project/assets/environments/scenery/{ice_icicles,ice_icicles_small,ice_seep,crest_cornice}.glb` |
 | `props/build_camp_kit.py` | `camp_kit.blend` → `godot_project/assets/props/{camp_lantern,camp_tent,camp_stove,rope_coil}.glb` |
-| `environments/build_menu_backdrop.py` | renders the main menu layers → `godot_project/assets/ui/menu/{sky,massif,forest,crag}.webp` (`--quick` for a small layout preview) |
+| `environments/build_menu_backdrop.py` | renders the main menu layers → `godot_project/assets/ui/menu/{sky,massif,forest,crag}.webp` (`--quick` for a small layout preview, `--only=crag` to re-render just some layers) |
 | `materials/rock_tools.py` | Faceted rock helpers: displaced strata walls, boulders, decimation, baked vertex-colour shading |
 | `render_previews.py` | `documentation/previews/*.png` (renders the exported `.glb` files with Cycles) |
 | `materials/palette.py` | Shared materials and helpers (imported by the scripts above) |
