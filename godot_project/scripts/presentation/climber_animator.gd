@@ -38,6 +38,7 @@ enum State {
 	HANG,       ## on the wall between moves: breathes, shakes out a hand (time)
 	TOP_SLIP,   ## missed the points target: stumbles at the top, gets up tired (time)
 	DOWN,       ## after a fall: on his back, dazed, hand to his helmet (time)
+	WALK,       ## walking onto the top after the last pull (time)
 }
 
 ## How quickly joints catch up with the pose (higher is snappier).
@@ -71,6 +72,11 @@ const LEG_STAND := Vector3(-0.42, 0.0, 0.14)  ## a foot on a hold
 const SHIN_STAND := 0.62
 const LEG_STEP := Vector3(-1.45, 0.0, 0.22)   ## stepping high
 const SHIN_STEP := 1.85
+## Leg lengths for keeping the feet on the ground when the hips drop: hip
+## to knee, and knee to the sole.
+const THIGH := 0.36
+const SHIN := 0.46
+const HIP_H := 0.82
 
 
 func _ready() -> void:
@@ -165,6 +171,24 @@ static func _leg(p: Dictionary, side: int, leg: Vector3, shin: float) -> void:
 	_side(p, "shin", side, Vector3(maxf(shin, 0.0), 0.0, 0.0))
 
 
+## Bends one leg so its sole is on the ground [param fwd] metres in front of
+## the hip (behind, if negative) while the hip is [param hip_h] up: two-bone
+## IK in the leg's swing plane, the knee always bending forwards.
+static func _plant(p: Dictionary, side: int, hip_h: float, fwd: float, spread: float = 0.1) -> void:
+	var d := maxf(hip_h, 0.12)
+	var reach := minf(sqrt(fwd * fwd + d * d), THIGH + SHIN - 0.001)
+	var knee := PI - acos(clampf((THIGH * THIGH + SHIN * SHIN - reach * reach) / (2.0 * THIGH * SHIN), -1.0, 1.0))
+	var at_hip := acos(clampf((THIGH * THIGH + reach * reach - SHIN * SHIN) / (2.0 * THIGH * reach), -1.0, 1.0))
+	_leg(p, side, Vector3(-(atan2(fwd, d) + at_hip), 0, spread), knee)
+
+
+## Both feet planted under the hips in [param p] (after its hips are set).
+static func _plant_both(p: Dictionary, fwd_l: float = 0.0, fwd_r: float = 0.0) -> void:
+	var hips: Vector3 = p.get(&"hips", Vector3.ZERO)
+	_plant(p, 1, HIP_H + hips.y, fwd_l - hips.z)
+	_plant(p, -1, HIP_H + hips.y, fwd_r - hips.z)
+
+
 static func _ease(t: float) -> float:
 	t = clampf(t, 0.0, 1.0)
 	return t * t * (3.0 - 2.0 * t)
@@ -194,6 +218,8 @@ func _pose_for_state() -> Dictionary:
 			return top_slip_pose(_state_time)
 		State.DOWN:
 			return down_pose(_state_time)
+		State.WALK:
+			return walk_pose(_state_time)
 	return idle_pose(_state_time)
 
 
@@ -360,7 +386,8 @@ static func rest_pose(t: float) -> Dictionary:
 		_leg(p, s, Vector3(0, 0, 0.08).lerp(Vector3(-1.5, 0, 0.12), sit), lerpf(0.05, 1.35 + swing, sit))
 	p[&"body"] = Vector3(lerpf(0.0, -0.12 + 0.03 * breathe, sit), 0, 0)
 	p[&"head"] = Vector3(lerpf(-0.2, 0.05 * breathe, sit), 0.35 * sin(t * 0.9) * sit, 0)
-	p[&"hips"] = Vector3(0, -0.74 * sit, -0.12 * sit)
+	# Shuffles forward to the ledge's lip so the legs hang over it.
+	p[&"hips"] = Vector3(0, -0.72 * sit, 0.32 * sit)
 	return p
 
 
@@ -382,20 +409,24 @@ static func celebrate_pose(t: float, big: bool) -> Dictionary:
 		for s in [1, -1]:
 			var arm := Vector3(-0.2, 0, 0.12).lerp(Vector3(0.45, 0, 0.15), crouch) if first else v_arm
 			_arm(p, s, arm.lerp(v_arm, fling), lerpf(-0.35, -0.1, fling))
-			_leg(p, s, Vector3(-0.95 * crouch - 0.25 * lift, 0, 0.1), 1.7 * crouch + 0.45 * lift)
 		p[&"body"] = Vector3(0.35 * crouch - 0.12 * lift, 0, 0)
 		p[&"head"] = Vector3(0.15 * crouch - 0.35 * lift, 0, 0)
-		p[&"hips"] = Vector3(0, -0.22 * crouch + 0.38 * lift, 0)
+		var hips_y := -0.22 * crouch + 0.38 * lift
+		p[&"hips"] = Vector3(0, hips_y, 0)
+		if hips_y <= 0.0:
+			_plant_both(p)  # feet stay on the ground through the crouch
+		else:
+			for s in [1, -1]:
+				_leg(p, s, Vector3(-0.25 * lift, 0, 0.1), 0.45 * lift)  # a little tuck in the air
 		return p
 	var pump := maxf(sin(after * 14.0), 0.0) * (1.0 - _ease((after - 0.45) / 0.2))
 	var sway := sin(after * 2.6)
 	_arm(p, 1, v_arm + Vector3(0, 0, 0.08 * sway), -0.15)
 	_arm(p, -1, v_arm.lerp(Vector3(-2.35, 0, 0.4), pump) + Vector3(0, 0, -0.08 * sway), lerpf(-0.15, -1.9, pump))
-	for s in [1, -1]:
-		_leg(p, s, Vector3(-0.05, 0, 0.12), 0.1)
 	p[&"body"] = Vector3(-0.1, 0, 0.06 * sway)
 	p[&"head"] = Vector3(-0.3, 0.25 * sin(after * 0.8), 0.05 * sway)
-	p[&"hips"] = Vector3(0.03 * sway, 0, 0)
+	p[&"hips"] = Vector3(0.03 * sway, -0.02, 0)
+	_plant_both(p, 0.02, -0.02)
 	return p
 
 
@@ -417,10 +448,38 @@ static func top_slip_pose(t: float) -> Dictionary:
 			arm = arm.lerp(Vector3(-2.3, 0, 0.35), fist)
 			fore = lerpf(fore, -1.9, fist)
 		_arm(p, s, arm, fore)
-	# The sliding foot shoots back, he drops onto the other knee.
-	_leg(p, 1, Vector3(0, 0, 0.08).lerp(Vector3(0.55, 0, 0.15), down).lerp(Vector3(-0.55, 0, 0.14), up), lerpf(lerpf(0.05, 0.35, down), 0.8, up))
-	_leg(p, -1, Vector3(0, 0, 0.08).lerp(Vector3(-1.35, 0, 0.12), down).lerp(Vector3(-0.55, 0, 0.14), up), lerpf(lerpf(0.05, 2.2, down), 0.8, up))
 	p[&"body"] = Vector3(lerpf(0.65 * down, 0.55 - 0.3 * fist, up) + 0.03 * puff * up, 0, 0)
 	p[&"head"] = Vector3(0.4 * down + up * (0.1 - 0.4 * fist), 0, 0)
-	p[&"hips"] = Vector3(0, -0.42 * down - up * (0.14 + 0.015 * puff) * (1.0 - 0.6 * fist), 0)
+	var hips_y := -0.42 * down - up * (0.14 + 0.015 * puff) * (1.0 - 0.6 * fist)
+	p[&"hips"] = Vector3(0, hips_y, 0)
+	# Feet stay on the ground: the front foot planted ahead, the sliding
+	# foot sweeping back until that knee is down; then both feet under him.
+	var h := HIP_H + hips_y
+	var planted := {}
+	_plant(planted, -1, h, 0.35 * down + 0.1 * up)
+	_plant(planted, 1, h, -0.45 * down + 0.06 * up)
+	p.merge(planted, true)
+	if down > 0.01:
+		# The back knee on the ground: thigh straight down, shin flat behind.
+		var kneel := {}
+		_leg(kneel, 1, Vector3(-0.12, 0, 0.12), 1.5)
+		for j in [&"leg_l", &"shin_l"]:
+			p[j] = (p[j] as Vector3).lerp(kneel[j], clampf((down - 0.5) * 2.0, 0.0, 1.0))
+	return p
+
+
+## Walking in onto the top after the last pull: legs swing, arms swing
+## against them, a little bob.
+static func walk_pose(t: float) -> Dictionary:
+	var p := {}
+	var ph := t * TAU * 1.6
+	var swing := sin(ph)
+	p[&"hips"] = Vector3(0, -0.03 + 0.02 * absf(cos(ph)), 0)
+	var h := HIP_H + (p[&"hips"] as Vector3).y
+	_plant(p, 1, h - 0.06 * maxf(swing, 0.0), 0.2 * swing)
+	_plant(p, -1, h - 0.06 * maxf(-swing, 0.0), -0.2 * swing)
+	_arm(p, 1, Vector3(0.25 * swing, 0, 0.12), -0.35)
+	_arm(p, -1, Vector3(-0.25 * swing, 0, 0.12), -0.35)
+	p[&"body"] = Vector3(0.08, 0, 0.03 * swing)
+	p[&"head"] = Vector3(-0.1, 0, 0)
 	return p
