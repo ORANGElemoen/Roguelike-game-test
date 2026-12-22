@@ -123,6 +123,8 @@ func _pieces() -> Array[BeatPiece]:
 	out.append(_piece(_rest("wind_notch", "Wind Notch", "A gap in the ridge, out of the wind for a moment.", 18, 12), R.REST, "ridge"))
 	out.append(_piece(_move("summit_tower", "Summit Tower", "The last tower of rock and ice. Everything you have left.", 22, 12, 12, 80, true, true, 75), R.CRUX | R.FINISH, "ridge"))
 	out.append(_piece(_move("final_crest", "Final Crest", "Up the last crest into the light.", 18, 10, 10, 60, true, true, 75), R.FINISH, "ridge"))
+	# Draining, Rattling and Numbing hazards (22 Dec 2026).
+	out.append_array(preload("res://scripts/tools/add_hazard_kinds.gd").pieces())
 	return out
 
 

@@ -392,7 +392,7 @@ func _climb_panel(n: MapNode) -> void:
 			grip += b.grip_cost
 			if b.has_hazard():
 				# Shifting Seracs: each earlier hit makes this one harder.
-				hazards += b.hazard_severity + CruxRule.escalation(route.rules) * hits
+				hazards += b.hazard_grip_risk() + CruxRule.escalation(route.rules) * hits
 				hits += 1
 	if route.beats.size() <= 7:
 		p.art_id = &"hazard" if n.kind != MapNode.Kind.CLIMB else &"start"
@@ -406,7 +406,7 @@ func _climb_panel(n: MapNode) -> void:
 		[HudIcon.Kind.GRIP, "Miss it: slip at the top", "-%d Grip" % n.slip_grip, Color("ff9a7a")],
 		[HudIcon.Kind.STAMINA, "Stamina, rests included", "%s" % UIStyle.signed(-stamina), UIStyle.STAMINA],
 		[HudIcon.Kind.GRIP, "Grip, rests included", "%s" % UIStyle.signed(-grip), UIStyle.GRIP],
-		[HudIcon.Kind.HAZARD, "If every hazard hits", "%s Grip" % UIStyle.signed(-hazards), Color("ff9a7a")],
+		[HudIcon.Kind.HAZARD, "If every hazard hits", "about %s Grip" % UIStyle.signed(-hazards), Color("ff9a7a")],
 		[HudIcon.Kind.SCORE, "Completion bonus", "+%d" % route.completion_points, UIStyle.GOLD],
 	]
 	if _is_reachable(n.id):
@@ -420,7 +420,8 @@ func _climb_panel(n: MapNode) -> void:
 		if b.is_rest():
 			rows.append([HudIcon.Kind.REST, b.display_name, "+%d Stamina" % b.stamina_restore, UIStyle.COOL])
 		elif b.has_hazard():
-			rows.append([HudIcon.Kind.HAZARD, b.display_name, "-%d Grip if hit" % b.hazard_severity, Color("ff9a7a")])
+			var kw := b.hazard_keyword()
+			rows.append([HudIcon.Kind.HAZARD, b.display_name + (" (%s)" % kw if kw != "" else ""), "%s if hit" % b.hit_short(), Color("ff9a7a")])
 		elif b.is_difficult:
 			rows.append([HudIcon.Kind.DIFFICULT, b.display_name, "%d pts" % b.base_points, UIStyle.SANDSTONE_LIGHT])
 		else:

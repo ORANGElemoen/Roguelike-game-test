@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_k6vm4"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_xucqv"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_cls8w"]
+
+[resource]
+script = ExtResource("2_xucqv")
+id = &"mirror_move"
+display_name = "Mirror Move"
+description = "Copies the card to its left."
+rarity = 2
+copies_left = true
+upgrade_notes = "Mirror Move+ copies the + version of the card to its left."

@@ -353,9 +353,9 @@ func _move_sound(delay: float) -> void:
 
 static func _hazard_sound(hazard: String) -> String:
 	var h := hazard.to_lower()
-	if "wind" in h:
+	if "wind" in h or "air" in h or "spindrift" in h:
 		return "sfx/wind_gust"
-	if "ice" in h or "snow" in h or "crevasse" in h or "cornice" in h:
+	if "ice" in h or "snow" in h or "crevasse" in h or "cornice" in h or "verglas" in h:
 		return "sfx/ice_crack"
 	return "sfx/rockfall"
 

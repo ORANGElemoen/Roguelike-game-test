@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_x6lxr"]
+[ext_resource type="Script" path="res://scripts/cards/effects/spend_momentum_effect.gd" id="2_unvy1"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="3_vulk1"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="4_j0bsq"]
+
+[sub_resource type="Resource" id="Resource_k0f5d"]
+script = ExtResource("2_unvy1")
+into = 1
+amount = 0.2
+step = 10
+
+[resource]
+script = ExtResource("3_vulk1")
+id = &"send_it"
+display_name = "Send It"
+description = "Spend all Momentum: +0.2 multiplier per 10 spent."
+category = 1
+rarity = 1
+play_windows = 6
+play_effects = Array[ExtResource("1_x6lxr")]([SubResource("Resource_k0f5d")])

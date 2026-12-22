@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_n3mdt"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_esy73"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_xwvok"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_02icp"]
+[ext_resource type="Script" path="res://scripts/cards/effects/reduce_hazard_damage_effect.gd" id="5_d8ss3"]
+
+[sub_resource type="Resource" id="Resource_h5y5l"]
+script = ExtResource("5_d8ss3")
+
+[sub_resource type="Resource" id="Resource_mopye"]
+script = ExtResource("3_xwvok")
+event_type = 3
+effects = Array[ExtResource("1_n3mdt")]([SubResource("Resource_h5y5l")])
+
+[resource]
+script = ExtResource("2_esy73")
+id = &"climbing_helmet"
+display_name = "Climbing Helmet"
+description = "A hazard that hits you does 6 less damage."
+category = 3
+equipment_slot = 3
+triggers = Array[ExtResource("3_xwvok")]([SubResource("Resource_mopye")])

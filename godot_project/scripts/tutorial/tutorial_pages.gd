@@ -105,7 +105,7 @@ static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 	pages.append(_page(&"hazards", "Hazards",
 		"Before every hazard the climb pauses, so you can get ready for it.",
 		[
-			"[b]An unprepared hazard always hits[/b] for its Grip damage. That's a slip: no points, no Momentum, and your combo and multiplier reset.",
+			"[b]An unprepared hazard always hits.[/b] Most take Grip. Draining ones take Stamina, Rattling ones half the Grip and all your Momentum, Numbing ones half the Grip and extra Grip on your next 2 moves. Any hit is a slip: no points, and your combo and multiplier reset.",
 			"[b]Ward it:[/b] cards like Calculated Risk and Brace cancel the next hazard completely.",
 			"[b]Or take the safer route (S):[/b] no hazard damage and your combo is kept, but half points, no Momentum, and it ends that pause.",
 			"[b]What's ahead[/b] (the panel on the left) shows the next move and what happens if you play nothing.",

@@ -32,6 +32,14 @@ var next_move_points_factor: float = 1.0
 ## Extra Grip every hazard costs when it hits, for this section only (a
 ## major challenge's Shifting Seracs raises it after each hit).
 var hazard_bonus: int = 0
+## Numb (from a Numbing hazard): the next [member numb_moves] movements each
+## cost [member numb_grip] extra Grip. A resting ledge clears it.
+var numb_moves: int = 0
+var numb_grip: int = 0
+## Paced (Pace Yourself): the next [member paced_moves] movements each cost
+## [member paced_stamina] less Stamina.
+var paced_moves: int = 0
+var paced_stamina: int = 0
 
 
 func _init(p_max_grip: int = 100, p_max_stamina: int = 100) -> void:
@@ -109,6 +117,10 @@ func copy() -> RunState:
 	c.hazard_wards = hazard_wards
 	c.next_move_points_factor = next_move_points_factor
 	c.hazard_bonus = hazard_bonus
+	c.numb_moves = numb_moves
+	c.numb_grip = numb_grip
+	c.paced_moves = paced_moves
+	c.paced_stamina = paced_stamina
 	return c
 
 
@@ -123,4 +135,24 @@ func snapshot() -> Dictionary:
 		"wards": hazard_wards,
 		"points_factor": next_move_points_factor,
 		"hazard_bonus": hazard_bonus,
+		"numb_moves": numb_moves,
+		"numb_grip": numb_grip,
+		"paced_moves": paced_moves,
+		"paced_stamina": paced_stamina,
 	}
+
+
+## Makes you Numb for [param moves] movements at [param grip] extra Grip
+## each. A second Numb keeps whichever is worse of each.
+func make_numb(moves: int, grip: int) -> void:
+	numb_moves = maxi(numb_moves, moves)
+	numb_grip = maxi(numb_grip, grip)
+
+
+func clear_numb() -> void:
+	numb_moves = 0
+	numb_grip = 0
+
+
+func is_numb() -> bool:
+	return numb_moves > 0 and numb_grip > 0

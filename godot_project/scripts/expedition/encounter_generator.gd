@@ -169,7 +169,7 @@ static func danger_label(route: RouteDefinition) -> String:
 		if b.is_rest():
 			risk -= b.grip_restore
 		else:
-			risk += b.grip_cost + b.hazard_severity
+			risk += b.grip_cost + b.hazard_grip_risk()
 	if risk < 30:
 		return "Low"
 	if risk < 50:

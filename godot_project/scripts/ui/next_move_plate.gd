@@ -40,6 +40,8 @@ func _draw() -> void:
 		accent = UIStyle.BAD
 		kind = HudIcon.Kind.HAZARD
 		tag = "Hazard: %s" % _beat.hazard_name
+		if _beat.hazard_keyword() != "":
+			tag += " (%s)" % _beat.hazard_keyword()
 	elif _beat.is_difficult:
 		accent = UIStyle.BURNT
 		kind = HudIcon.Kind.DIFFICULT
@@ -59,7 +61,7 @@ func _draw() -> void:
 		x = _chip(x, y, HudIcon.Kind.STAMINA, "-%d" % _beat.stamina_cost, UIStyle.STAMINA)
 		x = _chip(x, y, HudIcon.Kind.GRIP, "-%d" % _beat.grip_cost, UIStyle.GRIP)
 		if _beat.has_hazard():
-			x = _chip(x, y, HudIcon.Kind.HAZARD, "-%d if unprepared" % (_beat.hazard_severity + _hazard_bonus), UIStyle.BAD)
+			x = _chip(x, y, HudIcon.Kind.HAZARD, "%s if unprepared" % _beat.hit_short(_beat.hazard_severity + _hazard_bonus), UIStyle.BAD)
 		x = _chip(x, y, HudIcon.Kind.SCORE, "%d pts" % _beat.base_points, UIStyle.SANDSTONE_LIGHT)
 
 

@@ -29,7 +29,7 @@ func test_cards_are_well_formed_by_kind() -> void:
 			assert_true(card.equipment_slot != CardDefinition.EquipmentSlot.NONE, id + " has no slot")
 			assert_false(card.triggers.is_empty(), id)
 		else:
-			assert_false(card.triggers.is_empty(), id + " has no triggers")
+			assert_true(not card.triggers.is_empty() or card.copies_left, id + " has no triggers")
 			assert_eq(card.equipment_slot, CardDefinition.EquipmentSlot.NONE, id)
 
 

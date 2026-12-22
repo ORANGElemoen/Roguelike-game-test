@@ -3,8 +3,14 @@ class_name CardArt
 extends Control
 ## Code-drawn placeholder illustration for a card, one scene per card id.
 ## Each card gets its own palette and emblem so cards are told apart at a
-## glance. Swap for painted art later by giving CardView a Texture2D; the
-## card layout does not depend on this script.
+## glance.
+##
+## Painted art slots in with no code: save the picture as
+## res://assets/ui/card_art/<card id>.png (or .webp / .jpg), e.g.
+## assets/ui/card_art/mirror_move.png, and it replaces the placeholder
+## everywhere the card shows (cropped to fill, so 1216 x 832 works). Upgraded
+## cards and copies use the original's picture. See
+## documentation/NEW_CARD_ART_PROMPTS.md.
 
 @export var art_id: StringName = &"":
 	set(value):
@@ -15,6 +21,13 @@ var glow: float = 0.0:
 	set(value):
 		glow = value
 		queue_redraw()
+
+## Where painted card art goes (see the note at the top).
+const IMAGE_DIR := "res://assets/ui/card_art"
+const IMAGE_EXTENSIONS: PackedStringArray = ["png", "webp", "jpg", "jpeg"]
+
+## art_id -> Texture2D or null (looked up once per id).
+static var _images: Dictionary = {}
 
 const SCENES := {
 	&"calculated_risk": [Color("2c4a63"), Color("8db6cf"), Color("5b8fb0")],
@@ -57,6 +70,20 @@ const SCENES := {
 	&"big_reach": [Color("3a2614"), Color("f0c890"), Color("c98a55")],
 	&"bolt_anchor": [Color("2a2a2e"), Color("d0d4dc"), Color("9098a8")],
 	&"crimp_focus": [Color("341a3c"), Color("dcb4ec"), Color("a874c8")],
+	# Card batch 3 (22 Dec 2026).
+	&"mirror_move": [Color("1f2a44"), Color("c8d4f4"), Color("8ea2e0")],
+	&"ice_in_the_veins": [Color("14283c"), Color("b8e2f6"), Color("5fb4dc")],
+	&"pitch_by_pitch": [Color("3a2a16"), Color("f0cf96"), Color("d09a4a")],
+	&"grit": [Color("3c1e12"), Color("eeaa7c"), Color("c8643a")],
+	&"patient_line": [Color("26341e"), Color("d2e2a8"), Color("8eaa62")],
+	&"climbing_helmet": [Color("3a2016"), Color("f2b88a"), Color("e0703c")],
+	&"down_mittens": [Color("1c2c40"), Color("d4e4f4"), Color("88aedc")],
+	&"insulated_boots": [Color("2e2418"), Color("e8cfa4"), Color("b08a58")],
+	&"locking_carabiner": [Color("28282e"), Color("dadce4"), Color("e9a93b")],
+	&"dig_deep": [Color("401812"), Color("f4b08a"), Color("e05a3a")],
+	&"send_it": [Color("3e1a10"), Color("f8d080"), Color("f08a3a")],
+	&"warm_hands": [Color("3e2010"), Color("f8c890"), Color("f09a4a")],
+	&"pace_yourself": [Color("1a3030"), Color("b4e0d4"), Color("5aaa96")],
 }
 
 ## Emblems for cards without a hand-drawn scene: HudIcon kinds, drawn
@@ -90,11 +117,64 @@ const EMBLEMS := {
 	&"big_reach": [HudIcon.Kind.MOVE, HudIcon.Kind.GRIP],
 	&"bolt_anchor": [HudIcon.Kind.GRIP, HudIcon.Kind.LOCK],
 	&"crimp_focus": [HudIcon.Kind.MULTIPLIER, HudIcon.Kind.DIFFICULT],
+	&"mirror_move": [HudIcon.Kind.MOVE, HudIcon.Kind.ARROW_UP],
+	&"ice_in_the_veins": [HudIcon.Kind.SCORE, HudIcon.Kind.GRIP],
+	&"pitch_by_pitch": [HudIcon.Kind.SCORE, HudIcon.Kind.MOVE],
+	&"grit": [HudIcon.Kind.MOMENTUM, HudIcon.Kind.HAZARD],
+	&"patient_line": [HudIcon.Kind.SCORE, HudIcon.Kind.FLAG],
+	&"climbing_helmet": [HudIcon.Kind.WARD, HudIcon.Kind.HAZARD],
+	&"down_mittens": [HudIcon.Kind.GRIP, HudIcon.Kind.WARD],
+	&"insulated_boots": [HudIcon.Kind.STAMINA, HudIcon.Kind.WARD],
+	&"locking_carabiner": [HudIcon.Kind.LOCK, HudIcon.Kind.MOMENTUM],
+	&"dig_deep": [HudIcon.Kind.GRIP, HudIcon.Kind.MOMENTUM],
+	&"send_it": [HudIcon.Kind.MULTIPLIER, HudIcon.Kind.MOMENTUM],
+	&"warm_hands": [HudIcon.Kind.GRIP, HudIcon.Kind.REST],
+	&"pace_yourself": [HudIcon.Kind.STAMINA, HudIcon.Kind.MOVE],
 }
+
+
+## Orange's painted picture for [param id], if one is saved under
+## IMAGE_DIR (null otherwise).
+static func image_for(id: StringName) -> Texture2D:
+	if id == &"":
+		return null
+	if _images.has(id):
+		return _images[id]
+	var tex: Texture2D = null
+	for ext in IMAGE_EXTENSIONS:
+		var path := "%s/%s.%s" % [IMAGE_DIR, id, ext]
+		if ResourceLoader.exists(path):
+			tex = load(path) as Texture2D
+			if tex != null:
+				break
+	_images[id] = tex
+	return tex
+
+
+## Draws [param tex] to fill [param r], cropping the long side (cover).
+func _draw_cover(tex: Texture2D, r: Rect2) -> void:
+	var ts := tex.get_size()
+	if ts.x <= 0 or ts.y <= 0 or r.size.x <= 0 or r.size.y <= 0:
+		return
+	var want := r.size.x / r.size.y
+	var src := Rect2(Vector2.ZERO, ts)
+	if ts.x / ts.y > want:
+		src.size.x = ts.y * want
+		src.position.x = (ts.x - src.size.x) * 0.5
+	else:
+		src.size.y = ts.x / want
+		src.position.y = (ts.y - src.size.y) * 0.5
+	draw_texture_rect_region(tex, r, src)
 
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
+	var painted := CardArt.image_for(art_id)
+	if painted != null:
+		_draw_cover(painted, r)
+		if glow > 0.0:
+			draw_rect(r, Color(1, 1, 1, 0.12 * glow))
+		return
 	var pal: Array = SCENES.get(art_id, [Color("3a2a20"), Color("e3b27c"), UIStyle.SANDSTONE])
 	var deep: Color = pal[0]
 	var light: Color = pal[1]
