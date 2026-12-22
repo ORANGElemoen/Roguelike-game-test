@@ -13,6 +13,7 @@ extends Node
 ##   --smoke-expedition   play a whole expedition fast with no input and
 ##                        exit 0 when it ends (summit or fall), 1 on a hang
 ##   --capture-map=DIR    save map screenshots (needs a display)
+##   --capture-events=DIR save map event screenshots (needs a display)
 ##   --smoke / --capture=DIR / --capture-deck=DIR / --capture-hand=DIR   the climbing view's own
 ##                        checks: these open The Broken Ridge on its own,
 ##                        as before the map
@@ -56,6 +57,7 @@ var overlay: CanvasLayer
 var reward_screen: RewardScreen
 var deck_editor: DeckEditor
 var trader_screen: TraderScreen
+var event_screen: EventScreen
 var _pool: CardPool
 var _reward_text: String = ""
 var _smoke: bool = false
@@ -88,6 +90,10 @@ func _ready() -> void:
 	trader_screen = TraderScreen.new()
 	trader_screen.deck_requested.connect(open_deck_editor)
 	overlay.add_child(trader_screen)
+	event_screen = EventScreen.new()
+	event_screen.deck_requested.connect(open_deck_editor)
+	event_screen.chosen.connect(func(_i: int, _r: Dictionary) -> void: map_screen.top_bar.show_values(expedition, true))
+	overlay.add_child(event_screen)
 	deck_editor = DeckEditor.new()
 	deck_editor.closed.connect(_on_deck_editor_closed)
 	overlay.add_child(deck_editor)
@@ -101,6 +107,10 @@ func _ready() -> void:
 			var cap: Node = load("res://scripts/debug/map_capture.gd").new()
 			cap.set("out_dir", a.trim_prefix("--capture-map="))
 			add_child(cap)
+		if a.begins_with("--capture-events="):
+			var ecap: Node = load("res://scripts/debug/event_capture.gd").new()
+			ecap.set("out_dir", a.trim_prefix("--capture-events="))
+			add_child(ecap)
 	if _smoke:
 		get_tree().create_timer(300.0).timeout.connect(func() -> void:
 			printerr("SMOKE FAIL: expedition did not finish in time")
@@ -149,6 +159,11 @@ func _on_node_confirmed(id: int) -> void:
 	elif node.kind == MapNode.Kind.SHOP:
 		map_screen.refresh()
 		await visit_trader(node)
+		map_screen.refresh(false)
+		map_screen.view.focus_on_current()
+	elif node.kind == MapNode.Kind.EVENT:
+		map_screen.refresh()
+		await visit_event(node)
 		map_screen.refresh(false)
 		map_screen.view.focus_on_current()
 	else:
@@ -239,6 +254,19 @@ func visit_trader(node: MapNode) -> void:
 	await trader_screen.finished
 
 
+## A map event (see "Map events" in DESIGN_DECISIONS.md): the story and its
+## choices, then Next goes back to the mountain.
+func visit_event(node: MapNode) -> void:
+	if _pool == null:
+		_pool = CardPool.load_all()
+	var visit := expedition.event_visit(node, _pool)
+	if _smoke:
+		print("  event: %s" % ExpeditionAutopilot.event(expedition, visit))
+		return
+	event_screen.open(expedition, visit, config.acts[node.act])
+	await event_screen.finished
+
+
 ## The deck editor, between encounters (on the map or from the reward).
 func open_deck_editor() -> void:
 	if deck_editor.is_open() or expedition.status != ExpeditionState.Status.CLIMBING:
@@ -254,7 +282,7 @@ func _on_deck_editor_closed(_changed: bool) -> void:
 		reward_screen.refresh_notes()
 	if trader_screen.is_open():
 		trader_screen.refresh_notes()
-	map_screen.accepting_input = encounter == null and not trader_screen.is_open()
+	map_screen.accepting_input = encounter == null and not trader_screen.is_open() and not event_screen.is_open()
 	if map_screen.is_inside_tree():
 		map_screen.refresh(false)
 

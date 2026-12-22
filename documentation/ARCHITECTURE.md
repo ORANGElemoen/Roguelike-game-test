@@ -85,6 +85,7 @@ Animation never feeds back into the simulation. Swapping the procedural `Climber
 | Mountain Map Manager | `MountainMapGenerator`, `MountainMap`, `MapNode`, `ExpeditionState` | Built (21 Dec 2026) |
 | Encounter generation | `EncounterGenerator` from `SectionPattern`s and `BeatPiece`s, test-climbed by `EncounterRunner` | Built |
 | Route map screen | `MapScreen`, `MountainView`, `MountainShape`, `MapMarkerLayer`, `MapTopBar`, `MapLegend`, `MapIcon` | Built |
+| Map events | `MapEventLibrary`, `MapEventDefinition`, `MapEventChoice`, `MapEventOutcome`, `MapEventVisit` (scripts/events), `EventScreen` + `EventArt` (ui) | Built (22 Dec 2026, see "Map events" in DESIGN_DECISIONS.md) |
 | Game flow | `ExpeditionGame` (map → encounter → map; carry-over; end screen) | Built |
 
 ### The rule that matters most

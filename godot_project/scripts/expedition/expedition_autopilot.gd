@@ -67,6 +67,12 @@ static func play_with(config: ExpeditionConfig, seed: int, policy: Policy, pick:
 			shop(e, e.trader_stock(node, pool))
 			if pick == RewardPick.BEST:
 				_upgrade_build(e.deck)
+		elif node.kind == MapNode.Kind.EVENT:
+			if pool == null:
+				pool = CardPool.load_all()
+			event(e, e.event_visit(node, pool), policy == Policy.PASSIVE)
+			if pick == RewardPick.BEST:
+				_upgrade_build(e.deck)
 		else:
 			e.use_camp(node)
 	return e
@@ -258,6 +264,57 @@ static func shop(e: ExpeditionState, stock: TraderStock) -> String:
 	return ", ".join(bought) if not bought.is_empty() else "nothing"
 
 
+## At a map event: the choice worth most right now (a gamble counts both
+## sides by their chance). [param walk_on] takes the last choice instead,
+## usually the one that changes least (the passive policy).
+static func event(e: ExpeditionState, visit: MapEventVisit, walk_on: bool = false) -> String:
+	if visit.event == null:
+		return "no event"
+	var best := -1
+	var best_value := -INF
+	for i in visit.choice_count():
+		if visit.why_not(i, e) != "":
+			continue
+		var c: MapEventChoice = visit.event.choices[i]
+		var v := event_value(e, visit, c.outcome, visit.gains[i])
+		if c.is_gamble():
+			v = c.chance * v + (1.0 - c.chance) * event_value(e, visit, c.fail_outcome, visit.fail_gains[i])
+		if walk_on:
+			v = float(i)
+		if v > best_value:
+			best_value = v
+			best = i
+	if best < 0:
+		return "nothing it could take"
+	var out := visit.choose(best, e)
+	return "%s: %s (%s)" % [visit.event.title, visit.event.choices[best].label, ", ".join(out.get("changes", PackedStringArray())) if not out.is_empty() else "-"]
+
+
+## How much an event outcome is worth to the autopilot: Grip most (more
+## when low), then cards, Stamina, Supplies and points.
+static func event_value(e: ExpeditionState, visit: MapEventVisit, o: MapEventOutcome, gain: CardDefinition) -> float:
+	if o == null:
+		return 0.0
+	var v := 0.0
+	var grip_w := 1.6 if e.grip < 50 else 0.9
+	var grip_d := clampi(o.grip, 1 - e.grip, e.max_grip + o.max_grip - e.grip)
+	v += grip_w * grip_d
+	v += 2.0 * o.max_grip
+	var stam_d := clampi(o.stamina, -e.stamina, e.max_stamina - e.stamina)
+	v += (0.8 if e.stamina < 40 else 0.45) * stam_d
+	if o.stamina < 0 and e.stamina + o.stamina < 0:
+		v -= 0.8 * float(-(e.stamina + o.stamina))  # Stamina it doesn't have
+	v += 0.35 * o.supplies
+	v += 0.01 * o.score
+	if gain != null:
+		v += [15.0, 25.0, 40.0][gain.rarity]
+	if o.upgrade_card and visit.upgrade_target != null:
+		v += 25.0
+	if o.lose_card and visit.lose_target != null:
+		v -= [12.0, 20.0, 32.0][visit.lose_target.rarity]
+	return v
+
+
 static func _choose(e: ExpeditionState, options: Array[MapNode]) -> MapNode:
 	var best: MapNode = options[0]
 	var best_score := -INF
@@ -277,6 +334,8 @@ static func _choose(e: ExpeditionState, options: Array[MapNode]) -> MapNode:
 				s = 5.0
 			MapNode.Kind.SHOP:
 				s = 7.0 if e.deck.supplies >= TraderStock.CARD_PRICES[0] else 0.5
+			MapNode.Kind.EVENT:
+				s = 4.0 if low else 5.5
 		s += float(n.id % 7) * 0.01  # stable tie-break
 		if s > best_score:
 			best_score = s

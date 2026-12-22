@@ -42,6 +42,8 @@ var end_reason: String = ""
 ## Sections climbed with a points target, and how many missed it (stats).
 var targets_tried: int = 0
 var targets_missed: int = 0
+## Map events met on this expedition (stats).
+var events_seen: int = 0
 ## Each trader's stock by route point id, made on the first visit.
 var _traders := {}
 ## The run's grade (DifficultyGrades: 0 = standard; config already has its
@@ -50,6 +52,9 @@ var grade: int = 0
 var kit: StringName = &"starter"
 ## The config before the grade's rules (null = config itself).
 var base_config: ExpeditionConfig = null
+## Each map event as met, by route point id (not saved: the run saves at the
+## stop before, and the same seed makes the same visit again).
+var _events := {}
 
 
 const STARTER_DECK := "res://resources/decks/starter_deck.tres"
@@ -192,6 +197,15 @@ func trader_stock(node: MapNode, pool: CardPool) -> TraderStock:
 	if not _traders.has(node.id):
 		_traders[node.id] = TraderStock.make(deck, pool, hash([seed, node.id, "trader"]))
 	return _traders[node.id]
+
+
+## The map event at [param node] as the climber meets it (see "Map events"
+## in DESIGN_DECISIONS.md), the same each time it's asked for.
+func event_visit(node: MapNode, pool: CardPool) -> MapEventVisit:
+	if not _events.has(node.id):
+		_events[node.id] = MapEventVisit.make(self, node, pool)
+		events_seen += 1
+	return _events[node.id]
 
 
 func act_label(act_index: int) -> String:

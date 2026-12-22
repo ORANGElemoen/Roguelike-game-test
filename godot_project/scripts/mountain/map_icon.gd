@@ -21,6 +21,8 @@ static func colour(kind: int) -> Color:
 			return UIStyle.GOLD
 		MapNode.Kind.SHOP:
 			return Color("c9783a")
+		MapNode.Kind.EVENT:
+			return Color("9b7fc4")
 	return UIStyle.BURNT
 
 
@@ -57,6 +59,12 @@ static func paint(ci: CanvasItem, kind: int, c: Vector2, s: float, col: Color) -
 			ci.draw_polyline(PackedVector2Array([c + Vector2(-5, -4) * u, c + Vector2(-3, -10) * u, c + Vector2(3, -10) * u, c + Vector2(5, -4) * u]), col, 1.8 * u, true)
 			ci.draw_circle(c + Vector2(0, 3) * u, 4 * u, UIStyle.GOLD)
 			ci.draw_circle(c + Vector2(0, 3) * u, 2 * u, UIStyle.GOLD.darkened(0.3))
+		MapNode.Kind.EVENT:
+			# A question mark.
+			var f := UIStyle.display_font(900)
+			var fs := int(maxf(20.0 * u, 8.0))
+			var sz := f.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+			ci.draw_string(f, c + Vector2(-sz.x * 0.5, fs * 0.36), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 		_:
 			ci.draw_circle(c, 6 * u, col)
 

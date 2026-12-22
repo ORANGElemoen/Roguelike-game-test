@@ -233,7 +233,9 @@ func test_expedition_starts_from_the_starter_deck_and_rewards_grow_it() -> void:
 ## then climb it with no choices and compare (trail Stamina included).
 func test_map_no_choice_forecast_matches_the_climb() -> void:
 	var compared := 0
-	for seed in [5, 6, 7]:
+	for seed in range(5, 25):
+		if compared >= 3:
+			break
 		var e := ExpeditionState.create(_config(), seed)
 		var first: MapNode = null
 		for n in e.reachable():

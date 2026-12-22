@@ -21,7 +21,7 @@ Base camp → choose a route point you can reach → climb its section in the cl
 
 1. **Trails.** Per act, 6 trails start on random columns (7 columns) of row 0 and climb one row at a time, each step moving at most one column left or right and never crossing a trail already drawn. Points shared by trails merge, so routes branch and rejoin.
 2. **Major challenge.** Every top-row point leads to the act's major challenge (crux), and a crux leads to every first-row point of the next act.
-3. **Kinds** (decision 39). Row 0 is always climbs. The row before the crux is all rest camps (a breather before the big one). The middle rows roll from the act's weights (climb 45, technical 18, rest camp 12, supply cache 18, trader 10) with three rules: no technical climb, rest camp or trader on the first two rows, no camp, cache or trader straight after the same kind, and points that share a parent offer different non-climb kinds.
+3. **Kinds** (decision 39). Row 0 is always climbs. The row before the crux is all rest camps (a breather before the big one). The middle rows roll from the act's weights (climb 45, technical 18, rest camp 12, supply cache 18, trader 10, event 10) with three rules: no technical climb, rest camp or trader on the first two rows, no camp, cache, trader or event straight after the same kind, and points that share a parent offer different non-climb kinds. Each event point then gets its event from the act's list (no repeats on one mountain while the list lasts).
 4. **Set pieces.** Hand-made sections can replace a generated climb. The Broken Ridge is Act I's set piece (60% of mountains, rows 1 to 4) and plays on its authored set.
 5. **Weather** (decision 40). Each act rolls one weather from its list. It changes every generated section in that act.
 
@@ -34,6 +34,7 @@ Route points:
 | Rest camp | +30 Grip, +60 Stamina (capped). |
 | Supply cache | **PROPOSAL**: +20 Supplies (decision 16, for shops later), +15 Grip, +30 Stamina. |
 | Major challenge | The act's crux: 9 or 10 moves, completion bonus x2.5. |
+| Event ("?") | A short story and two or three choices (cards, Supplies, Grip, Stamina, points; some are gambles). Can't make you fall. About 1.6 per act. See "Map events" in DESIGN_DECISIONS.md. |
 | Trader | Spend Supplies on six cards, two of each kind (50, 75 or 110 by rarity, one card 30 to 50% off), or a hot meal (40: +25 Grip, +40 Stamina). At least one per act. See "Traders" in DESIGN_DECISIONS.md. |
 
 ## Generated encounters
@@ -139,3 +140,18 @@ In the climbing view, a generated section gets its own set (`RouteStage`): a cli
 - **An act's feel:** edit `resources/expedition/acts/*.tres` (rows, weights, scaling, weather list, names, colours).
 
 `scripts/tools/build_expedition_content.gd` wrote the first version of these files. Running it again overwrites Inspector edits.
+
+### Map events, 22 December 2026
+
+Map events took about one route point in ten from the other kinds, mostly from climbs, and on average give a little more than they cost, so runs got slightly easier. Weight 14 was tried first and made the summit too easy for a sloppy player (29% to 39%), so it's 10, and the most generous choices were trimmed. 200 expeditions, seeds 1000 to 1199, the autopilot picking the event choice worth most (`ExpeditionAutopilot.event`):
+
+| Autopilot | Summit without events | Summit with events |
+| --- | --- | --- |
+| Careful, best card | 54% | 57% |
+| Careful, first card | 49% | 51% |
+| Careful, random card | 48% | 54% |
+| Sloppy, random card | 29% | 34% |
+| Careful, no rewards | 45% | 48% |
+| Passive | 0% | 0% |
+
+To see a mountain without events: `-- --set=act1.weight_event=0 --set=act2.weight_event=0 --set=act3.weight_event=0`. Screenshots: `-- --seed=7 --capture-events=DIR` (under xvfb with `--rendering-driver opengl3`), saved in `documentation/previews/map_events` (as JPEG).

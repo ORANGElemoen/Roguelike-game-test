@@ -63,7 +63,7 @@ static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 		[
 			"[b]Hover a point[/b] to see what it is. For a climb: its moves, hazards, costs, points target, and the Grip you'd end on if you played no cards.",
 			"[b]Click it[/b] to select it, then click it again, press Enter or press the plaque to go. ← → cycle the points in reach.",
-			"[b]Kinds of stop:[/b] Climb, Technical climb (harder, more points), Rest camp, Supply cache, Trader, and each act's major challenge at the top.",
+			"[b]Kinds of stop:[/b] Climb, Technical climb (harder, more points), Rest camp, Supply cache, Trader, Event (?), and each act's major challenge at the top.",
 			"[b]The walk[/b] to any point gives back %d Stamina." % n.trail,
 			"[b]Look around[/b] with the mouse wheel or ↑ ↓. Home jumps back to your climber.",
 		]))
@@ -143,13 +143,14 @@ static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 			"[b]Click a card[/b] (or Tab) to select it, Enter to take it in or bench it, ← → or drag to reorder. D or Esc closes it.",
 			"[b]Only between climbs:[/b] your deck never changes mid-climb.",
 		]))
-	pages.append(_page(&"stops", "Camps and traders",
+	pages.append(_page(&"stops", "Camps, traders and events",
 		"Not every stop is a climb. The others help you get ready for the next one.",
 		[
 			"[b]Rest camp:[/b] +%d Grip and +%d Stamina." % [n.camp_grip, n.camp_stamina],
 			"[b]Supply cache:[/b] +%d Supplies, +%d Grip and +%d Stamina." % [n.cache_supplies, n.cache_grip, n.cache_stamina],
 			"[b]Trader:[/b] six cards, one of them on sale, for %d, %d or %d Supplies by rarity, and a hot meal for %d (+%d Grip, +%d Stamina). Every act has at least one." % [n.price_common, n.price_uncommon, n.price_rare, n.meal, n.meal_grip, n.meal_stamina],
 			"[b]Buying:[/b] click a card or press its number, then the same again (or Buy). Next leaves.",
+			"[b]Event (?):[/b] a short story and two or three choices: cards, Supplies, Grip or Stamina, some of them a gamble. You can't fall at an event.",
 			"[b]End of an act:[/b] top its major challenge and you make camp: +%d Grip, Stamina refilled." % n.camp_grip,
 		]))
 	pages.append(_page(&"saving", "Pausing and saving",
@@ -157,7 +158,7 @@ static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 		[
 			"[b]Esc[/b] pauses anywhere in a run: resume, settings, how to play, or quit to the menu. If something is selected, Esc clears that first.",
 			"[b]Saving:[/b] the run saves itself at every stop on the map. Load save on the main menu puts you back on the map where you left. There is one save slot.",
-			"[b]Quitting mid-climb[/b] or at a trader keeps the save from the stop before.",
+			"[b]Quitting mid-climb[/b], at a trader or at an event keeps the save from the stop before.",
 			"[b]Settings:[/b] music, sound effects, brightness, graphics, and the display: windowed, borderless or fullscreen, and the window size.",
 		]))
 	pages.append(_page(&"keys", "Controls",
