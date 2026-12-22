@@ -41,6 +41,31 @@ static func delete(slot: int = 0) -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(file(slot)))
 
 
+## Renames the run saved in [param slot] ("" = back to "Run N") without
+## loading it. Returns true on success.
+static func rename(slot: int, new_name: String) -> bool:
+	if not exists(slot):
+		return false
+	var f := FileAccess.open(file(slot), FileAccess.READ)
+	if f == null:
+		return false
+	var json := JSON.new()
+	var ok := json.parse(f.get_as_text()) == OK
+	f.close()
+	if not ok or not json.data is Dictionary:
+		return false
+	var data: Dictionary = json.data
+	var fields: Dictionary = data.get("fields", {})
+	fields["run_name"] = ProfileLook.clean_name(new_name)
+	data["fields"] = fields
+	var w := FileAccess.open(file(slot), FileAccess.WRITE)
+	if w == null:
+		return false
+	w.store_string(JSON.stringify(data, "\t"))
+	w.close()
+	return true
+
+
 ## Writes the expedition and its stats. Returns true on success.
 static func save(expedition: ExpeditionState, stats: RunStats) -> bool:
 	if expedition == null:

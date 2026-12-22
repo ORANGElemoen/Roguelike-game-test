@@ -59,6 +59,11 @@ var progress: ProgressPanel
 ## Load save's run slots and the Profile screen (one SlotsScreen each).
 var runs_screen: SlotsScreen
 var profiles_screen: SlotsScreen
+## Edit a profile (name, colour, picture) or rename a saved run.
+var edit_panel: ProfileEditPanel
+## What the edit panel is editing: profile number, or run slot.
+var _editing_profile: int = 0
+var _editing_run: int = 0
 ## The run slots were opened to pick one for the guided climb.
 var _slot_for_guided: bool = false
 ## The story: panels for the opening, the summit register and being sent
@@ -141,13 +146,19 @@ func _ready() -> void:
 	runs_screen.closed.connect(_on_runs_closed)
 	runs_screen.chosen.connect(_on_run_slot_chosen)
 	runs_screen.delete_requested.connect(_on_run_slot_delete)
+	runs_screen.edit_requested.connect(_on_run_rename)
 	overlay.add_child(runs_screen)
 	profiles_screen = SlotsScreen.new()
 	profiles_screen.mode = SlotsScreen.Mode.PROFILES
 	profiles_screen.closed.connect(_on_menu_panel_closed)
 	profiles_screen.chosen.connect(_on_profile_chosen)
 	profiles_screen.delete_requested.connect(_on_profile_delete)
+	profiles_screen.edit_requested.connect(_on_profile_edit)
 	overlay.add_child(profiles_screen)
+	edit_panel = ProfileEditPanel.new()
+	edit_panel.saved.connect(_on_edit_saved)
+	edit_panel.closed.connect(_on_edit_closed)
+	overlay.add_child(edit_panel)
 	register_book = RegisterBook.new()
 	register_book.page_requested.connect(func(g: int) -> void:
 		story.play([LoreText.page_panel(g), {"art": &"juniper_house_reading", "text": LoreText.JUNE_REPLIES[g]}]))
@@ -234,9 +245,10 @@ func refresh_menu() -> void:
 	menu.set_profile_summary(profile_line(SaveProfiles.active, profile))
 
 
-## "Profile 2 · Grade 3 open · 4 summits", or "Profile 2 · new" before anything is saved.
+## "Profile 2 · Grade 3 open · 4 summits" (its own name if it has one), or
+## "Profile 2 · new" before anything is saved.
 static func profile_line(n: int, p: PlayerProfile) -> String:
-	var head := "Profile %d" % n
+	var head := p.name_in_slot(n) if p != null else "Profile %d" % n
 	if p == null or (p.runs_finished == 0 and p.unlocked.is_empty() and not p.opening_seen and SaveProfiles.used_slots(n).is_empty()):
 		return head + " · new"
 	var bits := [head]
@@ -331,15 +343,20 @@ func _run_rows() -> Array:
 	runs_screen.note_text = "Every run slot is full. Pick a run to replace." if replacing else "Each profile keeps up to %d runs. A run saves at every stop on the map." % SaveProfiles.RUN_SLOTS
 	var out := []
 	for slot in range(1, SaveProfiles.RUN_SLOTS + 1):
-		var row := {"title": "RUN %d" % slot, "filled": false, "active": false}
+		var row := {"title": "RUN %d" % slot, "filled": false, "active": false, "name": ""}
 		if RunSave.exists(slot):
 			row.filled = true
 			var data := RunSave.load_run(config, null, slot)
 			if data.is_empty():
 				row.line = "This save can't be read"
 			else:
+				var e: ExpeditionState = data.expedition
 				var when := RunSave.saved_when(data.saved_at)
-				row.line = RunSave.describe(data.expedition) + ((" · saved " + when) if when != "" else "")
+				row.line = RunSave.describe(e) + ((" · saved " + when) if when != "" else "")
+				row.name = e.run_name
+				if e.run_name != "":
+					row.title = e.run_name.to_upper()
+					row.line = "Run %d · %s" % [slot, row.line]
 		else:
 			row.line = "Empty · Enter starts a new run here"
 		out.append(row)
@@ -417,12 +434,15 @@ func _profile_rows() -> Array:
 	var out := []
 	for n in range(1, SaveProfiles.COUNT + 1):
 		var active := n == SaveProfiles.active
-		var row := {"title": "PROFILE %d" % n + ("  ·  PLAYING" if active else ""), "active": active, "filled": SaveProfiles.has_data(n)}
-		if not row.filled:
-			row.line = "Empty · starts fresh, with no unlocks yet"
+		var p := SaveProfiles.load_profile(n)
+		var named := p.display_name != ""
+		var row := {"title": p.name_in_slot(n).to_upper() + ("  ·  PLAYING" if active else ""), "active": active, "filled": SaveProfiles.has_data(n), "avatar": p.avatar_in_slot(n), "color": p.color_in_slot(n)}
+		if not row.filled or (p.runs_finished == 0 and p.unlocked.is_empty() and SaveProfiles.used_slots(n).is_empty() and not p.opening_seen):
+			row.line = ("Profile %d · " % n if named else "") + "New · starts fresh, with no unlocks yet"
 		else:
-			var p := SaveProfiles.load_profile(n)
 			var bits := []
+			if named:
+				bits.append("Profile %d" % n)
 			bits.append("Grade %d open" % p.highest_grade if p.highest_grade > 0 else "Standard grade")
 			bits.append("%d summit%s" % [p.summits, "" if p.summits == 1 else "s"])
 			bits.append("%d run%s" % [p.runs_finished, "" if p.runs_finished == 1 else "s"])
@@ -432,6 +452,50 @@ func _profile_rows() -> Array:
 			row.line = " · ".join(bits)
 		out.append(row)
 	return out
+
+
+## Edit beside a profile: its name, colour and picture.
+func _on_profile_edit(i: int) -> void:
+	var n := i + 1
+	var p := SaveProfiles.load_profile(n)
+	_editing_profile = n
+	_editing_run = 0
+	profiles_screen.accepting_input = false
+	edit_panel.open_profile("PROFILE %d" % n, p.display_name, "Profile %d" % n, p.color_in_slot(n), p.avatar_in_slot(n))
+
+
+## Rename beside a saved run.
+func _on_run_rename(i: int) -> void:
+	var slot := i + 1
+	if not RunSave.exists(slot):
+		return
+	_editing_profile = 0
+	_editing_run = slot
+	runs_screen.accepting_input = false
+	edit_panel.open_run("RUN %d" % slot, String(runs_screen.rows[i].get("name", "")), "Run %d" % slot)
+
+
+func _on_edit_saved(new_name: String, color_index: int, avatar_index: int) -> void:
+	if _editing_profile > 0:
+		var n := _editing_profile
+		var p := SaveProfiles.load_profile(n)
+		p.set_look(new_name, color_index, avatar_index)
+		if n == SaveProfiles.active:
+			profile = PlayerProfile.current()
+		profiles_screen.set_rows(_profile_rows())
+	elif _editing_run > 0:
+		RunSave.rename(_editing_run, new_name)
+		runs_screen.set_rows(_run_rows())
+	refresh_menu()
+
+
+func _on_edit_closed() -> void:
+	if _editing_profile > 0:
+		profiles_screen.accepting_input = true
+	elif _editing_run > 0:
+		runs_screen.accepting_input = true
+	_editing_profile = 0
+	_editing_run = 0
 
 
 func _on_profile_chosen(i: int) -> void:
