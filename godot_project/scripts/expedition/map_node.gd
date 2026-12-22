@@ -10,6 +10,8 @@ enum Kind {
 	CRUX = 4,
 	## A travelling trader: spend Supplies on cards or a hot meal (see "Traders" in DESIGN_DECISIONS.md).
 	SHOP = 5,
+	## A "?" stop: a short story and a choice (see "Map events" in DESIGN_DECISIONS.md).
+	EVENT = 6,
 }
 
 var id: int = -1
@@ -32,6 +34,8 @@ var seed: int = 0
 ## costs (0 for camps and caches).
 var target_points: int = 0
 var slip_grip: int = 0
+## The map event at an EVENT point (MapEventLibrary id; "" for other kinds).
+var event_id: StringName = &""
 
 
 func is_climb() -> bool:
@@ -56,6 +60,8 @@ static func name_of(k: Kind) -> String:
 			return "Major challenge"
 		Kind.SHOP:
 			return "Trader"
+		Kind.EVENT:
+			return "Event"
 	return "?"
 
 

@@ -89,7 +89,7 @@ func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = []) -> void
 		["Moves climbed", str(stats.moves_climbed()), HudIcon.Kind.MOVE],
 		["Sections cleared", "%d of %d" % [stats.sections_cleared(), stats.sections.size()], HudIcon.Kind.FLAG],
 		["Major challenges", str(stats.major_challenges_cleared()), HudIcon.Kind.DIFFICULT],
-		["Camps, caches, traders", str(stats.stops_visited(e)), HudIcon.Kind.REST],
+		["Camps, traders, events", str(stats.stops_visited(e)), HudIcon.Kind.REST],
 		["Final score", UIStyle.thousands(e.score), HudIcon.Kind.SCORE],
 		["Best section", ("+%s" % UIStyle.thousands(int(best.score))) if not best.is_empty() else "-", HudIcon.Kind.SCORE],
 		["Peak combo", "x%s" % String.num(stats.peak_multiplier(), 1), HudIcon.Kind.MULTIPLIER],

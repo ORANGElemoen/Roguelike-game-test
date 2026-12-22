@@ -33,6 +33,7 @@ func _run() -> void:
 		"section_complete_opens_rewards_and_next_returns_to_map",
 		"a_fall_has_a_next_button_to_the_end_screen",
 		"trader_sells_and_next_returns_to_map",
+		"an_event_offers_choices_and_next_returns_to_map",
 		"continuing_into_a_fall_asks_for_a_second_press",
 		"speed_carries_over_and_f_skips_to_the_next_choice",
 		"enter_on_the_map_with_nothing_picked_picks_a_point",
@@ -410,6 +411,58 @@ func trader_sells_and_next_returns_to_map() -> void:
 	_check(e.current_id == trader.id, "the climber is at the trader")
 
 
+## A map event: the screen opens, 1 picks and 1 again takes the choice,
+## Esc clears a pick, Enter (Next) goes back to the map.
+func an_event_offers_choices_and_next_returns_to_map() -> void:
+	var e := game.expedition
+	var ev_node: MapNode = null
+	for n in e.map.nodes:
+		if n.kind == MapNode.Kind.EVENT and not n.prev.is_empty():
+			ev_node = n
+			break
+	_check(ev_node != null, "this mountain has an event")
+	if ev_node == null:
+		return
+	e.current_id = ev_node.prev[0]
+	e.deck.add_supplies(100)
+	game.map_screen.refresh(false)
+	game.map_screen.select(ev_node.id)
+	_check(game.map_screen.go_button.text == "GO AND SEE", "the map's plaque says Go and see")
+	game.map_screen.handle_key(KEY_ENTER)
+	await _until(func() -> bool: return game.event_screen.is_open(), 300)
+	var es := game.event_screen
+	_check(es.is_open(), "the event screen opens")
+	_check(not game.map_screen.accepting_input, "the map waits under the event")
+	_check(es.visit.event != null and es.visit.event.id == ev_node.event_id, "it shows the point's event")
+	_press(KEY_1)
+	await _frames(1)
+	_check(es.selected_index() == 0, "1 picks the first choice")
+	_press(KEY_ESCAPE)
+	await _frames(1)
+	_check(es.selected_index() == -1, "Esc clears the pick")
+	_press(KEY_ENTER)
+	await _frames(1)
+	_check(es.is_open() and not es.is_done(), "Enter with nothing picked does nothing")
+	var grip := e.grip
+	var stamina := e.stamina
+	var supplies := e.deck.supplies
+	_press(KEY_1)
+	_press(KEY_1)
+	await _frames(1)
+	_check(es.is_done(), "1 twice takes the first choice")
+	_check(es.visit.chosen == 0, "the first choice was taken")
+	var changed := e.grip != grip or e.stamina != stamina or e.deck.supplies != supplies or e.score > 0 or not es.visit.changes.is_empty()
+	_check(changed, "the choice did something")
+	_press(KEY_2)
+	await _frames(1)
+	_check(es.visit.chosen == 0, "no second choice after the first")
+	_press(KEY_ENTER)
+	await _until(func() -> bool: return game.map_screen.accepting_input, 300)
+	_check(not es.is_open(), "Enter (Next) leaves the event")
+	_check(e.current_id == ev_node.id, "the climber is at the event")
+	_check(e.events_seen == 1, "the event is counted")
+
+
 ## Quality of life: Continue when it falls on the very next move (and a
 ## card or the safer route wouldn't) needs a second press.
 func continuing_into_a_fall_asks_for_a_second_press() -> void:
@@ -659,6 +712,9 @@ func _play_until_back_on_map(take_reward: bool) -> void:
 	while frames < MAX_FRAMES:
 		await process_frame
 		frames += 1
+		if game.event_screen.is_open():
+			_answer_event()
+			continue
 		if game.encounter == null and not game.reward_screen.is_open():
 			if game.map_screen.is_inside_tree() and game.map_screen.accepting_input:
 				return
@@ -677,6 +733,20 @@ func _play_until_back_on_map(take_reward: bool) -> void:
 		elif enc.is_section_over():
 			enc.handle_key(KEY_ENTER)
 	_check(false, "stuck: did not get back to the map")
+
+
+## At a map event: the first choice that can be taken, by its number key
+## twice, then Enter (Next).
+func _answer_event() -> void:
+	var es := game.event_screen
+	if es.is_done():
+		_press(KEY_ENTER)
+		return
+	for i in es.visit.choice_count():
+		if es.visit.why_not(i, game.expedition) == "":
+			_press(KEY_1 + i)
+			_press(KEY_1 + i)
+			return
 
 
 ## Q (Calculated Risk) at a hazard when it can be played, else S; then Enter.

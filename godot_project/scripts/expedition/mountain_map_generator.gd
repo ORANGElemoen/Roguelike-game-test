@@ -39,6 +39,7 @@ static func generate(config: ExpeditionConfig, seed: int) -> MountainMap:
 		_assign_kinds(map, a, act, rng)
 		_ensure_trader(map, a, act, rng)
 		_place_set_pieces(map, a, act, rng)
+	_assign_events(map, seed)
 
 	var gen := EncounterGenerator.new(config)
 	var used_names := {}
@@ -139,8 +140,9 @@ static func _shuffle(arr: Array[int], rng: RandomNumberGenerator) -> void:
 ## Kinds (decision 39): row 0 is always a climb, the row before the crux is
 ## all rest camps (a breather before the big one). The middle rows roll
 ## from the act's weights with three rules: no technical climb, rest camp
-## or trader on the first two rows, no camp, cache or trader straight after the same
-## kind, and points that share a parent offer different non-climb kinds.
+## or trader on the first two rows, no camp, cache, trader or event straight
+## after the same kind, and points that share a parent offer different
+## non-climb kinds.
 static func _assign_kinds(map: MountainMap, a: int, act: ActDefinition, rng: RandomNumberGenerator) -> void:
 	for r in act.rows:
 		for n in map.row_nodes(a, r):
@@ -159,7 +161,7 @@ static func _assign_kinds(map: MountainMap, a: int, act: ActDefinition, rng: Ran
 				banned[MapNode.Kind.REST_CAMP] = true
 			for pid in n.prev:
 				var parent := map.node(pid)
-				if parent.kind == MapNode.Kind.REST_CAMP or parent.kind == MapNode.Kind.SUPPLY_CACHE or parent.kind == MapNode.Kind.SHOP:
+				if parent.kind == MapNode.Kind.REST_CAMP or parent.kind == MapNode.Kind.SUPPLY_CACHE or parent.kind == MapNode.Kind.SHOP or parent.kind == MapNode.Kind.EVENT:
 					banned[parent.kind] = true
 				for sid in parent.next:
 					var sib := map.node(sid)
@@ -171,6 +173,7 @@ static func _assign_kinds(map: MountainMap, a: int, act: ActDefinition, rng: Ran
 				[MapNode.Kind.REST_CAMP, act.weight_rest_camp],
 				[MapNode.Kind.SUPPLY_CACHE, act.weight_supply_cache],
 				[MapNode.Kind.SHOP, act.weight_shop],
+				[MapNode.Kind.EVENT, act.weight_event],
 			]
 			var total := 0.0
 			for o in options:
@@ -208,6 +211,28 @@ static func _ensure_trader(map: MountainMap, a: int, act: ActDefinition, rng: Ra
 	if pool.is_empty():
 		return
 	pool[rng.randi() % pool.size()].kind = MapNode.Kind.SHOP
+
+
+## Gives every event point its event (MapEventLibrary), one the act allows
+## and, while the library lasts, not one already on this mountain. Uses its
+## own random numbers so it never changes the rest of the map.
+static func _assign_events(map: MountainMap, seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed, "events"])
+	var used := {}
+	for n in map.nodes:
+		if n.kind != MapNode.Kind.EVENT:
+			continue
+		var options := MapEventLibrary.for_act(n.act)
+		var fresh := options.filter(func(ev: MapEventDefinition) -> bool: return not used.has(ev.id))
+		if not fresh.is_empty():
+			options = fresh
+		if options.is_empty():
+			n.kind = MapNode.Kind.CLIMB  # no events for this act: a plain climb
+			continue
+		var pick: MapEventDefinition = options[rng.randi() % options.size()]
+		n.event_id = pick.id
+		used[pick.id] = true
 
 
 static func _place_set_pieces(map: MountainMap, a: int, act: ActDefinition, rng: RandomNumberGenerator) -> void:

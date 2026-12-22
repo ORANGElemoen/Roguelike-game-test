@@ -347,7 +347,7 @@ func _map_idle() -> bool:
 		return false
 	if game.expedition.status != ExpeditionState.Status.CLIMBING:
 		return false
-	if game.reward_screen.is_open() or game.deck_editor.is_open() or game.trader_screen.is_open():
+	if game.reward_screen.is_open() or game.deck_editor.is_open() or game.trader_screen.is_open() or game.event_screen.is_open():
 		return false
 	if pause_menu.is_open() or settings.is_open() or end_screen.is_open() or confirm.is_open():
 		return false
@@ -410,6 +410,8 @@ func _quit_note() -> String:
 	var where := "base camp" if before == null else before.title()
 	if game.section_kind == MapNode.Kind.SHOP:
 		return "Quitting now undoes this visit to the trader. Your save is from %s, just before it." % where
+	if game.section_kind == MapNode.Kind.EVENT:
+		return "Quitting now undoes this event. Your save is from %s, just before it, and the event will play out the same way." % where
 	return "Quitting now loses this climb. Your save is from %s, just before it." % where
 
 

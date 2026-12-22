@@ -180,6 +180,40 @@ From Orange's ask for money to spend "at a shop, a local vendor or a travelling 
 | Sale | One card per trader is on sale at 30, 40 or 50% off (rounded to 5), with a SALE ribbon and the old price shown. |
 | Buying | Click or press a number to pick, click or press again (or Buy) to buy, Next or Enter to leave. A bought card goes into your build, hand or bench like a reward. |
 
+## Map events (built 22 December 2026)
+
+From Orange's pick of "map events" on 22 December 2026: "?" stops on the route map with a short story and a choice, like a storm, a stranded climber or a hidden cache, for more variety between runs. All numbers are PROPOSALS.
+
+| Rule | Detail |
+| --- | --- |
+| Where | An Event route point ("?" on a purple badge), weight 10 per act against climb 45, technical 18, rest camp 12, cache 18 and trader 10. Never on an act's first row or the row of rest camps before the crux, never straight after another event, and points that share a parent offer different non-climb kinds (the usual kind rules). About 1.6 per act; roughly one act in six has none. |
+| Which event | Rolled when the mountain is made, from the events the act allows, with no repeats on one mountain while the act has unused ones. It uses its own random numbers, so it never changes the rest of the map. The map shows "Something on the trail" until you've been there. |
+| Choices | Two or three per event. Each shows exactly what it does before you pick: Grip, Stamina, Supplies, points, max Grip, and the card it gives, upgrades or takes, by name (hover or pick it to see the card). A choice that needs Supplies is greyed out with the reason until you have them. |
+| Gambles | Some choices are a gamble: "60%: ... Else: ...". The roll comes from the expedition's seed and the route point, so quitting and loading the save gives the same result. |
+| Safety | An event can hurt but can't make you fall: Grip never drops below 1 there. Max Grip never goes below 20. |
+| Cards | A card an event gives is one you don't own yet where the pool allows; if you already have it, it merges into the "+" version. An upgrade picks a loadout card that isn't "+" yet (techniques first, then equipment, then active cards). A trade gives away a random active card (needs at least two). |
+| Controls | 1-3 pick a choice, the same key again (or Enter, or Choose) takes it, Esc clears the pick, Enter or Next leaves, D opens the deck. |
+| Saving | Like a trader: the run saves at the stop before, so quitting mid-event undoes it and the event plays out the same way again. Events met count in the run's stats ("Camps, traders, events"). |
+
+The twelve events, all in `scripts/events/map_event_library.gd` (add one there and the map starts using it):
+
+| Event | Acts | Choices |
+| --- | --- | --- |
+| The Storm Rolls In | all | +5 Grip, -30 Stamina · 60%: +400 points, +10 Stamina, else -18 Grip · -15 Stamina |
+| A Stranded Climber | all | 15 Supplies for an uncommon card · -35 Stamina, +45 Supplies · nothing |
+| A Half-Buried Cache | all | -15 Stamina, +35 Supplies · 50%: a rare card, else -12 Grip, +15 Supplies · nothing |
+| An Old Fixed Rope | I, II | 70%: +25 Stamina, +200 points, else -20 Grip · -15 Stamina, +150 points · nothing |
+| A Mountain Hut | II, III | 35 Supplies for +25 Grip, +45 Stamina · -20 Stamina, +15 Grip · +25 Stamina |
+| An Abandoned Camp | all | -20 Stamina, upgrade a card · a common equipment card · 50%: +40 Supplies, else -15 Grip |
+| A Practice Boulder | I, II | -30 Stamina, upgrade a card · +8 Grip, -15 Stamina · +20 Stamina |
+| The Old Cairn | all | +5 max Grip, +5 Grip · +40 Supplies, -5 max Grip · nothing |
+| Another Expedition | all | trade an active card for an uncommon card · 25 Supplies for +20 Grip · +15 Stamina, +100 points |
+| An Ice Cave | II | +30 Stamina · 50%: a rare card, else -15 Grip, -10 Stamina · nothing |
+| A Snow Bridge | II, III | 65%: +300 points, else -20 Grip · -25 Stamina |
+| The View from the Ridge | III | +20 Grip · +500 points · +30 Stamina |
+
+Pictures are code-drawn placeholders (`scripts/ui/event_art.gd`) in the act's colours, to swap for painted art later.
+
 ## Hand and passive row (Orange's playtest, 21 December 2026)
 
 Orange: "The passive card should be less than the cards you actually play. At the moment I had 10 passive cards and only 2 or 3 cards in my hand." And: drag cards from the hand and drop them to play them.

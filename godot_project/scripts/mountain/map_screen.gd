@@ -304,12 +304,14 @@ func _show_node() -> void:
 		_climb_panel(n)
 	elif n.kind == MapNode.Kind.SHOP:
 		_trader_panel(n)
+	elif n.kind == MapNode.Kind.EVENT:
+		_event_panel(n)
 	else:
 		_camp_panel(n, reach)
 	if visited:
 		p.footer = "You've been here."
 	elif reach:
-		var verb := "climb" if n.is_climb() else ("make camp" if n.kind == MapNode.Kind.REST_CAMP else ("visit the trader" if n.kind == MapNode.Kind.SHOP else "open the cache"))
+		var verb := _verb(n)
 		p.footer = "Click again or press Enter to %s." % verb if n.id == _selected else "Click to choose this route."
 	else:
 		p.footer = "Out of reach from where you are."
@@ -318,9 +320,35 @@ func _show_node() -> void:
 	_fit_node_panel()
 	go_button.visible = reach and n.id == _selected
 	if go_button.visible:
-		go_button.text = "CLIMB" if n.is_climb() else ("MAKE CAMP" if n.kind == MapNode.Kind.REST_CAMP else ("VISIT TRADER" if n.kind == MapNode.Kind.SHOP else "OPEN CACHE"))
+		go_button.text = _go_text(n)
 		go_button.color = UIStyle.BURNT if n.is_climb() else UIStyle.STAMINA_DEEP
 	_layout()
+
+
+func _verb(n: MapNode) -> String:
+	if n.is_climb():
+		return "climb"
+	match n.kind:
+		MapNode.Kind.REST_CAMP:
+			return "make camp"
+		MapNode.Kind.SHOP:
+			return "visit the trader"
+		MapNode.Kind.EVENT:
+			return "find out what's there"
+	return "open the cache"
+
+
+func _go_text(n: MapNode) -> String:
+	if n.is_climb():
+		return "CLIMB"
+	match n.kind:
+		MapNode.Kind.REST_CAMP:
+			return "MAKE CAMP"
+		MapNode.Kind.SHOP:
+			return "VISIT TRADER"
+		MapNode.Kind.EVENT:
+			return "GO AND SEE"
+	return "OPEN CACHE"
 
 
 ## Keeps the route panel on screen: drops the picture first, then folds the
@@ -463,6 +491,23 @@ func _trader_panel(n: MapNode) -> void:
 		[HudIcon.Kind.SCORE, "One card on sale", "-%d to -%d%%" % [TraderStock.SALE_DISCOUNTS[0], TraderStock.SALE_DISCOUNTS[2]], UIStyle.BAD.lightened(0.3)],
 		[HudIcon.Kind.GRIP, "Hot meal: Grip and Stamina", "%d Supplies" % TraderStock.MEAL_PRICE, UIStyle.GRIP],
 		[HudIcon.Kind.SCORE, "Your Supplies", "%d" % expedition.deck.supplies, UIStyle.GOLD],
+	]
+
+
+func _event_panel(n: MapNode) -> void:
+	var p := node_panel
+	var visited := expedition.visited.has(n.id)
+	var ev := MapEventLibrary.get_event(n.event_id)
+	p.title = ev.title.to_upper() if visited and ev != null else "SOMETHING ON THE TRAIL"
+	p.title_color = MapIcon.colour(n.kind).lightened(0.35)
+	p.art_id = &""
+	p.sentence = "You won't know until you get there: a short story and a choice. It might help you or cost you, and some choices are a gamble."
+	p.section_title = "WHAT TO EXPECT"
+	p.rows = [
+		[HudIcon.Kind.FLAG, "Two or three choices", "", UIStyle.CREAM],
+		[HudIcon.Kind.SCORE, "Cards, Supplies, Grip or Stamina", "", UIStyle.GOLD],
+		[HudIcon.Kind.GRIP, "You can't fall at an event", "Grip stays 1+", UIStyle.GRIP],
+		[HudIcon.Kind.STAMINA, "Stamina after the walk", "%d" % mini(expedition.stamina + expedition.config.trail_stamina, expedition.max_stamina), UIStyle.STAMINA],
 	]
 
 

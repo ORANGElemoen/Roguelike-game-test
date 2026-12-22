@@ -28,6 +28,9 @@ extends Resource
 ## Traders: a travelling trader who sells cards and a hot meal for
 ## Supplies. Not on the first two rows, never twice in a row.
 @export var weight_shop: float = 10.0
+## Map events: a "?" stop with a short story and a choice. Not on the first
+## row, never twice in a row (see "Map events" in DESIGN_DECISIONS.md).
+@export var weight_event: float = 10.0
 
 @export_group("Difficulty")
 ## Multiplies movement Stamina and Grip costs.
