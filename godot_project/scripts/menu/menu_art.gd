@@ -12,6 +12,13 @@ extends Control
 ## floating in front. If the layers are missing, the older code-drawn picture
 ## below is used instead.
 ##
+## Smoothness fix (22 Dec 2026): the layers used to be TextureRects, and
+## Godot snaps a Control's position to whole pixels (gui/common/
+## snap_controls_to_pixels), so each layer jumped a pixel at a time, each at a
+## different moment, which read as shaking. They are now Sprite2Ds, which
+## move in sub-pixel steps, and follow the mouse through a critically damped
+## spring (smooth_damp) that eases in and out the same at any frame rate.
+##
 ## Placeholder until concept art arrives: replace the four images (same
 ## names; a single painting can go in sky.webp with the others removed).
 
@@ -34,12 +41,18 @@ var _time: float = 0.0
 
 const LAYER_DIR := "res://assets/ui/menu/"
 ## The painted layers, back to front, and how far each moves with the mouse
-## (as a share of the screen width).
-const LAYERS := [["sky", 0.0], ["massif", 0.004], ["forest", 0.009], ["crag", 0.016]]
+## (as a share of the screen width, at the screen's edge).
+const LAYERS := [["sky", 0.0], ["massif", 0.0025], ["forest", 0.0055], ["crag", 0.0095]]
 ## Extra size on the layers so their edges never show when they move.
 const OVERSCAN := 0.025
-var _painted: Array = []   # [TextureRect, depth]
+## How long the layers take to catch up with the mouse (seconds, roughly).
+const FOLLOW_TIME := 0.7
+## The slow idle sway, in the same units as the mouse (1 = screen edge).
+const SWAY := 0.22
+var _painted: Array = []   # [Sprite2D, depth]
 var _parallax := Vector2.ZERO
+var _parallax_vel := Vector2.ZERO
+var _mouse_want := Vector2.ZERO
 
 const SKY_TOP := Color("27304a")
 const SKY_MID := Color("7c5a6a")
@@ -76,15 +89,16 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	if not _painted.is_empty():
-		# Ease toward the mouse (centre = no shift), plus a slow sway.
-		var vp := get_viewport()
-		var want := Vector2.ZERO
-		if vp and size.x > 0.0:
+		# Follow the mouse (centre = no shift) through a soft spring, plus a
+		# slow sway. When the mouse leaves the window the picture stays put.
+		if get_viewport() and size.x > 0.0:
 			var m := get_local_mouse_position() / size
 			if m.x >= 0.0 and m.x <= 1.0 and m.y >= 0.0 and m.y <= 1.0:
-				want = (m - Vector2(0.5, 0.5)) * -2.0
-		want += Vector2(sin(_time * 0.11), sin(_time * 0.07) * 0.4) * 0.35
-		_parallax = _parallax.lerp(want, clampf(delta * 2.5, 0.0, 1.0))
+				_mouse_want = (m - Vector2(0.5, 0.5)) * -2.0
+		var want := _mouse_want + Vector2(sin(_time * 0.11), sin(_time * 0.07) * 0.4) * SWAY
+		var step := smooth_damp(_parallax, want, _parallax_vel, FOLLOW_TIME, minf(delta, 0.1))
+		_parallax = step[0]
+		_parallax_vel = step[1]
 		_layout_painted()
 		_motes.queue_redraw()
 		return
@@ -107,23 +121,47 @@ func _load_painted() -> bool:
 			continue
 		textures.append([load(path), float(l[1]), String(l[0])])
 	for t in textures:
-		var tr := TextureRect.new()
-		tr.texture = t[0]
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(tr)
-		_painted.append([tr, t[1]])
+		# A Sprite2D, not a TextureRect: Controls are snapped to whole pixels,
+		# which made the layers step and shake as they moved.
+		var sp := Sprite2D.new()
+		sp.name = "Layer_" + String(t[2])
+		sp.texture = t[0]
+		sp.centered = false
+		add_child(sp)
+		_painted.append([sp, t[1]])
 	return not _painted.is_empty()
 
 
 func _layout_painted() -> void:
 	var grow := size * OVERSCAN
+	var cover := size + grow * 2.0
 	for p in _painted:
-		var tr: TextureRect = p[0]
+		var sp: Sprite2D = p[0]
 		var depth: float = p[1]
-		tr.size = size + grow * 2.0
-		tr.position = -grow + _parallax * depth * size.x
+		var tex_size := sp.texture.get_size()
+		# Cover the area keeping the picture's shape, centred, like
+		# TextureRect's "keep aspect covered".
+		var k := maxf(cover.x / tex_size.x, cover.y / tex_size.y)
+		sp.scale = Vector2(k, k)
+		sp.position = -grow + (cover - tex_size * k) * 0.5 + _parallax * depth * size.x
+
+
+## One step of a critically damped spring from `current` toward `target`
+## (Unity's SmoothDamp): eases in and out with no overshoot, and comes out
+## the same whatever the frame rate. Returns [new position, new velocity].
+static func smooth_damp(current: Vector2, target: Vector2, velocity: Vector2, smooth_time: float, delta: float) -> Array:
+	var omega := 2.0 / maxf(0.0001, smooth_time)
+	var x := omega * delta
+	var e := 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x)
+	var change := current - target
+	var temp := (velocity + change * omega) * delta
+	var new_vel := (velocity - temp * omega) * e
+	var out := target + (change + temp) * e
+	# Never pass the target (no overshoot).
+	if (target - current).dot(out - target) > 0.0:
+		out = target
+		new_vel = Vector2.ZERO
+	return [out, new_vel]
 
 
 # ---- Building the picture -------------------------------------------------------------
