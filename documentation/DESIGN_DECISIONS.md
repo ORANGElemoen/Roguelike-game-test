@@ -274,6 +274,8 @@ Other changes for major challenges:
 - **Boss loot:** a crux's reward is one tier better (Steady → Strong → Outstanding).
 - **Shown everywhere:** the map's route panel lists the rules under SPECIAL RULES and says the reward is a tier better; the climbing view opens on a "MAJOR CHALLENGE" window with each rule in full; a gold plate under the next move lists the rules during the climb, and adds "Hazards now hit N harder" once the seracs shift. Every preview stays exact: the rules built into the moves change the move list itself, and the runner applies the others in forecasts too.
 
+Screenshots: `documentation/previews/act_cruxes` (remake with `scripts/debug/crux_capture.gd`).
+
 **How it's built:** a rule is a `CruxRule` resource (`resources/expedition/crux_rules/*.tres`), listed in each act's `crux_rules`. Rules that are built into the moves (Grip ramp, Stamina and rest factors, the final pitch) change the generated moves; the rest (no safer route, hazard escalation) are applied by `EncounterRunner` during the climb, through `RunState.hazard_bonus`. A new rule is a new resource plus, for a new kind of effect, a field on `CruxRule`.
 
 **Balance** (`balance_report.gd`, the same 200 expeditions, before → after):
