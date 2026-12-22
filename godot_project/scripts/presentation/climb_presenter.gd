@@ -29,11 +29,21 @@ var playback_speed: float = 1.0:
 		if animator:
 			animator.speed_scale = playback_speed
 
+## How far the climber's origin sits ahead of the rock face (his hands reach about this far).
+const WALL_CLEARANCE := 0.4
+## How quickly he eases in and out when the rock in front of him changes.
+const WALL_FOLLOW := 5.0
+
 var _tween: Tween
+var _terrain: Node
+var _collider_set: int = 0
+var _wall_offset: float = 0.0
 
 
 func reset_to_start() -> void:
 	_kill_tween()
+	_wall_offset = 0.0
+	_apply_wall_offset()
 	follow.progress = 0.0
 	climber_root.position = Vector3.ZERO
 	climber_root.rotation = Vector3(0, PI, 0)
@@ -127,3 +137,55 @@ func _kill_tween() -> void:
 	if _tween and _tween.is_valid():
 		_tween.kill()
 	_tween = null
+
+
+## Keeps the climber in front of the rock, so he goes over and around ledges, not through them.
+func _physics_process(delta: float) -> void:
+	if follow == null or climber_root == null or animator == null:
+		return
+	if _terrain == null:
+		_terrain = path.get_parent().get_node_or_null("Terrain") if path and path.get_parent() else null
+		if _terrain == null:
+			return
+	_refresh_colliders()
+	var model := _model()
+	if model == null:
+		return
+	if animator.state == ClimberAnimator.State.FALL:
+		return  # falls are animated by _fall_to_ground
+	var space := follow.get_world_3d().direct_space_state
+	var wall_z := ClimbSurface.front_z(space, follow.global_position)
+	if is_nan(wall_z):
+		return
+	# Where the climber's origin should be, against where the path puts him.
+	var wanted := wall_z + WALL_CLEARANCE - climber_root.global_position.z
+	_wall_offset = lerpf(_wall_offset, wanted, 1.0 - exp(-delta * WALL_FOLLOW))
+	_apply_wall_offset()
+
+
+func _model() -> Node3D:
+	return climber_root.get_node_or_null("Model") as Node3D if climber_root else null
+
+
+## Moves the model (not the path) so the animated hands and feet stay on the face of the rock.
+func _apply_wall_offset() -> void:
+	var model := _model()
+	if model == null:
+		return
+	# climber_root turns about Y (it faces the wall), so world z is local z or its opposite.
+	var facing := signf(climber_root.global_transform.basis.z.z)
+	model.position.z = _wall_offset * (facing if facing != 0.0 else 1.0)
+
+
+func _refresh_colliders() -> void:
+	var generated := _terrain.get_node_or_null("Generated")
+	var key := generated.get_instance_id() if generated else 1
+	if key == _collider_set:
+		return
+	_collider_set = key
+	if generated:
+		ClimbSurface.add_colliders(generated)
+	for prop_name in RouteStage.AUTHORED_PROPS:
+		var prop := _terrain.get_node_or_null(prop_name)
+		if prop and prop.is_visible_in_tree():
+			ClimbSurface.add_colliders(prop)

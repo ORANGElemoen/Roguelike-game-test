@@ -4,8 +4,8 @@ extends Camera3D
 ## readable. Framing only: it never affects the simulation.
 
 @export var target: Node3D
-@export var offset: Vector3 = Vector3(2.2, 1.4, 8.5)
-@export var look_offset: Vector3 = Vector3(0.6, 1.0, 0.0)
+@export var offset: Vector3 = Vector3(1.6, 1.2, 5.6)
+@export var look_offset: Vector3 = Vector3(0.4, 0.9, 0.0)
 @export var smoothing: float = 3.0
 
 var _shake: float = 0.0

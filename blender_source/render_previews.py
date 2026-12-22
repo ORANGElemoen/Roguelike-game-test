@@ -104,30 +104,47 @@ def climber_preview():
     render("climber_placeholder.png")
 
 
+def _pose_from_action(arm, action, frame):
+    """Poses `arm` as the exported clip `action` is at `frame` (a global frame can't differ per copy)."""
+    import re
+    arm.animation_data_clear()
+    cb = action.layers[0].strips[0].channelbag(action.slots[0])
+    for fc in cb.fcurves:
+        m = re.match(r'pose\.bones\["(.+)"\]\.(\w+)', fc.data_path)
+        if m:
+            pb = arm.pose.bones[m.group(1)]
+            getattr(pb, m.group(2))[fc.array_index] = fc.evaluate(frame)
+
+
 def climber_main_preview():
     P.reset_scene()
-    setup_render(1600, 760)
-    # Front, side (the model faces -Y, so the side view is the rig's +X) and a back view in the rest
-    # pose, then three poses taken from the exported animations.
-    specs = [(-2.1, 0.0, None), (-1.05, 90.0, None), (0.0, 180.0, None),
-             (1.05, 0.0, "climb_loop"), (2.1, 0.0, "reach_loop")]
-    for x, rz, action in specs:
+    setup_render(1600, 800)
+    # Rest pose: front, three-quarter, side and back.
+    for x, rz in [(-1.5, 0.0), (-0.5, 45.0), (0.5, 90.0), (1.5, 180.0)]:
         h = import_glb("characters/climber_main.glb", (x, 0, 0), math.radians(rz))
-        arms = [o for o in bpy.data.objects if o.type == "ARMATURE" and o.parent == h]
-        for a in arms:
-            if a.animation_data is None:
-                a.animation_data_create()
-            for tr in list(a.animation_data.nla_tracks):
-                a.animation_data.nla_tracks.remove(tr)
-            a.animation_data.action = bpy.data.actions[action] if action else None
-            if action and a.animation_data.action.slots:
-                a.animation_data.action_slot = a.animation_data.action.slots[0]
-    bpy.context.scene.frame_set(7)
+        for a in [o for o in bpy.data.objects if o.type == "ARMATURE" and o.parent == h]:
+            a.animation_data_clear()
     ground(14, mat="sandstone_dark")
     sun((50, 10, 35))
     sun((60, 0, -140), energy=1.2, color=(0.7, 0.8, 1.0))
-    camera((0, -7.6, 1.0), (0, 0, 0.9), lens=50)
+    camera((0, -6.0, 1.0), (0, 0, 0.93), lens=50)
     render("climber_main.png")
+
+
+def climber_poses_preview():
+    P.reset_scene()
+    setup_render(2000, 560)
+    # Each clip seen from the side (the wall is on the camera's left), at a frame that shows it best.
+    clips = [("idle_loop", 18), ("climb_loop", 5), ("climb_loop", 23), ("reach_loop", 20), ("slip_loop", 4), ("rest_loop", 52), ("fall_loop", 6), ("celebrate_loop", 9)]
+    for i, (name, frame) in enumerate(clips):
+        h = import_glb("characters/climber_main.glb", (-3.85 + i * 1.1, 0, 0), math.radians(-90))
+        for a in [o for o in bpy.data.objects if o.type == "ARMATURE" and o.parent == h]:
+            _pose_from_action(a, bpy.data.actions[name], frame)
+    ground(16, mat="sandstone_dark")
+    sun((50, 10, 35))
+    sun((60, 0, -140), energy=1.2, color=(0.7, 0.8, 1.0))
+    camera((0, -13.5, 1.1), (0, 0, 1.0), lens=50)
+    render("climber_main_poses.png")
 
 
 def route_preview():
@@ -220,7 +237,7 @@ def tree_preview():
     render("tree_kit.png")
 
 
-PREVIEWS = {"tree": tree_preview, "cliff": cliff_preview, "climber": climber_preview, "climber_main": climber_main_preview, "route": route_preview, "camp": camp_preview, "ice": ice_preview}
+PREVIEWS = {"tree": tree_preview, "cliff": cliff_preview, "climber": climber_preview, "climber_main": climber_main_preview, "climber_poses": climber_poses_preview, "route": route_preview, "camp": camp_preview, "ice": ice_preview}
 
 if __name__ == "__main__":
     # Optional: name the previews to render after "--", e.g.  blender -b -P render_previews.py -- camp ice

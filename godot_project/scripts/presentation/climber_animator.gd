@@ -44,6 +44,7 @@ func _ready() -> void:
 	_leg_r = find_child("leg_r", true, false) as Node3D
 	_body = find_child("body", true, false) as Node3D
 	_head = find_child("head", true, false) as Node3D
+	ClimberStyle.apply_outline(self)
 	_player = find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if _player:
 		_play_clip()
