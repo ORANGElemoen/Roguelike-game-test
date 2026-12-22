@@ -1,0 +1,94 @@
+class_name TutorialProgress
+extends RefCounted
+## What the player has seen of the guided climb, kept between sessions in
+## user://tutorial.cfg: which lessons showed, whether the core is done,
+## whether tips are off, and the seed of the guided run (so Load save of a
+## guided run keeps its tips).
+
+const PATH := "user://tutorial.cfg"
+
+## Where to save; tests point this somewhere else.
+static var path: String = PATH
+static var seen: Dictionary = {}  # lesson id (StringName) -> true
+static var core_done: bool = false
+static var tips_off: bool = false
+## Seed of the last guided run (-1 = none).
+static var guided_seed: int = -1
+static var _loaded: bool = false
+
+
+static func ensure_loaded() -> void:
+	if not _loaded:
+		load_progress()
+
+
+static func load_progress() -> void:
+	_loaded = true
+	reset_values()
+	var cfg := ConfigFile.new()
+	if cfg.load(path) != OK:
+		return
+	for id in cfg.get_value("tutorial", "seen", PackedStringArray()):
+		seen[StringName(id)] = true
+	core_done = bool(cfg.get_value("tutorial", "core_done", false))
+	tips_off = bool(cfg.get_value("tutorial", "tips_off", false))
+	guided_seed = int(cfg.get_value("tutorial", "guided_seed", -1))
+
+
+static func save_progress() -> void:
+	var cfg := ConfigFile.new()
+	var ids := PackedStringArray()
+	for id in seen:
+		ids.append(String(id))
+	cfg.set_value("tutorial", "seen", ids)
+	cfg.set_value("tutorial", "core_done", core_done)
+	cfg.set_value("tutorial", "tips_off", tips_off)
+	cfg.set_value("tutorial", "guided_seed", guided_seed)
+	cfg.save(path)
+
+
+static func reset_values() -> void:
+	seen = {}
+	core_done = false
+	tips_off = false
+	guided_seed = -1
+
+
+## A new guided climb: every lesson shows again.
+static func start_guided(seed: int) -> void:
+	ensure_loaded()
+	seen = {}
+	tips_off = false
+	guided_seed = seed
+	save_progress()
+
+
+static func mark_seen(lesson: StringName) -> void:
+	ensure_loaded()
+	seen[lesson] = true
+	if lesson == TutorialPages.CORE_DONE_LESSON:
+		core_done = true
+	save_progress()
+
+
+static func has_seen(lesson: StringName) -> bool:
+	ensure_loaded()
+	return seen.has(lesson)
+
+
+static func turn_tips_off() -> void:
+	ensure_loaded()
+	tips_off = true
+	save_progress()
+
+
+## True when a loaded run with [param seed] is the guided climb, still with tips to show.
+static func is_guided(seed: int) -> bool:
+	ensure_loaded()
+	return seed == guided_seed and not tips_off and seen.size() < TutorialPages.LESSON_ORDER.size()
+
+
+static func delete() -> void:
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	reset_values()
