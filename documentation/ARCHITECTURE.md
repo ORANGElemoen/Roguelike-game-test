@@ -245,6 +245,16 @@ Code and shaders, plus a first batch of Blender props added afterwards (camp kit
 - `SceneryStage.dress` ends with `FoliageKit.decorate` and `EffectsRig.install`. `ActMood.make_environment(mood, fog_scale, climb)` reads the Graphics level: SSAO, SSIL, volumetric haze (climb only) and the sun's size for soft shadows. Snowfall moved from `RouteStage` to `WeatherFX` (same node name, `Camera/Snowfall`).
 - Screenshots: `godot --path godot_project --resolution 1280x720 -s res://scripts/debug/effects_capture.gd -- --out=<folder> --levels`.
 
+### Mountain scale (22 Dec 2026)
+
+Orange asked whether the climbs feel like scaling one continuous huge mountain range; they didn't (each section was a short wall on flat ground). Presentation only, no simulation change.
+
+- `scripts/presentation/mountain_backdrop.gd` (`MountainBackdrop.build`, called by `SceneryStage.dress` in place of the old flat ground and distant-range ring). The wall becomes the prow of a buttress: the face is filled out to arêtes on both sides that turn back (`ARETE_TURN`), and carries on about 30 m below the climb (`FACE_BOTTOM`). The climb starts on a bivouac ledge made of two scaled `ledge_rest` pieces; the foot lantern and the base camp (`ClimbLights.base_camp`) stand on it. Below it, the section just climbed: a fixed rope (`FixedRope`) past two small ledges to last camp, whose lantern still glows (`LastCampGlow`). Above the crest, a shoulder topped with the act's cover, then the next step of cliff (`UpperMountain`) and the massif. Far below, a cloud sea (`assets/shaders/cloud_sea.gdshader`, two layers) over a valley floor, and two rings of distant ranges. Per act (`ACTS`): the higher the act, the lower the clouds and the shorter the distant peaks, so Act I looks up at the range and Act III looks down on it.
+- Standing surfaces: `build` returns the triangles of the bivouac ledge and the shoulder (also kept as the backdrop node's `standing_faces` meta). `SceneryStage._scatter`, `FoliageKit` trees and ferns and the end-of-wall shrubs check `SceneryStage.on_ground` so nothing is placed over the drop.
+- Haze below the climb: `ActMood.DROP_FOG_HEIGHT` / `DROP_FOG_DENSITY` (height fog, climb only, every Graphics level) and the volumetric fog bank, moved from the ground to just under the start ledge (`EffectsRig._build_weather`).
+- Camera (`FollowCamera`): offset `(5.0, 3.8, 8.6)`, look `(1.0, 0.1, 0.0)`, field of view 54 (was `(2.2, 1.4, 8.5)`, `(0.6, 1.0, 0)`, 50): off to the side and above, looking across and down the face, so rock runs off the top and bottom and the drop shows past the arête.
+- Test: `run_flow_tests.gd` scenario `every_climb_hangs_high_on_the_mountain` (each act and the Broken Ridge). Screenshots: `godot --path godot_project --resolution 1280x720 -s res://scripts/debug/scale_capture.gd -- --out=<folder> --art-seed=7` (start, partway and top of a climb in each act, and the Broken Ridge). Previews in `documentation/previews/mountain_scale/{before,after}`.
+
 ## 4. Resolution rules (all PROPOSALS, numbers are placeholders)
 
 - **Deterministic.** No dice. Outcomes come from resources, beat data, preparation and cards, as the doc asks.

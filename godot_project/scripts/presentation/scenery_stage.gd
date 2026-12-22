@@ -1,8 +1,9 @@
 class_name SceneryStage
 extends RefCounted
 ## Dresses the climbing view around the wall (art upgrade, 21 Dec 2026):
-## the act's sky, sun and haze (ActMood), a faceted ground with hills, a
-## ring of distant peaks, and scattered scenery: pines and boulders on the
+## the act's sky, sun and haze (ActMood), the mountain around and below the
+## climb (MountainBackdrop: the face dropping into a cloud sea, distant
+## ranges, the shoulder above), and scattered scenery: pines and boulders on the
 ## lower slopes, ice blades and snowy boulders higher up, a few pines on the
 ## crest of the wall in Act I. Moss or snow on rock tops ("cover") takes the
 ## act's cover colour.
@@ -71,10 +72,11 @@ static func dress(scene: Node3D, act: ActDefinition) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(id, crest))
 
-	var ground := _place(root, GROUND, Vector3(0, 0, 0))
-	var faces := _faces(ground)
-	for k in 4:
-		_place(root, FAR_RANGE, Vector3.ZERO, PI + k * PI * 0.5)
+	# Mountain scale pass: no flat ground. The climb starts from a ledge high
+	# on a buttress; the face drops away into a sea of cloud with the valley
+	# and distant ranges far below (MountainBackdrop). Things stand on the
+	# start ledge and the shoulder above the crest.
+	var faces := MountainBackdrop.build(root, scene, act, crest, mood)
 
 	_overhangs(root, scene, rng, half_w, crest)
 
@@ -98,12 +100,14 @@ static func dress(scene: Node3D, act: ActDefinition) -> void:
 			_scatter(root, rng, faces, [BOULDER], 7, half_w, 0.5, 1.2)
 			# Shrubs and a broadleaf tree at each end of the wall, where the camera sees them.
 			for side: float in [-1.0, 1.0]:
+				# Mountain scale pass: the wall's ends drop away now, so these
+				# stand on the shoulder above, as near the end as it reaches.
 				var tx: float = side * (half_w + rng.randf_range(2.6, 3.6))
-				var tz: float = rng.randf_range(-3.0, -1.0)
+				var tz: float = _back_onto_ground(faces, tx, rng.randf_range(-3.0, -1.0))
 				_place(root, BROADLEAF_A if side < 0.0 else BROADLEAF_B, Vector3(tx, _ground_y(faces, tx, tz) - 0.08, tz), rng.randf_range(0, TAU), rng.randf_range(0.9, 1.2))
 				for i in 3:
 					var sx: float = side * (half_w + rng.randf_range(1.2, 3.4))
-					var sz: float = rng.randf_range(-0.8, 0.7)
+					var sz: float = _back_onto_ground(faces, sx, rng.randf_range(-0.8, 0.7))
 					_place(root, SHRUB_A if rng.randf() < 0.5 else SHRUB_B, Vector3(sx, _ground_y(faces, sx, sz) - 0.05, sz), rng.randf_range(0, TAU), rng.randf_range(0.9, 1.4))
 			# A few pines on the crest of the wall, against the sky.
 			for i in 5:
@@ -214,6 +218,8 @@ static func _scatter(root: Node3D, rng: RandomNumberGenerator, faces: PackedVect
 		# crest above the climber.
 		if not beside and z > -14.0:
 			continue
+		if not on_ground(faces, x, z):
+			continue  # over the drop
 		var s := rng.randf_range(min_s, max_s) * (1.0 + maxf(0.0, -z - 8.0) * 0.02)
 		_place(root, paths[rng.randi() % paths.size()], Vector3(x, _ground_y(faces, x, z) - 0.08, z), rng.randf_range(0, TAU), s)
 		placed += 1
@@ -228,6 +234,28 @@ static func _faces(ground: Node3D) -> PackedVector3Array:
 		if n is MeshInstance3D and (n as MeshInstance3D).mesh:
 			return (n as MeshInstance3D).mesh.get_faces()
 	return PackedVector3Array()
+
+
+## True if (x, z) is over one of the triangles (the start ledge or the
+## shoulder), false over the drop.
+static func on_ground(faces: PackedVector3Array, x: float, z: float) -> bool:
+	var p := Vector2(x, z)
+	for i in range(0, faces.size(), 3):
+		if Geometry2D.point_is_inside_triangle(p, Vector2(faces[i].x, faces[i].z), Vector2(faces[i + 1].x, faces[i + 1].z),
+				Vector2(faces[i + 2].x, faces[i + 2].z)):
+			return true
+	return false
+
+
+## Steps z back (away from the camera) until (x, z) is on ground, at most
+## 16 m; gives up and returns the last z tried.
+static func _back_onto_ground(faces: PackedVector3Array, x: float, z: float) -> float:
+	var zz := z
+	for i in 32:
+		if on_ground(faces, x, zz):
+			return zz
+		zz -= 0.5
+	return zz
 
 
 ## Height of the ground patch at (x, z), from its triangles.

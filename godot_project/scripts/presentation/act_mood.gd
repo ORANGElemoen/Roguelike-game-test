@@ -42,6 +42,12 @@ const MOODS := {
 }
 
 
+## Height haze in the climbing view: starts a few metres under the start
+## ledge and thickens with depth (mountain scale pass, 22 Dec 2026).
+const DROP_FOG_HEIGHT := -1.5
+const DROP_FOG_DENSITY := 0.09
+
+
 static func for_act(act: ActDefinition) -> Dictionary:
 	var id: StringName = act.id if act != null else &"lower_slopes"
 	return MOODS.get(id, MOODS[&"lower_slopes"])
@@ -105,6 +111,11 @@ static func make_environment(mood: Dictionary, fog_scale: float = 1.0, climb: bo
 	e.fog_density = float(mood["fog_density"]) * fog_scale
 	e.fog_sky_affect = mood["fog_sky"]
 	e.fog_aerial_perspective = 0.35
+	if climb:
+		# Mountain scale pass: haze thickens below the climb, so the face
+		# fades as it drops away towards the cloud sea far below.
+		e.fog_height = DROP_FOG_HEIGHT
+		e.fog_height_density = DROP_FOG_DENSITY
 	if climb and k["volumetric"]:
 		# Haze that the sun lights up: soft shafts where the wall, trees
 		# and climber block it. Takes over part of the flat depth haze.
