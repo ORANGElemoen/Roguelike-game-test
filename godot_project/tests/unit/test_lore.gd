@@ -102,3 +102,9 @@ func test_a_portrait_shows_only_for_someone_jeff_meets() -> void:
 	p.character = &""
 	assert_false(p.visible, "no one, no portrait")
 	p.free()
+
+
+func test_the_game_is_called_summit_tally() -> void:
+	assert_eq(LoreText.GAME_TITLE, "SUMMIT TALLY")
+	assert_eq(String(ProjectSettings.get_setting("application/config/name")), LoreText.TITLE)
+	assert_eq(MainMenu.GAME_TITLE, LoreText.GAME_TITLE)

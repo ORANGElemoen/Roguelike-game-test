@@ -12,7 +12,7 @@ Agreed by Orange on 21 December 2026, from the review of the 50 open design ques
 | The prototype goal is one fun climbing encounter, not a full 30 to 40 minute run. | Built, and now a full expedition: generated sections on a three-act map. |
 | Isometric 3D for the mountain overview, side-on 2.5D for climbing; same character, camera changes to suit. | Built: orthographic three-quarter 3D mountain with the climber on it, side-on climbing view. |
 | Keep the simulation free of single-player assumptions so co-op can come later. No networking now. | Partly: nothing blocks it, but `RunState` is one climber. |
-| Internal name PROJECT SUMMIT. Title, mountain range and lore stay open. | Open |
+| Title: **Summit Tally** (Orange's pick, 22 Dec 2026: the summit you reach, and the tally you keep over many runs). The mountain is Old Tally; lore in LORE.md. | Built: menu, window and project name |
 
 ## 1. Climbing encounter rules
 
@@ -131,7 +131,7 @@ Status: Built.
 
 | # | Decision | Status |
 | --- | --- | --- |
-| 50 | Title, mountain range and lore still open. PROJECT SUMMIT is internal only. | Open |
+| 50 | Title **Summit Tally**; the mountain is Old Tally, above the town of Tallyford; lore in [LORE.md](LORE.md). | Built |
 
 ## Deck, rewards and the card pool (built 21 December 2026)
 

@@ -1,6 +1,6 @@
 # Bringing the lore into the game
 
-Planned 22 December 2026, from [LORE.md](LORE.md). Phases 1 (words), 2 (story moments) and 3 (characters on the mountain) are built: every line lives in `godot_project/scripts/lore/lore_text.gd`, the scenes in `scripts/lore/story_scene.gd`, painted story pictures go in `godot_project/assets/ui/story/` and portraits in `assets/ui/portraits/<prue|dez|hennie|gerald|kasia|june>` under the file names below; the live, editable copy is the Claude Doc of the same name.
+Planned 22 December 2026, from [LORE.md](LORE.md). Phases 1 (words), 2 (story moments), 3 (characters on the mountain) and 5 (the title, Summit Tally) are built: every line lives in `godot_project/scripts/lore/lore_text.gd`, the scenes in `scripts/lore/story_scene.gd`, painted story pictures go in `godot_project/assets/ui/story/` and portraits in `assets/ui/portraits/<prue|dez|hennie|gerald|kasia|june>` under the file names below; the live, editable copy is the Claude Doc of the same name.
 
 The story goes in through words first, then story moments at the summit and after a fall, then characters and finally Orange’s art. Each phase is playable on its own.
 
@@ -30,7 +30,7 @@ Every screen in the game today gets a part of the story; the phase column says w
 
 | Screen | Today | With the lore | Phase |
 | --- | --- | --- | --- |
-| Main menu | PROJECT SUMMIT, “A climbing roguelike” | Working title kept until you choose; tagline “A mountain that keeps score”. Later, the inn and its tally board behind the painting | 1, then 4 |
+| Main menu | Working title, “A climbing roguelike” | Working title kept until you choose; tagline “A mountain that keeps score”. Later, the inn and its tally board behind the painting | 1, then 4 |
 | First Start run | Straight to the map | The opening: June’s shoebox note and the watch (four short panels), then Mags at the inn. Shown once; replayable from Progress | 2 |
 | Guided climb | Coach tips | Mags talks Jeff through his first morning: “Don’t name anything. You’ll get attached.” | 1 |
 | Run setup (Choose your climb) | Grade and kit | Each grade shows the page it earns (“June’s page, 1968”); kits say who gave them (Dez’s rack, Prue’s credit, the Apex lot’s big-wall kit) | 1 |

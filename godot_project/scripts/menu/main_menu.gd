@@ -14,7 +14,7 @@ signal progress_requested
 signal quit_requested
 
 ## Working title (internal name) until the game is named.
-const GAME_TITLE := "PROJECT SUMMIT"
+const GAME_TITLE := LoreText.GAME_TITLE
 const TAGLINE := LoreText.TAGLINE
 
 var art: MenuArt
@@ -154,6 +154,11 @@ func _draw_title() -> void:
 		_title.draw_string_outline(f, pos + Vector2(0, 4), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 10, Color(0.08, 0.04, 0.03, 0.55))
 		_title.draw_string_outline(f, pos, word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, UIStyle.INK)
 		_title.draw_string(f, pos, word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIStyle.CREAM if word != words[words.size() - 1] else UIStyle.SANDSTONE_LIGHT)
+		if word == words[words.size() - 1]:
+			# Summit Tally: a summit you reach, and the tally you keep over
+			# many runs, chalked beside the last word like the inn's board.
+			var ww := f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			StoryArt.draw_tally(_title, Vector2(ww + 16 * k, pos.y - fs * 0.34), fs * 0.62, k, 5)
 		y += fs * 1.02
 	# A small mountain mark and rule under the title.
 	var ry := y + 14 * k

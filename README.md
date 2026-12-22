@@ -1,6 +1,6 @@
-# Roguelike-game-test
+# Summit Tally
 
-A stylised mountain-climbing roguelike deck-builder (working title only). The climber climbs automatically; the player builds the expedition's cards, equipment and decisions. Built in **Godot 4.8**.
+A stylised mountain-climbing roguelike deck-builder. Jeff climbs Old Tally, a mountain that keeps score, to bring back his Nana June's memories; the story is in [documentation/LORE.md](documentation/LORE.md). The climber climbs automatically; the player builds the expedition's cards, equipment and decisions. Built in **Godot 4.8**.
 
 ## Layout
 
