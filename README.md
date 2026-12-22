@@ -18,8 +18,10 @@ A stylised mountain-climbing roguelike deck-builder (working title only). The cl
 
 ## Quick start
 
-1. Open `godot_project/project.godot` in Godot 4.8 and press **Play** (F5). The **main menu** opens (`scenes/main/main_menu.tscn`): **Start run**, **Load save**, **Settings**, **Quit** (**↑ ↓** and **Enter**, or the mouse).
+1. Open `godot_project/project.godot` in Godot 4.8 and press **Play** (F5). The **main menu** opens (`scenes/main/main_menu.tscn`): **Start run**, **Load save**, **How to play**, **Settings**, **Quit** (**↑ ↓** and **Enter**, or the mouse).
    - **Settings:** Music and Sound effects volume (the Music and SFX buses; ambience follows Sound effects) and Brightness with a test picture. Saved between sessions in `user://settings.cfg`.
+   - **How to play:** the whole game on 14 pages (the goal, the map, the climb, Grip, Stamina and Momentum, points, your hand, hazards, the passive row, points targets, rewards, the deck, camps and traders, saving, controls); **↑ ↓** pick a topic, **Esc** back. Also in the pause menu. Numbers on the pages come from the config, so they stay true when tuned (`scripts/tutorial/tutorial_pages.gd`).
+   - **Guided climb** (How to play → **Play the guided climb**, or **Enter** there): a real run on a fixed mountain (seed 28, `GameShell.GUIDED_SEED`). The first time each thing comes up (the map, the first decision, the first hazard, a resting ledge, topping out, the reward, the deck editor, back on the mountain, a trader) the game pauses for a short tip and lights up the part of the screen it's about. **Enter** next tip, **Esc** closes the tip, **X** turns tips off. What's been seen is kept in `user://tutorial.cfg`, so Load save of a guided run keeps its tips; starting the guided climb again shows them all again. Start run never shows tips.
    - **Saves:** the run saves itself at every stop on the map (`user://run_save.json`, one slot). **Esc** anywhere in a run (map, climb, rewards, trader) pauses the game and opens the pause menu: where the run stands, Resume, Settings, and quit to menu. Esc first clears what it already clears there (a picked point, option or card) and closes the deck editor. On the map, quitting saves the run as it is; mid-climb or at a trader the button says **Quit to menu** and the note says your save is from the stop before. The **Menu** plaque on the map opens it too. **Load save** puts you back on the map where you left. A finished run deletes its save; Start run over a save asks first.
    - **End of a run:** **Success** (summit) or **Failed** (a fall) with the score, height climbed and sections cleared. **Show stats** (or **S**) lists the rest; **Done** (**Enter**) goes back to the main menu. Height is a placeholder scale, 12 m per move (`RunStats.METRES_PER_MOVE`).
    - Starting a run, you're at base camp below a generated three-act mountain (Lower Slopes, The Glacier, Summit Ridge). See [documentation/ROUTE_MAP.md](documentation/ROUTE_MAP.md).
@@ -45,6 +47,7 @@ godot --headless --import                                  # first time only: re
 godot --headless --script res://tests/run_tests.gd         # run the tests (exit code 0 = pass)
 godot --headless --script res://tests/run_flow_tests.gd    # play the real screens by key: map, climb, reward, deck, end
 godot --headless --script res://tests/run_menu_flow_tests.gd   # main menu, settings, save and load, pause, end screen and back
+godot --headless --script res://tests/run_tutorial_flow_tests.gd   # How to play and the guided climb's tips, by key
 godot --headless res://scenes/debug/encounter_debug.tscn -- --autorun   # print the debug encounter twice
 godot --headless -- --smoke                                # play The Broken Ridge's climbing view fast and check it finishes
 godot --headless -- --smoke --ward                         # same, playing Calculated Risk at the hazard (--safer: safer route)
@@ -60,9 +63,10 @@ godot --resolution 1280x720 -- --capture=/tmp/shots       # plays a scripted cli
 godot --resolution 1280x720 -- --capture-deck=/tmp/shots  # deck editor and reward screen
 godot --resolution 1280x720 -- --seed=7 --capture-map=/tmp/map   # route map and generated climbs in each act
 godot --resolution 1280x720 -- --capture-menu=/tmp/menu   # main menu, settings, pause menu and end screens
+godot --resolution 1280x720 -- --capture-tutorial=/tmp/tutorial   # How to play and every tip of the guided climb
 ```
 
-Current previews: [documentation/previews/encounter_ui](documentation/previews/encounter_ui), [documentation/previews/deck_and_rewards](documentation/previews/deck_and_rewards) and [documentation/previews/route_map](documentation/previews/route_map).
+Current previews: [documentation/previews/encounter_ui](documentation/previews/encounter_ui), [documentation/previews/deck_and_rewards](documentation/previews/deck_and_rewards), [documentation/previews/route_map](documentation/previews/route_map) and [documentation/previews/tutorial](documentation/previews/tutorial).
 
 The smoke check and `--capture` use the fixed build from the scene (so their numbers stay comparable); add `--deck` to smoke-test with the starter deck.
 

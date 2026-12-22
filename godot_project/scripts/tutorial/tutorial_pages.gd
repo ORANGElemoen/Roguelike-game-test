@@ -108,6 +108,7 @@ static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 			"[b]Pick 1 of %d cards[/b] or take Supplies instead, then press Next." % n.offered,
 			"[b]Better rewards:[/b] missing the target gives Steady rewards, meeting it Strong, beating it by a quarter Outstanding: rarer cards and more Supplies.",
 			"[b]New cards[/b] go straight into your row or climbing deck when there's room, otherwise onto the bench.",
+			"[b]A card you already own[/b] can come up too. Take it and choose: [b]Merge[/b] makes your copy a stronger \"+\" version (once per card), or [b]Keep both[/b] gives you two copies.",
 			"[b]Supplies[/b] are your money. Spend them at Traders.",
 		]))
 	pages.append(_page(&"deck", "Your deck",
@@ -183,7 +184,7 @@ static func lessons(config: ExpeditionConfig = null) -> Dictionary:
 			_tip("YOU TOPPED OUT", "Your points were checked against the target. Beat it and the rewards get better; miss it and you slipped near the top and lost Grip. Your reward comes next.", &"hud_result"),
 		],
 		&"reward_first": [
-			_tip("PICK A REWARD", "Take 1 of %d cards, or Supplies to spend at a trader. A new card goes straight into your row or climbing deck when there's room. Press D to look at your deck first." % n.offered, &""),
+			_tip("PICK A REWARD", "Take 1 of %d cards, or Supplies to spend at a trader. A new card goes straight into your row or climbing deck when there's room. A card you already own can be merged into a stronger + version. Press D to look at your deck first." % n.offered, &""),
 		],
 		&"deck_first": [
 			_tip("YOUR DECK", "Top: your passive row, up to %d techniques plus Hands, Feet and Pack. Then your climbing deck of up to %d active cards, which deals your hand. Last, the bench: everything else you own." % [n.techniques, n.actives], &""),

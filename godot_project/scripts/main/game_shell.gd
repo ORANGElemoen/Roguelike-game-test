@@ -106,6 +106,10 @@ func _ready() -> void:
 			var cap: Node = load("res://scripts/debug/menu_capture.gd").new()
 			cap.set("out_dir", a.trim_prefix("--capture-menu="))
 			add_child(cap)
+		elif a.begins_with("--capture-tutorial="):
+			var tcap: Node = load("res://scripts/debug/tutorial_capture.gd").new()
+			tcap.set("out_dir", a.trim_prefix("--capture-tutorial="))
+			add_child(tcap)
 
 
 func _process(delta: float) -> void:

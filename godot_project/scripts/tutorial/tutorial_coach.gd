@@ -20,7 +20,7 @@ signal lesson_closed(lesson: StringName)
 
 ## Seconds a moment must hold (while the game runs) before its lesson
 ## shows, so screens finish opening first.
-const SETTLE := 0.45
+const SETTLE := 0.8
 const CARD_W := 460.0
 const PAD := 22.0
 
@@ -173,6 +173,8 @@ func show_lesson(id: StringName) -> void:
 		_paused_by_me = true
 	visible = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	if shell != null:
+		shell.menu_plaque.visible = false  # the shell's _process stops while paused
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.16)
 	MenuSounds.play(&"click")
@@ -265,9 +267,11 @@ func focus_rect(focus: StringName) -> Rect2:
 				r = _rect_of(enc.hud.top.momentum)
 		&"hud_score":
 			if enc != null:
-				r = _rect_of(enc.hud.top.combo)
-				if r.has_area():
-					r = r.merge(Rect2(r.position.x - 110, r.position.y, 110, r.size.y + 26))
+				# The score, the multiplier and the TARGET chip under them,
+				# at the right end of the combo display.
+				var c := _rect_of(enc.hud.top.combo)
+				if c.has_area():
+					r = Rect2(c.end.x - 196, c.position.y + 2, 196, 88)
 		&"hud_row":
 			if enc != null:
 				r = _rect_of(enc.hud.row)
