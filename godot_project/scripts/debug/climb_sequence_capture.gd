@@ -19,6 +19,7 @@ var seed_value := 7
 var acts: Array[int] = [1, 2, 3]
 var quality := 2
 var levels := false
+var mode := ""
 
 
 func _initialize() -> void:
@@ -33,6 +34,8 @@ func _initialize() -> void:
 				acts.append(int(s))
 		elif a.begins_with("--quality="):
 			quality = int(a.trim_prefix("--quality="))
+		elif a.begins_with("--mode="):
+			mode = a.trim_prefix("--mode=")
 		elif a == "--levels":
 			levels = true
 	DirAccess.make_dir_recursive_absolute(out_dir)
@@ -66,6 +69,13 @@ func _run() -> void:
 			await _wait(0.1)
 			t += 0.1
 		enc.hud.visible = false
+		var presenter: ClimbPresenter = enc.get_node("ClimbPresenter")
+		if mode == "fall":
+			presenter._kill_tween()
+			presenter._start_fall(0)
+		elif mode == "slip":
+			presenter._start_slip()
+			presenter.animator.set_state(ClimberAnimator.State.SLIP)
 		var cam: Camera3D = enc.get_node("Camera")
 		var climber: Node3D = enc.get_node("ClimbPath/ClimberFollow/ClimberRoot")
 		var cols := 6
@@ -81,8 +91,8 @@ func _run() -> void:
 			var x := clampi(int(sp.x) - cw / 2, 0, img.get_width() - cw)
 			var y := clampi(int(sp.y) - ch / 2, 0, img.get_height() - ch)
 			sheet.blit_rect(img, Rect2i(x, y, cw, ch), Vector2i((i % cols) * cw, (i / cols) * ch))
-			await _wait(0.14)
-		var path := out_dir.path_join("act%d_sequence.png" % act)
+			await _wait(0.1 if mode != "fall" else 0.16)
+		var path := out_dir.path_join("act%d_sequence%s.png" % [act, ("_" + mode) if mode != "" else ""])
 		sheet.save_png(path)
 		print("saved ", path)
 		enc.free()

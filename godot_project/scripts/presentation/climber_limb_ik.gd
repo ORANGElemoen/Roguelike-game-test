@@ -19,8 +19,17 @@ const HAND_DROP_LIMIT := 0.5  # steps when the hand is lower than this under the
 const GRID_X := [-0.12, 0.0, 0.12]
 const GRID_Y := [-0.2, -0.07, 0.07, 0.2]
 
+## A limb let go of its hold / planted on a new one (the presenter turns these into weight shifts).
+signal limb_lifted(is_hand: bool)
+signal limb_planted(is_hand: bool)
+
 ## Set by ClimberAnimator: true while climbing, reaching or resting on the wall.
 var climbing: bool = false
+
+## The pack swings on its straps: a spring driven by how the body accelerates.
+var _pack_angle := 0.0
+var _pack_vel := 0.0
+var _body_vel := Vector3.ZERO
 
 var _w: float = 0.0
 var _prev_pos: Vector3
@@ -28,6 +37,8 @@ var _have_prev := false
 var _dir := Vector2(0, 1)
 var _limbs: Array = []
 var _space: PhysicsDirectSpaceState3D
+var _prev_pack_pos := Vector3.ZERO
+var _have_pack_prev := false
 
 
 func _init() -> void:
@@ -48,6 +59,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var skel := get_skeleton()
 	if skel == null or not skel.is_inside_tree():
 		return
+	_swing_pack(skel, delta)
 	_w = move_toward(_w, 1.0 if climbing else 0.0, delta * 4.0)
 	if _w <= 0.001:
 		for L in _limbs:
@@ -82,6 +94,26 @@ func _process_modification_with_delta(delta: float) -> void:
 		elif not L.swing:
 			L.counted = false
 		_solve(skel, L, to_world, to_skel)
+
+
+func _swing_pack(skel: Skeleton3D, delta: float) -> void:
+	var i := skel.find_bone("pack")
+	if i < 0 or delta <= 0.0:
+		return
+	var p := skel.global_transform.origin
+	var vel := (p - _prev_pack_pos) / delta if _have_pack_prev else Vector3.ZERO
+	var acc := (vel - _body_vel) / delta
+	_body_vel = vel
+	_prev_pack_pos = p
+	_have_pack_prev = true
+	# The pack lags behind sudden pushes and jerks; free fall (acceleration = -g) leaves it floating.
+	var push := clampf(acc.y * 0.012, -0.35, 0.35)
+	var kick := clampf(acc.z * 0.01, -0.2, 0.2)
+	var target := -push + kick
+	_pack_vel += (-70.0 * (_pack_angle - target) - 9.0 * _pack_vel) * delta
+	_pack_angle = clampf(_pack_angle + _pack_vel * delta, -0.5, 0.5)
+	var base := skel.get_bone_pose_rotation(i)
+	skel.set_bone_pose_rotation(i, Quaternion(Vector3.RIGHT, _pack_angle) * base)
 
 
 func _bind(skel: Skeleton3D) -> bool:
@@ -138,6 +170,7 @@ func _update_hold(L: Dictionary, root_w: Vector3, delta: float, swinging_hands: 
 			L.swing = false
 			L.pos = L.to
 			L.nrm = L.to_nrm
+			limb_planted.emit(L.hand)
 		return
 	var reach: float = HAND_REACH if L.hand else FOOT_REACH
 	var rel: Vector3 = L.pos - root_w
@@ -161,6 +194,7 @@ func _update_hold(L: Dictionary, root_w: Vector3, delta: float, swinging_hands: 
 	L.ledge = h.ledge
 	L.swing = true
 	L.t = 0.0
+	limb_lifted.emit(L.hand)
 
 
 ## Probes the rock around [param ideal] and returns {pos, nrm, ledge} for the best hold, or {}.

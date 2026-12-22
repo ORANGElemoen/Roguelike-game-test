@@ -48,8 +48,8 @@ func _ready() -> void:
 	_player = find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if _player:
 		for sk in find_children("*", "Skeleton3D", true, false):
-			_limb_ik = ClimberLimbIK.new()
-			sk.add_child(_limb_ik)
+			limb_ik = ClimberLimbIK.new()
+			sk.add_child(limb_ik)
 			break
 		_play_clip()
 		set_state(state)
@@ -71,15 +71,22 @@ const CLIPS := {
 }
 
 var _player: AnimationPlayer
-var _limb_ik: ClimberLimbIK
+## The runtime limb system (null for the unrigged placeholder).
+var limb_ik: ClimberLimbIK
+
+
+## Holds the current pose (a climber lying where he landed).
+func freeze() -> void:
+	if _player:
+		_player.pause()
 
 
 func set_state(new_state: State) -> void:
 	state = new_state
 	_play_clip()
-	if _limb_ik:
+	if limb_ik:
 		# On the wall, hands and feet go to real holds in the rock instead of the baked poses.
-		_limb_ik.climbing = state in [State.CLIMB, State.REACH, State.REST]
+		limb_ik.climbing = state in [State.CLIMB, State.REACH, State.REST]
 
 
 ## The rigged climber carries its own animations; the procedural poses below
