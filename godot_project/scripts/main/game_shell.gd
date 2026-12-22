@@ -110,6 +110,14 @@ func _ready() -> void:
 			var tcap: Node = load("res://scripts/debug/tutorial_capture.gd").new()
 			tcap.set("out_dir", a.trim_prefix("--capture-tutorial="))
 			add_child(tcap)
+		elif a.begins_with("--capture-guide="):
+			var gcap: Node = load("res://scripts/debug/guide_capture.gd").new()
+			gcap.set("out_dir", a.trim_prefix("--capture-guide="))
+			add_child(gcap)
+		elif a.begins_with("--capture-guide-pictures="):
+			var pcap: Node = load("res://scripts/debug/guide_picture_capture.gd").new()
+			pcap.set("out_dir", a.trim_prefix("--capture-guide-pictures="))
+			add_child(pcap)
 
 
 func _process(delta: float) -> void:

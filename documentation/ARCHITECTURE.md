@@ -255,6 +255,15 @@ Orange asked whether the climbs feel like scaling one continuous huge mountain r
 - Camera (`FollowCamera`): offset `(5.0, 3.8, 8.6)`, look `(1.0, 0.1, 0.0)`, field of view 54 (was `(2.2, 1.4, 8.5)`, `(0.6, 1.0, 0)`, 50): off to the side and above, looking across and down the face, so rock runs off the top and bottom and the drop shows past the arête.
 - Test: `run_flow_tests.gd` scenario `every_climb_hangs_high_on_the_mountain` (each act and the Broken Ridge). Screenshots: `godot --path godot_project --resolution 1280x720 -s res://scripts/debug/scale_capture.gd -- --out=<folder> --art-seed=7` (start, partway and top of a climb in each act, and the Broken Ridge). Previews in `documentation/previews/mountain_scale/{before,after}`.
 
+### How to play pictures (22 Dec 2026)
+
+Orange asked for in-game screenshots in every section of the How to play guide, to explain each one visually.
+
+- Every page (`TutorialPages.guide`) has a 16:9 picture, `assets/ui/how_to_play/<page id>.webp`, beside its text. `TutorialPages.PICTURE_MARKS` names the numbered marks on each picture and what the key under it calls them; where each mark sits is in `assets/ui/how_to_play/pictures.json` (rects in fractions of the picture), loaded by `TutorialPages.picture(id)`.
+- `scripts/tutorial/guide_picture.gd` (`GuidePicture`) draws the picture, a numbered badge on each mark and the key; pointing at a badge, a mark or a key line lights that mark up and dims the rest. `HowToPlayPanel` puts it to the right of the text (47% of the page width; the panel grew to 1232 x 680 at most) and shows it bigger over the whole panel on a click or **V** (**V**, **Esc**, **Enter** or a click go back; **↑ ↓** keep paging in the big view).
+- The pictures are made by `scripts/debug/guide_picture_capture.gd` (`-- --capture-guide-pictures=<folder>`): it plays a normal run on the guided seed and stops at each moment (map, mid-climb, hazard window, resting ledge, top out, rewards, deck editor, a trader, the pause menu), takes the marks' rects from the live UI, and writes a check copy with the marks drawn into the folder. Rerun it after a UI or art change, then `godot --headless --import`.
+- Tests: `test_tutorial.gd` `test_every_guide_page_has_a_picture_with_its_marks`; `run_tutorial_flow_tests.gd` checks every page shows its picture, the picture doesn't cover the text, and V/click/Esc on the big view. Previews: `-- --capture-guide=<folder> --guide-enlarge`, in `documentation/previews/guide_pictures/{before,after}`.
+
 ## 4. Resolution rules (all PROPOSALS, numbers are placeholders)
 
 - **Deterministic.** No dice. Outcomes come from resources, beat data, preparation and cards, as the doc asks.

@@ -33,6 +33,25 @@ func test_guide_numbers_come_from_the_game() -> void:
 		assert_true(text.contains(a.display_name), "names %s" % a.display_name)
 
 
+func test_every_guide_page_has_a_picture_with_its_marks() -> void:
+	for p in TutorialPages.guide():
+		var pic := TutorialPages.picture(p.id)
+		assert_false(pic.is_empty(), "page %s has a picture" % p.id)
+		if pic.is_empty():
+			continue
+		var tex: Texture2D = pic.texture
+		assert_true(tex != null and tex.get_width() >= 1280, "page %s: the picture is sharp enough (%d wide)" % [p.id, tex.get_width() if tex != null else 0])
+		if tex != null:
+			assert_true(absf(tex.get_width() / float(tex.get_height()) - 16.0 / 9.0) < 0.01, "page %s: the picture is 16:9" % p.id)
+		var wanted: Array = TutorialPages.PICTURE_MARKS.get(p.id, [])
+		assert_true(wanted.size() >= 2, "page %s names at least two marks" % p.id)
+		assert_eq(pic.marks.size(), wanted.size(), "page %s: every mark is placed on the picture" % p.id)
+		for m in pic.marks:
+			var r: Rect2 = m.rect
+			assert_true(r.has_area() and r.position.x >= 0.0 and r.position.y >= 0.0 and r.end.x <= 1.0001 and r.end.y <= 1.0001, "page %s: mark %s sits inside the picture" % [p.id, m.key])
+			assert_true(String(m.label).length() <= 34, "page %s: mark %s's label is short (%s)" % [p.id, m.key, m.label])
+
+
 func test_every_lesson_has_tips() -> void:
 	var lessons := TutorialPages.lessons()
 	for id in TutorialPages.LESSON_ORDER:
