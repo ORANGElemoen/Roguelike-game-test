@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_p23ir"]
+[ext_resource type="Script" path="res://scripts/cards/effects/spend_momentum_effect.gd" id="2_4n1vl"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="3_jnuhh"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="4_qv4nl"]
+
+[sub_resource type="Resource" id="Resource_2w1ta"]
+script = ExtResource("2_4n1vl")
+step = 3
+
+[resource]
+script = ExtResource("3_jnuhh")
+id = &"dig_deep"
+display_name = "Dig Deep"
+description = "Spend all Momentum: +2 Grip per 3 spent."
+category = 1
+play_windows = 7
+play_effects = Array[ExtResource("1_p23ir")]([SubResource("Resource_2w1ta")])

@@ -145,12 +145,25 @@ static func _play_recovery(runner: EncounterRunner, max_plays: int) -> void:
 				grip += effect.amount
 			elif effect is ChangeStaminaEffect:
 				stamina += effect.amount
+			elif effect is SpendMomentumEffect and effect.into == SpendMomentumEffect.Into.GRIP:
+				grip += roundi(s.momentum / maxi(effect.step, 1) * effect.amount)
+			elif effect is PaceNextMovesEffect:
+				stamina += effect.amount * effect.moves
 		var useful := (grip > 0 and s.grip <= s.max_grip - grip) or (stamina > 0 and s.stamina <= s.max_stamina - stamina and s.stamina < 50)
 		if not useful:
 			continue
 		if card.cost_momentum > 0 and s.momentum - card.cost_momentum < 10 and _ward_left(runner):
 			continue
+		if _spends_all_momentum(card) and (_ward_left(runner) or grip < 10):
+			continue
 		runner.play_active(card)
+
+
+static func _spends_all_momentum(card: CardDefinition) -> bool:
+	for effect in card.play_effects:
+		if effect is SpendMomentumEffect:
+			return true
+	return false
 
 
 static func _ward_left(runner: EncounterRunner) -> bool:

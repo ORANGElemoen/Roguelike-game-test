@@ -18,10 +18,20 @@ func show_window(runner: EncounterRunner, options: Array, forecasts: Dictionary)
 	match w.kind:
 		DecisionWindow.Kind.HAZARD:
 			art_id = &"hazard"
+			# Painted hazard art, when saved as assets/ui/hazards/<name>.png
+			# (e.g. hazards/snagged_rope.png): see NEW_CARD_ART_PROMPTS.md.
+			var painted := StringName("hazard_" + next.hazard_name.to_lower().replace(" ", "_").replace("-", "_").replace("'", ""))
+			if CardArt.image_for(painted) != null:
+				art_id = painted
 			accent = UIStyle.BAD
 			title = next.hazard_name.to_upper()
 			title_color = Color("ff9a7a")
-			sentence = "%s Unprepared, you lose %d Grip and the combo." % [next.description.get_slice(".", 0) + ".", runner.hazard_damage_at(w.next_beat_index)]
+			if next.hazard_keyword() != "":
+				kicker = "WHAT'S AHEAD  ·  %s HAZARD" % next.hazard_keyword().to_upper()
+			var damage := runner.hazard_damage_at(w.next_beat_index)
+			sentence = "%s Unprepared, you %s. It's a slip: the combo resets." % [next.description.get_slice(".", 0) + ".", next.hit_text(damage)]
+			if next.hazard_kind == BeatDefinition.HazardKind.GRIP:
+				sentence = "%s Unprepared, you lose %d Grip and the combo." % [next.description.get_slice(".", 0) + ".", damage]
 		DecisionWindow.Kind.REST:
 			art_id = &"rest"
 			accent = UIStyle.STAMINA

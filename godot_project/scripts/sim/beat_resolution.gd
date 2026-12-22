@@ -36,6 +36,19 @@ var multiplier_used: float = 1.0
 var grip_delta: int = 0
 var stamina_delta: int = 0
 var hazard_avoided: bool = false
+## An unprepared hazard's damage. Set before hazard_hit fires, so cards
+## listening there can lower it (Climbing Helmet); then it lands as the
+## beat's hazard kind says.
+var hazard_damage: int = 0
+## Cards on hazard_hit can stop a Numbing hazard's Numb (Down Mittens).
+var hazard_numb_prevented: bool = false
+## Cards on hazard_hit can stop a Rattling hazard taking Momentum
+## (Locking Carabiner).
+var hazard_momentum_kept: bool = false
+## Extra Grip this movement paid for being Numb, and Stamina it saved
+## for being Paced (shown in the reason and the trigger log).
+var numb_grip_paid: int = 0
+var paced_stamina_saved: int = 0
 ## RunState.snapshot() right after this beat resolved. Presentation shows
 ## these values once the beat's animation has played.
 var state_after: Dictionary = {}

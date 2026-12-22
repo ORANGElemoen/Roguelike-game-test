@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="KeywordDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/keyword_definition.gd" id="1_kw"]
+
+[resource]
+script = ExtResource("1_kw")
+id = &"rattling"
+title = "Rattling"
+words = PackedStringArray("Rattling")
+text = "A hazard that takes half its damage in Grip and all your Momentum."
+color = Color(0.949, 0.71, 0.259, 1)

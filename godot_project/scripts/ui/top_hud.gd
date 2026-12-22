@@ -19,6 +19,9 @@ var combo: ComboDisplay
 
 var _wards: int = 0
 var _points_factor: float = 1.0
+## Numb and Paced: [moves left, amount] (from RunState.snapshot()).
+var _numb: Array = [0, 0]
+var _paced: Array = [0, 0]
 ## Points target rule: the section's points target (0 = none) and its points so far.
 var target: int = 0
 var section_points: int = 0
@@ -159,6 +162,8 @@ func show_state(s: Dictionary, animate: bool = true) -> void:
 	_wards = int(s.get("wards", 0))
 	_points_factor = float(s.get("points_factor", 1.0))
 	_place_controls()
+	_numb = [int(s.get("numb_moves", 0)), int(s.get("numb_grip", 0))]
+	_paced = [int(s.get("paced_moves", 0)), int(s.get("paced_stamina", 0))]
 	queue_redraw()
 
 
@@ -233,6 +238,10 @@ func _draw_effect_chips() -> void:
 		chips.append([HudIcon.Kind.WARD, "Hazard ward ready", UIStyle.card_accent(&"calculated_risk")])
 	if _points_factor > 1.0:
 		chips.append([HudIcon.Kind.FLAG, "Next move x%d points" % roundi(_points_factor), UIStyle.card_accent(&"last_push")])
+	if _numb[0] > 0 and _numb[1] > 0:
+		chips.append([HudIcon.Kind.GRIP, "Numb: +%d Grip, %d move%s" % [_numb[1], _numb[0], "" if _numb[0] == 1 else "s"], UIStyle.card_accent(&"warm_hands")])
+	if _paced[0] > 0 and _paced[1] > 0:
+		chips.append([HudIcon.Kind.STAMINA, "Paced: -%d Stamina, %d move%s" % [_paced[1], _paced[0], "" if _paced[0] == 1 else "s"], UIStyle.card_accent(&"pace_yourself")])
 	var x := grip_bar.position.x
 	for chip in chips:
 		var text: String = chip[1]

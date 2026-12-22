@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_kfkch"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_7my01"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_uoskl"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_7x5xk"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/hazard_kind_condition.gd" id="5_kwjvi"]
+[ext_resource type="Script" path="res://scripts/cards/effects/reduce_hazard_damage_effect.gd" id="6_kwd42"]
+[ext_resource type="Script" path="res://scripts/cards/effects/prevent_numb_effect.gd" id="7_pa65k"]
+
+[sub_resource type="Resource" id="Resource_3nyod"]
+script = ExtResource("5_kwjvi")
+kinds = 8
+
+[sub_resource type="Resource" id="Resource_8cqys"]
+script = ExtResource("6_kwd42")
+amount = 4
+
+[sub_resource type="Resource" id="Resource_roos3"]
+script = ExtResource("7_pa65k")
+
+[sub_resource type="Resource" id="Resource_uy2i0"]
+script = ExtResource("3_uoskl")
+event_type = 3
+conditions = Array[ExtResource("4_7x5xk")]([SubResource("Resource_3nyod")])
+effects = Array[ExtResource("1_kfkch")]([SubResource("Resource_8cqys"), SubResource("Resource_roos3")])
+
+[resource]
+script = ExtResource("2_7my01")
+id = &"down_mittens"
+display_name = "Down Mittens"
+description = "A Numbing hazard that hits you: 4 less damage, and no Numb."
+category = 3
+equipment_slot = 1
+triggers = Array[ExtResource("3_uoskl")]([SubResource("Resource_uy2i0")])
