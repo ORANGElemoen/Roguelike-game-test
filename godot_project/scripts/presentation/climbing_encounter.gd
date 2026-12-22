@@ -617,6 +617,9 @@ func handle_key(keycode: Key) -> void:
 			# The passive row is under the hand during a pause.
 			if not window:
 				_cycle_passive(-1 if _shift_tab else 1)
+		KEY_F9:
+			# Painted look off and on, to compare with the plain 3D view.
+			PaintedLook.set_enabled(self, not PaintedLook.enabled)
 		_:
 			var n: int = keycode - KEY_1
 			if n >= 0 and n < mini(cards.size(), 9):

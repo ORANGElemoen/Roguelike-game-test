@@ -8,6 +8,11 @@ extends RefCounted
 ## blue glacier, Act III a thin-air summit ridge under a deep sky with a rosy
 ## horizon. Presentation only: the simulation never reads any of it.
 ##
+## Painted shading pass (22 Dec 2026): "paint_*" are the colours of each
+## act's painting for PaintedLook's screen pass: what the shade leans to
+## (plum, deep teal, slate blue), the light, and the haze that flattens
+## the distance, taken from the act backdrops in assets/ui/screens.
+##
 ## Keyed by ActDefinition.id; anything unknown (or no act, as for the
 ## authored Broken Ridge) gets the Act I look.
 
@@ -20,6 +25,9 @@ const MOODS := {
 		"ambient": 0.55, "fog_color": Color("efc999"), "fog_density": 0.0042, "fog_sky": 0.25,
 		"far_rock": Color("8c6c7e"), "exposure": 1.0, "saturation": 1.12, "contrast": 1.06,
 		"glow": 0.55, "vol_density": 0.006, "shaft_energy": 1.6,
+		"paint_shadow": Color("5b2c47"), "paint_light": Color("ffd29a"), "paint_haze": Color("c4948f"),
+		"paint_shadow_amount": 0.5, "paint_light_amount": 0.2, "paint_haze_amount": 0.45,
+		"paint_haze_start": 40.0, "paint_haze_end": 260.0, "paint_vivid": 1.15,
 	},
 	&"glacier": {
 		"sky_top": Color("2f63b8"), "sky_horizon": Color("cfe3f5"), "ground_horizon": Color("d6e6f4"),
@@ -29,6 +37,9 @@ const MOODS := {
 		"ambient": 0.7, "fog_color": Color("cfe2f3"), "fog_density": 0.006, "fog_sky": 0.3,
 		"far_rock": Color("5d7391"), "exposure": 0.95, "saturation": 1.05, "contrast": 1.08,
 		"glow": 0.7, "vol_density": 0.008, "shaft_energy": 1.3,
+		"paint_shadow": Color("1d4a5e"), "paint_light": Color("ffe9d2"), "paint_haze": Color("b6c9d4"),
+		"paint_shadow_amount": 0.55, "paint_light_amount": 0.18, "paint_haze_amount": 0.5,
+		"paint_haze_start": 36.0, "paint_haze_end": 240.0, "paint_vivid": 1.15,
 	},
 	&"summit_ridge": {
 		"sky_top": Color("1b2c63"), "sky_horizon": Color("efc1b4"), "ground_horizon": Color("e7c6c4"),
@@ -38,6 +49,10 @@ const MOODS := {
 		"ambient": 0.6, "fog_color": Color("d9d8e6"), "fog_density": 0.0075, "fog_sky": 0.35,
 		"far_rock": Color("6a6584"), "exposure": 0.98, "saturation": 1.08, "contrast": 1.1,
 		"glow": 0.8, "vol_density": 0.009, "shaft_energy": 1.4,
+		"paint_shadow": Color("2a3954"), "paint_light": Color("ffdcbc"), "paint_haze": Color("a9bfc4"),
+		"paint_shadow_amount": 0.6, "paint_light_amount": 0.2, "paint_haze_amount": 0.5,
+		"paint_haze_start": 36.0, "paint_haze_end": 240.0, "paint_vivid": 1.12,
+		"paint_rock": Color("596273"), "paint_rock_mix": 0.65, "paint_rock_ref": Color(0.5411765, 0.5294118, 0.5647059),
 	},
 }
 

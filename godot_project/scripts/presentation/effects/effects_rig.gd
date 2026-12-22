@@ -7,6 +7,7 @@ extends Node3D
 ## - weather: snow, motes, wind gusts with streaks and spindrift, mist and a
 ##   bank of volumetric ground fog (WeatherFX)
 ## - the climber's headlamp and camp lanterns that glow (ClimbLights)
+## - the painted look's screen pass on the camera (PaintedLook)
 ##
 ## Every few seconds a gust blows through: streaks race past, the snow is
 ## pushed sideways, snow tears off the crest and the leaves sway harder.
@@ -68,6 +69,9 @@ func _ready() -> void:
 	var foot := _foot_spot()
 	lantern_lights = ClimbLights.lanterns(terrain, foot, GraphicsQuality.knob("lantern_shadows"))
 	ClimbLights.base_camp(terrain, foot)
+	var cam: Camera3D = scene.get_node_or_null("Camera")
+	if cam:
+		PaintedLook.install(cam, mood)
 	_build_weather()
 
 
@@ -133,6 +137,7 @@ func on_graphics_changed() -> void:
 	if sun:
 		ActMood.light(sun, scene.get_node_or_null("Fill"), mood)
 	SurfaceFX.retune(surface_materials)
+	PaintedLook.retune(scene.get_node_or_null("Camera"))
 	var shadows: bool = GraphicsQuality.knob("lantern_shadows")
 	for l in lantern_lights:
 		if is_instance_valid(l):

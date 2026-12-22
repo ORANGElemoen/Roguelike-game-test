@@ -1,5 +1,8 @@
 # Lighting, effects and weather (effects pass, 22 Dec 2026)
 
+The painted look that sits on top of these effects (stepped light, brush
+strokes, painted ice, the screen pass) is described in `PAINTED_LOOK.md`.
+
 Orange's list, item by item, and what the game does now. Everything here is
 Godot code and shaders on Forward+; no new Blender models were made. Planar
 reflections (7) and flow maps (8) were dropped at Orange's request, since the

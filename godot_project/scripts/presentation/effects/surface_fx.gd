@@ -9,11 +9,20 @@ extends RefCounted
 ## rock, cover and ground colours stay exactly as they were. Matching is by
 ## the kit's material names (mat_sandstone*, mat_rock_grey, mat_cover,
 ## mat_ground, mat_bark), so new Blender pieces with the same names pick it
-## up for free. Distant ranges, ice and needles keep their materials.
+## up for free. Distant ranges and needles keep their materials.
+##
+## Painted shading pass (22 Dec 2026): every surface made here is lit in soft
+## steps with brush strokes (painted.gdshaderinc), and ice and snow
+## (mat_ice*, mat_snow) get the painted ice shader. set_paint() turns the
+## painted part off and on again, for comparing (see PaintedLook).
 
 const ROCK_SHADER := preload("res://assets/shaders/rock_surface.gdshader")
 const GROUND_SHADER := preload("res://assets/shaders/ground_surface.gdshader")
 const BARK_SHADER := preload("res://assets/shaders/bark_surface.gdshader")
+const ICE_SHADER := preload("res://assets/shaders/ice_surface.gdshader")
+
+## Every material made so far (weak, so finished climbs are freed), for set_paint().
+static var _made: Array[WeakRef] = []
 
 
 ## Converts every matching surface under [param root]. Returns the shader
@@ -24,6 +33,7 @@ static func apply(root: Node, act: ActDefinition, level: int = -1) -> Array[Shad
 	var cache := {}
 	var cover: Color = act.cover_color if act != null else SceneryStage.DEFAULT_COVER
 	var snow := 1.0 if cover.get_luminance() > 0.7 else 0.0
+	var mood := ActMood.for_act(act)
 	var stack: Array[Node] = [root]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
@@ -36,22 +46,42 @@ static func apply(root: Node, act: ActDefinition, level: int = -1) -> Array[Shad
 			if mat == null:
 				continue
 			if not cache.has(mat):
-				cache[mat] = _convert(mat, cover, snow)
+				cache[mat] = _convert(mat, cover, snow, mood)
 				if cache[mat] != null:
 					made.append(cache[mat])
 			if cache[mat] != null:
 				mi.set_surface_override_material(s, cache[mat])
 	retune(made, level)
+	var paint := 1.0 if PaintedLook.enabled else 0.0
+	_made = _made.filter(func(w: WeakRef) -> bool: return w.get_ref() != null)
+	for m in made:
+		m.set_shader_parameter("paint_amount", paint)
+		_made.append(weakref(m))
 	return made
 
 
-static func _convert(mat: StandardMaterial3D, cover: Color, snow: float) -> ShaderMaterial:
+## Painted look on or off for every surface still in use.
+static func set_paint(on: bool) -> void:
+	for w in _made:
+		var m := w.get_ref() as ShaderMaterial
+		if m:
+			m.set_shader_parameter("paint_amount", 1.0 if on else 0.0)
+
+
+static func _convert(mat: StandardMaterial3D, cover: Color, snow: float, mood: Dictionary = {}) -> ShaderMaterial:
 	var name := mat.resource_name
 	var sm := ShaderMaterial.new()
 	sm.resource_name = name + "_fx"
-	if name.contains("far_rock") or name.contains("snow") or name.contains("ice") or name.contains("needles"):
+	if name.contains("far_rock") or name.contains("needles"):
 		return null
-	if name.contains("cover"):
+	if name.contains("ice") or name.contains("snow"):
+		sm.shader = ICE_SHADER
+		sm.set_shader_parameter("ice_color", mat.albedo_color)
+		sm.set_shader_parameter("is_snow", 1.0 if name.contains("snow") else 0.0)
+		sm.set_shader_parameter("use_vertex_color", 1.0 if mat.vertex_color_use_as_albedo else 0.0)
+		if name.contains("deep"):
+			sm.set_shader_parameter("glow", 0.16)
+	elif name.contains("cover"):
 		sm.shader = ROCK_SHADER
 		sm.set_shader_parameter("cover_mode", true)
 		sm.set_shader_parameter("cover_color", mat.albedo_color)
@@ -59,6 +89,13 @@ static func _convert(mat: StandardMaterial3D, cover: Color, snow: float) -> Shad
 	elif name.contains("sandstone") or name.contains("rock_grey"):
 		sm.shader = ROCK_SHADER
 		sm.set_shader_parameter("rock_tint", mat.albedo_color)
+		if mood.has("paint_rock"):
+			# Painted: the rock of the act's painting (kept as light or dark
+			# as the kit's piece, relative to the act's own rock).
+			var pr: Color = mood["paint_rock"]
+			var k := clampf(mat.albedo_color.get_luminance() / maxf(mood.get("paint_rock_ref", pr).get_luminance(), 0.01), 0.4, 1.6) if mood.has("paint_rock_ref") else 1.0
+			sm.set_shader_parameter("paint_rock_tint", Color(pr.r * k, pr.g * k, pr.b * k))
+			sm.set_shader_parameter("paint_rock_mix", float(mood.get("paint_rock_mix", 0.6)))
 		sm.set_shader_parameter("cover_color", cover)
 		sm.set_shader_parameter("cover_is_snow", snow)
 		# Snowy acts dust every ledge; Act I has moss in the hollows.
