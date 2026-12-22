@@ -320,8 +320,12 @@ func _begin_game(state: ExpeditionState, p_stats: RunStats, seed: int = -1, grad
 ## The loading screen for a run: a loading picture (or the key art), where
 ## the run starts, and a line of story or a tip.
 func _begin_loading(state: ExpeditionState, grade: int) -> void:
+	# The loading pictures and the key art take turns.
 	var pictures := ScreenArt.loading_pictures()
-	var picture: Texture2D = pictures[_runs_started % pictures.size()] if not pictures.is_empty() else ScreenArt.key_art()
+	var key := ScreenArt.key_art()
+	if key != null:
+		pictures.append(key)
+	var picture: Texture2D = pictures[_runs_started % pictures.size()] if not pictures.is_empty() else null
 	_runs_started += 1
 	var kicker := "SETTING OUT"
 	var title := "Base camp"
@@ -333,6 +337,8 @@ func _begin_loading(state: ExpeditionState, grade: int) -> void:
 	elif grade > 0:
 		kicker = "SETTING OUT  ·  GRADE %d" % grade
 	loading.begin(&"run", kicker, title, LoadingScreen.next_line(), picture, [EXPEDITION_SCENE], 2)
+	# Behind a tall picture: the backdrop of the act the run starts in.
+	loading.backdrop = ScreenArt.act_backdrop(state.current_act() if state != null else 0)
 
 
 func _make_game(packed: PackedScene, state: ExpeditionState, p_stats: RunStats, seed: int, grade: int, kit: StringName) -> void:

@@ -10,8 +10,9 @@ extends RefCounted
 ## Where they show:
 ##   act backdrops   behind the trader and event screens in that act, and on
 ##                   the loading screen before a climb in that act
-##   loading         the loading screen when a run starts or a save loads
-##                   (several are picked in turn); key art if there are none
+##   loading, key art   the loading screen when a run starts or a save loads
+##                   (taking turns). A tall (portrait) picture stands whole in a
+##                   frame on the right, over the starting act's backdrop
 ##   end_summit / end_fall (panels/)   behind the Success / Failed screen
 ##
 ## Names (folder screens/, or panels/ next to the map stop pictures):
