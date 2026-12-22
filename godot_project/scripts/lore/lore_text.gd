@@ -308,6 +308,18 @@ const JEFF_LINES := {
 		"Thanks for the holds.",
 	],
 	&"summit": ["Hello, Nana."],
+	# Animation pass (22 Dec 2026): a stumble at the top for a missed
+	# points target, and the moment he comes off.
+	&"missed": [
+		"Up. Not pretty. The mountain noticed.",
+		"That counts. My knees say it counts.",
+		"Made it! Mostly. Ow.",
+	],
+	&"fall": [
+		"Oh no. Oh no no no.",
+		"Kevin! KEVIN!",
+		"Not again!",
+	],
 }
 
 ## Before each act's major challenge (act index 0 to 2).

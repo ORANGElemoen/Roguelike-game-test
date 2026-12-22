@@ -13,6 +13,9 @@ extends Camera3D
 @export var look_offset: Vector3 = Vector3(1.0, 0.1, 0.0)
 @export var smoothing: float = 3.0
 
+## Followed instead of [member target] while set (the climber falling).
+var focus: Node3D = null
+
 var _shake: float = 0.0
 
 
@@ -22,8 +25,12 @@ func _ready() -> void:
 
 func snap() -> void:
 	if target:
-		global_position = target.global_position + offset
-		look_at(target.global_position + look_offset, Vector3.UP)
+		global_position = _target_position() + offset
+		look_at(_target_position() + look_offset, Vector3.UP)
+
+
+func _target_position() -> Vector3:
+	return focus.global_position if is_instance_valid(focus) else target.global_position
 
 
 ## A short, small shake (slips and falls). Presentation only.
@@ -34,7 +41,7 @@ func shake(amount: float = 0.12) -> void:
 func _process(delta: float) -> void:
 	if target == null:
 		return
-	var wanted := target.global_position + offset
+	var wanted := _target_position() + offset
 	global_position = global_position.lerp(wanted, clampf(delta * smoothing, 0.0, 1.0))
 	look_at(global_position - offset + look_offset, Vector3.UP)
 	if _shake > 0.001:

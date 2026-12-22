@@ -77,6 +77,7 @@ godot --resolution 1280x720 --script res://scripts/debug/polish_capture.gd -- --
 godot --resolution 1280x720 -- --capture-guide-pictures=/tmp/guide_pictures   # remake the How to play pictures and their marks (then run godot --import)
 godot --resolution 1280x720 -s res://scripts/debug/art_capture.gd -- --out=/tmp/art --art-seed=7   # art: menu, map and a climb in each act
 godot --resolution 1280x720 -s res://scripts/debug/scale_capture.gd -- --out=/tmp/scale --art-seed=7   # mountain scale: start, partway and top of a climb in each act
+godot --resolution 1280x720 -s res://scripts/debug/animation_capture.gd -- --out=/tmp/anim   # climber animation: climb, slip, fall, fall off the top, summit (add --write-movie clip.avi --fixed-fps 30 for a video)
 godot --resolution 1280x720 -s res://scripts/debug/new_cards_capture.gd -- --out=/tmp/new_cards   # card batch 3, their + versions, and a climb at each new hazard kind
 ```
 

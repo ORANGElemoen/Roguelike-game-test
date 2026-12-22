@@ -134,6 +134,7 @@ func _ready() -> void:
 	hud.next_pressed.connect(func() -> void: handle_key(KEY_ENTER))
 	hud.climber_screen_pos = _climber_screen_pos
 	hud.hazard_screen_pos = _hazard_screen_pos
+	presenter.moment.connect(_on_moment)
 	jeff_bark = JeffBark.new()
 	jeff_bark.anchor_source = _climber_screen_pos
 	hud.add_child(jeff_bark)
@@ -196,6 +197,7 @@ func play() -> void:
 	runner.start()
 
 	presenter.reset_to_start()
+	camera.focus = null
 	camera.snap()
 	if hud.window_open():
 		hud.close_window()
@@ -222,10 +224,6 @@ func play() -> void:
 		await presenter.play_beat(r)
 		if run_id != _run_id:
 			return  # restarted mid-climb
-		if r.outcome == BeatResolution.Outcome.SLIP:
-			camera.shake(0.1)
-		elif r.outcome == BeatResolution.Outcome.FALL:
-			camera.shake(0.25)
 		hud.show_beat(r)
 		beat_presented.emit(r)
 		_bark_for(r)
@@ -253,10 +251,11 @@ func play() -> void:
 		hud.show_result(runner.result, _expedition_footer(runner.result), "SEE REWARDS" if runner.result.completed else "SEE HOW FAR YOU GOT")
 	else:
 		hud.show_result(runner.result, "", "CLIMB AGAIN")
+	var summit := runner.result.completed and route.is_major_challenge() and _act_index() == 2
 	if runner.result.completed:
-		var summit := route.is_major_challenge() and _act_index() == 2
-		_say(LoreText.jeff_line(&"summit" if summit else &"top", hash(route.id)))
-	await presenter.play_finish(runner.result.completed)
+		var missed := runner.result.target_points > 0 and not runner.result.target_met
+		_say(LoreText.jeff_line(&"summit" if summit else (&"missed" if missed else &"top"), hash(route.id)))
+	await presenter.play_finish(runner.result.completed, runner.result, summit)
 	if run_id != _run_id:
 		return
 	_section_over = true
@@ -699,14 +698,30 @@ func _say(line: String) -> void:
 	_beats_since_bark = 0
 
 
-## A line for the move just played: always after a slip, on a ledge or the
-## safer route; after a perfect move only now and then.
+## Something happening part-way through a move (ClimbPresenter.moment): the
+## camera jolts and Jeff speaks as it happens, not after the move.
+func _on_moment(kind: StringName, r: BeatResolution) -> void:
+	var n := (r.beat_index if r != null else 0) + hash(route.id)
+	match kind:
+		&"slip":
+			camera.shake(0.12)
+			_say(LoreText.jeff_line(&"slip", n))
+		&"top_slip":
+			camera.shake(0.08)
+		&"fall":
+			camera.shake(0.18)
+			camera.focus = presenter.climber_root  # follow him down
+			_say(LoreText.jeff_line(&"fall", n))
+		&"land":
+			camera.shake(0.3)
+
+
+## A line for the move just played: always on a ledge or the safer route
+## (a slip's line comes as it happens); after a perfect move only now and then.
 func _bark_for(r: BeatResolution) -> void:
 	_beats_since_bark += 1
 	var n := r.beat_index + hash(route.id)
 	match r.outcome:
-		BeatResolution.Outcome.SLIP:
-			_say(LoreText.jeff_line(&"slip", n))
 		BeatResolution.Outcome.REST:
 			_say(LoreText.jeff_line(&"rest", n))
 		BeatResolution.Outcome.SAFE:

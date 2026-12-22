@@ -49,6 +49,12 @@ const RECENT_MAX := 8
 ## register pages (by grade) a summit has brought back.
 var opening_seen: bool = false
 var pages_read: Array[int] = []
+## How the profile shows on the menus (ProfileEditPanel): a name ("" =
+## "Profile N"), a colour (ProfileLook.COLORS) and a picture
+## (ProfileLook.AVATARS, by id); -1 and "" mean the profile slot's default.
+var display_name: String = ""
+var color_index: int = -1
+var avatar_id: String = ""
 ## The file it was read from, so it saves back there even after the
 ## player switches profile ("" = wherever file() points).
 var _file: String = ""
@@ -135,6 +141,9 @@ func to_dict() -> Dictionary:
 		"recent": recent,
 		"opening_seen": opening_seen,
 		"pages_read": Array(pages_read),
+		"display_name": display_name,
+		"color_index": color_index,
+		"avatar_id": avatar_id,
 	}
 
 
@@ -161,6 +170,11 @@ func from_dict(d: Dictionary) -> void:
 	last_grade = int(d.get("last_grade", 0))
 	last_kit = String(d.get("last_kit", "starter"))
 	opening_seen = bool(d.get("opening_seen", false))
+	display_name = ProfileLook.clean_name(String(d.get("display_name", "")))
+	color_index = clampi(int(d.get("color_index", -1)), -1, ProfileLook.COLORS.size() - 1)
+	avatar_id = String(d.get("avatar_id", ""))
+	if ProfileLook.avatar_index(avatar_id) < 0:
+		avatar_id = ""
 	pages_read.clear()
 	for g in d.get("pages_read", []):
 		if not pages_read.has(int(g)):
@@ -171,6 +185,30 @@ func from_dict(d: Dictionary) -> void:
 		for run in r:
 			if run is Dictionary:
 				recent.append({"result": String(run.get("result", "")), "grade": int(run.get("grade", 0)), "kit": String(run.get("kit", "starter")), "score": int(run.get("score", 0)), "sections": int(run.get("sections", 0)), "seed": int(run.get("seed", 0))})
+
+
+## The name shown for this profile in slot [param n]: its own, or "Profile N".
+func name_in_slot(n: int) -> String:
+	return display_name if display_name != "" else "Profile %d" % n
+
+
+## Its colour index, or slot [param n]'s default.
+func color_in_slot(n: int) -> int:
+	return color_index if color_index >= 0 else ProfileLook.default_color(n)
+
+
+## Its picture index, or slot [param n]'s default.
+func avatar_in_slot(n: int) -> int:
+	var i := ProfileLook.avatar_index(avatar_id)
+	return i if i >= 0 else ProfileLook.default_avatar(n)
+
+
+## Sets the name, colour and picture and saves.
+func set_look(p_name: String, p_color: int, p_avatar: int) -> void:
+	display_name = ProfileLook.clean_name(p_name)
+	color_index = clampi(p_color, 0, ProfileLook.COLORS.size() - 1)
+	avatar_id = ProfileLook.AVATARS[clampi(p_avatar, 0, ProfileLook.AVATARS.size() - 1)].id
+	save()
 
 
 func has_read_page(grade: int) -> bool:

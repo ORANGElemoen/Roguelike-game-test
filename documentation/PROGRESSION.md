@@ -12,7 +12,7 @@ Two things carry from run to run, and neither makes you stronger on its own (dec
 | What | Where |
 | --- | --- |
 | The profile: totals, milestones, open grades, last picks, the last 8 runs, June's pages | `user://profiles/profile_N/profile.json` (`scripts/progress/player_profile.gd`), one per profile (see Profiles and saved runs below) |
-| Profiles and run slots | `scripts/progress/save_profiles.gd`; screens in `scripts/menu/slots_screen.gd` |
+| Profiles and run slots | `scripts/progress/save_profiles.gd`; screens in `scripts/menu/slots_screen.gd`, `scripts/menu/profile_edit_panel.gd`; colours and pictures in `scripts/menu/profile_look.gd` |
 | Grades and their rules | `scripts/progress/difficulty_grades.gd` |
 | Milestones, locked cards, kits | `scripts/progress/unlocks.gd`; kits are `DeckPreset`s in `resources/decks/` |
 | Making a run from a grade and kit | `scripts/progress/run_setup.gd` |
@@ -65,7 +65,9 @@ A finished run (summit or fall) empties its slot, as before. Quitting from the p
 
 **Moving in.** The first time this version starts, the files from before profiles (`run_save.json`, `profile.json`, `tutorial.cfg`) move into Profile 1 (the run into run slot 1), so nobody loses a run, an unlock or a page. It happens once; files Profile 1 already has are kept. This runs after the Summit Tally rename's own move (`UserDataMove`), so a save from the working-title folder ends up in Profile 1 too.
 
-Proposals: 3 run slots per profile, profiles named Profile 1 to 4 (no renaming yet).
+**Names, colours and pictures** (Orange's ask, 22 December 2026). **Edit** beside a profile (or E) opens Edit profile: type a name (up to 18 letters; empty goes back to "Profile N"), pick one of 8 colours and one of 12 pictures. The pictures are square crops of the card and hazard art already in the game (`ProfileLook.AVATARS`: The Brace, Steady Hands, Ledge Rest, Second Wind, Snow Step, The Leap, Storm Line, June's Watch, Chalk Bag, Old Gloves, Crampons, Carabiner; `concept_art/` holds no images yet). Each profile starts on its own colour and picture. The picture shows beside the profile's row in its colour, lit for the profile being played; the name shows on the row and on the main menu's Profile plaque. An empty profile can be named before it's played. **Rename** beside a saved run (or E) names that run ("Run N" when empty); the name is saved in the run (`ExpeditionState.run_name`) and stays as it's played on. Keys on Edit profile: ↑ ↓ name, colours, pictures, buttons; ← → pick; Enter saves; Esc cancels. The name is typed on the keyboard.
+
+Proposals: 3 run slots per profile, the 8 colours and the 12 pictures.
 
 Screenshots: `documentation/previews/profiles/` (remake with `godot --resolution 1280x720 -- --capture-profiles=DIR`).
 
