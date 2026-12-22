@@ -66,6 +66,9 @@ func _ready() -> void:
 	camera.far = 260.0
 	camera.current = true
 	add_child(camera)
+	# Painted shading pass: the map gets the act's painted shade and light
+	# colours, but no brush blending or haze, so paths and labels stay crisp.
+	PaintedLook.install(camera, ActMood.for_act(null), 0.0, false)
 
 	_mountain = MeshInstance3D.new()
 	add_child(_mountain)
@@ -118,6 +121,8 @@ func _apply_mood(act: ActDefinition) -> void:
 	# A steady three-quarter light across the face, whatever the act.
 	_sun.rotation = Vector3(deg_to_rad(-34), deg_to_rad(-52), 0)
 	_sun.directional_shadow_max_distance = 120.0
+	if camera:
+		PaintedLook.install(camera, mood, 0.0, false)
 
 
 func setup(p_expedition: ExpeditionState) -> void:

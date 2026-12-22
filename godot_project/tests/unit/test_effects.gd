@@ -63,14 +63,44 @@ func test_surface_fx_swaps_kit_materials_by_name() -> void:
 		st.commit(mesh)
 	mi.mesh = mesh
 	var made := SurfaceFX.apply(mi, null, GraphicsQuality.Level.MEDIUM)
-	assert_eq(made.size(), 4, "rock, cover, ground and bark converted")
+	assert_eq(made.size(), 5, "rock, cover, ground, bark and ice converted")
 	assert_true((mi.get_surface_override_material(0) as ShaderMaterial).shader == SurfaceFX.ROCK_SHADER, "rock")
 	assert_true(mi.get_surface_override_material(1).get_shader_parameter("cover_mode"), "cover in cover mode")
 	assert_true((mi.get_surface_override_material(2) as ShaderMaterial).shader == SurfaceFX.GROUND_SHADER, "ground")
 	assert_true((mi.get_surface_override_material(3) as ShaderMaterial).shader == SurfaceFX.BARK_SHADER, "bark")
-	assert_true(mi.get_surface_override_material(4) == null and mi.get_surface_override_material(5) == null, "far ranges and ice untouched")
+	assert_true(mi.get_surface_override_material(4) == null, "far ranges untouched")
+	# Painted shading pass: ice gets the painted ice shader, in its own colour.
+	var ice := mi.get_surface_override_material(5) as ShaderMaterial
+	assert_true(ice != null and ice.shader == SurfaceFX.ICE_SHADER, "ice painted")
+	assert_eq(ice.get_shader_parameter("ice_color"), Color(0.5, 0.4, 0.3), "keeps the ice colour")
+	assert_eq(ice.get_shader_parameter("is_snow"), 0.0, "ice is not snow")
 	assert_eq(mi.get_surface_override_material(0).get_shader_parameter("rock_tint"), Color(0.5, 0.4, 0.3), "keeps the act's rock colour")
 	assert_eq(mi.get_surface_override_material(0).get_shader_parameter("pom_steps"), GraphicsQuality.knob("pom_steps", GraphicsQuality.Level.MEDIUM))
 	SurfaceFX.retune(made, GraphicsQuality.Level.LOW)
 	assert_eq(mi.get_surface_override_material(0).get_shader_parameter("pom_steps"), 0, "Low: no parallax steps")
 	mi.free()
+
+
+func test_painted_look_on_camera_and_toggle() -> void:
+	var root := Node3D.new()
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	var mood := ActMood.MOODS[&"glacier"]
+	var quad := PaintedLook.install(cam, mood)
+	assert_true(quad != null and quad.get_parent() == cam, "screen pass on the camera")
+	assert_eq(PaintedLook.install(cam, mood), quad, "installing again reuses it")
+	var m := quad.material_override as ShaderMaterial
+	assert_eq(m.render_priority, Material.RENDER_PRIORITY_MIN, "drawn before snow, mist and clouds")
+	assert_eq(m.get_shader_parameter("shadow_tint"), mood["paint_shadow"], "act's shadow colour")
+	for level in [GraphicsQuality.Level.LOW, GraphicsQuality.Level.MEDIUM, GraphicsQuality.Level.HIGH]:
+		assert_true(GraphicsQuality.knobs(level).has("paint_radius"), "brush size at every Graphics level")
+	assert_eq(GraphicsQuality.knob("paint_radius", GraphicsQuality.Level.LOW), 0, "Low: no brush blending")
+	for id in ActMood.MOODS:
+		assert_true(ActMood.MOODS[id].has("paint_shadow") and ActMood.MOODS[id].has("paint_haze"), "painted colours for %s" % id)
+	var was := PaintedLook.enabled
+	PaintedLook.set_enabled(root, false)
+	assert_eq(m.get_shader_parameter("enabled"), 0.0, "toggle off")
+	PaintedLook.set_enabled(root, true)
+	assert_eq(m.get_shader_parameter("enabled"), 1.0, "toggle on")
+	PaintedLook.enabled = was
+	root.free()

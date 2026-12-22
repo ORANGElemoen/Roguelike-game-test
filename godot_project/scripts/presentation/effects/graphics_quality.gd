@@ -6,7 +6,8 @@ extends RefCounted
 ##
 ## Each level is a table of knobs read by ActMood (SSAO, SSIL, volumetric
 ## haze, soft sun shadows), SurfaceFX (crack depth steps and their shadows)
-## and WeatherFX (how many snowflakes, mist puffs and wind streaks). apply()
+## WeatherFX (how many snowflakes, mist puffs and wind streaks) and
+## PaintedLook (the brush size of the painted screen pass). apply()
 ## pushes the renderer-wide parts (shadow map size and filter, SSAO and
 ## volumetric fog resolution) to the RenderingServer.
 
@@ -20,19 +21,19 @@ const KNOBS := {
 		"shadow_size": 2048, "shadow_filter": RenderingServer.SHADOW_QUALITY_SOFT_LOW,
 		"sun_angle": 0.0, "ssao": false, "ssil": false, "volumetric": false,
 		"pom_steps": 0, "pom_shadow_steps": 0, "particles": 0.4, "fog_volumes": false,
-		"lantern_shadows": false,
+		"lantern_shadows": false, "paint_radius": 0,
 	},
 	Level.MEDIUM: {
 		"shadow_size": 4096, "shadow_filter": RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,
 		"sun_angle": 0.9, "ssao": true, "ssil": false, "volumetric": true,
 		"pom_steps": 12, "pom_shadow_steps": 6, "particles": 0.7, "fog_volumes": true,
-		"lantern_shadows": false,
+		"lantern_shadows": false, "paint_radius": 2,
 	},
 	Level.HIGH: {
 		"shadow_size": 4096, "shadow_filter": RenderingServer.SHADOW_QUALITY_SOFT_HIGH,
 		"sun_angle": 1.6, "ssao": true, "ssil": true, "volumetric": true,
 		"pom_steps": 24, "pom_shadow_steps": 10, "particles": 1.0, "fog_volumes": true,
-		"lantern_shadows": true,
+		"lantern_shadows": true, "paint_radius": 3,
 	},
 }
 

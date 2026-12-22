@@ -11,6 +11,10 @@
 //   a higher bed throws a soft shadow down into the crack under it.
 // - The baked vertex shading from Blender is kept, tinted by the act's rock.
 // - cover_mode draws the moss / snow surfaces of the kit instead.
+// - Painted shading pass (22 Dec 2026): the sun and fill light in a few
+//   soft steps, long brush strokes in place of fine grain, softer cracks and
+//   colour flattened into patches, so the rock reads like the Forge
+//   paintings. paint_amount 0 gives back the plain look.
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
@@ -39,6 +43,19 @@ uniform float shadow_softness = 4.0;
 // Only lights brighter than this trace crack shadows (the sun, not the fill).
 uniform float shadow_min_light = 0.8;
 uniform float roughness_value = 0.92;
+// Painted look (see painted.gdshaderinc).
+uniform float paint_amount : hint_range(0.0, 1.0) = 1.0;
+uniform float paint_steps = 3.0;
+uniform float stroke_strength = 0.16;
+// Long strokes run down the walls (big = longer).
+uniform float stroke_length = 6.0;
+uniform float paint_levels = 7.0;
+// The rock colour of the act's painting, where it differs from the kit's
+// (Act III's dark slate). paint_rock_mix 0 keeps the act's own colour.
+uniform vec3 paint_rock_tint : source_color = vec3(0.3, 0.32, 0.38);
+uniform float paint_rock_mix : hint_range(0.0, 1.0) = 0.0;
+
+#include "res://assets/shaders/painted.gdshaderinc"
 
 varying vec3 v_wpos;
 varying vec3 v_wnrm;
@@ -153,28 +170,38 @@ void fragment() {
 
 	vec4 tex = texture(rock_noise, uv * 0.35);
 	float grain = texture(rock_noise, uv * 3.1 + vec2(0.5)).b;
+	// Painted: fine grain gives way to long strokes.
+	grain = mix(grain, 0.5 + (grain - 0.5) * 0.35, paint_amount);
+	float stroke = paint_strokes(rock_noise, uv, top ? 1.6 : stroke_length);
+	float stroke_k = mix(1.0, mix(1.0 - stroke_strength, 1.0 + stroke_strength, stroke), paint_amount);
 	vec3 base = COLOR.rgb;
+	// Painted: moss takes on some of the rock's warmth, as grass does in the
+	// Act I painting, instead of a bright green.
+	vec3 cover_col = mix(cover_color, rock_tint * 0.7, 0.4 * paint_amount * (1.0 - cover_is_snow));
 
 	if (cover_mode) {
 		// Moss: clumpy, darker in the hollows. Snow: soft drifts, a little sparkle.
 		float clump = texture(rock_noise, uv * 1.7).a;
-		vec3 moss = cover_color * mix(0.72, 1.18, clump) * mix(0.9, 1.08, grain);
+		vec3 moss = mix(cover_color, cover_color * 0.55 + vec3(0.42, 0.3, 0.16) * 0.6, 0.45 * paint_amount) * mix(0.72, 1.18, clump) * mix(0.9, 1.08, grain);
 		vec3 snow = cover_color * mix(0.93, 1.04, clump);
-		ALBEDO = base * mix(moss, snow, cover_is_snow);
+		ALBEDO = paint_posterize(base * mix(moss, snow, cover_is_snow) * stroke_k, paint_levels, (stroke - 0.5) * 0.8, paint_amount * 0.8);
 		ROUGHNESS = mix(0.98, 0.62, cover_is_snow);
 		SPECULAR = mix(0.2, 0.45, cover_is_snow);
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 		v_trace = 0.0;
 	} else {
-		vec3 rock = rock_tint * mix(0.86, 1.12, tex.g) * mix(0.9, 1.07, grain);
+		vec3 tint = mix(rock_tint, paint_rock_tint, paint_rock_mix * paint_amount);
+		vec3 rock = tint * mix(0.86, 1.12, tex.g) * mix(0.9, 1.07, grain);
 		// Each bed a slightly different shade, as in real sandstone.
 		if (!top) {
 			float bed = bed_of(uv.y / tex_scale, texture(rock_noise, uv * 0.22 + vec2(0.31, 0.77)).g).x;
 			float k = fract(sin(bed * 12.9898) * 43758.5453);
 			rock *= mix(0.9, 1.09, k);
 		}
-		// Darker down in the cracks and grooves.
-		rock *= mix(0.42, 1.0, smoothstep(0.05, 0.85, h));
+		rock *= stroke_k;
+		// Darker down in the cracks and grooves (softer when painted: the
+		// paintings keep their darks for whole planes in shade).
+		rock *= mix(mix(0.42, 0.62, paint_amount), 1.0, smoothstep(0.05, 0.85, h));
 		vec3 col = base * rock;
 		// Moss or snow on the ledges of the carved relief.
 		float up = clamp(nw.y, 0.0, 1.0);
@@ -183,9 +210,9 @@ void fragment() {
 		float snow_mask = smoothstep(0.42, 0.7, up + (blotch - 0.5) * 0.5) * cover_on_rock * cover_is_snow;
 		snow_mask += smoothstep(0.45, 0.8, n.y) * cover_is_snow;  // tops and slopes
 		moss_mask = max(moss_mask, smoothstep(0.86, 0.98, n.y) * smoothstep(0.4, 0.7, blotch) * cover_on_rock * (1.0 - cover_is_snow));
-		col = mix(col, base * cover_color * mix(0.75, 1.1, blotch), clamp(moss_mask, 0.0, 1.0));
+		col = mix(col, base * cover_col * mix(0.75, 1.1, blotch), clamp(moss_mask, 0.0, 1.0));
 		col = mix(col, cover_color * mix(0.92, 1.04, blotch), clamp(snow_mask, 0.0, 1.0));
-		ALBEDO = col;
+		ALBEDO = paint_posterize(col, paint_levels, (stroke - 0.5) * 0.8, paint_amount * 0.8);
 		ROUGHNESS = mix(roughness_value, 0.6, clamp(snow_mask, 0.0, 1.0));
 		SPECULAR = 0.32;
 		AO = mix(0.4, 1.0, smoothstep(0.0, 0.75, h));
@@ -231,9 +258,11 @@ void light() {
 	}
 	// Burley-like diffuse with a touch of wrap, so faceted rock stays soft.
 	float wrap = clamp((dot(NORMAL, LIGHT) + 0.08) / 1.08, 0.0, 1.0);
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * wrap * shade / PI;
+	// Painted: the sun and fill in a few soft steps (lit, half-tone, shade).
+	float lit = paint_diffuse(wrap * shade * ATTENUATION, LIGHT_IS_DIRECTIONAL, paint_amount, paint_steps);
+	DIFFUSE_LIGHT += LIGHT_COLOR * lit / PI;
 	vec3 hv = normalize(VIEW + LIGHT);
 	float gloss = 1.0 - ROUGHNESS;
-	float sp = pow(clamp(dot(NORMAL, hv), 0.0, 1.0), mix(8.0, 64.0, gloss)) * mix(0.02, 0.18, gloss);
+	float sp = pow(clamp(dot(NORMAL, hv), 0.0, 1.0), mix(8.0, 64.0, gloss)) * mix(0.02, 0.18, gloss) * mix(1.0, 0.5, paint_amount);
 	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * sp * ndl * shade * SPECULAR_AMOUNT;
 }
