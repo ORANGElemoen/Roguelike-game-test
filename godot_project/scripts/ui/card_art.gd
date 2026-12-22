@@ -1,10 +1,29 @@
 @tool
 class_name CardArt
 extends Control
-## Code-drawn placeholder illustration for a card, one scene per card id.
-## Each card gets its own palette and emblem so cards are told apart at a
-## glance. Swap for painted art later by giving CardView a Texture2D; the
-## card layout does not depend on this script.
+## Illustration for a card (or a panel), one picture per art id.
+## If assets/ui/art/<art_id>.webp exists it is painted cover-fit into the
+## slot; otherwise the code-drawn placeholder below is used, so a card with
+## no painting yet still looks right. The card layout does not depend on
+## this script. To change a painting, save over its .webp (see
+## documentation/ASSET_PIPELINE.md).
+
+const PAINTED_DIR := "res://assets/ui/art/"
+## Art ids that share a painting. Hazards with no painting of their own are
+## left out on purpose: they keep the code-drawn hazard picture.
+const ALIASES := {
+	&"hazard_rockfall": &"hazard_loose_rock",
+	&"hazard_brittle_ice": &"hazard_falling_ice",
+	&"hazard_gusting_wind": &"hazard_storm_squall",
+	&"hazard_cornice": &"hazard_crumbling_ledge",
+	&"hazard_wet_slab": &"hazard_crumbling_ledge",
+}
+## Where the picture is cropped when the slot is wider than the painting:
+## 0 = keep the top, 1 = keep the bottom. A little above centre keeps
+## climbers' heads and hands in frame.
+const FOCUS_Y := 0.4
+## Painted art id -> texture (null when there is none), shared by every card.
+static var _painted_cache: Dictionary = {}
 
 @export var art_id: StringName = &"":
 	set(value):
@@ -93,8 +112,34 @@ const EMBLEMS := {
 }
 
 
+func _init() -> void:
+	# Painted art is drawn well under its stored size.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
+## [param id] if it has a painting, else [param fallback] (the code-drawn
+## picture). Panels use this so a missing file never shows a blank.
+static func pick(id: StringName, fallback: StringName) -> StringName:
+	return id if painted(id) != null else fallback
+
+
+## The painting for [param id], or null if it has none.
+static func painted(id: StringName) -> Texture2D:
+	if id == &"":
+		return null
+	id = ALIASES.get(id, id)
+	if not _painted_cache.has(id):
+		var path := PAINTED_DIR + String(id) + ".webp"
+		_painted_cache[id] = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	return _painted_cache[id]
+
+
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
+	var tex := painted(art_id)
+	if tex != null:
+		_draw_painted(r, tex)
+		return
 	var pal: Array = SCENES.get(art_id, [Color("3a2a20"), Color("e3b27c"), UIStyle.SANDSTONE])
 	var deep: Color = pal[0]
 	var light: Color = pal[1]
@@ -135,6 +180,20 @@ func _draw() -> void:
 			_emblem(c, s, accent, light)
 	# Inner vignette.
 	draw_rect(r, Color(0, 0, 0, 0.0), false)
+	UIStyle.draw_vgradient(self, Rect2(r.position, Vector2(r.size.x, r.size.y * 0.25)), Color(0, 0, 0, 0.25), Color(0, 0, 0, 0))
+
+
+## The painting, scaled to cover the slot and cropped to fit, with a soft
+## top shade and the hover glow.
+func _draw_painted(r: Rect2, tex: Texture2D) -> void:
+	var ts := tex.get_size()
+	var k := maxf(r.size.x / ts.x, r.size.y / ts.y)
+	var src_size := r.size / k
+	var src := Rect2(Vector2((ts.x - src_size.x) * 0.5, (ts.y - src_size.y) * FOCUS_Y), src_size)
+	draw_texture_rect_region(tex, r, src)
+	if glow > 0.0:
+		var pal: Array = SCENES.get(art_id, [Color("3a2a20"), Color("e3b27c"), UIStyle.SANDSTONE])
+		draw_rect(r, Color(pal[1], 0.22 * glow))
 	UIStyle.draw_vgradient(self, Rect2(r.position, Vector2(r.size.x, r.size.y * 0.25)), Color(0, 0, 0, 0.25), Color(0, 0, 0, 0))
 
 

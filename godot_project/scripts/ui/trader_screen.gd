@@ -279,6 +279,7 @@ func _draw() -> void:
 	if _frame.size == Vector2.ZERO:
 		return
 	UIStyle.draw_panel(self, _frame, 14, UIStyle.CHARCOAL)
+	_draw_stall_backdrop()
 	var dy := _frame.position.y + 100
 	draw_line(Vector2(_frame.position.x + 60, dy), Vector2(_frame.end.x - 60, dy), Color(UIStyle.EDGE, 0.8), 1.0)
 	# Sale ribbon over the card that's on sale.
@@ -292,6 +293,24 @@ func _draw() -> void:
 	draw_style_box(UIStyle.box(Color(0, 0, 0, 0.18), 8, Color(UIStyle.EDGE, 0.5), 1), side)
 	if _detail == null or not _detail.visible:
 		UIStyle.draw_text_centered(self, UIStyle.body_bold(), side.get_center(), "Hover a card to see it", 13, UIStyle.CREAM_DIM, 0)
+
+
+## The trader's stall, painted faintly behind everything so the screen has
+## a place and a mood. Kept dim so card text and prices stay easy to read.
+func _draw_stall_backdrop() -> void:
+	var tex := CardArt.painted(&"trader_stall")
+	if tex == null:
+		return
+	var r := _frame.grow(-7)
+	var ts := tex.get_size()
+	var k := maxf(r.size.x / ts.x, r.size.y / ts.y)
+	var src_size := r.size / k
+	var src := Rect2(Vector2((ts.x - src_size.x) * 0.5, (ts.y - src_size.y) * 0.45), src_size)
+	draw_texture_rect_region(tex, r, src, Color(1, 1, 1, 0.2))
+	# Fade the edges back into the charcoal so the painting has no hard border.
+	var fade := Color(UIStyle.CHARCOAL, 1.0)
+	UIStyle.draw_vgradient(self, Rect2(r.position, Vector2(r.size.x, 40)), fade, Color(fade, 0.0))
+	UIStyle.draw_vgradient(self, Rect2(Vector2(r.position.x, r.end.y - 40), Vector2(r.size.x, 40)), Color(fade, 0.0), fade)
 
 
 # ---- Buying -------------------------------------------------------------------------

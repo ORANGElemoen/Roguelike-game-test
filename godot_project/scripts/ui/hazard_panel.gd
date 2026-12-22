@@ -17,19 +17,19 @@ func show_window(runner: EncounterRunner, options: Array, forecasts: Dictionary)
 	footer = ""
 	match w.kind:
 		DecisionWindow.Kind.HAZARD:
-			art_id = &"hazard"
+			art_id = CardArt.pick(StringName("hazard_" + next.hazard_name.to_snake_case()) if next else &"", &"hazard")
 			accent = UIStyle.BAD
 			title = next.hazard_name.to_upper()
 			title_color = Color("ff9a7a")
 			sentence = "%s Unprepared, you lose %d Grip and the combo." % [next.description.get_slice(".", 0) + ".", runner.hazard_damage_at(w.next_beat_index)]
 		DecisionWindow.Kind.REST:
-			art_id = &"rest"
+			art_id = CardArt.pick(&"map_rest", &"rest")
 			accent = UIStyle.STAMINA
 			title = "NEXT: %s" % next.display_name.to_upper() if next else ""
 			title_color = UIStyle.COOL
 			sentence = next.description if next else ""
 		_:
-			art_id = &"start"
+			art_id = CardArt.pick(&"map_climb", &"start")
 			accent = UIStyle.BURNT
 			title = "NEXT: %s" % next.display_name.to_upper() if next else ""
 			title_color = UIStyle.SANDSTONE_LIGHT

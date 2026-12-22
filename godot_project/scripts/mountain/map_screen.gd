@@ -300,6 +300,7 @@ func _show_node() -> void:
 	var visited := expedition.visited.has(n.id)
 	p.kicker = "%s  ·  %s  ·  %s" % [expedition.act_label(n.act).to_upper(), expedition.section_label(n).to_upper(), n.kind_name().to_upper()]
 	p.accent = MapIcon.colour(n.kind)
+	p.slim_art = false
 	if n.is_climb():
 		_climb_panel(n)
 	elif n.kind == MapNode.Kind.SHOP:
@@ -358,6 +359,11 @@ func _fit_node_panel() -> void:
 	var room := _root.size.y - 84.0 - 30.0
 	if room <= 0.0 or p.size.y <= room:
 		return
+	if p.art_id != &"" and not p.slim_art:
+		p.slim_art = true
+		p.refresh()
+		if p.size.y <= room:
+			return
 	if p.art_id != &"":
 		p.art_id = &""
 		p.refresh()
@@ -395,7 +401,12 @@ func _climb_panel(n: MapNode) -> void:
 				hazards += b.hazard_severity + CruxRule.escalation(route.rules) * hits
 				hits += 1
 	if route.beats.size() <= 7:
-		p.art_id = &"hazard" if n.kind != MapNode.Kind.CLIMB else &"start"
+		if n.kind == MapNode.Kind.CRUX:
+			p.art_id = CardArt.pick(&"map_summit", &"hazard")
+		elif n.kind == MapNode.Kind.CLIMB:
+			p.art_id = CardArt.pick(&"map_climb", &"start")
+		else:
+			p.art_id = CardArt.pick(&"map_climb", &"hazard")
 	var tag := "  Hand-made section." if n.is_set_piece else ""
 	p.sentence = "%s %s danger.%s" % [route.description, route.danger_label, tag]
 	if route.is_major_challenge():
@@ -466,7 +477,7 @@ func _camp_panel(n: MapNode, reach: bool) -> void:
 	var cfg := expedition.config
 	p.title = n.kind_name().to_upper()
 	p.title_color = UIStyle.COOL if n.kind == MapNode.Kind.REST_CAMP else Color("a9d08a")
-	p.art_id = &"rest"
+	p.art_id = CardArt.pick(&"map_rest" if n.kind == MapNode.Kind.REST_CAMP else &"map_supply", &"rest")
 	var g := cfg.rest_camp_grip if n.kind == MapNode.Kind.REST_CAMP else cfg.supply_cache_grip
 	var s := cfg.rest_camp_stamina if n.kind == MapNode.Kind.REST_CAMP else cfg.supply_cache_stamina
 	if n.kind == MapNode.Kind.REST_CAMP:
@@ -492,7 +503,7 @@ func _trader_panel(n: MapNode) -> void:
 	var p := node_panel
 	p.title = "TRAVELLING TRADER"
 	p.title_color = MapIcon.colour(n.kind).lightened(0.2)
-	p.art_id = &"rest"
+	p.art_id = CardArt.pick(&"map_trader", &"rest")
 	p.sentence = "A trader camped on the trail. Spend Supplies on new cards or a hot meal. One card is always on sale."
 	p.section_title = "FOR SALE"
 	p.rows = [
@@ -527,7 +538,7 @@ func show_end() -> void:
 	end_panel.title = "SUMMIT REACHED" if won else "YOU FELL"
 	end_panel.title_color = UIStyle.GOLD if won else UIStyle.BAD
 	end_panel.accent = UIStyle.GOLD if won else UIStyle.BAD
-	end_panel.art_id = &"start" if won else &"hazard"
+	end_panel.art_id = CardArt.pick(&"end_summit" if won else &"end_fall", &"start" if won else &"hazard")
 	end_panel.sentence = expedition.end_reason
 	end_panel.section_title = "THIS EXPEDITION"
 	var cur := expedition.current()
