@@ -6,9 +6,9 @@ Drafted 22 December 2026 as the game's lore. The working title is still PROJECT 
 
 Jeff Morrow climbs Old Tally, a mountain that keeps score, to win back his grandmother’s memories one summit page at a time.
 
-Nana June Morrow raised Jeff in Tallyford, the town at the foot of the mountain. Fifty years ago she was the only person to climb Old Tally at its hardest. Now she is 92 and her memory is slipping, and the mountain is the first thing she has forgotten. At the top of Old Tally sits a tin summit register, and inside it Jeff finds a page of June’s old climbing diary. When he reads it to her, she remembers a little. The register only gives him the next page if he climbs the way she did: one grade harder each time.
+Nana June Morrow raised Jeff in Tallyford, the town at the foot of the mountain. In 1990 she became the only person ever to climb Old Tally at its hardest. Now she is 92 and her memory is slipping, and the mountain is the first thing she has forgotten. At the top of Old Tally sits a tin summit register, and inside it Jeff finds a page of June’s old climbing diary. When he reads it to her, she remembers a little. The register only gives him the next page if he climbs the way she did: one grade harder each time.
 
-The tone is warm and funny with a real heart underneath. Jeff is an ordinary, slightly hopeless 36-year-old accountant who talks to his gear, loses arguments with a marmot and gets told off by his grandmother over the phone. The comedy keeps runs light. The pages keep players coming back.
+The tone is warm and funny with a real heart underneath. Jeff is an ordinary, slightly hopeless 36-year-old accountant who talks to his gear, loses arguments with a marmot and gets told off by his grandmother. The comedy keeps runs light. The pages keep players coming back.
 
 **Why this direction fits the game**
 
@@ -394,7 +394,7 @@ Halfway across the glacier, Jeff found an ice cave: a blue mouth in the wall, ou
 
 He’d seen that crest before, on another rusted tin he’d dug out of the scree on the lower slopes. And on the hook of the old fixed rope on the first pitch, the one that “nobody had the manners to take down.”
 
-Nana June had left these. Fifty years ago, for whoever came next.
+Nana June had left these. Decades ago, for whoever came next.
 
 ### 6. The Great Icefall
 
