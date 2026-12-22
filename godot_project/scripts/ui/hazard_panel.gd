@@ -33,13 +33,13 @@ func show_window(runner: EncounterRunner, options: Array, forecasts: Dictionary)
 			if next.hazard_kind == BeatDefinition.HazardKind.GRIP:
 				sentence = "%s Unprepared, you lose %d Grip and the combo." % [next.description.get_slice(".", 0) + ".", damage]
 		DecisionWindow.Kind.REST:
-			art_id = &"rest"
+			art_id = CardArt.pick(&"map_rest", &"rest")
 			accent = UIStyle.STAMINA
 			title = "NEXT: %s" % next.display_name.to_upper() if next else ""
 			title_color = UIStyle.COOL
 			sentence = next.description if next else ""
 		_:
-			art_id = &"start"
+			art_id = CardArt.pick(&"map_climb", &"start")
 			accent = UIStyle.BURNT
 			title = "NEXT: %s" % next.display_name.to_upper() if next else ""
 			title_color = UIStyle.SANDSTONE_LIGHT

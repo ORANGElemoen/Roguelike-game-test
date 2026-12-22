@@ -11,7 +11,18 @@ extends Control
 ## everywhere the card shows (cropped to fill, so 1216 x 832 works). Upgraded
 ## cards and copies use the original's picture. Hazard pictures use the
 ## ids "hazard_<name>" and live in assets/ui/hazards/<name>. See
-## documentation/NEW_CARD_ART_PROMPTS.md.
+## documentation/NEW_CARD_ART_PROMPTS.md. Map stop, end-of-run and trader
+## pictures are in assets/ui/panels/ (map_climb, end_summit, trader_stall...).
+
+## Art ids that share a painting. Hazards with no painting of their own are
+## left out on purpose: they keep the code-drawn hazard picture.
+const ALIASES := {
+	&"hazard_rockfall": &"hazard_loose_rock",
+	&"hazard_brittle_ice": &"hazard_falling_ice",
+	&"hazard_gusting_wind": &"hazard_storm_squall",
+	&"hazard_cornice": &"hazard_crumbling_ledge",
+	&"hazard_wet_slab": &"hazard_crumbling_ledge",
+}
 
 @export var art_id: StringName = &"":
 	set(value):
@@ -131,13 +142,31 @@ const EMBLEMS := {
 ## otherwise): assets/ui/cards/<id>, or assets/ui/hazards/<name> for an id
 ## "hazard_<name>".
 static func image_for(id: StringName) -> Texture2D:
+	id = ALIASES.get(id, id)
 	var s := String(id)
 	if s == "":
 		return null
+	# Map stop, end-of-run and trader pictures: assets/ui/panels/<id>.
+	if s.begins_with("map_") or s.begins_with("end_") or s == "trader_stall":
+		return ArtSlots.texture("panels", [s])
 	if s.begins_with("hazard_"):
-		return ArtSlots.texture("hazards", [s.trim_prefix("hazard_"), s])
+		var haz := ArtSlots.texture("hazards", [s.trim_prefix("hazard_"), s])
+		if haz != null:
+			return haz
+		# Not a hazard: the card "hazard_reader" starts the same way.
 	# "card_<id>" is the lore plan's file name for the same picture.
 	return ArtSlots.texture("cards", [s, "card_" + s])
+
+
+func _init() -> void:
+	# Painted art is drawn well under its stored size.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
+## [param id] if it has a painting, else [param fallback] (the code-drawn
+## picture). Panels use this so a missing file never shows a blank.
+static func pick(id: StringName, fallback: StringName) -> StringName:
+	return id if image_for(id) != null else fallback
 
 
 func _draw() -> void:

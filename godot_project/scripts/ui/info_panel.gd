@@ -16,6 +16,9 @@ var title: String = ""
 var title_color: Color = UIStyle.SANDSTONE_LIGHT
 var kicker: String = ""
 var art_id: StringName = &""
+## Keep a painted picture to the slim code-drawn height (a panel that is
+## short of room asks for this before dropping the picture).
+var slim_art: bool = false
 var sentence: String = ""
 var section_title: String = ""
 var footer: String = ""
@@ -112,8 +115,10 @@ func refresh() -> void:
 	if _art.visible:
 		_art.art_id = art_id
 		_art.position = Vector2(16, y)
-		_art.size = Vector2(W - 32, 58)
-		y += 66.0
+		# Painted pictures get a taller window; the code-drawn ones stay slim.
+		var art_h := 84.0 if CardArt.image_for(art_id) != null and not slim_art else 58.0
+		_art.size = Vector2(W - 32, art_h)
+		y += art_h + 8.0
 	_sentence.visible = sentence != ""
 	_sentence.text = sentence
 	if _sentence.visible:
