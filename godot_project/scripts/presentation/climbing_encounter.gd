@@ -194,7 +194,8 @@ func play() -> void:
 	if hud.window_open():
 		hud.close_window()
 	hud.setup(route, cards, state.snapshot(), state.max_grip, state.max_stamina, act_text, section_text)
-	hud.set_target(target_points, state.score)
+	hud.set_target(target_points, state.score, target_slip_grip)
+	hud.set_supplies(deck.supplies if deck != null and expedition_mode else -1)
 	hud.set_selected_card(_selected_card)
 	_update_lock()
 	_update_hint()
@@ -436,6 +437,8 @@ func wants_escape() -> bool:
 		return true
 	if hud.window_open() and hud.decision.selected_id() != "":
 		return true
+	if hud.target_details_open():
+		return true
 	return _selected_card >= 0
 
 
@@ -486,6 +489,8 @@ func _after_deck_change() -> void:
 		return
 	cards = deck.build_cards()
 	active_cards = deck.active_cards()
+	if expedition_mode:
+		hud.set_supplies(deck.supplies)
 	_selected_card = -1
 	hud.row.setup(cards)
 	hud._layout()  # the row's width depends on how many cards it holds
@@ -562,8 +567,16 @@ func handle_key(keycode: Key) -> void:
 					_leave()
 				else:
 					play()
-		KEY_ESCAPE:
+		KEY_H:
+			# Minimise or open the side panels of a pause.
 			if window:
+				hud.decision.toggle_panels()
+		KEY_P:
+			hud.toggle_target_details()
+		KEY_ESCAPE:
+			if hud.target_details_open():
+				hud.toggle_target_details()
+			elif window:
 				hud.decision.key_cancel()
 			elif _selected_card >= 0:
 				_selected_card = -1
@@ -601,7 +614,7 @@ func _update_hint() -> void:
 	if InputMode.using_pad():
 		var pad_deck := "   ·   %s deck" % InputMode.pad_name("y") if deck != null else ""
 		var pad_speed := "%s speed x%d   ·   %s %s" % [InputMode.pad_name("x"), int(SPEEDS[_speed_index]), InputMode.pad_name("rt"), "skipping to the next choice" if _skipping else "skip to the next choice"]
-		var pad_cards := "← → choose, %s play   ·   " % InputMode.pad_name("accept")
+		var pad_cards := "← → choose, %s play   ·   %s panels   ·   %s target   ·   " % [InputMode.pad_name("accept"), InputMode.pad_name("ls"), InputMode.pad_name("rs")]
 		if expedition_mode:
 			hud.set_hint("%s%s%s%s" % [pad_cards, pad_speed, pad_deck, "   ·   %s pause" % InputMode.pad_name("start") if pause_hint else ""])
 		else:
@@ -610,7 +623,7 @@ func _update_hint() -> void:
 	var deck_hint := "   ·   D deck" if deck != null else ""
 	var speed := "Space speed x%d   ·   F %s" % [int(SPEEDS[_speed_index]), "skipping to the next choice" if _skipping else "skip to the next choice"]
 	if expedition_mode:
-		hud.set_hint("%s%s%s" % [speed, deck_hint, "   ·   Esc pause" if pause_hint else ""])
+		hud.set_hint("%s%s   ·   H panels   ·   P target%s" % [speed, deck_hint, "   ·   Esc pause" if pause_hint else ""])
 	else:
 		hud.set_hint("R restart   ·   %s%s" % [speed, deck_hint])
 

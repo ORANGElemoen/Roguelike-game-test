@@ -33,6 +33,8 @@ var row: PassiveCardRow
 var decision: DecisionWindowUI
 var feedback: FeedbackLayer
 var result_panel: InfoPanel
+## What the points target means (opened from the TARGET chip or P).
+var target_panel: InfoPanel
 ## On the result panel: leaves the section (expedition) or climbs again.
 var next_button: PlaqueButton
 
@@ -79,6 +81,16 @@ func _ready() -> void:
 	next_button.visible = false
 	next_button.pressed.connect(func() -> void: next_pressed.emit())
 	result_panel.add_child(next_button)
+	target_panel = InfoPanel.new()
+	target_panel.visible = false
+	root.add_child(target_panel)
+	target_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	target_panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	target_panel.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			toggle_target_details()
+			target_panel.accept_event())
+	top.target_pressed.connect(toggle_target_details)
 	decision = DecisionWindowUI.new()
 	decision.climber_screen_pos = func() -> Vector2: return climber_screen_pos.call()
 	decision.confirmed.connect(func(opt: Dictionary) -> void: option_confirmed.emit(opt))
@@ -107,6 +119,8 @@ func _layout() -> void:
 	ticker.size.x = 320
 	row.place_at(Vector2(w * 0.5 - row.size.x * 0.5, h - row.size.y + 4))
 	result_panel.position = Vector2(16, 104)
+	if target_panel != null:
+		target_panel.position = Vector2(w - InfoPanel.W - 16, TopHud.BAND_H + 34)
 	_hint.position = Vector2(16, h - 24)
 	_toast.size = Vector2(w, 30)
 	_toast.position = Vector2(0, h * 0.5 + 30)
@@ -132,6 +146,8 @@ func set_progress(done: int) -> void:
 func show_state(s: Dictionary, animate: bool = true) -> void:
 	top.show_state(s, animate)
 	_last_state = s
+	if target_panel != null and target_panel.visible:
+		_fill_target_details()
 
 
 ## [param hazard_bonus]: extra Grip hazards cost now (a major challenge rule).
@@ -283,8 +299,65 @@ static func _short_effect(effect_text: String) -> String:
 ## [param footer_text] replaces the default footer (the expedition flow
 ## uses it to say where Enter goes).
 ## Points target rule: the section's points target (0 = none) for the top HUD.
-func set_target(points: int, start_score: int) -> void:
-	top.set_target(points, start_score)
+func set_target(points: int, start_score: int, slip_grip: int = 0) -> void:
+	top.set_target(points, start_score, slip_grip)
+	if target_panel != null:
+		target_panel.visible = false
+
+
+## The Supplies crate in the top band (-1 hides it).
+func set_supplies(amount: int) -> void:
+	top.set_supplies(amount)
+
+
+## Opens or closes the points target's details (the TARGET chip, or P).
+func toggle_target_details() -> void:
+	if top.target <= 0:
+		target_panel.visible = false
+		return
+	target_panel.visible = not target_panel.visible
+	if target_panel.visible:
+		_fill_target_details()
+		target_panel.move_to_front()
+
+
+func target_details_open() -> bool:
+	return target_panel != null and target_panel.visible
+
+
+## Points so far against the target, what meeting or beating it earns, and
+## what a miss costs.
+func _fill_target_details() -> void:
+	var t := top.target
+	var got := maxi(top.section_points, 0)
+	var best := ceili(t * RewardGenerator.OUTSTANDING_TARGET_RATIO)
+	target_panel.kicker = "THIS CLIMB"
+	target_panel.title = "POINTS TARGET"
+	target_panel.title_color = UIStyle.GOLD
+	target_panel.accent = UIStyle.GOLD
+	target_panel.art_id = &""
+	if got >= best:
+		target_panel.sentence = "You've beaten it by a quarter: the best rewards are yours if you reach the top."
+	elif got >= t:
+		target_panel.sentence = "Met. %s more points for the best rewards." % UIStyle.thousands(best - got)
+	else:
+		target_panel.sentence = "%s more points to meet it. Reaching the top passes the climb either way." % UIStyle.thousands(t - got)
+	target_panel.section_title = "WHAT IT TAKES"
+	var rows: Array = [
+		[HudIcon.Kind.SCORE, "Points so far", UIStyle.thousands(got), UIStyle.CREAM],
+		[HudIcon.Kind.FLAG, "Meet it: Strong rewards", UIStyle.thousands(t), UIStyle.GOLD if got >= t else UIStyle.CREAM],
+		[HudIcon.Kind.FLAG, "Beat it by a quarter: Outstanding", UIStyle.thousands(best), UIStyle.GOLD if got >= best else UIStyle.CREAM],
+	]
+	if top.slip_grip > 0:
+		rows.append([HudIcon.Kind.GRIP, "Miss it: slip at the top", "-%d Grip" % top.slip_grip, Color("ff9a7a")])
+	else:
+		rows.append([HudIcon.Kind.GRIP, "Miss it: Steady rewards", "", UIStyle.CREAM_DIM])
+	target_panel.rows = rows
+	if InputMode.using_pad():
+		target_panel.footer = "Press %s or %s to close." % [InputMode.pad_name("rs"), InputMode.pad_name("back")]
+	else:
+		target_panel.footer = "Click here or the TARGET chip to close (P or Esc on the keyboard)."
+	target_panel.refresh()
 
 
 ## [param next_text] non-empty shows a plaque (and Enter) on the panel.

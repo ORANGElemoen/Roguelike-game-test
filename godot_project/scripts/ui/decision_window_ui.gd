@@ -65,8 +65,12 @@ func _ready() -> void:
 	add_child(_drop_zone)
 	_ahead = HazardPanel.new()
 	add_child(_ahead)
+	_ahead.collapse_key = "ahead"
+	_ahead.collapse_toggled.connect(func(_c: bool) -> void: _layout())
 	_preview = OutcomePreview.new()
 	add_child(_preview)
+	_preview.collapse_key = "preview"
+	_preview.collapse_toggled.connect(func(_c: bool) -> void: _update_preview())
 	_confirm = PlaqueButton.new()
 	_confirm.pressed.connect(func() -> void: _confirm_option(_selected))
 	add_child(_confirm)
@@ -184,6 +188,21 @@ func key_cycle(dir: int) -> void:
 	else:
 		_continue_focused = false
 		_select(id)
+
+
+## H (the controller's left stick click): minimise both side panels, or
+## open them again if both are already minimised.
+func toggle_panels() -> void:
+	if not _is_open:
+		return
+	var fold := not (_ahead.collapsed and _preview.collapsed)
+	_ahead.set_collapsed(fold)
+	_preview.set_collapsed(fold)
+
+
+## The side panels, for tests: [what's ahead, outcome preview].
+func side_panels() -> Array:
+	return [_ahead, _preview]
 
 
 ## The option the keyboard or controller is on ("continue" for the seal).
@@ -453,7 +472,7 @@ func _update_preview() -> void:
 		_confirm.text = "CONFIRM"
 		_confirm.key_text = "%s or Enter" % opt.key
 		_confirm.color = _preview.accent.darkened(0.25)
-		_confirm.visible = true
+		_confirm.visible = not _preview.collapsed
 	if f != null and f.is_possible():
 		preview_changed.emit(f.after_next().duplicate())
 	else:

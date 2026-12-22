@@ -3,6 +3,12 @@ extends Control
 ## A charcoal panel with a heading, an optional illustration and sentence,
 ## and rows of icon + text + value. Used in decision windows for "what's
 ## ahead / if you do nothing" (left) and the outcome preview (right).
+##
+## With a [member collapse_key] the panel can be minimised to its title bar:
+## click the title bar (or its − button) to fold or unfold it. The choice is
+## remembered in the settings (GameSettings.collapsed_panels).
+
+signal collapse_toggled(collapsed: bool)
 
 ## One row: [HudIcon.Kind or -1, text, value text, value colour].
 var rows: Array = []
@@ -17,6 +23,17 @@ var footer_color: Color = UIStyle.CREAM_DIM
 var accent: Color = UIStyle.BURNT
 ## Space at the bottom kept free for a child button.
 var bottom_space: float = 0.0
+## Set to make the panel foldable ("" = always open). Same key, same memory.
+var collapse_key: String = "":
+	set(v):
+		collapse_key = v
+		collapsed = v != "" and GameSettings.is_panel_collapsed(v)
+		if _bar:
+			_bar.visible = v != ""
+## Folded to its title bar.
+var collapsed: bool = false
+var _bar: Control
+var _bar_hover: bool = false
 
 var _art: CardArt
 var _sentence: Label
@@ -35,10 +52,57 @@ func _ready() -> void:
 	add_child(_art)
 	_sentence = UIStyle.label(self, "", 15, UIStyle.CREAM, UIStyle.body_bold(), 0, W - 32)
 	_footer = UIStyle.label(self, "", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 0, W - 32)
+	# The title bar: a click target when the panel can fold.
+	_bar = Control.new()
+	_bar.mouse_filter = Control.MOUSE_FILTER_STOP
+	_bar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_bar.visible = collapse_key != ""
+	_bar.tooltip_text = "Minimise or open this panel"
+	_bar.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			toggle_collapsed()
+			_bar.accept_event())
+	_bar.mouse_entered.connect(func() -> void:
+		_bar_hover = true
+		queue_redraw())
+	_bar.mouse_exited.connect(func() -> void:
+		_bar_hover = false
+		queue_redraw())
+	add_child(_bar)
+
+
+## Folds or unfolds the panel and remembers it.
+func toggle_collapsed() -> void:
+	set_collapsed(not collapsed)
+
+
+func set_collapsed(on: bool) -> void:
+	if collapse_key == "" or on == collapsed:
+		return
+	collapsed = on
+	GameSettings.set_panel_collapsed(collapse_key, on)
+	MenuSounds.play(&"click")
+	refresh()
+	collapse_toggled.emit(collapsed)
+
+
+func _title_bottom() -> float:
+	return 16.0 + (16.0 if kicker != "" else 0.0) + 30.0
 
 
 ## Lays out children and sets the panel height; call after changing fields.
 func refresh() -> void:
+	if _bar:
+		_bar.position = Vector2.ZERO
+		_bar.size = Vector2(W, _title_bottom() + 4.0)
+	if collapsed:
+		_art.visible = false
+		_sentence.visible = false
+		_footer.visible = false
+		custom_minimum_size = Vector2(W, _title_bottom() + 10.0)
+		size = custom_minimum_size
+		queue_redraw()
+		return
 	var y := 16.0
 	if kicker != "":
 		y += 16.0
@@ -87,9 +151,21 @@ func _draw() -> void:
 	draw_rect(Rect2(10, 4, W - 20, 3), accent)
 	var y := 16.0
 	if kicker != "":
-		draw_string(UIStyle.body_heavy(), Vector2(16, y + 10), kicker, HORIZONTAL_ALIGNMENT_LEFT, W - 32, 12, UIStyle.CREAM_DIM)
+		draw_string(UIStyle.body_heavy(), Vector2(16, y + 10), kicker, HORIZONTAL_ALIGNMENT_LEFT, W - 32 - (26.0 if collapse_key != "" else 0.0), 12, UIStyle.CREAM_DIM)
 		y += 16.0
-	draw_string(UIStyle.display_font(800), Vector2(16, y + 20), title, HORIZONTAL_ALIGNMENT_LEFT, W - 32, 18, title_color)
+	var title_w := W - 32 - (26.0 if collapse_key != "" else 0.0)
+	draw_string(UIStyle.display_font(800), Vector2(16, y + 20), title, HORIZONTAL_ALIGNMENT_LEFT, title_w, 18, title_color)
+	if collapse_key != "":
+		# − to fold, + to unfold, top right.
+		var bc := Vector2(W - 22, 22)
+		if _bar_hover:
+			draw_style_box(UIStyle.box(Color(1, 1, 1, 0.08), 5), Rect2(bc - Vector2(11, 10), Vector2(22, 20)))
+		var col := UIStyle.CREAM if _bar_hover else UIStyle.CREAM_DIM
+		draw_line(bc + Vector2(-6, 0), bc + Vector2(6, 0), col, 2.0)
+		if collapsed:
+			draw_line(bc + Vector2(0, -6), bc + Vector2(0, 6), col, 2.0)
+	if collapsed:
+		return
 	if _art.visible:
 		var ar := Rect2(_art.position, _art.size)
 		draw_style_box(UIStyle.box(UIStyle.INK, 5), ar.grow(3))

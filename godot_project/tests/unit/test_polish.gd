@@ -145,3 +145,21 @@ func test_keyword_numbers_are_filled_in() -> void:
 	for kw in CardKeywords.all():
 		var t := CardKeywords.explain(kw)
 		assert_false(t.contains("{"), "%s has no placeholder left" % kw.id)
+
+
+func test_tooltip_setting_and_minimised_panels_save() -> void:
+	_use_test_settings()
+	GameSettings.set_card_tips(false)
+	GameSettings.set_panel_collapsed("ahead", true)
+	GameSettings.set_panel_collapsed("preview", true)
+	GameSettings.set_panel_collapsed("preview", false)
+	GameSettings.save_settings()
+	GameSettings.reset_to_defaults()
+	assert_true(GameSettings.card_tips and GameSettings.collapsed_panels.is_empty(), "defaults: tips on, nothing minimised")
+	GameSettings.load_settings()
+	assert_false(GameSettings.card_tips, "tips off came back")
+	assert_true(GameSettings.is_panel_collapsed("ahead"), "the minimised panel came back")
+	assert_false(GameSettings.is_panel_collapsed("preview"), "the reopened one stays open")
+	GameSettings.reset_to_defaults()
+	GameSettings.save_settings()
+	GameSettings.path = GameSettings.PATH

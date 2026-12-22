@@ -69,3 +69,23 @@ filled in from the game's numbers.
 
 Not tested here: a physical controller (driver, stick deadzones, button
 layout on a real pad), and real fullscreen and window resizing on a desktop.
+
+## Interactive HUD (Orange's follow-up, 22 Dec 2026)
+
+- **Side panels in a pause** (What's ahead on the left, the outcome preview
+  on the right): click a panel's title bar or its − to minimise it to the
+  title; + opens it again. H (LS on a controller) minimises or opens both.
+  The choice is remembered (GameSettings.collapsed_panels) for later pauses
+  and runs. The confirm plaque hides while the preview is minimised; Enter,
+  A or a second click on the card still play it.
+- **Card tooltips**: the mouse can move onto a tooltip (it waits a moment);
+  × closes it until you leave the card and come back, and "Don't show tips"
+  turns them off. Settings has a Card tooltips On/Off row.
+- **Points target**: click the TARGET chip under the score (P, or RS on a
+  controller) for what it takes: points so far, the target to meet (Strong
+  rewards), the score to beat by a quarter (Outstanding) and the Grip a miss
+  costs at the top. Click the panel, the chip, P or Esc/B to close.
+- **Supplies** show in the climb's top band with a crate icon, between
+  Momentum and the score (expedition climbs only).
+
+Pictures: documentation/previews/interactive_hud.

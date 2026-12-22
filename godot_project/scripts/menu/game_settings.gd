@@ -40,6 +40,10 @@ static var graphics: int = GraphicsQuality.DEFAULT
 static var display: int = Display.WINDOWED
 ## Window size in windowed mode.
 static var resolution: Vector2i = DEFAULT_RESOLUTION
+## Keyword tooltips on cards (CardTips).
+static var card_tips: bool = true
+## Climb panels the player minimised ("ahead", "preview"); they stay so.
+static var collapsed_panels: PackedStringArray = []
 static var _loaded: bool = false
 ## Where to save; tests point this somewhere else.
 static var path: String = PATH
@@ -57,6 +61,8 @@ static func load_settings() -> void:
 	graphics = clampi(int(cfg.get_value("video", "graphics", graphics)), 0, GraphicsQuality.NAMES.size() - 1)
 	display = clampi(int(cfg.get_value("video", "display", display)), 0, DISPLAY_NAMES.size() - 1)
 	resolution = parse_resolution(String(cfg.get_value("video", "resolution", resolution_text(resolution))))
+	card_tips = bool(cfg.get_value("ui", "card_tips", card_tips))
+	collapsed_panels = PackedStringArray(cfg.get_value("ui", "collapsed_panels", collapsed_panels))
 	apply()
 
 
@@ -73,6 +79,8 @@ static func save_settings() -> void:
 	cfg.set_value("video", "graphics", graphics)
 	cfg.set_value("video", "display", display)
 	cfg.set_value("video", "resolution", resolution_text(resolution))
+	cfg.set_value("ui", "card_tips", card_tips)
+	cfg.set_value("ui", "collapsed_panels", collapsed_panels)
 	cfg.save(path)
 
 
@@ -83,6 +91,8 @@ static func reset_to_defaults() -> void:
 	graphics = GraphicsQuality.DEFAULT
 	display = Display.WINDOWED
 	resolution = DEFAULT_RESOLUTION
+	card_tips = true
+	collapsed_panels = PackedStringArray()
 	apply()
 
 
@@ -104,6 +114,26 @@ static func set_brightness(v: float) -> void:
 static func set_graphics(level: int) -> void:
 	graphics = clampi(level, 0, GraphicsQuality.NAMES.size() - 1)
 	apply()
+
+
+## Card tooltips on or off (Settings, or "Don't show" on a tooltip).
+static func set_card_tips(on: bool) -> void:
+	card_tips = on
+	apply()
+
+
+static func is_panel_collapsed(key: String) -> bool:
+	return key in collapsed_panels
+
+
+## Remembers a minimised climb panel and saves at once (it changes mid-run).
+static func set_panel_collapsed(key: String, on: bool) -> void:
+	var list := Array(collapsed_panels)
+	list.erase(key)
+	if on:
+		list.append(key)
+	collapsed_panels = PackedStringArray(list)
+	save_settings()
 
 
 static func set_display(mode: int) -> void:
