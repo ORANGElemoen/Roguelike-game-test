@@ -787,7 +787,7 @@ grip_cost = 3
 momentum_gain = 5
 base_points = 20
 hazard_name = "Altitude"
-hazard_severity = 20
+hazard_severity = 18
 hazard_kind = 1
 
 [sub_resource type="Resource" id="Resource_jvumi"]
@@ -806,7 +806,7 @@ grip_cost = 3
 momentum_gain = 5
 base_points = 20
 hazard_name = "Rime Ice"
-hazard_severity = 18
+hazard_severity = 16
 hazard_kind = 3
 
 [sub_resource type="Resource" id="Resource_bj8y8"]

@@ -21,8 +21,8 @@ static func pieces() -> Array[BeatPiece]:
 	out.append(_piece(_hazard("verglas_slab", "Verglas Slab", "A thin glaze of ice over the rock. Your hands freeze on it.", "Verglas", HK.NUMBING, 18, 11, 5, 15), "ice"))
 	out.append(_piece(_hazard("spindrift_gully", "Spindrift Gully", "Powder snow pours down the gully and knocks you off your rhythm.", "Spindrift", HK.RATTLING, 18, 12, 4, 20), "ice"))
 	# Act III: Summit Ridge (ridge)
-	out.append(_piece(_hazard("breathless_step", "Breathless Step", "So high the air runs out. Every step takes twice the effort.", "Altitude", HK.DRAINING, 20, 12, 5, 20), "ridge"))
-	out.append(_piece(_hazard("rime_holds", "Rime-Coated Holds", "Feathers of rime ice on every hold. Grab them and your fingers go numb.", "Rime Ice", HK.NUMBING, 18, 12, 5, 20), "ridge"))
+	out.append(_piece(_hazard("breathless_step", "Breathless Step", "So high the air runs out. Every step takes twice the effort.", "Altitude", HK.DRAINING, 18, 12, 5, 20), "ridge"))
+	out.append(_piece(_hazard("rime_holds", "Rime-Coated Holds", "Feathers of rime ice on every hold. Grab them and your fingers go numb.", "Rime Ice", HK.NUMBING, 16, 12, 5, 20), "ridge"))
 	return out
 
 

@@ -356,15 +356,22 @@ Painted art: [NEW_CARD_ART_PROMPTS.md](NEW_CARD_ART_PROMPTS.md) has a Forge prom
 
 ### Balance
 
-`balance_report.gd`, 200 expeditions each, before and after (the autopilot now also plays Dig Deep and Pace Yourself when they would help, like its other Grip and Stamina cards):
+`balance_report.gd`, 600 expeditions each, on main with map events and major challenges, before and after. The autopilot now also plays Dig Deep and Pace Yourself when they would help, like its other Grip and Stamina cards.
 
-| Autopilot | Summit before | Summit after |
-| --- | --- | --- |
-| Careful, best card | 54% | 45% |
-| Careful, first card | 49% | 45% |
-| Careful, random card | 48% | 48% |
-| Sloppy, random card | 29% | 27% |
-| Careful, no rewards | 45% | 41% |
-| Passive | 0% | 0% (clears Act I 21%, was 8%) |
+| Autopilot | Summit before | Summit after | Avg score before → after |
+| --- | --- | --- | --- |
+| Careful, best card | 48% | 37% | 30,400 → 33,900 |
+| Careful, first card | 50% | 44% | 18,500 → 17,500 |
+| Careful, random card | 55% | 47% | 18,000 → 17,000 |
+| Sloppy, random card | 25% | 24% | 11,900 → 11,700 |
+| Careful, no rewards | 44% | 41% | 16,100 → 15,700 |
+| Passive | 0% | 0% (clears Act I 17%, was 7%) | 900 → 1,200 |
 
-What it means: the new hazards make Acts II and III a little harder for a climber with no cards (45% to 41%, close to the run-to-run noise of about 3 points). "Best card" summits less but scores about 27% more per run (avg 44,700, was 35,200): it takes the rare Mirror Move over a survival technique. The Act I hazards are gentler on Grip, which is why the passive autopilot gets further. Next to tune after a human playtest: how often the new kinds appear (piece weight 1.0 each), and Numb's size (a quarter of the damage per move).
+What it means:
+
+- **The new hazards change little.** Tested on their own (old card pool, new hazards) and the other way round, the drop comes from the cards. The careful autopilot answers every hazard with a ward or the safer route, so a hazard's kind rarely matters to it; the sloppy one, which takes hits, is unchanged. The Act I hazards are gentler on Grip, so the passive autopilot gets further.
+- **The bigger card pool lowers the careful autopilot's summit rate.** Most new cards answer hazard hits (Helmet, Mittens, Boots, Carabiner, Grit) or build score (Mirror Move, Pitch by Pitch, Ice in the Veins, Patient Line, Send It). The careful autopilot never takes a hit and only plays survival cards, so to it these are empty picks, and with 48 cards instead of 35 each offer holds fewer of the cards it uses and fewer duplicates to upgrade. Removing any one group of new cards didn't bring it back; it's the pool size.
+- **"Best card" scores more but summits less:** it takes the rare Mirror Move over a survival technique.
+- A person who takes hits or plays for points gets real use from these cards, so expect a smaller effect in play. If the early game feels harder, the simplest fix is to lock some of the new cards behind milestones (see PROGRESSION.md), so a first run's offers stay close to the old pool.
+
+Next to tune after a human playtest: how often the new hazard kinds appear (piece weight 1.0 each) and Numb's size (a quarter of the damage per move).
