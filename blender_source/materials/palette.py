@@ -43,12 +43,19 @@ PALETTE = {
     "ice": (0.45, 0.70, 0.88),
     "ice_deep": (0.16, 0.36, 0.58),
     "far_rock": (0.30, 0.22, 0.24),
+    # Third pass (lighting and effects pass, Blender jobs): camp props.
+    "tent_fabric": (0.72, 0.24, 0.04),
+    "tent_dark": (0.10, 0.07, 0.06),
+    "lantern_glass": (1.0, 0.80, 0.45),
+    "stove_steel": (0.50, 0.50, 0.52),
+    "gas_can": (0.08, 0.30, 0.22),
 }
 
-EMISSION = {"lamp_glow": 3.0}
+EMISSION = {"lamp_glow": 3.0, "lantern_glass": 4.0}
 
-ROUGHNESS = {"snow": 0.55, "metal": 0.35, "helmet_white": 0.4, "ice_blue": 0.3}
-METALLIC = {"metal": 1.0}
+ROUGHNESS = {"snow": 0.55, "metal": 0.35, "helmet_white": 0.4, "ice_blue": 0.3,
+             "stove_steel": 0.4, "lantern_glass": 0.2}
+METALLIC = {"metal": 1.0, "stove_steel": 0.9}
 
 
 def material(name: str) -> bpy.types.Material:

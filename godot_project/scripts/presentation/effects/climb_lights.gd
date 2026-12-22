@@ -9,10 +9,14 @@ extends RefCounted
 ## - Lanterns: a camp lantern on every resting ledge and one at the foot of
 ##   the route, with a warm light that flickers (EffectsRig animates it).
 ##
-## The lantern is built from primitive meshes here; a modelled one can
-## replace it later (see the Blender list in documentation/EFFECTS.md).
+## The lantern is the modelled assets/props/camp_lantern.glb (Blender, 22 Dec
+## 2026); if that file is missing it falls back to primitive meshes built here.
 
 const LEDGE_REST := "res://assets/environments/ledge_rest.glb"
+const LANTERN_MODEL := "res://assets/props/camp_lantern.glb"
+const CAMP_TENT := "res://assets/props/camp_tent.glb"
+const CAMP_STOVE := "res://assets/props/camp_stove.glb"
+const ROPE_COIL := "res://assets/props/rope_coil.glb"
 const LAMP_MATERIAL := "mat_lamp_glow"
 const WARM := Color("ffc477")
 
@@ -108,6 +112,27 @@ static func lanterns(terrain: Node3D, foot: Vector3, shadows: bool) -> Array[Omn
 	return lights
 
 
+## A small base camp at the foot of the route: a tent off to the right, and a
+## stove and a rope coil beside the foot lantern. Pieces whose model is
+## missing are skipped. Dressing only; nothing in the game reads it.
+static func base_camp(terrain: Node3D, foot: Vector3) -> void:
+	var holder := Node3D.new()
+	holder.name = "BaseCamp"
+	terrain.add_child(holder)
+	_place(holder, CAMP_TENT, foot + Vector3(3.1, 0.0, 1.3), -0.3)
+	_place(holder, CAMP_STOVE, foot + Vector3(0.5, 0.0, 0.2), 0.5)
+	_place(holder, ROPE_COIL, foot + Vector3(1.0, 0.0, 0.45), 0.9)
+
+
+static func _place(parent: Node3D, path: String, at: Vector3, yaw: float) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var n := (load(path) as PackedScene).instantiate() as Node3D
+	parent.add_child(n)
+	n.global_position = at
+	n.rotation.y = yaw
+
+
 static func _first_mesh(n: Node) -> MeshInstance3D:
 	if n is MeshInstance3D:
 		return n
@@ -149,28 +174,33 @@ static func _lantern(parent: Node3D, at: Vector3, shadows: bool) -> OmniLight3D:
 	root.name = "Lantern"
 	parent.add_child(root)
 	root.global_position = at
-	var metal := StandardMaterial3D.new()
-	metal.albedo_color = Color("2b2724")
-	metal.metallic = 0.6
-	metal.roughness = 0.45
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color("ffd59a")
-	glass.emission_enabled = true
-	glass.emission = WARM
-	glass.emission_energy_multiplier = 5.0
-	glass.roughness = 0.2
-	_part(root, _cyl(0.075, 0.085, 0.03), metal, 0.015)          # base
-	_part(root, _cyl(0.058, 0.058, 0.13), glass, 0.095)          # glowing glass
-	for k in 4:                                                  # frame posts
-		var post := _part(root, _cyl(0.008, 0.008, 0.14), metal, 0.095)
-		post.position.x = cos(k * PI * 0.5 + 0.785) * 0.062
-		post.position.z = sin(k * PI * 0.5 + 0.785) * 0.062
-	_part(root, _cyl(0.03, 0.085, 0.05), metal, 0.185)            # cap
-	var ring := TorusMesh.new()
-	ring.inner_radius = 0.022
-	ring.outer_radius = 0.032
-	var handle := _part(root, ring, metal, 0.225)
-	handle.rotation.x = PI * 0.5
+	if ResourceLoader.exists(LANTERN_MODEL):
+		# The modelled lantern (blender_source/props/build_camp_kit.py). Its glass
+		# is emissive, so the bloom picks it up; the light itself is added below.
+		root.add_child((load(LANTERN_MODEL) as PackedScene).instantiate())
+	else:
+		var metal := StandardMaterial3D.new()
+		metal.albedo_color = Color("2b2724")
+		metal.metallic = 0.6
+		metal.roughness = 0.45
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = Color("ffd59a")
+		glass.emission_enabled = true
+		glass.emission = WARM
+		glass.emission_energy_multiplier = 5.0
+		glass.roughness = 0.2
+		_part(root, _cyl(0.075, 0.085, 0.03), metal, 0.015)          # base
+		_part(root, _cyl(0.058, 0.058, 0.13), glass, 0.095)          # glowing glass
+		for k in 4:                                                  # frame posts
+			var post := _part(root, _cyl(0.008, 0.008, 0.14), metal, 0.095)
+			post.position.x = cos(k * PI * 0.5 + 0.785) * 0.062
+			post.position.z = sin(k * PI * 0.5 + 0.785) * 0.062
+		_part(root, _cyl(0.03, 0.085, 0.05), metal, 0.185)            # cap
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.022
+		ring.outer_radius = 0.032
+		var handle := _part(root, ring, metal, 0.225)
+		handle.rotation.x = PI * 0.5
 	var light := OmniLight3D.new()
 	light.name = "Glow"
 	light.position = Vector3(0, 0.1, 0)

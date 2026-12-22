@@ -18,8 +18,14 @@ const PINE_A := "res://assets/environments/scenery/pine_a.glb"
 const PINE_B := "res://assets/environments/scenery/pine_b.glb"
 const BOULDER := "res://assets/environments/scenery/boulder.glb"
 const ICE_SHARD := "res://assets/environments/scenery/ice_shard.glb"
+const ICE_SEEP := "res://assets/environments/scenery/ice_seep.glb"
+const ICE_ICICLES := "res://assets/environments/scenery/ice_icicles.glb"
+const ICE_ICICLES_SMALL := "res://assets/environments/scenery/ice_icicles_small.glb"
+const CREST_CORNICE := "res://assets/environments/scenery/crest_cornice.glb"
 
 ## Act I's moss and ground when there is no act (the authored set).
+## Where the front of the wall sits (the face has relief of a few cm to 0.2 m).
+const WALL_Z := 0.25
 const DEFAULT_COVER := Color("5d7a3c")
 const DEFAULT_GROUND := Color(0.55, 0.36, 0.24)
 
@@ -66,9 +72,11 @@ static func dress(scene: Node3D, act: ActDefinition) -> void:
 		&"glacier":
 			_scatter(root, rng, faces, [ICE_SHARD], 12, half_w, 0.7, 1.5)
 			_scatter(root, rng, faces, [BOULDER], 10, half_w, 0.6, 1.3)
+			_ice_on_wall(root, scene, rng, half_w, crest)
 		&"summit_ridge":
 			_scatter(root, rng, faces, [BOULDER], 12, half_w, 0.6, 1.5)
 			_scatter(root, rng, faces, [ICE_SHARD], 6, half_w, 0.6, 1.2)
+			_cornices(root, scene, half_w, crest)
 		_:
 			_scatter(root, rng, faces, [PINE_A, PINE_B], 34, half_w, 0.75, 1.35)
 			_scatter(root, rng, faces, [BOULDER], 7, half_w, 0.5, 1.2)
@@ -90,6 +98,48 @@ static func dress(scene: Node3D, act: ActDefinition) -> void:
 	# surfaces, weather and lights (EffectsRig).
 	FoliageKit.decorate(root, scene, id, rng, faces, half_w, crest)
 	EffectsRig.install(scene, act, faces, half_w, crest)
+
+
+## Act II: frozen seeps running down the face and rows of icicles hanging
+## from the shelves (Blender jobs, 22 Dec 2026). Kept clear of the climber's
+## first and last holds.
+static func _ice_on_wall(root: Node3D, scene: Node3D, rng: RandomNumberGenerator, half_w: float, crest: float) -> void:
+	var start_x := _start_x(scene)
+	var end_x := _end_x(scene)
+	var placed := 0
+	var tries := 0
+	while placed < 8 and tries < 60:
+		tries += 1
+		var x := rng.randf_range(-half_w + 0.8, half_w - 0.8)
+		if absf(x - start_x) < 1.4 or absf(x - end_x) < 1.4:
+			continue
+		var h := rng.randf_range(1.8, maxf(2.0, crest - 0.4))
+		if placed < 3:
+			_place(root, ICE_SEEP, Vector3(x, crest - 0.15, WALL_Z + 0.3), 0.0, rng.randf_range(0.75, 1.0))
+		else:
+			_place(root, ICE_ICICLES if rng.randf() < 0.55 else ICE_ICICLES_SMALL, Vector3(x, h, WALL_Z), rng.randf_range(-0.12, 0.12))
+		placed += 1
+
+
+## Act III: snow cornices along the crest. The wall is 4.4 m a section; the
+## last pieces keep clear of where the climber tops out.
+static func _cornices(root: Node3D, scene: Node3D, half_w: float, crest: float) -> void:
+	var end_x := _end_x(scene)
+	var x := -half_w + 2.2
+	var k := 0
+	while x < half_w - 1.0:
+		if absf(x - end_x) > 2.6:
+			var c := _place(root, CREST_CORNICE, Vector3(x, crest - 0.2, WALL_Z - 0.2), 0.0, 1.0)
+			c.scale.x = 1.0 + 0.1 * (k % 2)
+		x += 4.2
+		k += 1
+
+
+static func _start_x(scene: Node3D) -> float:
+	var path: Path3D = scene.get_node_or_null("ClimbPath")
+	if path and path.curve and path.curve.point_count > 0:
+		return path.curve.get_point_position(0).x
+	return 0.0
 
 
 ## Scatters [param count] props around the wall: on the ground to either

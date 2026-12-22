@@ -65,7 +65,9 @@ func _ready() -> void:
 	var climber: Node3D = scene.get_node_or_null("ClimbPath/ClimberFollow/ClimberRoot")
 	if climber:
 		headlamp = ClimbLights.headlamp(climber)
-	lantern_lights = ClimbLights.lanterns(terrain, _foot_spot(), GraphicsQuality.knob("lantern_shadows"))
+	var foot := _foot_spot()
+	lantern_lights = ClimbLights.lanterns(terrain, foot, GraphicsQuality.knob("lantern_shadows"))
+	ClimbLights.base_camp(terrain, foot)
 	_build_weather()
 
 

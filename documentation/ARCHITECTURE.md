@@ -238,7 +238,7 @@ Presentation only; the simulation never reads any of it.
 
 ### Lighting, effects and weather (effects pass, 22 Dec 2026)
 
-Code and shaders only, no new Blender assets. Details, tuning knobs and the Blender list are in `documentation/EFFECTS.md`.
+Code and shaders, plus a first batch of Blender props added afterwards (camp kit and ice kit: the modelled lantern, base camp, Act II ice and Act III cornices). Details, tuning knobs and the Blender job list are in `documentation/EFFECTS.md`.
 
 - `scripts/presentation/effects/`: `GraphicsQuality` (the Graphics setting, Low / Medium / High), `ProceduralTextures` (noise, sprites and foliage drawn in code), `SurfaceFX` (swaps the kit's `mat_sandstone*`, `mat_rock_grey`, `mat_cover`, `mat_ground`, `mat_bark` for shaders), `FoliageKit` (fractal trees, ferns, vines), `WeatherFX` (snow, motes, wind streaks, spindrift, mist, ground fog), `ClimbLights` (headlamp, lanterns), `EffectsRig` (the climbing view's "Effects" node that puts it together and runs gusts and flicker).
 - Shaders in `assets/shaders/`: `rock_surface` (carved beds and joints by parallax occlusion, crack shadows traced toward the sun, moss and snow), `ground_surface`, `bark_surface`, `foliage_card` (alpha cut-out, sway), `soft_particle`.

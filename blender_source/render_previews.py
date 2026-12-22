@@ -4,7 +4,7 @@ files (so the previews show exactly what Godot receives).
 Run after the build scripts:
   blender --background --python render_previews.py      (or: python render_previews.py)
 
-Writes documentation/previews/climber_placeholder.png and route_kit.png
+Writes documentation/previews/climber_placeholder.png, route_kit.png, camp_kit.png and ice_kit.png
 """
 import math
 import os
@@ -123,6 +123,45 @@ def route_preview():
     render("route_kit.png")
 
 
+def camp_preview():
+    P.reset_scene()
+    setup_render(1280, 720)
+    import_glb("props/camp_tent.glb", (-2.6, 1.2, 0), math.radians(-14))
+    import_glb("props/camp_stove.glb", (0.55, -0.7, 0), math.radians(10))
+    import_glb("props/rope_coil.glb", (1.45, -0.2, 0), math.radians(25))
+    import_glb("props/camp_lantern.glb", (0.15, -1.15, 0), math.radians(-20))
+    import_glb("props/camp_lantern.glb", (0.95, 0.55, 0), math.radians(40))
+    ground(14, mat="sandstone_dark")
+    sun((55, 10, 35), energy=3.0)
+    sun((65, 0, -140), energy=1.0, color=(0.7, 0.8, 1.0))
+    camera((0.6, -4.6, 1.7), (-0.3, 0.2, 0.5), lens=40)
+    render("camp_kit.png")
+
+
+def ice_preview():
+    P.reset_scene()
+    setup_render(1280, 720)
+    import_glb("environments/cliff_face.glb", (-0.4, 1.0, 0))
+    import_glb("environments/scenery/ice_seep.glb", (-1.3, 0.0, 4.3))
+    import_glb("environments/scenery/ice_icicles.glb", (0.6, 0.0, 3.6))
+    import_glb("environments/scenery/ice_icicles_small.glb", (1.5, 0.0, 2.2))
+    import_glb("environments/scenery/crest_cornice.glb", (4.6, 0.2, 0.0), math.radians(-60))
+    ground(30, mat="snow")
+    # Godot recolours "cover" per act; show the Act III snow.
+    for cover in [m for m in bpy.data.materials if m.name.startswith("mat_cover")]:
+        for n in cover.node_tree.nodes:
+            if n.type == "MIX":      # the glTF importer keeps the colour factor in the vertex-colour multiply
+                n.inputs[7].default_value = (0.85, 0.89, 0.95, 1.0)
+    sun((55, 0, 30), energy=3.5)
+    sun((70, 0, -150), energy=1.0, color=(0.7, 0.8, 1.0))
+    camera((1.8, -11.0, 3.2), (1.6, 0.0, 2.3), lens=36)
+    render("ice_kit.png")
+
+
+PREVIEWS = {"climber": climber_preview, "route": route_preview, "camp": camp_preview, "ice": ice_preview}
+
 if __name__ == "__main__":
-    climber_preview()
-    route_preview()
+    # Optional: name the previews to render after "--", e.g.  blender -b -P render_previews.py -- camp ice
+    wanted = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(PREVIEWS)
+    for key in wanted:
+        PREVIEWS[key]()
