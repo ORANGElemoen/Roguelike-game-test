@@ -31,6 +31,7 @@ func _run() -> void:
 		"display_rows_change_and_grey_out",
 		"the_pad_plays_a_climb_and_takes_a_reward",
 		"arrows_then_enter_buy_at_the_trader",
+		"the_pad_answers_a_map_event",
 		"y_opens_the_deck_and_b_closes_it",
 		"card_tooltips_wait_for_the_mouse_and_follow_focus",
 	]:
@@ -220,6 +221,41 @@ func arrows_then_enter_buy_at_the_trader() -> void:
 	await _pad(JOY_BUTTON_A)
 	await _until(func() -> bool: return not ts.is_open(), 300)
 	_check(not ts.is_open(), "A with nothing picked leaves")
+
+
+## A map event by controller: ↓ picks, B clears, ↓ and A take it, A leaves.
+func the_pad_answers_a_map_event() -> void:
+	shell.start_new_run(7)
+	await _frames(3)
+	var game := shell.game
+	var e := game.expedition
+	var ev: MapNode = null
+	for n in e.map.nodes:
+		if n.kind == MapNode.Kind.EVENT and not n.prev.is_empty():
+			ev = n
+			break
+	_check(ev != null, "this mountain has an event")
+	if ev == null:
+		return
+	e.current_id = ev.prev[0]
+	e.deck.add_supplies(100)
+	game.map_screen.refresh(false)
+	game.map_screen.select(ev.id)
+	game.map_screen.handle_key(KEY_ENTER)
+	await _until(func() -> bool: return game.event_screen.is_open(), 300)
+	var es: EventScreen = game.event_screen
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	_check(es.selected_index() == 0, "↓ picks the first choice")
+	await _pad(JOY_BUTTON_B)
+	_check(es.selected_index() == -1, "B clears the pick")
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	_check(es.selected_index() == 1, "↓ again steps to the second")
+	await _pad(JOY_BUTTON_A)
+	_check(es.is_done() and es.visit.chosen == 1, "A takes the picked choice")
+	await _pad(JOY_BUTTON_A)
+	await _until(func() -> bool: return not es.is_open(), 300)
+	_check(not es.is_open(), "A leaves once chosen")
 
 
 func y_opens_the_deck_and_b_closes_it() -> void:

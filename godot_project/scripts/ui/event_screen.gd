@@ -10,10 +10,11 @@ extends Control
 ##   screen.open(expedition, expedition.event_visit(node, pool), act_definition)
 ##   await screen.finished
 ##
-## Controls: 1-3 pick a choice, the same key again (or Enter, or the Choose
-## plaque) takes it; Esc clears the pick; Enter or Next leaves once chosen;
-## D asks for the deck editor. Everything also works by mouse (click to
-## pick, click again to take it).
+## Controls: 1-3 or ↑ ↓ (← → too; the D-pad on a controller) pick a
+## choice, the same key again (or Enter / A, or the Choose plaque) takes it;
+## Esc (B) clears the pick; Enter or Next leaves once chosen; D (Y) asks for
+## the deck editor. Everything also works by mouse (click to pick, click
+## again to take it).
 
 signal finished
 signal deck_requested
@@ -49,6 +50,7 @@ var _open: bool = false
 
 
 func _ready() -> void:
+	add_to_group(&"input_device_listeners")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
@@ -270,7 +272,7 @@ func _refresh() -> void:
 			_set_status("%s  ·  %s" % [c.label, "it paid off" if visit.success else "it went wrong"], UIStyle.GOOD if visit.success else Color("ff9a7a"))
 		else:
 			_set_status(c.label, UIStyle.CREAM_DIM)
-		_hint.text = "Enter next  ·  D view your deck"
+		_hint.text = _hint_text()
 	else:
 		if _selected < 0:
 			_set_status("Pick a choice. You can't fall here: Grip never drops below 1 at an event.", UIStyle.CREAM_DIM)
@@ -280,9 +282,32 @@ func _refresh() -> void:
 				_set_status(why, Color("ff9a7a"))
 			else:
 				_set_status("%s?" % visit.event.choices[_selected].label, UIStyle.GOLD)
-		_hint.text = "1-%d choose  ·  same key again takes it  ·  D view your deck" % visit.choice_count()
+		_hint.text = _hint_text()
 	_refresh_card()
 	_layout()
+
+
+func _hint_text() -> String:
+	var pad := InputMode.using_pad()
+	if is_done():
+		return "%s next  ·  %s view your deck" % [InputMode.pad_name("accept"), InputMode.pad_name("y")] if pad else "Enter next  ·  D view your deck"
+	if pad:
+		return "↑ ↓ choose  ·  %s take it  ·  %s clear  ·  %s view your deck" % [InputMode.pad_name("accept"), InputMode.pad_name("back"), InputMode.pad_name("y")]
+	return "1-%d or ↑ ↓ choose  ·  same key again or Enter takes it  ·  D view your deck" % visit.choice_count()
+
+
+func on_input_device_changed() -> void:
+	if _hint != null and visit != null:
+		_hint.text = _hint_text()
+
+
+## ↑ ↓ (or ← →): step through the choices.
+func _cycle(step: int) -> void:
+	var n := visit.choice_count()
+	if n == 0:
+		return
+	_select((0 if step > 0 else n - 1) if _selected < 0 else posmod(_selected + step, n))
+	MenuSounds.play(&"hover")
 
 
 func _set_status(text: String, col: Color) -> void:
@@ -340,6 +365,8 @@ func _input(event: InputEvent) -> void:
 			var i: int = k - KEY_1
 			if i < visit.choice_count():
 				_click(i)
+		elif (k == KEY_UP or k == KEY_DOWN or k == KEY_LEFT or k == KEY_RIGHT) and not is_done():
+			_cycle(-1 if k == KEY_UP or k == KEY_LEFT else 1)
 		elif k == KEY_ENTER or k == KEY_KP_ENTER:
 			if is_done():
 				close()
