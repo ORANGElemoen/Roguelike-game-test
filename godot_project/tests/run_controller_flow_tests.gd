@@ -19,10 +19,11 @@ var _total := 0
 
 
 func _initialize() -> void:
-	RunSave.path = "user://test_pad_run_save.json"
 	GameSettings.path = "user://test_pad_settings.cfg"
-	TutorialProgress.path = "user://test_pad_tutorial.cfg"
-	PlayerProfile.path = "user://test_pad_profile.json"
+	# Profiles, run saves, progress and tips in a test folder.
+	SaveProfiles.root = "user://test_pad_profiles"
+	SaveProfiles.legacy_dir = "user://test_pad_legacy/"
+	SaveProfiles.wipe_all()
 	# Stories have their own tests; elsewhere they would wait for a key.
 	StoryScene.auto_skip = true
 	PlayerProfile.delete()
@@ -56,7 +57,7 @@ func _run() -> void:
 			print("  PASS  pad::%s" % name)
 	RunSave.delete()
 	PlayerProfile.delete()
-	for p in [GameSettings.path, TutorialProgress.path]:
+	for p in [GameSettings.path, TutorialProgress.file()]:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	for f in failures:

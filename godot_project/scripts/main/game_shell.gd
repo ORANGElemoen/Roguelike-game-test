@@ -6,15 +6,22 @@ extends Node
 ## and the brightness layer. Music and sounds come from the Audio autoload
 ## (AudioDirector plays the menu theme while this scene shows the menu).
 ##
-## Between runs: PlayerProfile (user://profile.json) keeps the totals,
+## Profiles (SaveProfiles): four, each with its own progress and saved runs.
+## Profile on the main menu picks one or deletes one; Load save lists the
+## profile's run slots (continue, start one in an empty slot, or delete).
+## Start run takes the first free slot, or asks which run to replace when
+## every slot is full.
+##
+## Between runs: PlayerProfile (the profile's profile.json) keeps the totals,
 ## milestones and grades. A finished run is recorded there and the end
 ## screen lists what it unlocked. Start run opens the run setup (grade and
 ## starting kit) once there is a choice; Progress on the menu shows it all.
 ## Rewards and traders offer only the cards unlocked so far.
 ##
 ## Saving: after every stop on the map (and when a run starts), the run is
-## written to RunSave; Load save picks it up there. A finished run deletes
-## its save. Esc anywhere in a run (or the Menu plaque on the map) pauses the
+## written to RunSave, in the slot it was started or loaded from
+## (SaveProfiles.active_slot); Load save picks it up there. A finished run
+## deletes its save. Esc anywhere in a run (or the Menu plaque on the map) pauses the
 ## game and opens the pause menu. Esc first clears what it already clears
 ## there (a picked point, option or card; the deck editor closes).
 ##
@@ -49,6 +56,11 @@ var coach: TutorialCoach
 var profile: PlayerProfile
 var run_setup: RunSetupPanel
 var progress: ProgressPanel
+## Load save's run slots and the Profile screen (one SlotsScreen each).
+var runs_screen: SlotsScreen
+var profiles_screen: SlotsScreen
+## The run slots were opened to pick one for the guided climb.
+var _slot_for_guided: bool = false
 ## The story: panels for the opening, the summit register and being sent
 ## down, and June's pages from the Progress screen.
 var story: StoryScene
@@ -75,6 +87,7 @@ func _ready() -> void:
 				return
 	config = load("res://resources/expedition/expedition_config.tres")
 	GameSettings.load_settings()
+	SaveProfiles.ensure_ready()
 	profile = PlayerProfile.current()
 	brightness = BrightnessLayer.new()
 	add_child(brightness)
@@ -83,7 +96,8 @@ func _ready() -> void:
 	add_child(menu_layer)
 	menu = MainMenu.new()
 	menu.start_requested.connect(_on_start)
-	menu.load_requested.connect(load_saved_run)
+	menu.load_requested.connect(open_runs)
+	menu.profile_requested.connect(open_profiles)
 	menu.settings_requested.connect(func() -> void: open_settings(false))
 	menu.how_to_play_requested.connect(func() -> void: open_how_to(false))
 	menu.progress_requested.connect(open_progress)
@@ -122,6 +136,18 @@ func _ready() -> void:
 	progress.closed.connect(_on_menu_panel_closed)
 	progress.register_requested.connect(open_register)
 	overlay.add_child(progress)
+	runs_screen = SlotsScreen.new()
+	runs_screen.mode = SlotsScreen.Mode.RUNS
+	runs_screen.closed.connect(_on_runs_closed)
+	runs_screen.chosen.connect(_on_run_slot_chosen)
+	runs_screen.delete_requested.connect(_on_run_slot_delete)
+	overlay.add_child(runs_screen)
+	profiles_screen = SlotsScreen.new()
+	profiles_screen.mode = SlotsScreen.Mode.PROFILES
+	profiles_screen.closed.connect(_on_menu_panel_closed)
+	profiles_screen.chosen.connect(_on_profile_chosen)
+	profiles_screen.delete_requested.connect(_on_profile_delete)
+	overlay.add_child(profiles_screen)
 	register_book = RegisterBook.new()
 	register_book.page_requested.connect(func(g: int) -> void:
 		story.play([LoreText.page_panel(g), {"art": &"juniper_house_reading", "text": LoreText.JUNE_REPLIES[g]}]))
@@ -166,6 +192,10 @@ func _ready() -> void:
 			var lcap: Node = load("res://scripts/debug/loading_capture.gd").new()
 			lcap.set("out_dir", a.trim_prefix("--capture-loading="))
 			add_child(lcap)
+		elif a.begins_with("--capture-profiles="):
+			var pfcap: Node = load("res://scripts/debug/profiles_capture.gd").new()
+			pfcap.set("out_dir", a.trim_prefix("--capture-profiles="))
+			add_child(pfcap)
 		elif a.begins_with("--capture-guide-pictures="):
 			var pcap: Node = load("res://scripts/debug/guide_picture_capture.gd").new()
 			pcap.set("out_dir", a.trim_prefix("--capture-guide-pictures="))
@@ -193,13 +223,28 @@ func show_menu() -> void:
 
 func refresh_menu() -> void:
 	var summary := ""
-	if RunSave.exists():
-		var data := RunSave.load_run(config)
-		if data.is_empty():
-			summary = ""
-		else:
-			summary = RunSave.describe(data.expedition)
+	var used := SaveProfiles.used_slots()
+	var newest := SaveProfiles.newest_slot()
+	if newest > 0:
+		var data := RunSave.load_run(config, null, newest)
+		summary = RunSave.describe(data.expedition) if not data.is_empty() else "Saved run can't be read"
+		if used.size() > 1:
+			summary = "%d saved runs · newest: %s" % [used.size(), summary]
 	menu.set_save_summary(summary)
+	menu.set_profile_summary(profile_line(SaveProfiles.active, profile))
+
+
+## "Profile 2 · Grade 3 open · 4 summits", or "Profile 2 · new" before anything is saved.
+static func profile_line(n: int, p: PlayerProfile) -> String:
+	var head := "Profile %d" % n
+	if p == null or (p.runs_finished == 0 and p.unlocked.is_empty() and not p.opening_seen and SaveProfiles.used_slots(n).is_empty()):
+		return head + " · new"
+	var bits := [head]
+	if p.highest_grade > 0:
+		bits.append("Grade %d open" % p.highest_grade)
+	bits.append("%d summit%s" % [p.summits, "" if p.summits == 1 else "s"])
+	bits.append("%d run%s" % [p.runs_finished, "" if p.runs_finished == 1 else "s"])
+	return " · ".join(bits)
 
 
 func _hide_menu() -> void:
@@ -208,14 +253,20 @@ func _hide_menu() -> void:
 	menu.process_mode = Node.PROCESS_MODE_DISABLED  # the art stops animating
 
 
+## Start run: into the first free run slot, or, with every slot full, the
+## run slots open so the player picks one to replace.
 func _on_start() -> void:
-	if RunSave.exists():
-		menu.accepting_input = false
-		confirm.ask("NEW RUN", "START A NEW RUN?", "Your saved run will be replaced by the new one.", "START NEW RUN", "KEEP MY SAVE")
-		var yes: bool = await confirm.answered
-		menu.accepting_input = true
-		if not yes:
-			return
+	var slot := SaveProfiles.free_slot()
+	if slot < 0:
+		open_runs(true)
+		return
+	SaveProfiles.active_slot = slot
+	await _start_in_active_slot()
+
+
+## The opening (once), the run setup when there is a choice, then the run,
+## saved in SaveProfiles.active_slot.
+func _start_in_active_slot() -> void:
 	if not profile.opening_seen:
 		menu.accepting_input = false
 		await story.play(LoreText.opening_panels())
@@ -255,21 +306,184 @@ func open_progress() -> void:
 	progress.open_for(profile)
 
 
+# ---- Run slots and profiles ------------------------------------------------------------
+
+## Load save: the profile's run slots. [param replacing]: Start run (or the
+## guided climb) with every slot full, so the player picks one to replace.
+func open_runs(replacing: bool = false) -> void:
+	MenuSounds.play(&"click")
+	menu.accepting_input = false
+	runs_screen.replacing = replacing
+	var focus := SaveProfiles.newest_slot() - 1
+	runs_screen.open_with(_run_rows(), maxi(focus, 0))
+
+
+func _fill_runs() -> void:
+	if runs_screen.replacing and SaveProfiles.free_slot() > 0:
+		runs_screen.replacing = false  # a slot came free: no need to replace
+	runs_screen.set_rows(_run_rows())
+
+
+func _run_rows() -> Array:
+	var replacing := runs_screen.replacing
+	runs_screen.kicker_text = ("NEW RUN  ·  PROFILE %d" if replacing else "PROFILE %d") % SaveProfiles.active
+	runs_screen.title_text = "SAVED RUNS"
+	runs_screen.note_text = "Every run slot is full. Pick a run to replace." if replacing else "Each profile keeps up to %d runs. A run saves at every stop on the map." % SaveProfiles.RUN_SLOTS
+	var out := []
+	for slot in range(1, SaveProfiles.RUN_SLOTS + 1):
+		var row := {"title": "RUN %d" % slot, "filled": false, "active": false}
+		if RunSave.exists(slot):
+			row.filled = true
+			var data := RunSave.load_run(config, null, slot)
+			if data.is_empty():
+				row.line = "This save can't be read"
+			else:
+				var when := RunSave.saved_when(data.saved_at)
+				row.line = RunSave.describe(data.expedition) + ((" · saved " + when) if when != "" else "")
+		else:
+			row.line = "Empty · Enter starts a new run here"
+		out.append(row)
+	return out
+
+
+func _on_run_slot_chosen(i: int) -> void:
+	var slot := i + 1
+	if runs_screen.replacing:
+		runs_screen.accepting_input = false
+		confirm.ask("RUN %d" % slot, "REPLACE THIS RUN?", "Run %d will be replaced by the new one. Your unlocks and progress stay." % slot, "REPLACE IT", "KEEP IT")
+		var yes: bool = await confirm.answered
+		runs_screen.accepting_input = true
+		if not yes:
+			return
+		SaveProfiles.active_slot = slot
+		var guided := _slot_for_guided
+		_leave_runs()
+		if guided:
+			start_guided_run()
+		else:
+			_start_in_active_slot()
+		return
+	_leave_runs()
+	if RunSave.exists(slot):
+		load_saved_run(slot)
+	else:
+		SaveProfiles.active_slot = slot
+		_start_in_active_slot()
+
+
+func _on_run_slot_delete(i: int) -> void:
+	var slot := i + 1
+	if not RunSave.exists(slot):
+		return
+	runs_screen.accepting_input = false
+	confirm.ask("RUN %d" % slot, "DELETE THIS RUN?", "Run %d is deleted for good. Your unlocks and progress stay." % slot, "DELETE RUN", "KEEP IT")
+	var yes: bool = await confirm.answered
+	runs_screen.accepting_input = true
+	if not yes:
+		return
+	SaveProfiles.delete_run(slot)
+	_fill_runs()
+	refresh_menu()
+
+
+## Closes the run slots to start or load a run (the menu stays waiting).
+func _leave_runs() -> void:
+	_slot_for_guided = false
+	runs_screen.closed.disconnect(_on_runs_closed)
+	runs_screen.close()
+	runs_screen.closed.connect(_on_runs_closed)
+
+
+func _on_runs_closed() -> void:
+	if _slot_for_guided:
+		_slot_for_guided = false
+		how_to.visible = true
+		return
+	_on_menu_panel_closed()
+	menu.focus_default()
+
+
+## Profile on the main menu: the four profiles.
+func open_profiles() -> void:
+	MenuSounds.play(&"click")
+	menu.accepting_input = false
+	profiles_screen.open_with(_profile_rows(), SaveProfiles.active - 1)
+
+
+func _profile_rows() -> Array:
+	profiles_screen.kicker_text = "WHO IS CLIMBING"
+	profiles_screen.title_text = "PROFILES"
+	profiles_screen.note_text = "Each profile keeps its own unlocks, grades, June's pages and saved runs. Settings are shared."
+	var out := []
+	for n in range(1, SaveProfiles.COUNT + 1):
+		var active := n == SaveProfiles.active
+		var row := {"title": "PROFILE %d" % n + ("  ·  PLAYING" if active else ""), "active": active, "filled": SaveProfiles.has_data(n)}
+		if not row.filled:
+			row.line = "Empty · starts fresh, with no unlocks yet"
+		else:
+			var p := SaveProfiles.load_profile(n)
+			var bits := []
+			bits.append("Grade %d open" % p.highest_grade if p.highest_grade > 0 else "Standard grade")
+			bits.append("%d summit%s" % [p.summits, "" if p.summits == 1 else "s"])
+			bits.append("%d run%s" % [p.runs_finished, "" if p.runs_finished == 1 else "s"])
+			bits.append("%d unlock%s" % [p.unlocked.size(), "" if p.unlocked.size() == 1 else "s"])
+			var saved := SaveProfiles.used_slots(n).size()
+			bits.append("%d saved run%s" % [saved, "" if saved == 1 else "s"])
+			row.line = " · ".join(bits)
+		out.append(row)
+	return out
+
+
+func _on_profile_chosen(i: int) -> void:
+	var n := i + 1
+	if n != SaveProfiles.active:
+		switch_profile(n)
+	profiles_screen.close()
+
+
+## Plays profile [param n] from now on: its unlocks, grades and runs.
+func switch_profile(n: int) -> void:
+	SaveProfiles.switch_to(n)
+	profile = PlayerProfile.current()
+	refresh_menu()
+
+
+func _on_profile_delete(i: int) -> void:
+	var n := i + 1
+	if not SaveProfiles.has_data(n):
+		return
+	var saved := SaveProfiles.used_slots(n).size()
+	profiles_screen.accepting_input = false
+	var what := "Its unlocks, grades, June's pages and Summit Log" if saved == 0 else "Its unlocks, grades, June's pages, Summit Log and %d saved run%s" % [saved, "" if saved == 1 else "s"]
+	confirm.ask("PROFILE %d" % n, "DELETE PROFILE %d?" % n, what + " are deleted for good. This can't be undone.", "DELETE PROFILE", "KEEP IT")
+	var yes: bool = await confirm.answered
+	profiles_screen.accepting_input = true
+	if not yes:
+		return
+	SaveProfiles.delete_profile(n)
+	if n == SaveProfiles.active:
+		profile = PlayerProfile.current()
+	profiles_screen.set_rows(_profile_rows())
+	refresh_menu()
+
+
 func _on_menu_panel_closed() -> void:
 	if game == null:
+		refresh_menu()
 		menu.accepting_input = true
 
 
 ## How to play → Play the guided climb: a new run on the guided mountain
-## with the coach's tips. Over a save it asks first, like Start run.
+## with the coach's tips, in a free run slot. With every slot full the
+## run slots open so the player picks one to replace, like Start run.
 func _on_guided() -> void:
-	if RunSave.exists():
+	var slot := SaveProfiles.free_slot()
+	if slot < 0:
 		how_to.visible = false
-		confirm.ask("GUIDED CLIMB", "START THE GUIDED CLIMB?", "Your saved run will be replaced by the guided climb.", "START GUIDED CLIMB", "KEEP MY SAVE")
-		var yes: bool = await confirm.answered
-		how_to.visible = true
-		if not yes:
-			return
+		_slot_for_guided = true
+		open_runs(true)
+		return
+	SaveProfiles.active_slot = slot
 	start_guided_run()
 
 
@@ -282,9 +496,11 @@ func start_guided_run() -> void:
 	coach.begin()
 
 
-## Loads the saved run. Returns false if there is none (or it is broken).
-## Await it: the loading screen comes first.
-func load_saved_run() -> bool:
+## Loads the run saved in [param slot] (0 = the active slot). Returns false
+## if there is none (or it is broken). Await it: the loading screen comes first.
+func load_saved_run(slot: int = 0) -> bool:
+	if slot > 0:
+		SaveProfiles.active_slot = slot
 	var data := RunSave.load_run(config)
 	if data.is_empty():
 		refresh_menu()

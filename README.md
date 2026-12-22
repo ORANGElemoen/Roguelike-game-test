@@ -70,6 +70,7 @@ godot --resolution 1280x720 -- --capture-deck=/tmp/shots  # deck editor and rewa
 godot --resolution 1280x720 -- --seed=7 --capture-map=/tmp/map   # route map and generated climbs in each act
 godot --resolution 1280x720 -- --capture-menu=/tmp/menu   # main menu, settings, pause menu and end screens
 godot --resolution 1280x720 -- --capture-progress=/tmp/progress   # Progress, the run setup and an end screen with unlocks
+godot --resolution 1280x720 -- --capture-profiles=/tmp/profiles   # Profiles, Saved runs, deleting and replacing
 godot --resolution 1280x720 -- --capture-tutorial=/tmp/tutorial   # How to play and every tip of the guided climb
 godot --resolution 1280x720 -- --capture-guide=/tmp/guide --guide-enlarge   # every How to play page (and its picture, bigger)
 godot --resolution 1280x720 --script res://scripts/debug/polish_capture.gd -- --out=/tmp/polish   # display settings, controller focus, card tooltips

@@ -5,9 +5,12 @@ extends RefCounted
 ## whether tips are off, and the seed of the guided run (so Load save of a
 ## guided run keeps its tips).
 
-const PATH := "user://tutorial.cfg"
+## "" = the active profile's file (SaveProfiles.tutorial_path()): each
+## profile has its own tips, so a new profile gets the guided climb fresh.
+const PATH := ""
+const LEGACY_PATH := "user://tutorial.cfg"
 
-## Where to save; tests point this somewhere else.
+## Where to save; tests point this somewhere else ("" = the active profile).
 static var path: String = PATH
 static var seen: Dictionary = {}  # lesson id (StringName) -> true
 static var core_done: bool = false
@@ -15,6 +18,16 @@ static var tips_off: bool = false
 ## Seed of the last guided run (-1 = none).
 static var guided_seed: int = -1
 static var _loaded: bool = false
+
+
+static func file() -> String:
+	return path if path != "" else SaveProfiles.tutorial_path()
+
+
+## Forgets what was read, so the next look reads the (new) profile's file.
+static func unload() -> void:
+	_loaded = false
+	reset_values()
 
 
 static func ensure_loaded() -> void:
@@ -26,7 +39,7 @@ static func load_progress() -> void:
 	_loaded = true
 	reset_values()
 	var cfg := ConfigFile.new()
-	if cfg.load(path) != OK:
+	if cfg.load(file()) != OK:
 		return
 	for id in cfg.get_value("tutorial", "seen", PackedStringArray()):
 		seen[StringName(id)] = true
@@ -44,7 +57,8 @@ static func save_progress() -> void:
 	cfg.set_value("tutorial", "core_done", core_done)
 	cfg.set_value("tutorial", "tips_off", tips_off)
 	cfg.set_value("tutorial", "guided_seed", guided_seed)
-	cfg.save(path)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(file().get_base_dir()))
+	cfg.save(file())
 
 
 static func reset_values() -> void:
@@ -89,6 +103,6 @@ static func is_guided(seed: int) -> bool:
 
 
 static func delete() -> void:
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	if FileAccess.file_exists(file()):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(file()))
 	reset_values()

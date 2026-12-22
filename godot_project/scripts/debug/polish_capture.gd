@@ -15,9 +15,11 @@ func _initialize() -> void:
 		if a.begins_with("--out="):
 			out_dir = a.trim_prefix("--out=")
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	RunSave.path = "user://capture_polish_save.json"
+	# Profiles, saves and tips in a capture folder, never the player's own.
+	SaveProfiles.root = "user://capture_polish_profiles"
+	SaveProfiles.legacy_dir = "user://capture_polish_legacy/"
+	SaveProfiles.wipe_all()
 	GameSettings.path = "user://capture_polish_settings.cfg"
-	TutorialProgress.path = "user://capture_polish_tutorial.cfg"
 	_run.call_deferred()
 
 

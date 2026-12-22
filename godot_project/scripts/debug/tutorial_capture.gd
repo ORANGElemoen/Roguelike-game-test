@@ -15,7 +15,10 @@ var _n: int = 0
 func _ready() -> void:
 	shell = get_parent()
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	TutorialProgress.path = "user://capture_tutorial.cfg"
+	# Profiles, saves and tips in a capture folder, never the player's own.
+	SaveProfiles.root = "user://capture_tutorial_profiles"
+	SaveProfiles.legacy_dir = "user://capture_tutorial_legacy/"
+	SaveProfiles.wipe_all()
 	TutorialProgress.delete()
 	_run.call_deferred()
 

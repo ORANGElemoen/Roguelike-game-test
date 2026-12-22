@@ -27,8 +27,10 @@ func _shot(name: String, frames: int = 8) -> void:
 
 
 func _run() -> void:
-	RunSave.path = "user://capture_run_save.json"
-	PlayerProfile.path = "user://capture_profile.json"
+	# Profiles, saves and tips in a capture folder, never the player's own.
+	SaveProfiles.root = "user://capture_progress_profiles"
+	SaveProfiles.legacy_dir = "user://capture_progress_legacy/"
+	SaveProfiles.wipe_all()
 	RunSave.delete()
 	PlayerProfile.delete()
 	shell.profile = PlayerProfile.current()
