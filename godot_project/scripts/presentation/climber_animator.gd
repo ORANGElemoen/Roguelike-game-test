@@ -38,6 +38,7 @@ enum State {
 	HANG,       ## on the wall between moves: breathes, shakes out a hand (time)
 	TOP_SLIP,   ## missed the points target: stumbles at the top, gets up tired (time)
 	DOWN,       ## after a fall: on his back, dazed, hand to his helmet (time)
+	WALK,       ## walking onto the top after the last pull (time)
 }
 
 ## How quickly joints catch up with the pose (higher is snappier).
@@ -51,6 +52,12 @@ var speed_scale: float = 1.0
 var lead: int = 1
 ## A grander celebration (beat the target well, or the summit).
 var grand: bool = false
+## Gives the rock's front (world z) at a world (x, y), or NAN where there is
+## none: hands and feet go onto it (ClimbingEncounter sets it).
+var wall_probe: Callable
+## Where the hands and feet hold the rock (world), with the arm and leg IK.
+var holds := ClimberHolds.new()
+var _ik := {&"arm_l": 0.0, &"arm_r": 0.0, &"leg_l": 0.0, &"leg_r": 0.0}
 
 var _model: Node3D
 var _joints: Dictionary = {}  # StringName -> Node3D
@@ -71,6 +78,14 @@ const LEG_STAND := Vector3(-0.42, 0.0, 0.14)  ## a foot on a hold
 const SHIN_STAND := 0.62
 const LEG_STEP := Vector3(-1.45, 0.0, 0.22)   ## stepping high
 const SHIN_STEP := 1.85
+## Leg lengths for keeping the feet on the ground when the hips drop: hip
+## to knee, and knee to the sole.
+const THIGH := 0.36
+const SHIN := 0.46
+const HIP_H := 0.82
+## On the wall his hips sit this much lower (knees bent), so both feet can
+## stand on holds a little apart in height.
+const WALL_HIPS := -0.16
 
 
 func _ready() -> void:
@@ -103,19 +118,44 @@ func _ready() -> void:
 func set_state(new_state: State) -> void:
 	if new_state != state or _driven:
 		_state_time = 0.0
+	if new_state != State.HANG:
+		holds.reset()  # off the wall: new holds when he climbs again
 	state = new_state
 	_driven = false
 
 
 ## A state whose progress the presenter sets (climb moves, slips): [param
-## phase] runs 0 to 1 (for CLIMB, 0 to the number of moves).
-func drive(new_state: State, phase: float, p_lead: int = 1) -> void:
+## phase] runs 0 to 1 (for CLIMB, 0 to the number of moves). With
+## [param from_pos] and [param to_pos] (his feet line, world, where this
+## move starts and ends) and a [param move_key] for the move, the hands and
+## feet take new holds on the rock.
+func drive(new_state: State, phase: float, p_lead: int = 1, from_pos: Vector3 = Vector3.INF, to_pos: Vector3 = Vector3.INF, move_key: int = 0) -> void:
 	if new_state != state:
 		_state_time = 0.0
 	state = new_state
 	_phase = phase
 	lead = p_lead
 	_driven = true
+	if from_pos == Vector3.INF:
+		return
+	var u := 0.0
+	var move_lead := p_lead
+	match new_state:
+		State.CLIMB:
+			var m := floori(phase)
+			u = phase - m
+			move_lead = p_lead if posmod(m, 2) == 0 else -p_lead
+		State.REACH:
+			u = phase
+		State.SLIP:
+			if phase < 0.6:
+				return
+			u = (phase - 0.6) / 0.4
+			move_lead = -p_lead
+		_:
+			return
+	holds.begin_move(move_key, self, from_pos, to_pos, move_lead, wall_probe)
+	holds.update(u)
 
 
 ## Seconds (at speed 1) since the state began.
@@ -145,6 +185,67 @@ func _process(delta: float) -> void:
 			lerp_angle(node.rotation.z, target.z, w))
 	if _model:
 		_model.position = _model.position.lerp(pose.get(&"hips", Vector3.ZERO), w)
+	_apply_holds(pose.get(&"ik", {}), w)
+
+
+## Arms and legs that hold the rock reach for their holds (IK), eased in
+## and out by [param ik] (limb -> 0 to 1) from the pose.
+func _apply_holds(ik: Dictionary, w: float) -> void:
+	if not is_inside_tree():
+		return
+	var any := false
+	for limb in _ik:
+		_ik[limb] = lerpf(_ik[limb], float(ik.get(limb, 0.0)), w)
+		any = any or _ik[limb] > 0.001
+	if not any:
+		return
+	if not holds.valid:
+		holds.settle(self, wall_probe)
+	for s in [1, -1]:
+		var tag := "_l" if s > 0 else "_r"
+		ClimberHolds.reach(self, _joints[StringName("arm" + tag)], _joints[StringName("forearm" + tag)], holds.hand[s],
+				ClimberHolds.UPPER_ARM, ClimberHolds.FOREARM, Vector3(s * 0.9, -0.55, -0.35), false, _ik[StringName("arm" + tag)])
+		_reach_leg(s, tag)
+
+
+## Knees out to the side, the way climbers stand on the wall; if that puts
+## a knee into the rock (the side of a ledge he is stepping up beside), it
+## points at the wall or in under him instead.
+const KNEE_POLES := [Vector3(1.0, 0.15, 0.05), Vector3(0.35, 0.1, 1.0), Vector3(-0.5, 0.2, 0.8)]
+
+
+func _reach_leg(s: int, tag: String) -> void:
+	var leg: Node3D = _joints[StringName("leg" + tag)]
+	var shin: Node3D = _joints[StringName("shin" + tag)]
+	var weight: float = _ik[StringName("leg" + tag)]
+	if leg == null or shin == null:
+		return
+	var q := leg.quaternion
+	var r := shin.rotation
+	var best := 0
+	var best_into := INF
+	for i in KNEE_POLES.size():
+		_leg_ik(leg, shin, q, r, s, i, weight)
+		if not wall_probe.is_valid() or weight < 0.3:
+			return
+		var knee := shin.global_transform * Vector3(0, 0, 0.04)
+		var front: float = wall_probe.call(knee.x, knee.y)
+		# How far the knee is into the rock (the rock there far in front
+		# of him is not his to touch).
+		var into := 0.0 if is_nan(front) or front > knee.z + 0.8 else front - (knee.z - 0.07)
+		if into <= 0.0:
+			return
+		if into < best_into:
+			best_into = into
+			best = i
+	_leg_ik(leg, shin, q, r, s, best, weight)
+
+
+func _leg_ik(leg: Node3D, shin: Node3D, q: Quaternion, r: Vector3, s: int, pole: int, weight: float) -> void:
+	leg.quaternion = q
+	shin.rotation = r
+	var p: Vector3 = KNEE_POLES[pole]
+	ClimberHolds.reach(self, leg, shin, holds.foot[s], ClimberHolds.THIGH, ClimberHolds.SHIN, Vector3(s * p.x, p.y, p.z), true, weight)
 
 
 # ---- Poses --------------------------------------------------------------------------
@@ -165,6 +266,24 @@ static func _leg(p: Dictionary, side: int, leg: Vector3, shin: float) -> void:
 	_side(p, "shin", side, Vector3(maxf(shin, 0.0), 0.0, 0.0))
 
 
+## Bends one leg so its sole is on the ground [param fwd] metres in front of
+## the hip (behind, if negative) while the hip is [param hip_h] up: two-bone
+## IK in the leg's swing plane, the knee always bending forwards.
+static func _plant(p: Dictionary, side: int, hip_h: float, fwd: float, spread: float = 0.1) -> void:
+	var d := maxf(hip_h, 0.12)
+	var reach := minf(sqrt(fwd * fwd + d * d), THIGH + SHIN - 0.001)
+	var knee := PI - acos(clampf((THIGH * THIGH + SHIN * SHIN - reach * reach) / (2.0 * THIGH * SHIN), -1.0, 1.0))
+	var at_hip := acos(clampf((THIGH * THIGH + reach * reach - SHIN * SHIN) / (2.0 * THIGH * reach), -1.0, 1.0))
+	_leg(p, side, Vector3(-(atan2(fwd, d) + at_hip), 0, spread), knee)
+
+
+## Both feet planted under the hips in [param p] (after its hips are set).
+static func _plant_both(p: Dictionary, fwd_l: float = 0.0, fwd_r: float = 0.0) -> void:
+	var hips: Vector3 = p.get(&"hips", Vector3.ZERO)
+	_plant(p, 1, HIP_H + hips.y, fwd_l - hips.z)
+	_plant(p, -1, HIP_H + hips.y, fwd_r - hips.z)
+
+
 static func _ease(t: float) -> float:
 	t = clampf(t, 0.0, 1.0)
 	return t * t * (3.0 - 2.0 * t)
@@ -176,12 +295,21 @@ func _pose_for_state() -> Dictionary:
 			var ph := _phase if _driven else _time * cycle_rate * 2.0
 			var m := floori(ph)
 			var side := lead if posmod(m, 2) == 0 else -lead
-			return move_pose(ph - m, side, false)
+			return _on_holds(move_pose(ph - m, side, false), 1.0 if _driven else 0.0)
 		State.REACH:
 			var ph := _phase if _driven else fmod(_time * cycle_rate, 1.0)
-			return move_pose(ph, lead, true)
+			return _on_holds(move_pose(ph, lead, true), 1.0 if _driven else 0.0)
 		State.SLIP:
-			return slip_pose(_phase if _driven else fmod(_time * 0.8, 1.0), lead)
+			var t := _phase if _driven else fmod(_time * 0.8, 1.0)
+			var p := slip_pose(t, lead)
+			if not _driven:
+				return p
+			if t >= 0.6:
+				return _on_holds(p, 1.0)
+			# Hanging off the lead hand; the rest flails.
+			var tag := "_l" if lead > 0 else "_r"
+			p[&"ik"] = {StringName("arm" + tag): 1.0}
+			return p
 		State.REST:
 			return rest_pose(_state_time)
 		State.FALL:
@@ -189,12 +317,26 @@ func _pose_for_state() -> Dictionary:
 		State.CELEBRATE:
 			return celebrate_pose(_state_time, grand)
 		State.HANG:
-			return hang_pose(_state_time)
+			var p := hang_pose(_state_time)
+			var out: float = p.get(&"shake_out", 0.0)
+			var side: int = p.get(&"shake_side", 1)
+			var ik := {&"arm_l": 1.0, &"arm_r": 1.0, &"leg_l": 1.0, &"leg_r": 1.0}
+			ik[&"arm_l" if side > 0 else &"arm_r"] = 1.0 - out
+			p[&"ik"] = ik
+			return p
 		State.TOP_SLIP:
 			return top_slip_pose(_state_time)
 		State.DOWN:
 			return down_pose(_state_time)
+		State.WALK:
+			return walk_pose(_state_time)
 	return idle_pose(_state_time)
+
+
+## [param p] with every arm and leg on its hold (weight [param w]).
+static func _on_holds(p: Dictionary, w: float) -> Dictionary:
+	p[&"ik"] = {&"arm_l": w, &"arm_r": w, &"leg_l": w, &"leg_r": w}
+	return p
 
 
 ## Both hands on holds, feet on holds, breathing.
@@ -205,7 +347,7 @@ static func _wall_stance(p: Dictionary, t: float) -> void:
 		_leg(p, s, LEG_STAND, SHIN_STAND)
 	p[&"body"] = Vector3(0.14 + 0.02 * breathe, 0, 0)
 	p[&"head"] = Vector3(-0.3, 0, 0)
-	p[&"hips"] = Vector3(0, 0.01 * breathe, 0)
+	p[&"hips"] = Vector3(0, WALL_HIPS + 0.01 * breathe, 0)
 
 
 ## One climbing move, [param u] 0 to 1: the lead hand reaches up while the
@@ -237,7 +379,7 @@ static func move_pose(u: float, side: int, big: bool) -> Dictionary:
 	p[&"head"] = Vector3(-0.15 - 0.4 * look, 0.25 * side * look, 0.0)
 	var sink := (0.1 if big else 0.04) * look
 	var hop := (0.07 if big else 0.0) * sin(pull * PI)
-	p[&"hips"] = Vector3(-0.07 * side * press, -sink + hop, 0.0)
+	p[&"hips"] = Vector3(-0.07 * side * press, WALL_HIPS - sink + hop, 0.0)
 	return p
 
 
@@ -333,6 +475,8 @@ static func hang_pose(t: float) -> Dictionary:
 	_arm(p, side, (ARM_LOW + Vector3(-0.1, 0, 0)).lerp(Vector3(-0.35 + shake, 0, 0.3), out), lerpf(FORE_LOW + 0.25, -0.2 + shake, out))
 	p[&"body"] = Vector3(0.14 - 0.06 * out, 0, 0.06 * -side * out)
 	p[&"head"] = Vector3(lerpf(-0.3, 0.15, out), 0.3 * side * out, 0)
+	p[&"shake_out"] = out
+	p[&"shake_side"] = side
 	return p
 
 
@@ -360,7 +504,8 @@ static func rest_pose(t: float) -> Dictionary:
 		_leg(p, s, Vector3(0, 0, 0.08).lerp(Vector3(-1.5, 0, 0.12), sit), lerpf(0.05, 1.35 + swing, sit))
 	p[&"body"] = Vector3(lerpf(0.0, -0.12 + 0.03 * breathe, sit), 0, 0)
 	p[&"head"] = Vector3(lerpf(-0.2, 0.05 * breathe, sit), 0.35 * sin(t * 0.9) * sit, 0)
-	p[&"hips"] = Vector3(0, -0.74 * sit, -0.12 * sit)
+	# Shuffles forward to the ledge's lip so the legs hang over it.
+	p[&"hips"] = Vector3(0, -0.72 * sit, 0.32 * sit)
 	return p
 
 
@@ -382,20 +527,24 @@ static func celebrate_pose(t: float, big: bool) -> Dictionary:
 		for s in [1, -1]:
 			var arm := Vector3(-0.2, 0, 0.12).lerp(Vector3(0.45, 0, 0.15), crouch) if first else v_arm
 			_arm(p, s, arm.lerp(v_arm, fling), lerpf(-0.35, -0.1, fling))
-			_leg(p, s, Vector3(-0.95 * crouch - 0.25 * lift, 0, 0.1), 1.7 * crouch + 0.45 * lift)
 		p[&"body"] = Vector3(0.35 * crouch - 0.12 * lift, 0, 0)
 		p[&"head"] = Vector3(0.15 * crouch - 0.35 * lift, 0, 0)
-		p[&"hips"] = Vector3(0, -0.22 * crouch + 0.38 * lift, 0)
+		var hips_y := -0.22 * crouch + 0.38 * lift
+		p[&"hips"] = Vector3(0, hips_y, 0)
+		if hips_y <= 0.0:
+			_plant_both(p)  # feet stay on the ground through the crouch
+		else:
+			for s in [1, -1]:
+				_leg(p, s, Vector3(-0.25 * lift, 0, 0.1), 0.45 * lift)  # a little tuck in the air
 		return p
 	var pump := maxf(sin(after * 14.0), 0.0) * (1.0 - _ease((after - 0.45) / 0.2))
 	var sway := sin(after * 2.6)
 	_arm(p, 1, v_arm + Vector3(0, 0, 0.08 * sway), -0.15)
 	_arm(p, -1, v_arm.lerp(Vector3(-2.35, 0, 0.4), pump) + Vector3(0, 0, -0.08 * sway), lerpf(-0.15, -1.9, pump))
-	for s in [1, -1]:
-		_leg(p, s, Vector3(-0.05, 0, 0.12), 0.1)
 	p[&"body"] = Vector3(-0.1, 0, 0.06 * sway)
 	p[&"head"] = Vector3(-0.3, 0.25 * sin(after * 0.8), 0.05 * sway)
-	p[&"hips"] = Vector3(0.03 * sway, 0, 0)
+	p[&"hips"] = Vector3(0.03 * sway, -0.02, 0)
+	_plant_both(p, 0.02, -0.02)
 	return p
 
 
@@ -417,10 +566,38 @@ static func top_slip_pose(t: float) -> Dictionary:
 			arm = arm.lerp(Vector3(-2.3, 0, 0.35), fist)
 			fore = lerpf(fore, -1.9, fist)
 		_arm(p, s, arm, fore)
-	# The sliding foot shoots back, he drops onto the other knee.
-	_leg(p, 1, Vector3(0, 0, 0.08).lerp(Vector3(0.55, 0, 0.15), down).lerp(Vector3(-0.55, 0, 0.14), up), lerpf(lerpf(0.05, 0.35, down), 0.8, up))
-	_leg(p, -1, Vector3(0, 0, 0.08).lerp(Vector3(-1.35, 0, 0.12), down).lerp(Vector3(-0.55, 0, 0.14), up), lerpf(lerpf(0.05, 2.2, down), 0.8, up))
 	p[&"body"] = Vector3(lerpf(0.65 * down, 0.55 - 0.3 * fist, up) + 0.03 * puff * up, 0, 0)
 	p[&"head"] = Vector3(0.4 * down + up * (0.1 - 0.4 * fist), 0, 0)
-	p[&"hips"] = Vector3(0, -0.42 * down - up * (0.14 + 0.015 * puff) * (1.0 - 0.6 * fist), 0)
+	var hips_y := -0.42 * down - up * (0.14 + 0.015 * puff) * (1.0 - 0.6 * fist)
+	p[&"hips"] = Vector3(0, hips_y, 0)
+	# Feet stay on the ground: the front foot planted ahead, the sliding
+	# foot sweeping back until that knee is down; then both feet under him.
+	var h := HIP_H + hips_y
+	var planted := {}
+	_plant(planted, -1, h, 0.35 * down + 0.1 * up)
+	_plant(planted, 1, h, -0.45 * down + 0.06 * up)
+	p.merge(planted, true)
+	if down > 0.01:
+		# The back knee on the ground: thigh straight down, shin flat behind.
+		var kneel := {}
+		_leg(kneel, 1, Vector3(-0.12, 0, 0.12), 1.5)
+		for j in [&"leg_l", &"shin_l"]:
+			p[j] = (p[j] as Vector3).lerp(kneel[j], clampf((down - 0.5) * 2.0, 0.0, 1.0))
+	return p
+
+
+## Walking in onto the top after the last pull: legs swing, arms swing
+## against them, a little bob.
+static func walk_pose(t: float) -> Dictionary:
+	var p := {}
+	var ph := t * TAU * 1.6
+	var swing := sin(ph)
+	p[&"hips"] = Vector3(0, -0.03 + 0.02 * absf(cos(ph)), 0)
+	var h := HIP_H + (p[&"hips"] as Vector3).y
+	_plant(p, 1, h - 0.06 * maxf(swing, 0.0), 0.2 * swing)
+	_plant(p, -1, h - 0.06 * maxf(-swing, 0.0), -0.2 * swing)
+	_arm(p, 1, Vector3(0.25 * swing, 0, 0.12), -0.35)
+	_arm(p, -1, Vector3(-0.25 * swing, 0, 0.12), -0.35)
+	p[&"body"] = Vector3(0.08, 0, 0.03 * swing)
+	p[&"head"] = Vector3(-0.1, 0, 0)
 	return p

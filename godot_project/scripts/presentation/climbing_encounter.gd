@@ -140,9 +140,25 @@ func _ready() -> void:
 	hud.add_child(jeff_bark)
 	if route.resource_path != AUTHORED_ROUTE:
 		presenter.beat_end_points = RouteStage.build(self, route, act)
-	elif act != null:
-		RouteStage.apply_look(self, act)
+	else:
+		# Clearance pass (22 Dec 2026): its hand-placed ledges stood in the
+		# climber's way; they move beside the line.
+		RouteStage.fit_authored(self)
+		if act != null:
+			RouteStage.apply_look(self, act)
 	SceneryStage.dress(self, act)
+	# Hands and feet hold the rock's real surface.
+	var walls := RouteStage.wall_tiles($Terrain, presenter.path, true)
+	var path_xf := presenter.path.global_transform
+	presenter.animator.wall_probe = func(x: float, y: float) -> float:
+		var local := path_xf.affine_inverse() * Vector3(x, y, 0.0)
+		var z := RouteStage.wall_z(walls, local.x, local.y)
+		return NAN if z == -INF else (path_xf * Vector3(local.x, local.y, z)).z
+	var terrain: Node3D = $Terrain
+	ClimberHolds.floor_probe = func(x: float, y: float, z: float) -> float:
+		var local := path_xf.affine_inverse() * Vector3(x, y, z)
+		var g := RouteStage.ground_y(terrain, presenter.path, local, 0.5)
+		return NAN if is_nan(g) else (path_xf * Vector3(local.x, g, local.z)).y
 	if not _smoke:
 		_speed_index = clampi(remembered_speed_index, 0, SPEEDS.size() - 1)
 		presenter.playback_speed = SPEEDS[_speed_index]
