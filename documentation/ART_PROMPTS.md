@@ -57,6 +57,18 @@ The prompts leave room for the lore's cast if you want them in: the stranded cli
 | `kits/traders_purse.webp` | Trader's Purse | A round emblem: a worn leather coin purse tied with string, a few gold coins spilling out, and a small brass mule bell. Sandstone, gold and warm brown, bold simple shapes, centred. |
 | `kits/big_wall.webp` | Big Wall (heavy and safe) | A round emblem: a heavy, battered haul bag with a coil of rope and a row of pitons hanging from it, against a sheer rock wall. Deep brown, burnt orange and steel grey, bold simple shapes, centred. |
 
+## Full-screen paintings (act backdrops, loading, key art)
+
+Wide paintings that fill the screen, 1920 x 1080 or larger (1824 x 1248 from Forge crops fine). Save them in `godot_project/assets/ui/screens/` (or `panels/`); the prompts are the ACT, LOAD and KEY lines in `concept_art/cards/forge_prompts/extras_index.txt`. Keep the bottom third fairly calm: the loading screen's words and bar sit there.
+
+| File | Shows | Prompt line |
+| --- | --- | --- |
+| `screens/act1_backdrop.webp` | Behind the trader and event screens in Act I, and on the loading screen before Act I climbs | ACT1 |
+| `screens/act2_backdrop.webp` | The same for Act II | ACT2 |
+| `screens/act3_backdrop.webp` | The same for Act III | ACT3 |
+| `screens/loading_canyon.webp` | Loading screen when a run starts or a save loads (add `loading_1` to `loading_6` for more; they take turns) | LOAD1 |
+| `screens/key_art.webp` | Loading screen when there's no loading picture | KEY1 |
+
 ## Checking them in the game
 
 - Event pictures: start a run and take a "?" stop on the map. To see every event, run `godot --resolution 1280x720 -- --seed=7 --capture-events=DIR` from `godot_project/` (it saves each event screen).

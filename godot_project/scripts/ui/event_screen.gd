@@ -323,7 +323,13 @@ func _set_status(text: String, col: Color) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.03, 0.03, 0.72))
+	# The act's painted backdrop behind the panel, when one is saved
+	# (ScreenArt); otherwise the map shows through, dimmed.
+	var backdrop := ScreenArt.act_backdrop(expedition.current_act()) if expedition != null else null
+	if backdrop != null:
+		ScreenArt.draw_backdrop(self, backdrop, Rect2(Vector2.ZERO, size), 1.0, 0.45)
+	else:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.03, 0.03, 0.72))
 	if _frame.size == Vector2.ZERO:
 		return
 	UIStyle.draw_panel(self, _frame, 14, UIStyle.CHARCOAL)

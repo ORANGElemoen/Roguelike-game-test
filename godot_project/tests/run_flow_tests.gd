@@ -701,7 +701,12 @@ func _enter_first_climb() -> void:
 	var frames := 0
 	while game.encounter == null and frames < 600:
 		await process_frame
-		frames += 1
+		# Frames spent behind the loading screen don't count.
+		if not game.loading.is_busy():
+			frames += 1
+	var t := Time.get_ticks_msec()
+	while game.loading.is_busy() and Time.get_ticks_msec() - t < 15000:
+		await process_frame
 
 
 ## Plays the current route point (climb, camp or cache) through to the map:

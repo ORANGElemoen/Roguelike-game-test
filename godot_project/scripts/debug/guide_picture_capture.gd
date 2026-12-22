@@ -38,7 +38,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	shell.start_new_run(SEED)
+	await shell.start_new_run(SEED)
 	await _until(func() -> bool: return shell.game != null and shell.game.map_screen != null)
 	var game := shell.game
 	var ms := game.map_screen

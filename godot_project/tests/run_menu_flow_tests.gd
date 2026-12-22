@@ -115,7 +115,7 @@ func start_run_fall_show_stats_done_back_to_menu() -> void:
 ## Take a stop, quit from the pause menu, then Load save puts you back on
 ## the same mountain at the same point with the same stats.
 func save_and_quit_then_load_resumes() -> void:
-	shell.start_new_run(7)
+	await shell.start_new_run(7)
 	await _frames(3)
 	await _enter_first_climb()
 	await _play_until(func() -> bool: return _map_idle())
@@ -151,7 +151,7 @@ func save_and_quit_then_load_resumes() -> void:
 
 
 func start_over_a_save_asks_first() -> void:
-	shell.start_new_run(11)
+	await shell.start_new_run(11)
 	await _frames(3)
 	shell.save_and_quit_to_menu()
 	await _frames(2)
@@ -208,7 +208,7 @@ func settings_change_the_buses_and_persist() -> void:
 
 
 func esc_on_the_map_pauses_and_resumes() -> void:
-	shell.start_new_run(3)
+	await shell.start_new_run(3)
 	await _frames(3)
 	var ms := shell.game.map_screen
 	ms.select(-2)
@@ -247,7 +247,7 @@ func esc_on_the_map_pauses_and_resumes() -> void:
 ## A picked option is cleared first. Quitting from here loses the climb and
 ## Load save picks up on the map before it.
 func esc_mid_climb_pauses_and_quitting_keeps_the_stop_before() -> void:
-	shell.start_new_run(7)
+	await shell.start_new_run(7)
 	await _frames(3)
 	var e := shell.game.expedition
 	var grip := e.grip
@@ -302,7 +302,7 @@ func esc_mid_climb_pauses_and_quitting_keeps_the_stop_before() -> void:
 ## On the rewards, Esc clears a picked card first; with nothing picked it
 ## pauses, and the note says the climb would be lost.
 func esc_on_the_rewards_clears_a_pick_first_then_pauses() -> void:
-	shell.start_new_run(7)
+	await shell.start_new_run(7)
 	await _frames(3)
 	await _enter_first_climb()
 	var rs := shell.game.reward_screen
@@ -347,7 +347,7 @@ func the_menu_plaque_never_hides_a_route_point() -> void:
 	if DisplayServer.get_name() == "headless":
 		print("  SKIP  menu::the_menu_plaque_never_hides_a_route_point (needs a window: run under xvfb-run with --resolution)")
 		return
-	shell.start_new_run(1)
+	await shell.start_new_run(1)
 	await _frames(3)
 	var ms := shell.game.map_screen
 	var hidden: PackedStringArray = []
@@ -491,6 +491,8 @@ func _enter_first_climb() -> void:
 	var frames := 0
 	while shell.game.encounter == null and frames < 600:
 		await process_frame
+		if _loading_busy():
+			await _settle_loading()
 		frames += 1
 
 
@@ -538,6 +540,21 @@ func _press(key: Key) -> void:
 func _frames(n: int) -> void:
 	for i in n:
 		await process_frame
+	await _settle_loading()
+
+
+## Waits while a loading screen is up (Start run, Load save, a climb, back
+## to the map), up to 15 seconds.
+func _settle_loading() -> void:
+	var t := Time.get_ticks_msec()
+	while _loading_busy() and Time.get_ticks_msec() - t < 15000:
+		await process_frame
+
+
+func _loading_busy() -> bool:
+	if shell == null or not is_instance_valid(shell):
+		return false
+	return shell._starting or (shell.loading != null and shell.loading.is_busy())
 
 
 func _check(condition: bool, message: String) -> void:

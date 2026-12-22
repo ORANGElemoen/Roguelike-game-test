@@ -81,7 +81,7 @@ func _run() -> void:
 	# An end screen that lists unlocks: a summit at grade 2 on a fresh profile.
 	PlayerProfile.delete()
 	shell.profile = PlayerProfile.current()
-	shell.start_new_run(7, 2, &"alpinist")
+	await shell.start_new_run(7, 2, &"alpinist")
 	await _shot("07_map_grade_2", 20)
 	shell.open_pause()
 	await _shot("08_pause_shows_grade")

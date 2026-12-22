@@ -43,6 +43,9 @@ var run_kit: StringName = Unlocks.STARTER_KIT
 ## The cards rewards and traders offer (GameShell holds back the cards not
 ## unlocked yet). Null = every card.
 var card_pool: CardPool = null
+## The loading screen before a climb and back to the map (GameShell passes
+## its own; on its own this scene makes one).
+var loading: LoadingScreen = null
 
 var expedition: ExpeditionState
 var map_screen: MapScreen
@@ -62,6 +65,9 @@ var _pool: CardPool
 var _reward_text: String = ""
 var _smoke: bool = false
 var _seed: int = -1
+## Acts whose first climb has shown its loading screen (with the act's
+## backdrop and intro line) this session.
+var _acts_shown: Array[int] = []
 
 
 func _ready() -> void:
@@ -74,6 +80,9 @@ func _ready() -> void:
 		if a.begins_with("--seed="):
 			_seed = int(a.trim_prefix("--seed="))
 	_smoke = "--smoke-expedition" in args
+	if loading == null:
+		loading = LoadingScreen.new()
+		add_child(loading)
 	if config == null:
 		config = load("res://resources/expedition/expedition_config.tres")
 	map_screen = MapScreen.new()
@@ -187,7 +196,20 @@ func _on_node_confirmed(id: int) -> void:
 ## feeds the result back into the expedition.
 func _climb(node: MapNode) -> void:
 	var act_def := config.acts[node.act]
-	var enc: Node = load(CLIMBING_SCENE).instantiate()
+	# The loading screen: the act's backdrop, where the climb is, and the
+	# act's intro line on its first climb (always shown then), else a tip.
+	var first_in_act := node.act not in _acts_shown
+	if first_in_act:
+		_acts_shown.append(node.act)
+	var intro := LoreText.act_intro(node.act)
+	var line := intro if first_in_act and intro != "" else LoadingScreen.next_line()
+	var kicker := "%s · %s  ·  %s" % [expedition.act_label(node.act).to_upper(), act_def.display_name.to_upper(), expedition.section_label(node).to_upper()]
+	loading.begin(&"climb", kicker, node.title(), line, ScreenArt.act_backdrop(node.act), [CLIMBING_SCENE], 2, first_in_act and not _smoke)
+	var files := await loading.load_files()
+	var packed: PackedScene = files.get(CLIMBING_SCENE)
+	if packed == null:
+		packed = load(CLIMBING_SCENE)
+	var enc: Node = packed.instantiate()
 	enc.pause_hint = menu_mode
 	enc.route = node.route
 	enc.deck = expedition.deck  # the build, hand and order come from the deck
@@ -201,27 +223,40 @@ func _climb(node: MapNode) -> void:
 	enc.act_text = "%s · %s" % [expedition.act_label(node.act), act_def.display_name]
 	enc.section_text = expedition.section_label(node)
 	enc.auto_play = _smoke
-	remove_child(map_screen)
-	encounter = enc
-	add_child(enc)
-	var out: Array = await enc.finished
+	# Caught here in case the climb ends while the loading screen fades.
+	var out: Array = []
+	enc.finished.connect(func(r: EncounterResult, st: RunState) -> void: out.append_array([r, st]), CONNECT_ONE_SHOT)
+	await loading.run_step("Setting up the climb", func() -> void:
+		remove_child(map_screen)
+		encounter = enc
+		add_child(enc))
+	await loading.frame_step("Drawing the climb")
+	await loading.finish()
+	while out.is_empty():
+		await get_tree().process_frame
 	var result: EncounterResult = out[0]
 	var state: RunState = out[1]
 	expedition.finish_section(node, result, state)
 	section_finished.emit(node, result)
 	await reward_step(node, result)
-	encounter = null
-	enc.queue_free()
-	add_child(map_screen)
-	map_screen.refresh(false)
-	map_screen.view.focus_on_current(false)
+	# Back to the mountain: the loading screen shows only if this was slow
+	# last time (nothing to read from disk).
+	loading.begin(&"map", "BACK ON THE MOUNTAIN", node.title(), LoadingScreen.next_line(), ScreenArt.act_backdrop(expedition.current_act()), [], 2)
+	await loading.run_step("Back to the map", func() -> void:
+		encounter = null
+		enc.queue_free()
+		add_child(map_screen)
+		map_screen.refresh(false)
+		map_screen.view.focus_on_current(false))
+	await loading.frame_step("Drawing the mountain")
+	await loading.finish()
 	if _reward_text != "":
 		map_screen.toast(_reward_text, UIStyle.GOLD, 2.4)
 		_reward_text = ""
 	if result.completed and not expedition.last_act_camp.is_empty():
 		var next_act := config.acts[node.act + 1]
-		var intro := LoreText.act_intro(node.act + 1)
-		map_screen.toast("Camp above %s: +%d Grip, Stamina refilled. %s · %s" % [node.title(), int(expedition.last_act_camp.grip), expedition.act_label(node.act + 1), intro if intro != "" else next_act.display_name], UIStyle.GOLD, 4.0)
+		var next_intro := LoreText.act_intro(node.act + 1)
+		map_screen.toast("Camp above %s: +%d Grip, Stamina refilled. %s · %s" % [node.title(), int(expedition.last_act_camp.grip), expedition.act_label(node.act + 1), next_intro if next_intro != "" else next_act.display_name], UIStyle.GOLD, 4.0)
 
 
 ## The reward after a section (decision 31), before the map comes back:
