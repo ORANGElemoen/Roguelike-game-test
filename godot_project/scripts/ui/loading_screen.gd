@@ -65,6 +65,10 @@ var title_text: String = ""
 var line_text: String = ""
 ## The painting (null = the main menu's painting).
 var picture: Texture2D = null
+## A wide painting behind a tall (portrait) [member picture], which then
+## shows whole in a frame on the right instead of cropped to fill the screen.
+## Null = the main menu's painting.
+var backdrop: Texture2D = null
 ## The step under way, under the bar.
 var stage_text: String = ""
 ## 0 to 1, what the bar shows.
@@ -118,6 +122,7 @@ func begin(p_kind: StringName, p_kicker: String, p_title: String, p_line: String
 	title_text = p_title
 	line_text = p_line
 	picture = p_picture
+	backdrop = null
 	_files = files.duplicate()
 	_has_files = false
 	for f in _files:
@@ -320,32 +325,39 @@ class LoadingView:
 			return
 		var r := Rect2(Vector2.ZERO, size)
 		draw_rect(r, Color("140d0a"))
-		if screen.picture != null:
+		var tall := screen.picture != null and screen.picture.get_width() < screen.picture.get_height()
+		if screen.picture != null and not tall:
 			ScreenArt.draw_backdrop(self, screen.picture, r, 1.0, 0.12)
+		elif screen.backdrop != null:
+			ScreenArt.draw_backdrop(self, screen.backdrop, r, 1.0, 0.45 if tall else 0.12)
 		else:
-			var layers := ScreenArt.menu_layers()
-			for t in layers:
-				ScreenArt.draw_backdrop(self, t, r, 1.0, 0.0, 0.5)
-			draw_rect(r, Color(0.05, 0.03, 0.03, 0.25))
+			_draw_menu_painting(r, 0.45 if tall else 0.25)
 		# Dark band at the bottom for the words and the bar.
 		var band_h := minf(340.0, r.size.y * 0.45)
 		UIStyle.draw_vgradient(self, Rect2(Vector2(0, r.size.y - band_h), Vector2(r.size.x, band_h)), Color(0.04, 0.02, 0.02, 0.0), Color(0.04, 0.02, 0.02, 0.9))
 		var x := clampf(r.size.x * 0.05, 32.0, 96.0)
 		var w := r.size.x - 2.0 * x
 		var bar_y := r.size.y - clampf(r.size.y * 0.075, 44.0, 84.0)
+		# A tall painting stands whole in a frame on the right, above the bar;
+		# the words keep to its left.
+		var text_w := w
+		if tall:
+			var frame := _portrait_frame(r, x, bar_y)
+			_draw_portrait(screen.picture, frame)
+			text_w = maxf(240.0, frame.position.x - x - 40.0)
 		# Kicker, title and line, bottom left.
-		var line_w := minf(w, 1000.0)
+		var line_w := minf(text_w, 1000.0)
 		var line_h := UIStyle.text_height(screen.line_text, UIStyle.body_bold(), 19, line_w) if screen.line_text != "" else 0.0
 		var y := bar_y - 46.0 - line_h
 		if screen.line_text != "":
 			draw_multiline_string(UIStyle.body_bold(), Vector2(x, y + 19), screen.line_text, HORIZONTAL_ALIGNMENT_LEFT, line_w, 19, -1, UIStyle.CREAM_DIM)
 		y -= 14.0
 		if screen.title_text != "":
-			draw_string_outline(UIStyle.display_font(800), Vector2(x, y), screen.title_text, HORIZONTAL_ALIGNMENT_LEFT, w, 48, 6, Color(0.05, 0.03, 0.02, 0.8))
-			draw_string(UIStyle.display_font(800), Vector2(x, y), screen.title_text, HORIZONTAL_ALIGNMENT_LEFT, w, 48, UIStyle.CREAM)
+			draw_string_outline(UIStyle.display_font(800), Vector2(x, y), screen.title_text, HORIZONTAL_ALIGNMENT_LEFT, text_w, 48, 6, Color(0.05, 0.03, 0.02, 0.8))
+			draw_string(UIStyle.display_font(800), Vector2(x, y), screen.title_text, HORIZONTAL_ALIGNMENT_LEFT, text_w, 48, UIStyle.CREAM)
 			y -= 58.0
 		if screen.kicker_text != "":
-			draw_string(UIStyle.body_heavy(), Vector2(x, y), screen.kicker_text, HORIZONTAL_ALIGNMENT_LEFT, w, 15, UIStyle.SANDSTONE_LIGHT)
+			draw_string(UIStyle.body_heavy(), Vector2(x, y), screen.kicker_text, HORIZONTAL_ALIGNMENT_LEFT, text_w, 15, UIStyle.SANDSTONE_LIGHT)
 		# The bar.
 		var track := Rect2(Vector2(x, bar_y), Vector2(w, 12))
 		draw_style_box(UIStyle.box(Color(0.06, 0.04, 0.03, 0.85), 6, Color(UIStyle.EDGE, 0.95), 1), track.grow(3))
@@ -362,3 +374,26 @@ class LoadingView:
 		if left > 0.05:
 			t += "   ·   about %.1f s left" % left
 		draw_string(UIStyle.body_bold(), Vector2(x, under_y), t, HORIZONTAL_ALIGNMENT_RIGHT, w, 16, UIStyle.CREAM)
+
+	## The main menu's painting, flat, darkened by [param shade].
+	func _draw_menu_painting(r: Rect2, shade: float) -> void:
+		for t in ScreenArt.menu_layers():
+			ScreenArt.draw_backdrop(self, t, r, 1.0, 0.0, 0.5)
+		draw_rect(r, Color(0.05, 0.03, 0.03, shade))
+
+	## Where a tall painting stands: right of centre, from near the top to
+	## just above the bar, at its own shape.
+	func _portrait_frame(r: Rect2, margin: float, bar_y: float) -> Rect2:
+		var top := clampf(r.size.y * 0.06, 24.0, 64.0)
+		var h := maxf(120.0, bar_y - 40.0 - top)
+		var aspect := float(screen.picture.get_width()) / float(screen.picture.get_height())
+		var w := minf(h * aspect, r.size.x * 0.42)
+		h = w / aspect
+		return Rect2(Vector2(r.size.x - margin - w, top), Vector2(w, h))
+
+	func _draw_portrait(tex: Texture2D, frame: Rect2) -> void:
+		# Soft drop shadow, then the frame and the painting.
+		draw_rect(Rect2(frame.position + Vector2(10, 14), frame.size + Vector2(10, 10)), Color(0, 0, 0, 0.4))
+		UIStyle.draw_panel(self, frame.grow(10), 12, UIStyle.CHARCOAL)
+		draw_texture_rect(tex, frame, false)
+		draw_style_box(UIStyle.box(Color.TRANSPARENT, 4, Color(UIStyle.EDGE, 0.95), 2), frame)
