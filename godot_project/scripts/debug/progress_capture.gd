@@ -63,7 +63,7 @@ func _run() -> void:
 	await _shot("05_run_setup_grade_2_alpinist")
 	rs.handle_key(KEY_RIGHT)
 	rs.handle_key(KEY_RIGHT)
-	await _shot("06_run_setup_traders_purse")
+	await _shot("06_run_setup_big_wall")
 	rs.handle_key(KEY_ESCAPE)
 	# An end screen that lists unlocks: a summit at grade 2 on a fresh profile.
 	PlayerProfile.delete()
