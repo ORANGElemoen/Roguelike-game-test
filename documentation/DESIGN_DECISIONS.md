@@ -351,6 +351,7 @@ Rules worth knowing:
 - **Hazard damage cards** fire on `hazard_hit`, before the hit lands, so a Climbing Helmet lowers the Stamina of a Draining hit and the Grip of the others. The kind cards only react to their own kind.
 - **Patient Line** reacts when the safer-route move is climbed (not when you pick it), doubling the half points.
 - The three kind-specific items are Common because they only help against one kind.
+- **Locked at first** (Orange's ask, 22 December 2026): Patient Line opens with Guide Rope (finish 3 runs), Ice in the Veins with Precision Crampons (clear Act II), Send It with All In (score 30,000), Mirror Move with Unstoppable Pace (reach the summit). See PROGRESSION.md. The hazard answers stay open from the start.
 
 Painted art: [NEW_CARD_ART_PROMPTS.md](NEW_CARD_ART_PROMPTS.md) has a Forge prompt for each new card and hazard. Pictures saved as `godot_project/assets/ui/cards/<card id>.png` (and `assets/ui/hazards/<name>.png`) replace the code-drawn placeholder with no code change, through the same `ArtSlots` as event and kit pictures (older cards too).
 
@@ -372,6 +373,6 @@ What it means:
 - **The new hazards change little.** Tested on their own (old card pool, new hazards) and the other way round, the drop comes from the cards. The careful autopilot answers every hazard with a ward or the safer route, so a hazard's kind rarely matters to it; the sloppy one, which takes hits, is unchanged. The Act I hazards are gentler on Grip, so the passive autopilot gets further.
 - **The bigger card pool lowers the careful autopilot's summit rate.** Most new cards answer hazard hits (Helmet, Mittens, Boots, Carabiner, Grit) or build score (Mirror Move, Pitch by Pitch, Ice in the Veins, Patient Line, Send It). The careful autopilot never takes a hit and only plays survival cards, so to it these are empty picks, and with 48 cards instead of 35 each offer holds fewer of the cards it uses and fewer duplicates to upgrade. Removing any one group of new cards didn't bring it back; it's the pool size.
 - **"Best card" scores more but summits less:** it takes the rare Mirror Move over a survival technique.
-- A person who takes hits or plays for points gets real use from these cards, so expect a smaller effect in play. If the early game feels harder, the simplest fix is to lock some of the new cards behind milestones (see PROGRESSION.md), so a first run's offers stay close to the old pool.
+- A person who takes hits or plays for points gets real use from these cards, so expect a smaller effect in play. Four of the new cards are now locked behind milestones (see "Locked at first" above), so a first run's offers stay closer to the old pool. The autopilot plays with every card open, so these numbers don't change.
 
 Next to tune after a human playtest: how often the new hazard kinds appear (piece weight 1.0 each) and Numb's size (a quarter of the damage per move).

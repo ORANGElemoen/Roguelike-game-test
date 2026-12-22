@@ -455,7 +455,8 @@ func a_finished_run_is_recorded_and_the_end_screen_lists_unlocks() -> void:
 	_check(shell.profile.runs_finished == 3 and shell.profile.falls == 1, "the profile counted it")
 	_check(shell.profile.has_unlocked(&"finish_3_runs"), "three runs finished")
 	_check(shell.end_screen.unlock_lines.size() == 1 and shell.end_screen.unlock_lines[0].contains("Guide Rope"), "the end screen says what opened: %s" % str(shell.end_screen.unlock_lines))
-	_check(shell.end_screen.reveal.items.size() == 1 and shell.end_screen.reveal.items[0][2] == "Guide Rope", "the unlock turns over as the card")
+	var turned: Array = shell.end_screen.reveal.items[0][1].map(func(c: CardDefinition) -> StringName: return c.id) if shell.end_screen.reveal.items.size() == 1 else []
+	_check(turned == [&"guide_rope", &"patient_line"], "the unlock turns over as its cards (Guide Rope, and Patient Line with it): %s" % str(turned))
 	_check(shell.end_screen.reveal.visible, "the unlock strip shows")
 	shell.end_screen.handle_key(KEY_S)
 	_check(not shell.end_screen.reveal.visible, "the stats take its room")

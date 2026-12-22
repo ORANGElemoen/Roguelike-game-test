@@ -579,10 +579,12 @@ func _add_reward(m: Dictionary, got: bool) -> void:
 	var cards: Array[CardDefinition] = []
 	var label := ""
 	if m.kind == Unlocks.Kind.CARD:
-		var c := Unlocks._full_pool().get_card(m.reward)
-		if c != null:
-			cards.append(c)
-		label = "UNLOCKS THIS CARD" if not got else "UNLOCKED THIS CARD"
+		for id in Unlocks.cards_of(m):
+			var c := Unlocks._full_pool().get_card(id)
+			if c != null:
+				cards.append(c)
+		var these := "THESE CARDS" if cards.size() > 1 else "THIS CARD"
+		label = ("UNLOCKS " if not got else "UNLOCKED ") + these
 	else:
 		var preset := Unlocks.kit_preset(m.reward)
 		for c in preset.build:

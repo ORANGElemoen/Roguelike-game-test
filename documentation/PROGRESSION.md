@@ -37,16 +37,16 @@ Both screens sit on the main menu's own painting, with its parallax, rather than
 | Milestone | Unlocks |
 | --- | --- |
 | Clear Act I (climb the Lower Slopes' major challenge) | Alpinist starting kit |
-| Finish 3 runs | Guide Rope (equipment) |
+| Finish 3 runs | Guide Rope (equipment) and Patient Line (technique) |
 | Visit 5 traders, over any number of runs | Trader's Purse starting kit |
 | Finish a run with a "+" card in your deck | Crimp Focus (active) |
-| Clear Act II | Precision Crampons (equipment) |
+| Clear Act II | Precision Crampons (equipment) and Ice in the Veins (technique) |
 | Climb 25 sections, over any number of runs | Big Wall starting kit |
-| Score 30,000 in one run | All In (active) |
-| Reach the summit (also opens Grade 1) | Unstoppable Pace (technique) |
+| Score 30,000 in one run | All In and Send It (actives) |
+| Reach the summit (also opens Grade 1) | Unstoppable Pace and Mirror Move (techniques) |
 | Reach the summit at Grade 3 or higher | Crux Master (technique) |
 
-Locked cards stay in the game's card pool, so a saved run, a kit or an upgrade can still hold them; rewards and traders just don't offer them until their milestone (`Unlocks.filter_pool`). Every other card, and any card added later, is open from the start unless it's listed here. The six locked cards are rare or niche ones, so the early pool keeps all the hazard answers.
+Locked cards stay in the game's card pool, so a saved run, a kit or an upgrade can still hold them; rewards and traders just don't offer them until their milestone (`Unlocks.filter_pool`). Every other card, and any card added later, is open from the start unless it's listed here. The ten locked cards are rare or niche ones, so the early pool keeps all the hazard answers. Four of them came with card batch 3 (22 December 2026, Orange's ask): Patient Line, Ice in the Veins, Send It and Mirror Move open alongside a milestone's first card (the milestone's `also` list), so the Progress trail keeps its flags. The new hazard answers (Climbing Helmet, Down Mittens, Insulated Boots, Locking Carabiner, Grit, Warm Hands, Dig Deep) stay open.
 
 ## Starting kits
 

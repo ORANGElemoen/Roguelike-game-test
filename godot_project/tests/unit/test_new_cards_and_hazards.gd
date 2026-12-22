@@ -336,16 +336,19 @@ func test_painted_card_and_hazard_art_is_picked_up_by_name() -> void:
 	img.fill(Color.ORANGE)
 	img.save_png(dir.path_join("cards/grit.png"))
 	img.save_png(dir.path_join("hazards/snagged_rope.png"))
+	img.save_png(dir.path_join("cards/hazard_reader.png"))
 	var old_root := ArtSlots.root
 	ArtSlots.root = dir
 	ArtSlots.clear_cache()
 	assert_true(CardArt.image_for(&"grit") != null, "cards/grit.png is used")
 	assert_true(CardArt.image_for(&"hazard_snagged_rope") != null, "hazards/snagged_rope.png is used")
 	assert_true(CardArt.image_for(&"dig_deep") == null, "no file: the placeholder stays")
+	assert_true(CardArt.image_for(&"hazard_reader") != null, "the Hazard Reader card isn't taken for a hazard")
 	ArtSlots.root = old_root
 	ArtSlots.clear_cache()
 	DirAccess.remove_absolute(dir.path_join("cards/grit.png"))
 	DirAccess.remove_absolute(dir.path_join("hazards/snagged_rope.png"))
+	DirAccess.remove_absolute(dir.path_join("cards/hazard_reader.png"))
 
 
 func test_new_keywords_explain_the_new_cards() -> void:
@@ -358,3 +361,19 @@ func test_new_keywords_explain_the_new_cards() -> void:
 	assert_true(titles.call("locking_carabiner").has("Rattling"), "Rattling")
 	assert_true(titles.call("mirror_move").has("Copies"), "Copies")
 	assert_true(titles.call("dig_deep").has("Spend all Momentum"), "Spend all Momentum")
+
+
+func test_four_new_cards_open_with_existing_milestones() -> void:
+	var p := PlayerProfile.new()
+	var locked := Unlocks.locked_cards(p)
+	for id in [&"patient_line", &"ice_in_the_veins", &"send_it", &"mirror_move"]:
+		assert_true(locked.has(id), "%s starts locked" % id)
+	for id in [&"climbing_helmet", &"down_mittens", &"insulated_boots", &"locking_carabiner", &"grit", &"warm_hands", &"dig_deep", &"pace_yourself", &"pitch_by_pitch"]:
+		assert_false(Unlocks.lockable_cards().has(id), "%s (a hazard answer or common) is open from the start" % id)
+	assert_eq(Unlocks.milestone_for_card(&"mirror_move").id, &"summit")
+	assert_eq(Unlocks.reward_text(Unlocks.milestone(&"summit")), "the Unstoppable Pace and Mirror Move cards")
+	p.unlocked.append("finish_3_runs")
+	var still := Unlocks.locked_cards(p)
+	assert_false(still.has(&"patient_line"), "opens with Guide Rope")
+	assert_false(still.has(&"guide_rope"))
+	assert_true(still.has(&"mirror_move"))
