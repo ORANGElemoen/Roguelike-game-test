@@ -16,6 +16,13 @@ const GROUND := "res://assets/environments/scenery/ground.glb"
 const FAR_RANGE := "res://assets/environments/scenery/far_range.glb"
 const PINE_A := "res://assets/environments/scenery/pine_a.glb"
 const PINE_B := "res://assets/environments/scenery/pine_b.glb"
+const PINE_A_CARDS := "res://assets/environments/scenery/pine_a_cards.glb"
+const PINE_B_CARDS := "res://assets/environments/scenery/pine_b_cards.glb"
+const BROADLEAF_A := "res://assets/environments/scenery/broadleaf_a.glb"
+const BROADLEAF_B := "res://assets/environments/scenery/broadleaf_b.glb"
+const SHRUB_A := "res://assets/environments/scenery/shrub_a.glb"
+const SHRUB_B := "res://assets/environments/scenery/shrub_b.glb"
+const SHRUB_DEAD := "res://assets/environments/scenery/shrub_dead.glb"
 const BOULDER := "res://assets/environments/scenery/boulder.glb"
 const ICE_SHARD := "res://assets/environments/scenery/ice_shard.glb"
 const ICE_SEEP := "res://assets/environments/scenery/ice_seep.glb"
@@ -75,20 +82,35 @@ static func dress(scene: Node3D, act: ActDefinition) -> void:
 		&"glacier":
 			_scatter(root, rng, faces, [ICE_SHARD], 12, half_w, 0.7, 1.5)
 			_scatter(root, rng, faces, [BOULDER], 10, half_w, 0.6, 1.3)
+			_scatter(root, rng, faces, [SHRUB_DEAD], 9, half_w, 0.8, 1.4)
 			_ice_on_wall(root, scene, rng, half_w, crest)
 		&"summit_ridge":
 			_scatter(root, rng, faces, [BOULDER], 12, half_w, 0.6, 1.5)
 			_scatter(root, rng, faces, [ICE_SHARD], 6, half_w, 0.6, 1.2)
+			_scatter(root, rng, faces, [SHRUB_DEAD], 6, half_w, 0.8, 1.3)
 			_cornices(root, scene, half_w, crest)
 		_:
-			_scatter(root, rng, faces, [PINE_A, PINE_B], 34, half_w, 0.75, 1.35)
+			# Pines with needle cards, hand-modelled broadleaf trees and shrubs
+			# (Blender job 4, 22 Dec 2026) beside the code-grown trees.
+			_scatter(root, rng, faces, [PINE_A_CARDS, PINE_B_CARDS], 30, half_w, 0.75, 1.35)
+			_scatter(root, rng, faces, [BROADLEAF_A, BROADLEAF_B], 6, half_w, 0.8, 1.3)
+			_scatter(root, rng, faces, [SHRUB_A, SHRUB_B], 16, half_w, 0.8, 1.5)
 			_scatter(root, rng, faces, [BOULDER], 7, half_w, 0.5, 1.2)
+			# Shrubs and a broadleaf tree at each end of the wall, where the camera sees them.
+			for side: float in [-1.0, 1.0]:
+				var tx: float = side * (half_w + rng.randf_range(2.6, 3.6))
+				var tz: float = rng.randf_range(-3.0, -1.0)
+				_place(root, BROADLEAF_A if side < 0.0 else BROADLEAF_B, Vector3(tx, _ground_y(faces, tx, tz) - 0.08, tz), rng.randf_range(0, TAU), rng.randf_range(0.9, 1.2))
+				for i in 3:
+					var sx: float = side * (half_w + rng.randf_range(1.2, 3.4))
+					var sz: float = rng.randf_range(-0.8, 0.7)
+					_place(root, SHRUB_A if rng.randf() < 0.5 else SHRUB_B, Vector3(sx, _ground_y(faces, sx, sz) - 0.05, sz), rng.randf_range(0, TAU), rng.randf_range(0.9, 1.4))
 			# A few pines on the crest of the wall, against the sky.
 			for i in 5:
 				var x := rng.randf_range(-half_w + 0.6, half_w - 0.6)
 				if absf(x - _end_x(scene)) < 1.6:
 					continue
-				_place(root, PINE_B if rng.randf() < 0.6 else PINE_A, Vector3(x, crest - 0.25, rng.randf_range(-0.35, 0.05)),
+				_place(root, PINE_B_CARDS if rng.randf() < 0.6 else PINE_A_CARDS, Vector3(x, crest - 0.25, rng.randf_range(-0.35, 0.05)),
 						rng.randf_range(0, TAU), rng.randf_range(0.45, 0.8))
 
 	var cover: Color = act.cover_color if act != null else DEFAULT_COVER

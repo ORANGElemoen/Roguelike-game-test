@@ -53,11 +53,11 @@ The list below was saved for when Claude could run Blender on Orange's computer
 1. **Done.** Modelled camp lantern (`props/camp_lantern.glb`, emissive glass; the light and flicker stay in `ClimbLights`) and a base camp set: tent, stove and rope coil (`props/camp_*.glb`, `rope_coil.glb`), placed at the foot of each route by `ClimbLights.base_camp`. Built by `blender_source/props/build_camp_kit.py`.
 2. **Done.** Cliff pieces with deeper real geometry (`blender_source/environments/build_cliff_deep_kit.py`): `cliff_face_d` and `cliff_face_e` wall tiles with fissures 0.55 to 0.75 m deep (now among the tiles `RouteStage` picks from), and `cliff_overhang`, a rock roof placed on the wall by `SceneryStage._overhangs` away from the climb line. Their shadow-map shadows now follow the carved relief up close. The rock shader's own carving still draws on top.
 3. Not started, waits for the concept art: a rigged climber with a proper headlamp housing.
-4. Not started: hand-modelled broadleaf trees and shrubs, and pine needle cards.
+4. **Done.** Hand-modelled broadleaf trees and shrubs, and pine needle cards (`blender_source/environments/build_tree_kit.py`): `broadleaf_a/b`, `shrub_a/b`, a bare `shrub_dead` for Acts II and III, and `pine_a_cards` / `pine_b_cards`, the existing pines with alpha-masked needle cards that the climbing view now uses. All placed by `SceneryStage.dress`; the code-grown trees stay. The map still uses the plain pines.
 5. **Done.** Ice formations for Act II (`ice_icicles`, `ice_icicles_small`, `ice_seep`) and a cornice for Act III (`crest_cornice`), built by `blender_source/environments/build_ice_kit.py` and dressed on by `SceneryStage._ice_on_wall` and `SceneryStage._cornices`. The spindrift does not yet tear off the cornice; it is a static piece for now.
 6. Not started, only if wanted: waterfall, pool or wooden deck, with the reflection and flow-map shaders that were skipped.
 
-Previews: `documentation/previews/camp_kit.png`, `ice_kit.png`, `cliff_deep_kit.png`, and in the game `documentation/previews/blender_jobs/`.
+Previews: `documentation/previews/camp_kit.png`, `ice_kit.png`, `cliff_deep_kit.png`, `tree_kit.png`, and in the game `documentation/previews/blender_jobs/`.
 
 ## Screenshots
 

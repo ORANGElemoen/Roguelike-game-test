@@ -174,7 +174,27 @@ def cliff_preview():
     render("cliff_deep_kit.png")
 
 
-PREVIEWS = {"cliff": cliff_preview, "climber": climber_preview, "route": route_preview, "camp": camp_preview, "ice": ice_preview}
+def tree_preview():
+    P.reset_scene()
+    setup_render(1280, 720)
+    S = "environments/scenery/"
+    import_glb(S + "pine_a.glb", (-6.2, 0, 0))
+    import_glb(S + "pine_a_cards.glb", (-2.8, 0, 0))
+    import_glb(S + "broadleaf_a.glb", (1.0, 0, 0))
+    import_glb(S + "broadleaf_b.glb", (4.8, 0, 0), math.radians(70))
+    import_glb(S + "shrub_a.glb", (-0.6, -2.6, 0))
+    import_glb(S + "shrub_b.glb", (2.4, -2.6, 0), math.radians(40))
+    import_glb(S + "shrub_dead.glb", (3.8, -2.6, 0))
+    import_glb(S + "pine_b.glb", (-7.8, -2.6, 0))
+    import_glb(S + "pine_b_cards.glb", (-4.6, -2.6, 0))
+    ground(30, mat="sandstone_dark")
+    sun((55, 10, 35), energy=3.5)
+    sun((65, 0, -140), energy=1.0, color=(0.7, 0.8, 1.0))
+    camera((-0.5, -16.0, 3.2), (-0.5, 0.0, 2.0), lens=40)
+    render("tree_kit.png")
+
+
+PREVIEWS = {"tree": tree_preview, "cliff": cliff_preview, "climber": climber_preview, "route": route_preview, "camp": camp_preview, "ice": ice_preview}
 
 if __name__ == "__main__":
     # Optional: name the previews to render after "--", e.g.  blender -b -P render_previews.py -- camp ice
