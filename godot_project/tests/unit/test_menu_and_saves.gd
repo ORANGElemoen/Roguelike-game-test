@@ -145,6 +145,32 @@ func test_settings_save_load_and_clamp() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS))
 
 
+func test_graphics_setting_saves_and_clamps() -> void:
+	_use_test_files()
+	GameSettings.reset_to_defaults()
+	assert_eq(GameSettings.graphics, GraphicsQuality.Level.HIGH, "High by default")
+	GameSettings.set_graphics(7)
+	assert_eq(GameSettings.graphics, GraphicsQuality.Level.HIGH, "capped at High")
+	GameSettings.set_graphics(GraphicsQuality.Level.LOW)
+	GameSettings.save_settings()
+	GameSettings.reset_to_defaults()
+	GameSettings.load_settings()
+	assert_eq(GameSettings.graphics, GraphicsQuality.Level.LOW, "Low was saved")
+	GameSettings.reset_to_defaults()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS))
+
+
+func test_graphics_levels_only_add_effects() -> void:
+	var low := GraphicsQuality.knobs(GraphicsQuality.Level.LOW)
+	var mid := GraphicsQuality.knobs(GraphicsQuality.Level.MEDIUM)
+	var high := GraphicsQuality.knobs(GraphicsQuality.Level.HIGH)
+	assert_false(low["volumetric"] or low["ssao"], "Low skips the heavy screen effects")
+	assert_true(high["volumetric"] and high["ssao"] and high["ssil"], "High has them all")
+	for key in ["pom_steps", "pom_shadow_steps", "particles", "sun_angle", "shadow_size"]:
+		assert_true(float(low[key]) <= float(mid[key]) and float(mid[key]) <= float(high[key]), "%s rises with the level" % key)
+	assert_eq(GraphicsQuality.level_name(1), "Medium")
+
+
 func test_run_stats() -> void:
 	var e := ExpeditionState.create(_config(), 4)
 	var stats := RunStats.begin(e)
