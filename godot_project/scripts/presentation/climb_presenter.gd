@@ -11,17 +11,23 @@ extends Node
 signal beat_animation_finished(resolution: BeatResolution)
 ## Emitted as each beat's animation starts (the audio times its sounds to it).
 signal beat_started(resolution: BeatResolution)
+## Emitted as something happens part-way through: &"slip" (a foot popped),
+## &"fall" (he came off), &"land" (he hit the ground) and &"top_slip" (a
+## stumble at the top for a missed target). [param resolution] is the
+## beat's, or null at the end of a section.
+signal moment(kind: StringName, resolution: BeatResolution)
 
 @export var path: Path3D
 @export var follow: PathFollow3D
 @export var animator: ClimberAnimator
 ## Node that is offset for slips and falls (child of the PathFollow3D).
 @export var climber_root: Node3D
-## Seconds per movement beat at speed 1.
 ## Curve point index where each beat ends. Empty = one point per beat.
 @export var beat_end_points: PackedInt32Array = PackedInt32Array()
+## Seconds per movement beat at speed 1.
 @export var beat_duration: float = 1.2
-@export var rest_duration: float = 1.6
+## Seconds for a rest beat (mantle, turn, sit, stand) at speed 1.
+@export var rest_duration: float = 2.2
 
 var playback_speed: float = 1.0:
 	set(value):
@@ -37,7 +43,9 @@ func reset_to_start() -> void:
 	follow.progress = 0.0
 	climber_root.position = Vector3.ZERO
 	climber_root.rotation = Vector3(0, PI, 0)
+	animator.grand = false
 	animator.set_state(ClimberAnimator.State.IDLE)
+	animator.snap_next_pose()
 
 
 func beat_count_on_path() -> int:
@@ -63,64 +71,162 @@ func offset_for_point(index: int) -> float:
 
 
 ## Animates one resolved beat. Await it.
+##
+## Animation pass (22 Dec 2026): a beat is one or more climbing moves. In
+## each the climber reaches, then pulls, and only rises up the route on the
+## pull ([method move_progress]), so the body surges and pauses. Slips,
+## falls and rest ledges are timed so that [signal moment] fires as they
+## happen (the camera shakes and Jeff speaks then); the audio's timings
+## (slip at half the beat, the fall's rope whip just before) still match.
 func play_beat(r: BeatResolution) -> void:
 	var from := offset_for_beat_end(r.beat_index - 1)
 	var to := offset_for_beat_end(r.beat_index)
 	var d := (rest_duration if r.beat.is_rest() else beat_duration) / playback_speed
+	var lead := 1 if posmod(r.beat_index, 2) == 0 else -1
 	beat_started.emit(r)
 	_kill_tween()
 	_tween = create_tween()
 	match r.outcome:
 		BeatResolution.Outcome.SUCCESS, BeatResolution.Outcome.PERFECT:
-			animator.set_state(ClimberAnimator.State.REACH if r.beat.is_difficult else ClimberAnimator.State.CLIMB)
-			_tween.tween_property(follow, "progress", to, d).from(from).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			if r.beat.is_difficult:
+				# One big move: a deeper reach and a harder pull.
+				_tween.tween_method(_drive_moves.bind(from, to, 1, lead, ClimberAnimator.State.REACH), 0.0, 1.0, d)
+			else:
+				_tween.tween_method(_drive_moves.bind(from, to, 2, lead, ClimberAnimator.State.CLIMB), 0.0, 1.0, d)
 		BeatResolution.Outcome.SLIP:
-			animator.set_state(ClimberAnimator.State.CLIMB)
-			var mid := lerpf(from, to, 0.6)
-			_tween.tween_property(follow, "progress", mid, d * 0.5).from(from)
-			_tween.tween_callback(animator.set_state.bind(ClimberAnimator.State.SLIP))
-			_tween.tween_property(climber_root, "position:y", -0.45, d * 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			_tween.tween_interval(d * 0.25)
-			_tween.tween_callback(animator.set_state.bind(ClimberAnimator.State.CLIMB))
-			_tween.tween_property(climber_root, "position:y", 0.0, d * 0.3)
-			_tween.tween_property(follow, "progress", to, d * 0.5)
+			var mid := lerpf(from, to, 0.45)
+			_tween.tween_method(_drive_moves.bind(from, mid, 1, lead, ClimberAnimator.State.CLIMB), 0.0, 1.0, d * 0.45)
+			_tween.tween_callback(moment.emit.bind(&"slip", r))
+			_tween.tween_method(_drive_slip.bind(mid, to, lead), 0.0, 1.0, d * 0.55)
 		BeatResolution.Outcome.FALL:
-			animator.set_state(ClimberAnimator.State.CLIMB)
-			var mid := lerpf(from, to, 0.5)
-			_tween.tween_property(follow, "progress", mid, d * 0.5).from(from)
-			_tween.tween_callback(animator.set_state.bind(ClimberAnimator.State.FALL))
-			_tween.tween_method(_fall_to_ground, 0.0, 1.0, d * 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			var mid := lerpf(from, to, 0.4)
+			_tween.tween_method(_drive_moves.bind(from, mid, 1, lead, ClimberAnimator.State.CLIMB), 0.0, 1.0, d * 0.45)
+			_tween.tween_callback(_start_fall.bind(r))
+			_tween.tween_method(_drive_fall.bind(0.0), 0.0, 1.0, d * 1.25)
+			_tween.tween_callback(_land.bind(r))
 		BeatResolution.Outcome.SAFE:
-			# The longer way round: steady climbing, a bit slower.
-			animator.set_state(ClimberAnimator.State.CLIMB)
-			_tween.tween_property(follow, "progress", to, d * 1.4).from(from).set_trans(Tween.TRANS_SINE)
+			# The longer way round: three steady moves, a bit slower.
+			_tween.tween_method(_drive_moves.bind(from, to, 3, lead, ClimberAnimator.State.CLIMB), 0.0, 1.0, d * 1.4)
 		BeatResolution.Outcome.REST:
-			animator.set_state(ClimberAnimator.State.CLIMB)
-			_tween.tween_property(follow, "progress", to, d * 0.5).from(from)
+			# Mantle onto the ledge, turn round and sit with the legs over
+			# the edge, then stand and face the wall again.
+			_tween.tween_method(_drive_moves.bind(from, to, 1, lead, ClimberAnimator.State.CLIMB), 0.0, 1.0, d * 0.35)
 			_tween.tween_callback(animator.set_state.bind(ClimberAnimator.State.REST))
-			_tween.tween_interval(d * 0.5)
+			_tween.tween_property(climber_root, "rotation:y", REST_YAW, d * 0.12).set_trans(Tween.TRANS_SINE)
+			_tween.tween_interval(d * 0.4)
+			_tween.tween_callback(animator.set_state.bind(ClimberAnimator.State.HANG))
+			_tween.tween_property(climber_root, "rotation:y", PI, d * 0.13).set_trans(Tween.TRANS_SINE)
 		_:
-			_tween.tween_property(follow, "progress", to, d).from(from)
+			_tween.tween_method(_drive_moves.bind(from, to, 2, lead, ClimberAnimator.State.CLIMB), 0.0, 1.0, d)
 	await _tween.finished
+	if r.outcome != BeatResolution.Outcome.FALL:
+		animator.set_state(ClimberAnimator.State.HANG)
 	beat_animation_finished.emit(r)
 
 
-func play_finish(completed: bool) -> void:
-	if completed:
-		animator.set_state(ClimberAnimator.State.CELEBRATE)
-		climber_root.rotation.y = 0.0  # turn to face the camera at the top
+## The end of a section. [param completed]: he reached the top and passed.
+## With [param result]: a missed points target is a stumble at the top (or,
+## when it took the last Grip, a stumble and a fall); beating the target
+## well is a bigger celebration. Await it.
+func play_finish(completed: bool, result: EncounterResult = null, grand: bool = false) -> void:
 	_kill_tween()
 	_tween = create_tween()
-	_tween.tween_interval(1.0 / playback_speed)
+	var missed := result != null and result.target_points > 0 and not result.target_met
+	if completed:
+		if missed:
+			animator.set_state(ClimberAnimator.State.TOP_SLIP)
+			moment.emit(&"top_slip", null)
+			_tween.tween_property(climber_root, "rotation:y", FACE_CAMERA_YAW + 0.5, 0.3 / playback_speed).set_trans(Tween.TRANS_SINE)
+			_tween.tween_interval(1.0 / playback_speed)
+		else:
+			animator.grand = grand or (result != null and result.target_ratio() >= 1.25)
+			animator.set_state(ClimberAnimator.State.CELEBRATE)
+			# Turn round to face the camera at the top.
+			_tween.tween_property(climber_root, "rotation:y", FACE_CAMERA_YAW, 0.3 / playback_speed).set_trans(Tween.TRANS_SINE)
+			_tween.tween_interval(0.9 / playback_speed)
+	elif result != null and result.slip_grip_lost > 0 and animator.state != ClimberAnimator.State.DOWN:
+		# The slip for a missed target took the last Grip: he stumbles at
+		# the top, slides back over the edge and falls.
+		animator.set_state(ClimberAnimator.State.TOP_SLIP)
+		moment.emit(&"top_slip", null)
+		_tween.tween_interval(0.35 / playback_speed)
+		_tween.tween_callback(_start_fall.bind(null))
+		_tween.tween_method(_drive_fall.bind(0.9), 0.0, 1.0, 1.4 / playback_speed)
+		_tween.tween_callback(_land.bind(null))
+		_tween.tween_interval(0.4 / playback_speed)
+	else:
+		_tween.tween_interval(1.0 / playback_speed)
 	await _tween.finished
 
 
-## t goes 0 → 1: drop from the current height to the ground (y = 0 in world).
-func _fall_to_ground(t: float) -> void:
-	var height := follow.global_position.y
-	climber_root.position.y = -height * t
-	climber_root.position.z = 0.6 * t
-	climber_root.rotation.x = -1.2 * t
+## Yaw (climber_root.rotation.y) facing the camera, and sitting on a ledge.
+const FACE_CAMERA_YAW := 0.45
+const REST_YAW := PI - 1.75
+
+## Progress through one climbing move ([param u] 0 to 1) as a share of the
+## move's height: almost still while reaching, rising on the pull.
+static func move_progress(u: float) -> float:
+	return smoothstep(0.3, 0.95, clampf(u, 0.0, 1.0))
+
+
+## Height through [param moves] moves, [param t] 0 to 1 over them all.
+static func moves_progress(t: float, moves: int) -> float:
+	var total := clampf(t, 0.0, 1.0) * moves
+	var m := mini(floori(total), moves - 1)
+	return (m + move_progress(total - m)) / float(moves)
+
+
+func _drive_moves(t: float, from: float, to: float, moves: int, lead: int, state: ClimberAnimator.State) -> void:
+	follow.progress = lerpf(from, to, moves_progress(t, moves))
+	if state == ClimberAnimator.State.REACH:
+		animator.drive(state, t, lead)
+	else:
+		animator.drive(state, minf(t * moves, moves - 0.0001), lead)
+
+
+## The slip after the first move: drop (the foot popped), hang, pull back
+## up, then finish the beat with a quick move.
+func _drive_slip(t: float, mid: float, to: float, lead: int) -> void:
+	animator.drive(ClimberAnimator.State.SLIP, t, lead)
+	var drop := smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.42, 0.62, t))
+	var bounce := sin(clampf((t - 0.12) / 0.3, 0.0, 1.0) * PI * 2.0) * 0.05 * (1.0 - smoothstep(0.42, 0.62, t))
+	climber_root.position.y = -0.42 * drop + bounce
+	follow.progress = lerpf(mid, to, move_progress((t - 0.6) / 0.4))
+
+
+var _fall_from: Vector3 = Vector3.ZERO
+var _fall_yaw: float = PI
+
+
+func _start_fall(r: BeatResolution) -> void:
+	_fall_from = climber_root.position
+	_fall_yaw = climber_root.rotation.y
+	animator.set_state(ClimberAnimator.State.FALL)
+	moment.emit(&"fall", r)
+
+
+## [param t] 0 to 1: he pushes off the wall, tumbles backwards and drops to
+## the ground (y = 0 in world), landing on his back. [param tip] 0 is a
+## fall off the wall, up to 1 off the top (he drifts further out).
+func _drive_fall(t: float, tip: float) -> void:
+	var push := smoothstep(0.0, 0.18, t)
+	var drop := clampf((t - 0.12) / 0.78, 0.0, 1.0)
+	var land := smoothstep(0.9, 1.0, t)
+	var height := follow.global_position.y + _fall_from.y  # how far he falls
+	var ground := -follow.global_position.y + 0.12
+	climber_root.position.y = lerpf(_fall_from.y + 0.15 * push * (1.0 - drop), ground, drop * drop)
+	climber_root.position.z = _fall_from.z + 0.7 * push + (0.5 + 0.4 * tip) * drop
+	climber_root.position.x = _fall_from.x
+	# Tumble backwards (head away from the wall), then come to rest on his back.
+	var spin := lerpf(0.0, -0.6, push) + -2.2 * drop * clampf(height / 6.0, 0.4, 1.0)
+	climber_root.rotation.x = lerpf(spin, -1.5, land)
+	climber_root.rotation.y = _fall_yaw
+	climber_root.rotation.z = 0.25 * sin(drop * PI) * (1.0 - land)
+
+
+func _land(r: BeatResolution) -> void:
+	animator.set_state(ClimberAnimator.State.DOWN)
+	moment.emit(&"land", r)
 
 
 func _kill_tween() -> void:

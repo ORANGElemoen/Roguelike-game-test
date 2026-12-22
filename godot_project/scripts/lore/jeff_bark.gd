@@ -34,9 +34,11 @@ func say(line: String, speed: float = 1.0) -> void:
 	var w := minf(MAX_W, UIStyle.body_bold().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 28.0)
 	var h := UIStyle.text_height(line, UIStyle.body_bold(), 15, w - 24.0) + 18.0
 	size = Vector2(w, h)
+	# Minimum width first: a label can't be sized below its old minimum, so a
+	# short line after a long one used to sit off to the right of its bubble.
+	_label.custom_minimum_size.x = w - 24.0
 	_label.position = Vector2(12, 9)
 	_label.size = Vector2(w - 24.0, h - 18.0)
-	_label.custom_minimum_size.x = w - 24.0
 	_hold = HOLD / maxf(1.0, speed * 0.75)
 	_time = 0.0
 	visible = true
