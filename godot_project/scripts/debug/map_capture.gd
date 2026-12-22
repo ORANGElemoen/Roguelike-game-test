@@ -70,7 +70,7 @@ func _run() -> void:
 	game.expedition.score = 48210
 	game.expedition.sections_climbed = 15
 	game.expedition.current_id = summit.id
-	game.expedition.end_reason = "You reached the summit."
+	game.expedition.end_reason = LoreText.SUMMIT_REASON
 	ms.refresh(false)
 	await _wait(0.6)
 	await _shot("12_summit_reached")
