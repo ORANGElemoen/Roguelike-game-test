@@ -8,7 +8,7 @@ extends RefCounted
 ## act's cover colour.
 ##
 ## Runs for both the authored Broken Ridge and generated sections, after
-## RouteStage. Presentation only: the simulation never reads any of it.
+## RouteStage. Ends by adding the effects (FoliageKit, EffectsRig). Presentation only: the simulation never reads any of it.
 ## Scenery is kept out of the way of the climb: nothing is placed between
 ## the camera and the wall.
 
@@ -29,7 +29,7 @@ static func dress(scene: Node3D, act: ActDefinition) -> void:
 	var id: StringName = act.id if act != null else &"lower_slopes"
 	var env_node: WorldEnvironment = scene.get_node_or_null("WorldEnvironment")
 	if env_node:
-		env_node.environment = ActMood.make_environment(mood)
+		env_node.environment = ActMood.make_environment(mood, 1.0, true)
 	var sun: DirectionalLight3D = scene.get_node_or_null("Sun")
 	if sun:
 		var fill: DirectionalLight3D = scene.get_node_or_null("Fill")
@@ -85,6 +85,11 @@ static func dress(scene: Node3D, act: ActDefinition) -> void:
 	recolour(root, act, cover, ground_col, mood["far_rock"])
 	# The wall and ledges: cover only (RouteStage already recoloured the rock).
 	recolour(terrain, null, cover, ground_col, mood["far_rock"], root)
+
+	# Effects pass: code-grown trees, ferns and vines, then the carved rock
+	# surfaces, weather and lights (EffectsRig).
+	FoliageKit.decorate(root, scene, id, rng, faces, half_w, crest)
+	EffectsRig.install(scene, act, faces, half_w, crest)
 
 
 ## Scatters [param count] props around the wall: on the ground to either

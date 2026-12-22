@@ -236,6 +236,15 @@ Presentation only; the simulation never reads any of it.
 - `MenuArt` draws the Blender-rendered menu layers (`assets/ui/menu/*.webp`) with mouse parallax and a slow sway, code clouds between the massif and the forest, motes in front and a soft shade behind the title. Without the images it falls back to the old code-drawn picture.
 - Screenshots of all of it: `godot --path godot_project --resolution 1280x720 -s res://scripts/debug/art_capture.gd -- --out=<folder> --seed=7` (menu, map in each act, a climb in each act, the Broken Ridge). Forward+ needs Vulkan; on a server, Mesa's lavapipe works under `xvfb-run -a`.
 
+### Lighting, effects and weather (effects pass, 22 Dec 2026)
+
+Code and shaders only, no new Blender assets. Details, tuning knobs and the Blender list are in `documentation/EFFECTS.md`.
+
+- `scripts/presentation/effects/`: `GraphicsQuality` (the Graphics setting, Low / Medium / High), `ProceduralTextures` (noise, sprites and foliage drawn in code), `SurfaceFX` (swaps the kit's `mat_sandstone*`, `mat_rock_grey`, `mat_cover`, `mat_ground`, `mat_bark` for shaders), `FoliageKit` (fractal trees, ferns, vines), `WeatherFX` (snow, motes, wind streaks, spindrift, mist, ground fog), `ClimbLights` (headlamp, lanterns), `EffectsRig` (the climbing view's "Effects" node that puts it together and runs gusts and flicker).
+- Shaders in `assets/shaders/`: `rock_surface` (carved beds and joints by parallax occlusion, crack shadows traced toward the sun, moss and snow), `ground_surface`, `bark_surface`, `foliage_card` (alpha cut-out, sway), `soft_particle`.
+- `SceneryStage.dress` ends with `FoliageKit.decorate` and `EffectsRig.install`. `ActMood.make_environment(mood, fog_scale, climb)` reads the Graphics level: SSAO, SSIL, volumetric haze (climb only) and the sun's size for soft shadows. Snowfall moved from `RouteStage` to `WeatherFX` (same node name, `Camera/Snowfall`).
+- Screenshots: `godot --path godot_project --resolution 1280x720 -s res://scripts/debug/effects_capture.gd -- --out=<folder> --levels`.
+
 ## 4. Resolution rules (all PROPOSALS, numbers are placeholders)
 
 - **Deterministic.** No dice. Outcomes come from resources, beat data, preparation and cards, as the doc asks.

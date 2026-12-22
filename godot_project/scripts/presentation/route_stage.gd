@@ -3,7 +3,8 @@ extends RefCounted
 ## Builds the climbing view's set for a generated section: the climb path
 ## (one curve point per beat), cliff faces stacked to the route's height,
 ## ledges under hard moves and resting ledges, loose rock at hazards, and
-## the act's look (rock colour, sky, ground, snowfall).
+## the act's look (rock colour, sky, ground). Snow and other weather come
+## from EffectsRig.
 ##
 ## Hand-made sections (The Broken Ridge) keep their authored set; this is
 ## only used when the scene is given another route. Presentation only: the
@@ -113,8 +114,7 @@ static func apply_look(scene: Node3D, act: ActDefinition, set_root: Node3D = nul
 		ground.material_override = m
 	if set_root != null and not act.rock_color.is_equal_approx(KIT_ROCK):
 		_recolour(set_root, act)
-	if act.snowfall > 0.0:
-		_add_snowfall(scene, act.snowfall)
+	# Snowfall: EffectsRig adds it (WeatherFX) with the rest of the weather.
 
 
 static func _place(parent: Node3D, path: String, pos: Vector3, yaw: float = 0.0, s: float = 1.0) -> Node3D:
@@ -151,38 +151,3 @@ static func _recolour(root: Node, act: ActDefinition) -> void:
 					copy.albedo_color = Color(act.rock_color.r * k, act.rock_color.g * k, act.rock_color.b * k)
 				cache[mat] = copy
 			mi.set_surface_override_material(s, cache[mat])
-
-
-static func _add_snowfall(scene: Node3D, amount: float) -> void:
-	var cam: Node3D = scene.get_node_or_null("Camera")
-	if cam == null or cam.get_node_or_null("Snowfall"):
-		return
-	var p := CPUParticles3D.new()
-	p.name = "Snowfall"
-	p.amount = int(80 + 320 * amount)
-	p.lifetime = 4.0
-	p.preprocess = 4.0
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	# Keep flakes 4.5 to 9.5 m in front of the camera so none pass right
-	# by the lens as big blobs.
-	p.emission_box_extents = Vector3(9, 0.5, 2.5)
-	p.position = Vector3(0, 5, -7)
-	p.direction = Vector3(-0.4, -1, 0)
-	p.spread = 12.0
-	p.gravity = Vector3(-0.6, -1.2, 0)
-	p.initial_velocity_min = 0.6
-	p.initial_velocity_max = 1.4
-	p.scale_amount_min = 0.025
-	p.scale_amount_max = 0.05
-	var mesh := SphereMesh.new()
-	mesh.radius = 1.0
-	mesh.height = 2.0
-	mesh.radial_segments = 6
-	mesh.rings = 3
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1, 1, 1, 0.9)
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mesh.material = m
-	p.mesh = mesh
-	p.local_coords = false
-	cam.add_child(p)

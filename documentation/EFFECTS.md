@@ -1,0 +1,76 @@
+# Lighting, effects and weather (effects pass, 22 Dec 2026)
+
+Orange's list, item by item, and what the game does now. Everything here is
+Godot code and shaders on Forward+; no new Blender models were made. Planar
+reflections (7) and flow maps (8) were dropped at Orange's request, since the
+game has no pool or river.
+
+| # | Effect | In the game now | Where |
+|---|--------|-----------------|-------|
+| 1 | Carved cracks | Sandstone beds with a lip above each bedding line and a groove under it, plus vertical joints in places, carved by parallax occlusion mapping (Godot 4 has no tessellation, so this is the displacement stand-in). | `assets/shaders/rock_surface.gdshader` |
+| 2 | Fractal trees | Trunks that split into 2 or 3 limbs, five levels deep, with leaf cards at the tips (Act I) or bare snags (Acts II and III). | `FoliageKit.tree_mesh` |
+| 3 | Alpha-masked cards | Leaf clusters, fern fronds and hanging vines drawn in code and cut out by alpha; they sway, harder in gusts, and cast cut-out shadows. | `ProceduralTextures`, `foliage_card.gdshader` |
+| 4 | Procedural textures | Rock grain, bed colours, joints, moss, snow, soil, pebbles and bark grain from noise made at start-up. | `ProceduralTextures.rock_noise`, `rock/ground/bark_surface.gdshader` |
+| 5 | Soft shadows | The sun has a real size (PCSS), so a ledge's shadow is crisp where it starts and softer further down. Inside the carved relief, the rock shader traces the sun through the height field, so each bed's lip shades the groove under it: higher cracks throw shadows onto lower ones. | `ActMood.light`, `rock_surface.gdshader` `light()` |
+| 6 | Ambient occlusion | Stronger SSAO, plus carved grooves darkened in the shader, plus SSIL (warm light bouncing off the rock into the shade) on High. | `ActMood.make_environment` |
+| 9 | Particles | Snow that tumbles on turbulent air (Acts II and III), dust and pollen in the sun (Act I), wind gusts every 5 to 11 seconds with streaks across the view, spindrift torn off the crest, and slow mist along the foot of the wall. | `WeatherFX`, `EffectsRig` |
+| 10 | Volumetric lighting | Volumetric haze the sun lights up, with shafts where the wall, trees and climber block it, and a low fog bank at the foot of the wall. | `ActMood.make_environment`, `WeatherFX.ground_fog` |
+| 11 | Bloom and emissive | The climber's headlamp glows and lights a small pool on the rock; a camp lantern stands on every resting ledge and at the foot of each route, glowing and flickering. | `ClimbLights`, `EffectsRig` |
+
+## Graphics setting
+
+Settings has a new Graphics row: Low, Medium or High (the default). It
+applies at once, also mid-climb, and is saved with the other settings.
+
+| Knob | Low | Medium | High |
+|------|-----|--------|------|
+| Sun shadow map | 2048, soft low | 4096, soft medium | 4096, soft high |
+| Sun size (soft shadows) | off | 0.9° | 1.6° |
+| SSAO / SSIL | off / off | on / off | on / on |
+| Volumetric haze and fog bank | off | on (64×64) | on (128×96) |
+| Carved-crack steps / crack-shadow steps | 0 (bump only) / 0 | 12 / 6 | 24 / 10 |
+| Particles | 40% | 70% | 100% |
+| Lantern shadows | off | off | on |
+
+Not measured: the real frame rate on Orange's RTX 4050 laptop. The previews
+were rendered on a CPU (Mesa lavapipe), so they show the look, not the speed.
+If High stutters, Medium drops the costliest parts first.
+
+## Tuning
+
+- Rock relief: `carve_depth` (0.2 m), `strata_per_metre` (1.55), `crack_width`,
+  `strata_strength` in `rock_surface.gdshader`; `rock_grey` blocks use fewer beds.
+- Crack shadows: `shadow_softness`, `shadow_min_light` (only lights brighter than
+  this trace shadows, so the cool fill light doesn't).
+- Haze per act: `vol_density` and `shaft_energy` in `ActMood.MOODS`.
+- Gusts: `EffectsRig.GUST_MIN`, `GUST_MAX`, `GUST_LENGTH`.
+
+## Saved for Blender (on Orange's PC)
+
+These need modelling, so they wait until Claude can run on Orange's computer
+with Blender:
+
+1. A modelled camp lantern (now built from cylinders) and a base camp set:
+   tent, stove, rope coils, so the lanterns have somewhere to live.
+2. Cliff kit pieces with deeper real geometry for the biggest cracks and
+   overhangs, so their shadow-map shadows match the carved relief up close.
+3. A rigged climber with a proper headlamp housing (wait for the concept art).
+4. Hand-modelled broadleaf trees and shrubs to sit with the code-grown ones,
+   and pine needle cards for the existing pines.
+5. Ice formations (icicles, frozen seeps) for Act II, and cornices along the
+   crest for Act III that the spindrift can blow off.
+6. If a waterfall, pool or wooden deck is ever wanted, those pieces plus the
+   reflection and flow-map shaders that were skipped this time.
+
+## Screenshots
+
+`documentation/previews/effects_pass/`:
+
+- `before/` and `after/`: the same art-capture views (a climb in each act and
+  the Broken Ridge) on main at 92176f7 and with this pass.
+- `effects/`: each act with and without the HUD, a close look at the carved
+  beds (`*_cracks`), a wind gust (`*_gust`), Act I at each Graphics level and
+  the new Graphics row in Settings.
+
+Re-render with `godot --path godot_project --resolution 1280x720 -s
+res://scripts/debug/effects_capture.gd -- --out=<folder> --levels`.

@@ -10,6 +10,8 @@ var label_text: String = ""
 var min_value: float = 0.0
 var max_value: float = 1.0
 var step: float = 0.05
+## Snap to whole steps (a row of named levels, like Graphics).
+var whole_steps: bool = false
 var value: float = 0.5:
 	set(v):
 		value = clampf(snappedf(v, 0.0001), min_value, max_value)
@@ -55,9 +57,10 @@ func _draw() -> void:
 	if fr.size.x > 1.0:
 		draw_style_box(UIStyle.box(fill_color, 5), fr)
 		UIStyle.draw_vgradient(self, Rect2(fr.position + Vector2(2, 1), Vector2(maxf(0.0, fr.size.x - 4), 4)), Color(1, 1, 1, 0.25), Color(1, 1, 1, 0))
-	# Ticks every quarter.
-	for i in range(1, 4):
-		var x := t.position.x + t.size.x * i / 4.0
+	# Ticks every quarter, or at each level.
+	var ticks := roundi((max_value - min_value) / step) if whole_steps else 4
+	for i in range(1, ticks):
+		var x := t.position.x + t.size.x * i / float(ticks)
 		draw_line(Vector2(x, t.end.y + 4), Vector2(x, t.end.y + 7), Color(UIStyle.CREAM_DIM, 0.4), 1.0)
 	UIStyle.draw_gem(self, Vector2(t.position.x + t.size.x * fraction(), t.get_center().y), 8.0, UIStyle.GOLD if focused else UIStyle.PARCHMENT, UIStyle.BURNT_DEEP)
 	var vt: String = formatter.call(value)
@@ -87,6 +90,8 @@ func nudge(dir: int) -> void:
 
 
 func set_value_and_notify(v: float) -> void:
+	if whole_steps:
+		v = min_value + roundf((v - min_value) / step) * step
 	var old := value
 	value = v
 	if not is_equal_approx(old, value):

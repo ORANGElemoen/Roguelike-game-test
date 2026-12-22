@@ -38,6 +38,7 @@ func _run() -> void:
 		"enter_on_the_map_with_nothing_picked_picks_a_point",
 		"a_duplicate_reward_asks_merge_or_keep_both",
 		"a_duplicate_at_the_trader_can_merge",
+		"every_act_gets_its_effects_and_graphics_rebuilds_them",
 	]:
 		_total += 1
 		_scenario = name
@@ -491,6 +492,68 @@ func enter_on_the_map_with_nothing_picked_picks_a_point() -> void:
 
 
 # ---- Helpers ---------------------------------------------------------------------------
+
+## Effects pass: each act's climb gets carved rock, weather and lights, and
+## changing the Graphics setting mid-climb rebuilds the weather at once.
+func every_act_gets_its_effects_and_graphics_rebuilds_them() -> void:
+	var keep_path := GameSettings.path
+	GameSettings.path = "user://test_flow_effects_settings.cfg"
+	GameSettings.set_graphics(GraphicsQuality.Level.HIGH)
+	for act in 3:
+		var node: MapNode = null
+		for n in game.expedition.map.nodes:
+			if n.act == act and n.kind == MapNode.Kind.CLIMB and not n.is_set_piece and n.route != null:
+				node = n
+				break
+		_check(node != null, "act %d has a generated climb" % (act + 1))
+		if node == null:
+			continue
+		var enc: Node = load("res://scenes/climbing/climbing_encounter.tscn").instantiate()
+		enc.route = node.route
+		enc.deck = game.expedition.deck
+		enc.expedition_mode = true
+		enc.standalone_rewards = false
+		enc.start_state = game.expedition.make_run_state()
+		enc.act = game.config.acts[act]
+		root.add_child(enc)
+		await _frames(3)
+		var rig: EffectsRig = enc.get_node_or_null("Effects")
+		_check(rig != null, "act %d: the Effects node is there" % (act + 1))
+		if rig == null:
+			enc.queue_free()
+			await _frames(2)
+			continue
+		var rock := 0
+		for m in rig.surface_materials:
+			if m.shader == SurfaceFX.ROCK_SHADER:
+				rock += 1
+		_check(rock >= 2, "act %d: rock and cover use the carved rock shader" % (act + 1))
+		_check(rig.lantern_lights.size() >= 1, "act %d: at least the foot-of-route lantern" % (act + 1))
+		_check(rig.headlamp != null, "act %d: the climber's headlamp is lit" % (act + 1))
+		var cam: Node = enc.get_node("Camera")
+		var snowy: bool = game.config.acts[act].snowfall > 0.0
+		_check((cam.get_node_or_null("Snowfall") != null) == snowy, "act %d: snow only on the snowy acts" % (act + 1))
+		_check(cam.get_node_or_null("WindStreaks") != null, "act %d: wind streaks are ready" % (act + 1))
+		var env: Environment = enc.get_node("WorldEnvironment").environment
+		_check(env.ssao_enabled and env.volumetric_fog_enabled, "act %d: High has SSAO and volumetric haze" % (act + 1))
+		rig.gust()
+		await _frames(2)
+		_check(rig.gusting() and rig.streaks.emitting, "act %d: a gust sends streaks" % (act + 1))
+		if snowy:
+			var before: int = (cam.get_node("Snowfall") as GPUParticles3D).amount
+			GameSettings.set_graphics(GraphicsQuality.Level.LOW)
+			await _frames(2)
+			var flakes: GPUParticles3D = cam.get_node_or_null("Snowfall")
+			_check(flakes != null and flakes.amount < before, "Low graphics: fewer snowflakes, rebuilt live")
+			env = enc.get_node("WorldEnvironment").environment
+			_check(not env.ssao_enabled and not env.volumetric_fog_enabled, "Low graphics: no SSAO or volumetric haze")
+			GameSettings.set_graphics(GraphicsQuality.Level.HIGH)
+			await _frames(2)
+		enc.queue_free()
+		await _frames(3)
+	GameSettings.reset_to_defaults()
+	GameSettings.path = keep_path
+
 
 func _start_game(seed: int) -> void:
 	game = load(EXPEDITION_SCENE).instantiate()
