@@ -58,7 +58,7 @@ func refresh() -> void:
 		_sentence.size = Vector2(W - 32, sh)
 		# The label can wrap onto one more line than the font measure says
 		# (long sentences, e.g. a major challenge's rules): use its own count.
-		sh = maxf(sh, _sentence.get_line_count() * _sentence.get_line_height())
+		sh = maxf(sh, _sentence.get_minimum_size().y)
 		_sentence.size = Vector2(W - 32, sh)
 		y += sh + 8.0
 	_layout_y.section = y
