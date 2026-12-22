@@ -5,11 +5,12 @@ extends Control
 ## Each card gets its own palette and emblem so cards are told apart at a
 ## glance.
 ##
-## Painted art slots in with no code: save the picture as
-## res://assets/ui/card_art/<card id>.png (or .webp / .jpg), e.g.
-## assets/ui/card_art/mirror_move.png, and it replaces the placeholder
+## Painted art slots in with no code (ArtSlots): save the picture as
+## assets/ui/cards/<card id>.webp (or .png / .jpg), e.g.
+## assets/ui/cards/mirror_move.png, and it replaces the placeholder
 ## everywhere the card shows (cropped to fill, so 1216 x 832 works). Upgraded
-## cards and copies use the original's picture. See
+## cards and copies use the original's picture. Hazard pictures use the
+## ids "hazard_<name>" and live in assets/ui/hazards/<name>. See
 ## documentation/NEW_CARD_ART_PROMPTS.md.
 
 @export var art_id: StringName = &"":
@@ -21,13 +22,6 @@ var glow: float = 0.0:
 	set(value):
 		glow = value
 		queue_redraw()
-
-## Where painted card art goes (see the note at the top).
-const IMAGE_DIR := "res://assets/ui/card_art"
-const IMAGE_EXTENSIONS: PackedStringArray = ["png", "webp", "jpg", "jpeg"]
-
-## art_id -> Texture2D or null (looked up once per id).
-static var _images: Dictionary = {}
 
 const SCENES := {
 	&"calculated_risk": [Color("2c4a63"), Color("8db6cf"), Color("5b8fb0")],
@@ -133,45 +127,23 @@ const EMBLEMS := {
 }
 
 
-## Orange's painted picture for [param id], if one is saved under
-## IMAGE_DIR (null otherwise).
+## Orange's painted picture for [param id], if one is saved (null
+## otherwise): assets/ui/cards/<id>, or assets/ui/hazards/<name> for an id
+## "hazard_<name>".
 static func image_for(id: StringName) -> Texture2D:
-	if id == &"":
+	var s := String(id)
+	if s == "":
 		return null
-	if _images.has(id):
-		return _images[id]
-	var tex: Texture2D = null
-	for ext in IMAGE_EXTENSIONS:
-		var path := "%s/%s.%s" % [IMAGE_DIR, id, ext]
-		if ResourceLoader.exists(path):
-			tex = load(path) as Texture2D
-			if tex != null:
-				break
-	_images[id] = tex
-	return tex
-
-
-## Draws [param tex] to fill [param r], cropping the long side (cover).
-func _draw_cover(tex: Texture2D, r: Rect2) -> void:
-	var ts := tex.get_size()
-	if ts.x <= 0 or ts.y <= 0 or r.size.x <= 0 or r.size.y <= 0:
-		return
-	var want := r.size.x / r.size.y
-	var src := Rect2(Vector2.ZERO, ts)
-	if ts.x / ts.y > want:
-		src.size.x = ts.y * want
-		src.position.x = (ts.x - src.size.x) * 0.5
-	else:
-		src.size.y = ts.x / want
-		src.position.y = (ts.y - src.size.y) * 0.5
-	draw_texture_rect_region(tex, r, src)
+	if s.begins_with("hazard_"):
+		return ArtSlots.texture("hazards", [s.trim_prefix("hazard_")])
+	return ArtSlots.texture("cards", [s])
 
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var painted := CardArt.image_for(art_id)
 	if painted != null:
-		_draw_cover(painted, r)
+		ArtSlots.draw_cover(self, painted, r)
 		if glow > 0.0:
 			draw_rect(r, Color(1, 1, 1, 0.12 * glow))
 		return

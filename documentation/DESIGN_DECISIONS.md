@@ -313,7 +313,7 @@ Every hazard still pauses the climb first, and a ward (Calculated Risk, Brace, R
 
 ### Keywords
 
-For the keyword tooltips (item 5). Card and panel text uses these words exactly.
+Card and panel text uses these words exactly. Each one except Paced has a tooltip file in `resources/keywords`, so the card tooltips explain it.
 
 | Keyword | Meaning |
 | --- | --- |
@@ -321,7 +321,7 @@ For the keyword tooltips (item 5). Card and panel text uses these words exactly.
 | Rattling | A hazard that takes half its damage in Grip and all your Momentum. |
 | Numbing | A hazard that takes half its damage in Grip and makes you Numb. |
 | Numb | Your next 2 movements cost extra Grip. A resting ledge or Warm Hands clears it. |
-| Paced | Your next movements cost less Stamina (Pace Yourself). |
+| Paced | Your next movements cost less Stamina (Pace Yourself). Shown on the HUD chip only, so it has no tooltip file. |
 | Copies | Mirror Move fires the card to its left again, in its own place. |
 | Spend all Momentum | Dig Deep and Send It use every full step of your Momentum; the rest stays. |
 
@@ -352,7 +352,7 @@ Rules worth knowing:
 - **Patient Line** reacts when the safer-route move is climbed (not when you pick it), doubling the half points.
 - The three kind-specific items are Common because they only help against one kind.
 
-Painted art: [NEW_CARD_ART_PROMPTS.md](NEW_CARD_ART_PROMPTS.md) has a Forge prompt for each new card and hazard. Pictures saved as `godot_project/assets/ui/card_art/<card id>.png` replace the code-drawn placeholder with no code change (older cards too).
+Painted art: [NEW_CARD_ART_PROMPTS.md](NEW_CARD_ART_PROMPTS.md) has a Forge prompt for each new card and hazard. Pictures saved as `godot_project/assets/ui/cards/<card id>.png` (and `assets/ui/hazards/<name>.png`) replace the code-drawn placeholder with no code change, through the same `ArtSlots` as event and kit pictures (older cards too).
 
 ### Balance
 

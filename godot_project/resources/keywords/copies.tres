@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="KeywordDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/keyword_definition.gd" id="1_kw"]
+
+[resource]
+script = ExtResource("1_kw")
+id = &"copies"
+title = "Copies"
+words = PackedStringArray("Copies")
+text = "Fires the card to its left again, in this card's place in the row. Two in a row both copy the first real card to their left."
+color = Color(0.557, 0.635, 0.878, 1)

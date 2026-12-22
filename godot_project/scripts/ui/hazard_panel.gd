@@ -18,8 +18,8 @@ func show_window(runner: EncounterRunner, options: Array, forecasts: Dictionary)
 	match w.kind:
 		DecisionWindow.Kind.HAZARD:
 			art_id = &"hazard"
-			# Painted hazard art, when saved as assets/ui/card_art/hazard_<name>.png
-			# (e.g. hazard_snagged_rope.png): see NEW_CARD_ART_PROMPTS.md.
+			# Painted hazard art, when saved as assets/ui/hazards/<name>.png
+			# (e.g. hazards/snagged_rope.png): see NEW_CARD_ART_PROMPTS.md.
 			var painted := StringName("hazard_" + next.hazard_name.to_lower().replace(" ", "_").replace("-", "_").replace("'", ""))
 			if CardArt.image_for(painted) != null:
 				art_id = painted

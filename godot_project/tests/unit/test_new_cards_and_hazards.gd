@@ -326,3 +326,35 @@ func test_forecast_matches_a_numbing_climb() -> void:
 	runner.continue_climb()
 	var real := runner.run_to_end()
 	assert_eq(forecast.final_state, real.final_state)
+
+
+func test_painted_card_and_hazard_art_is_picked_up_by_name() -> void:
+	var dir := "user://test_art_slots_cards"
+	DirAccess.make_dir_recursive_absolute(dir.path_join("cards"))
+	DirAccess.make_dir_recursive_absolute(dir.path_join("hazards"))
+	var img := Image.create(32, 24, false, Image.FORMAT_RGBA8)
+	img.fill(Color.ORANGE)
+	img.save_png(dir.path_join("cards/grit.png"))
+	img.save_png(dir.path_join("hazards/snagged_rope.png"))
+	var old_root := ArtSlots.root
+	ArtSlots.root = dir
+	ArtSlots.clear_cache()
+	assert_true(CardArt.image_for(&"grit") != null, "cards/grit.png is used")
+	assert_true(CardArt.image_for(&"hazard_snagged_rope") != null, "hazards/snagged_rope.png is used")
+	assert_true(CardArt.image_for(&"dig_deep") == null, "no file: the placeholder stays")
+	ArtSlots.root = old_root
+	ArtSlots.clear_cache()
+	DirAccess.remove_absolute(dir.path_join("cards/grit.png"))
+	DirAccess.remove_absolute(dir.path_join("hazards/snagged_rope.png"))
+
+
+func test_new_keywords_explain_the_new_cards() -> void:
+	CardKeywords.reload()
+	var titles := func(id: String) -> Array:
+		return CardKeywords.for_card(_card(id)).map(func(k: KeywordDefinition) -> String: return k.title)
+	assert_true(titles.call("down_mittens").has("Numbing"), "Numbing")
+	assert_true(titles.call("down_mittens").has("Numb"), "Numb")
+	assert_true(titles.call("insulated_boots").has("Draining"), "Draining")
+	assert_true(titles.call("locking_carabiner").has("Rattling"), "Rattling")
+	assert_true(titles.call("mirror_move").has("Copies"), "Copies")
+	assert_true(titles.call("dig_deep").has("Spend all Momentum"), "Spend all Momentum")

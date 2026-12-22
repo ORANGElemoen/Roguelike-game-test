@@ -1,6 +1,6 @@
 # Climbing roguelike art prompts
 
-Prompts for the pictures that are still drawn in code: the 12 map event pictures and the 4 starting kit emblems. Each one has the file name the game looks for. Written for Forge, but any image tool works.
+Prompts for the pictures that are still drawn in code: the 12 map event pictures and the 4 starting kit emblems. Card and hazard pictures (`cards/` and `hazards/`) have their own prompts in [NEW_CARD_ART_PROMPTS.md](NEW_CARD_ART_PROMPTS.md) and the "Card art prompts for Forge" doc. Each one has the file name the game looks for. Written for Forge, but any image tool works.
 
 ## How to use these prompts
 
