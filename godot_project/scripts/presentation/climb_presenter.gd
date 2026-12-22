@@ -91,21 +91,21 @@ func play_beat(r: BeatResolution) -> void:
 	match r.outcome:
 		BeatResolution.Outcome.SUCCESS, BeatResolution.Outcome.PERFECT:
 			var climb_to := to if walk_from < 0.0 else walk_from
-			var climb_d := d if walk_from < 0.0 else d * 0.75
-			if r.beat.is_difficult:
-				# One big move: a deeper reach and a harder pull.
-				_tween.tween_method(_drive_moves.bind(from, climb_to, 1, lead, ClimberAnimator.State.REACH), 0.0, 1.0, climb_d)
-				_last_lead = lead
-			else:
-				_tween.tween_method(_drive_moves.bind(from, climb_to, 2, lead, ClimberAnimator.State.CLIMB), 0.0, 1.0, climb_d)
-				_last_lead = -lead
+			# As many hand-over-hand moves as the height needs (he can only
+			# step and reach so far at a time); a hard beat takes its time.
+			var moves := moves_for(from, climb_to)
+			var climb_d := d * (1.0 + 0.25 * (moves - 2)) * (1.15 if r.beat.is_difficult else 1.0)
+			if walk_from >= 0.0:
+				climb_d *= 0.75
+			_tween.tween_method(_drive_moves.bind(from, climb_to, moves, lead, ClimberAnimator.State.CLIMB), 0.0, 1.0, climb_d)
+			_last_lead = lead if moves % 2 == 1 else -lead
 			if walk_from >= 0.0:
 				# Over the lip: walk in onto the top.
 				_tween.tween_callback(animator.set_state.bind(ClimberAnimator.State.WALK))
 				_tween.tween_property(follow, "progress", to, d * 0.25).from(walk_from)
 		BeatResolution.Outcome.SLIP:
 			var mid := lerpf(from, to, 0.45)
-			_tween.tween_method(_drive_moves.bind(from, mid, 1, lead, ClimberAnimator.State.CLIMB), 0.0, 1.0, d * 0.45)
+			_tween.tween_method(_drive_moves.bind(from, mid, moves_for(from, mid), lead, ClimberAnimator.State.CLIMB), 0.0, 1.0, d * 0.45)
 			_tween.tween_callback(moment.emit.bind(&"slip", r))
 			_tween.tween_method(_drive_slip.bind(mid, to, lead), 0.0, 1.0, d * 0.55)
 			_last_lead = -lead
@@ -117,8 +117,9 @@ func play_beat(r: BeatResolution) -> void:
 			_tween.tween_callback(_land.bind(r))
 		BeatResolution.Outcome.SAFE:
 			# The longer way round: three steady moves, a bit slower.
-			_tween.tween_method(_drive_moves.bind(from, to, 3, lead, ClimberAnimator.State.CLIMB), 0.0, 1.0, d * 1.4)
-			_last_lead = lead
+			var safe_moves := maxi(3, moves_for(from, to))
+			_tween.tween_method(_drive_moves.bind(from, to, safe_moves, lead, ClimberAnimator.State.CLIMB), 0.0, 1.0, d * 1.4)
+			_last_lead = lead if safe_moves % 2 == 1 else -lead
 		BeatResolution.Outcome.REST:
 			# Mantle onto the ledge, turn round and sit with the legs over
 			# the edge, then stand and face the wall again.
@@ -221,16 +222,33 @@ func _walk_start(beat_index: int, from: float, to: float) -> float:
 
 func _drive_moves(t: float, from: float, to: float, moves: int, lead: int, state: ClimberAnimator.State) -> void:
 	follow.progress = lerpf(from, to, moves_progress(t, moves))
+	# Where this move starts and ends (his feet line, world), for the holds.
+	var m := mini(floori(clampf(t, 0.0, 1.0) * moves), moves - 1)
+	var a := _world_at(lerpf(from, to, float(m) / moves))
+	var b := _world_at(lerpf(from, to, float(m + 1) / moves))
+	var key := hash([snappedf(from, 0.001), snappedf(to, 0.001), m])
 	if state == ClimberAnimator.State.REACH:
-		animator.drive(state, t, lead)
+		animator.drive(state, t, lead, a, b, key)
 	else:
-		animator.drive(state, minf(t * moves, moves - 0.0001), lead)
+		animator.drive(state, minf(t * moves, moves - 0.0001), lead, a, b, key)
+
+
+## Climbing moves for the stretch of path [param from] to [param to]: one
+## for each 0.6 m of height (at least one).
+func moves_for(from: float, to: float) -> int:
+	var rise := path.curve.sample_baked(to).y - path.curve.sample_baked(from).y
+	return clampi(ceili(rise / 0.6), 1, 4)
+
+
+## The climb path's point at [param offset], in the world.
+func _world_at(offset: float) -> Vector3:
+	return path.to_global(path.curve.sample_baked(offset))
 
 
 ## The slip after the first move: drop (the foot popped), hang, pull back
 ## up, then finish the beat with a quick move.
 func _drive_slip(t: float, mid: float, to: float, lead: int) -> void:
-	animator.drive(ClimberAnimator.State.SLIP, t, lead)
+	animator.drive(ClimberAnimator.State.SLIP, t, lead, _world_at(mid), _world_at(to), hash([snappedf(mid, 0.001), snappedf(to, 0.001), -1]))
 	var drop := smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.42, 0.62, t))
 	var bounce := sin(clampf((t - 0.12) / 0.3, 0.0, 1.0) * PI * 2.0) * 0.05 * (1.0 - smoothstep(0.42, 0.62, t))
 	climber_root.position.y = -0.42 * drop + bounce

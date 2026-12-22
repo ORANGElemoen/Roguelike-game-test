@@ -28,6 +28,9 @@ const KIT_ROCK := Color("c98a55")
 const REST_STEP := 1.0
 ## A longer step across, tried when the ledge would reach back over the line.
 const REST_STEP_FAR := 1.5
+const REST_STEP_FARTHEST := 2.0
+## From where he stands on a rest ledge to its near end.
+const REST_NEAR := 0.32
 ## How far up the ledge's top is from where he starts the rest move (a
 ## higher ledge, tried last, hangs over less of the line below).
 const REST_RISE := 0.35
@@ -95,7 +98,8 @@ static func build(scene: Node3D, route: RouteDefinition, act: ActDefinition) -> 
 			var best_step := REST_STEP
 			var best_rise := REST_RISE
 			for option in [[side, REST_STEP, REST_RISE], [-side, REST_STEP, REST_RISE], [side, REST_STEP_FAR, REST_RISE], [-side, REST_STEP_FAR, REST_RISE],
-					[side, REST_STEP, REST_RISE_HIGH], [-side, REST_STEP, REST_RISE_HIGH], [side, REST_STEP_FAR, REST_RISE_HIGH], [-side, REST_STEP_FAR, REST_RISE_HIGH]]:
+					[side, REST_STEP, REST_RISE_HIGH], [-side, REST_STEP, REST_RISE_HIGH], [side, REST_STEP_FAR, REST_RISE_HIGH], [-side, REST_STEP_FAR, REST_RISE_HIGH],
+					[side, REST_STEP_FARTHEST, REST_RISE], [-side, REST_STEP_FARTHEST, REST_RISE]]:
 				var try_side: float = option[0]
 				var step: float = option[1]
 				var rise: float = option[2]
@@ -106,6 +110,11 @@ static func build(scene: Node3D, route: RouteDefinition, act: ActDefinition) -> 
 				var t := Vector3(p.x + try_side * step, p.y + rise, 1.25)
 				var cand := _place(set_root, LEDGE_REST, Vector3(t.x + try_side * REST_IN, t.y - 0.6, t.z - REST_BACK), yaw)
 				cand.scale.y = REST_THICK  # a thinner slab hangs less far over the line below
+				# Its near end just past his near foot, so the ledge reaches
+				# away from the line he came up.
+				var box := _box(cand)
+				var near := box.position.x if try_side > 0 else box.end.x
+				cand.position.x += (t.x - try_side * REST_NEAR) - near
 				sit_on(cand, t)
 				var beside_x := p.x + try_side * maxf(0.05, step - REST_STEP + 0.05)
 				var clear := _keep_clear(cand, t, curve, [p, Vector3(beside_x, t.y + 0.05, 1.25)], 0.4)
@@ -123,6 +132,7 @@ static func build(scene: Node3D, route: RouteDefinition, act: ActDefinition) -> 
 			var target := Vector3(p.x + side * best_step, p.y + best_rise, 1.25)
 			# Up (and across, for the far step) beside the ledge, then onto it.
 			curve.add_point(Vector3(p.x + side * maxf(0.05, best_step - REST_STEP + 0.05), target.y + 0.05, 1.25))
+			best.set_meta(&"stand_point", curve.point_count)  # the target, added below
 			p = target
 		else:
 			var dy := 1.05 + (0.35 if beat.is_difficult else 0.0) + (0.25 if beat.is_dangerous else 0.0)
@@ -136,7 +146,9 @@ static func build(scene: Node3D, route: RouteDefinition, act: ActDefinition) -> 
 				# On the wall beside the line and back from it, so it never
 				# hides the climber or sits in his way.
 				var rock := start.lerp(p, 0.55)
-				_place(set_root, LOOSE_ROCK, Vector3(rock.x - travel * 1.05, rock.y - 0.1, 0.3), rng.randf_range(0, TAU), 0.9)
+				var stone := _place(set_root, LOOSE_ROCK, Vector3(rock.x - travel * 1.45, rock.y - 0.1, 0.3), rng.randf_range(0, TAU), 0.9)
+				stone.set_meta(&"on_wall", true)
+				stone.set_meta(&"beside", Vector2(rock.x, travel))
 			elif beat.is_difficult and not last:
 				# A foot ledge to stand on at the end of the hard move,
 				# reaching away from where he comes from.
@@ -146,6 +158,7 @@ static func build(scene: Node3D, route: RouteDefinition, act: ActDefinition) -> 
 				var beside := Vector3(p.x - travel * SMALL_BESIDE, p.y + 0.05, p.z)
 				if _keep_clear(ledge, p, curve, [start, beside], 0.0):
 					curve.add_point(beside)
+					ledge.set_meta(&"stand_point", curve.point_count)
 				else:
 					ledge.free()  # no room for it here
 		if last:
@@ -162,6 +175,7 @@ static func build(scene: Node3D, route: RouteDefinition, act: ActDefinition) -> 
 
 	var path: Path3D = scene.get_node("ClimbPath")
 	path.curve = curve
+	_clear_stones(set_root, curve)
 
 	# Cliff faces from the top down: the top row's crest meets the last
 	# point. The kit's face is 6.24 m tall and reaches z = 1.2 at its front,
@@ -176,8 +190,29 @@ static func build(scene: Node3D, route: RouteDefinition, act: ActDefinition) -> 
 			_place(set_root, CLIFF_VARIANTS[rng.randi() % CLIFF_VARIANTS.size()], Vector3(x, y, -0.4 - 0.1 * k + rng.randf_range(-0.2, 0.0)))
 		k += 1
 	Grounding.mark(_place(set_root, LOOSE_ROCK, Vector3(-2.8, 0, 1.4), 1.0), 0.1)  # a boulder at the foot
+	hug_wall(scene, set_root)
 	apply_look(scene, act, set_root)
 	return ends
+
+
+## Loose rocks sit beside their hazard move, but a later move (a traverse
+## to a rest ledge, say) can pass the same spot: such a rock moves to the
+## other side or further out, wherever no part of the line goes past it.
+static func _clear_stones(set_root: Node3D, curve: Curve3D) -> void:
+	var pts: Array = []
+	for i in curve.point_count:
+		pts.append(curve.get_point_position(i))
+	for stone in set_root.get_children():
+		if not (stone is Node3D) or not stone.has_meta(&"beside"):
+			continue
+		var n := stone as Node3D
+		if not _path_hits(pts, _box(n).grow(0.1)):
+			continue
+		var b: Vector2 = n.get_meta(&"beside")
+		for dx in [1.45, -2.0, 2.0, -2.6, 2.6, -3.2, 3.2]:
+			n.position.x = b.x + b.y * dx
+			if not _path_hits(pts, _box(n).grow(0.1)):
+				break
 
 
 ## Colours the set and the world for the act.
@@ -202,6 +237,218 @@ static func apply_look(scene: Node3D, act: ActDefinition, set_root: Node3D = nul
 	if set_root != null and not act.rock_color.is_equal_approx(KIT_ROCK):
 		_recolour(set_root, act)
 	# Snowfall: EffectsRig adds it (WeatherFX) with the rest of the weather.
+
+
+## How far in front of his feet's line each part of the climber reaches
+## (towards the wall), in 0.25 m bands of height above his feet, measured
+## over his climbing moves (hands, elbows, knees, toes, head).
+const REACH_BANDS := [0.25, 0.3, 0.4, 0.42, 0.38, 0.33, 0.30, 0.25, 0.15]
+## Space left between his nearest part and the rock.
+const WALL_MARGIN := 0.05
+## Where the climbing line sits when no rock is behind it.
+const LINE_Z := 1.25
+
+
+## Moves the climbing line in or out so the climber's hands and feet come
+## to the rock without going into it (clearance pass, 22 Dec 2026): each
+## point stands where the most forward part of his body, through a move,
+## just meets the face behind. Ledges standing at a point move with it;
+## loose rocks sit against the face. Call once the cliffs are placed.
+static func hug_wall(scene: Node3D, set_root: Node3D) -> void:
+	var path: Path3D = scene.get_node_or_null("ClimbPath")
+	var terrain: Node3D = scene.get_node_or_null("Terrain")
+	if path == null or path.curve == null or terrain == null:
+		return
+	var walls := wall_tiles(terrain, path)
+	if walls.is_empty():
+		return
+	var curve := path.curve
+	var n := curve.point_count
+	var old := []
+	for i in n:
+		old.append(curve.get_point_position(i))
+	for i in n:
+		var p: Vector3 = old[i]
+		if i == n - 1:
+			continue  # the top: on the shoulder, away from the face
+		var need := -INF
+		if i == n - 2 and p.y >= (old[n - 1] as Vector3).y:
+			# The lip: feet just over the crest, in front of the rock under it.
+			var under := wall_z(walls, p.x, p.y - 0.15)
+			if under > -INF:
+				need = under + REACH_BANDS[0] + WALL_MARGIN
+		else:
+			# This point and part way along the moves either side of it.
+			var samples := [p]
+			if i > 0:
+				samples.append(p.lerp(old[i - 1], 0.25))
+				samples.append(p.lerp(old[i - 1], 0.5))
+			if i < n - 2:
+				samples.append(p.lerp(old[i + 1], 0.25))
+				samples.append(p.lerp(old[i + 1], 0.5))
+			for q: Vector3 in samples:
+				need = maxf(need, needed_z(walls, q.x, q.y))
+		if need == -INF:
+			continue
+		var z := clampf(need, LINE_Z - 1.0, LINE_Z + 1.2)
+		curve.set_point_position(i, Vector3(p.x, p.y, z))
+	for c in set_root.get_children():
+		var node := c as Node3D
+		if node == null:
+			continue
+		if node.has_meta(&"stand_point"):
+			var k: int = node.get_meta(&"stand_point")
+			if k < n:
+				node.position.z += curve.get_point_position(k).z - (old[k] as Vector3).z
+		elif node.has_meta(&"on_wall"):
+			var w := wall_z(walls, node.position.x, node.position.y + 0.25)
+			if w > -INF:
+				node.position.z = w - 0.15
+
+
+## Where the climber's feet line must be (its z) at (x, y) so nothing of
+## him reaches into the rock: -INF where no rock is behind him.
+static func needed_z(walls: Array, x: float, y: float) -> float:
+	var need := -INF
+	for b in REACH_BANDS.size():
+		var h := y + b * 0.25 + 0.125
+		for dx: float in [-0.22, 0.0, 0.22]:
+			var w := wall_z(walls, x + dx, h)
+			if w > -INF:
+				need = maxf(need, w + float(REACH_BANDS[b]) + WALL_MARGIN)
+	return need
+
+
+## How far out the rock comes (its largest z) at (x, y), in the path's
+## space, from [param walls] (wall_tiles); -INF where none is.
+static func wall_z(walls: Array, x: float, y: float) -> float:
+	var best := -INF
+	for t in walls:
+		var local: Vector3 = (t["inv"] as Transform3D) * Vector3(x, y, 0.0)
+		var g: Dictionary = t["grid"]
+		var cx := int(floor((local.x - float(g["x0"])) / WALL_CELL))
+		var cy := int(floor((local.y - float(g["y0"])) / WALL_CELL))
+		var w: int = g["w"]
+		var h: int = g["h"]
+		if cx < 0 or cy < 0 or cx >= w or cy >= h:
+			continue
+		var zs: PackedFloat32Array = g["z"]
+		var lz := -INF
+		for oy in range(maxi(cy - 1, 0), mini(cy + 2, h)):
+			for ox in range(maxi(cx - 1, 0), mini(cx + 2, w)):
+				lz = maxf(lz, zs[oy * w + ox])
+		if lz == -INF:
+			continue
+		best = maxf(best, ((t["xf"] as Transform3D) * Vector3(local.x, local.y, lz)).z)
+	return best
+
+
+const WALL_CELL := 0.1
+## Front-most rock depth on a grid, per cliff mesh (kept for the session).
+static var _grids: Dictionary = {}
+
+
+## The cliff tiles under [param terrain] that face the camera, each with
+## its depth grid and its transforms out of and into [param space]. With
+## [param solids], also the ledges, loose rocks and the start ledge (for
+## where hands and feet can go, not for spacing the line from the wall).
+static func wall_tiles(terrain: Node3D, space: Node3D, solids: bool = false) -> Array:
+	var out: Array = []
+	var to_space := space.global_transform.affine_inverse() if space.is_inside_tree() else Transform3D.IDENTITY
+	for node in terrain.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null or not _visible(mi):
+			continue
+		var cliff := _in_cliff(mi)
+		if not cliff and not (solids and _solid(mi)):
+			continue
+		var xf: Transform3D = to_space * mi.global_transform if mi.is_inside_tree() else _transform_to(mi, space)
+		if xf.basis.orthonormalized().z.dot(Vector3.BACK) >= 0.97:
+			out.append({"xf": xf, "inv": xf.affine_inverse(), "grid": _grid(mi.mesh)})
+		else:
+			# A turned rock, ledge or cliff tile near the climb: its own
+			# grid, laid out in [param space].
+			var box := xf * mi.mesh.get_aabb()
+			if box.size.length() < 12.0 and box.intersects(AABB(Vector3(-6.0, -3.0, -2.0), Vector3(12.0, 16.0, 5.0))):
+				out.append({"xf": Transform3D.IDENTITY, "inv": Transform3D.IDENTITY, "grid": _grid(mi.mesh, xf)})
+	return out
+
+
+## Ledges, loose rocks and the start ledge's pieces.
+static func _solid(n: Node) -> bool:
+	var c: Node = n
+	while c != null:
+		var file := c.scene_file_path.get_file()
+		if file.begins_with("ledge_") or file.begins_with("loose_rock") or file.begins_with("cliff_overhang") or String(c.name) == "BivouacLedge":
+			return true
+		c = c.get_parent()
+	return false
+
+
+static func _visible(n: Node3D) -> bool:
+	var c: Node = n
+	while c != null:
+		if c is Node3D and not (c as Node3D).visible:
+			return false
+		c = c.get_parent()
+	return true
+
+
+static func _in_cliff(n: Node) -> bool:
+	var c: Node = n
+	while c != null:
+		if c.scene_file_path.get_file().begins_with("cliff_face"):
+			return true
+		c = c.get_parent()
+	return false
+
+
+## The mesh's front-most depth (largest z) over its x-y extent, in 0.1 m
+## cells, from its faces and their corners.
+static func _grid(mesh: Mesh, laid: Transform3D = Transform3D.IDENTITY) -> Dictionary:
+	var own := laid != Transform3D.IDENTITY
+	var key := mesh.get_instance_id()
+	if not own and _grids.has(key):
+		return _grids[key]
+	var box := laid * mesh.get_aabb()
+	var w := int(ceil(box.size.x / WALL_CELL)) + 1
+	var h := int(ceil(box.size.y / WALL_CELL)) + 1
+	var zs := PackedFloat32Array()
+	zs.resize(w * h)
+	zs.fill(-INF)
+	var x0 := box.position.x
+	var y0 := box.position.y
+	var f := mesh.get_faces()
+	for i in range(0, f.size(), 3):
+		var a := laid * f[i]
+		var b := laid * f[i + 1]
+		var c := laid * f[i + 2]
+		for v: Vector3 in [a, b, c]:
+			var vx := clampi(int(floor((v.x - x0) / WALL_CELL)), 0, w - 1)
+			var vy := clampi(int(floor((v.y - y0) / WALL_CELL)), 0, h - 1)
+			zs[vy * w + vx] = maxf(zs[vy * w + vx], v.z)
+		var d := (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)
+		if absf(d) < 1e-9:
+			continue
+		var gx0 := clampi(int(floor((minf(a.x, minf(b.x, c.x)) - x0) / WALL_CELL)), 0, w - 1)
+		var gx1 := clampi(int(floor((maxf(a.x, maxf(b.x, c.x)) - x0) / WALL_CELL)), 0, w - 1)
+		var gy0 := clampi(int(floor((minf(a.y, minf(b.y, c.y)) - y0) / WALL_CELL)), 0, h - 1)
+		var gy1 := clampi(int(floor((maxf(a.y, maxf(b.y, c.y)) - y0) / WALL_CELL)), 0, h - 1)
+		for gy in range(gy0, gy1 + 1):
+			var py := y0 + (gy + 0.5) * WALL_CELL
+			for gx in range(gx0, gx1 + 1):
+				var px := x0 + (gx + 0.5) * WALL_CELL
+				var u := ((px - a.x) * (c.y - a.y) - (c.x - a.x) * (py - a.y)) / d
+				var v := ((b.x - a.x) * (py - a.y) - (px - a.x) * (b.y - a.y)) / d
+				if u < -0.001 or v < -0.001 or u + v > 1.001:
+					continue
+				var z := a.z + u * (b.z - a.z) + v * (c.z - a.z)
+				if z > zs[gy * w + gx]:
+					zs[gy * w + gx] = z
+	var g := {"x0": x0, "y0": y0, "w": w, "h": h, "z": zs}
+	if not own:
+		_grids[key] = g
+	return g
 
 
 ## The Broken Ridge's own set, made clear of the climber (clearance pass,
@@ -230,13 +477,18 @@ static func fit_authored(scene: Node3D) -> void:
 	var rock := terrain.get_node_or_null("LooseRock") as Node3D
 	if rock:
 		var mid := curve.get_point_position(2).lerp(curve.get_point_position(4), 0.55)
-		rock.position = Vector3(mid.x - 1.05, mid.y - 0.1, 0.3)
+		rock.position = Vector3(mid.x - 1.45, mid.y - 0.1, 0.3)
 		rock.scale = Vector3.ONE * 0.9
 	# Over the lip: the point before the top rises above the crest, in front
 	# of the rock (settle_on_ground puts both on the real top later).
 	var top := curve.get_point_position(7)
 	var lip := curve.get_point_position(6)
 	curve.set_point_position(6, Vector3(lip.x, top.y + 0.06, 1.2))
+	if rest:
+		rest.set_meta(&"stand_point", 5)
+	if rock:
+		rock.set_meta(&"on_wall", true)
+	hug_wall(scene, terrain)
 
 
 ## Narrows [param ledge] (keeping [param stand] on it) until the climber's
@@ -302,7 +554,13 @@ static func _box(n: Node3D) -> AABB:
 ## Moves [param ledge] up or down so its top is at [param feet].y where
 ## [param feet] stands (both in the parent's space).
 static func sit_on(ledge: Node3D, feet: Vector3) -> void:
-	var top := surface_y(ledge, feet.x, feet.z)
+	# The highest bit of top under where his two feet go (a boot is not a
+	# point), so neither foot sinks into a bump.
+	var top := NAN
+	for o: Vector2 in [Vector2.ZERO, Vector2(0.2, 0.0), Vector2(-0.2, 0.0), Vector2(0.2, 0.12), Vector2(-0.2, 0.12), Vector2(0.0, -0.12)]:
+		var y := surface_y(ledge, feet.x + o.x, feet.z + o.y)
+		if not is_nan(y) and (is_nan(top) or y > top):
+			top = y
 	if not is_nan(top):
 		ledge.position.y += feet.y - top
 
