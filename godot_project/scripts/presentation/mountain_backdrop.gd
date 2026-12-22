@@ -28,6 +28,7 @@ const FAR_RANGE := "res://assets/environments/scenery/far_range.glb"
 const GROUND := "res://assets/environments/scenery/ground.glb"
 const LEDGE_SMALL := "res://assets/environments/ledge_small.glb"
 const LEDGE_REST := "res://assets/environments/ledge_rest.glb"
+const CLIFF_OVERHANG := "res://assets/environments/cliff_overhang.glb"
 
 ## Cliff tile: about 4.5 m wide and 6.1 m tall; rows overlap by 0.7 m.
 const TILE_W := 4.0
@@ -177,13 +178,41 @@ static func _bivouac_ledge(holder: Node3D, rng: RandomNumberGenerator, start: Ve
 	# is 2.8 m wide, 0.92 m tall and 1.3 m deep, top at its own y = 0.92.
 	var pieces := [
 		[0.5, -0.3, 1.75, 1.7, 2.4, 0.04],
-		[3.6, -0.3, 1.25, 1.9, 3.3, -0.06],
+		# Wider and deeper than the first, so the base camp's tent fits on it
+		# whole (grounded props pass).
+		[3.7, -0.3, 1.45, 1.3, 3.8, -0.06],
 	]
-	for piece in pieces:
+	for k in pieces.size():
+		var piece: Array = pieces[k]
 		var sy: float = piece[3]
 		var n := _place(ledge, LEDGE_REST, Vector3(start.x + piece[0], start.y - 0.92 * sy + 0.02, piece[1]), piece[5])
 		n.scale = Vector3(piece[2], sy, piece[4])
+		# Grounded props pass: the kit ledge's top is rough, its highest bump
+		# 0.92 m up but most of it well below, so lining up the bump left the
+		# climber and the camp standing in the air. Lift each piece so its
+		# real surface is level with the climber's feet: under the start for
+		# the first piece, across the middle of the second.
+		var probe := GroundProbe.from_nodes([n])
+		var at := PackedVector2Array([Vector2(start.x, start.z), Vector2(start.x - 0.4, start.z + 0.4), Vector2(start.x + 0.5, start.z + 0.5)])
+		if k > 0:
+			var cx: float = start.x + float(piece[0])
+			at = PackedVector2Array([Vector2(cx, 1.6), Vector2(cx - 0.8, 2.2), Vector2(cx + 0.8, 2.0)])
+		var hs: Array[float] = []
+		for p in at:
+			var h := probe.height_at(p.x, p.y)
+			if not is_nan(h):
+				hs.append(h)
+		if not hs.is_empty():
+			hs.sort()
+			n.position.y += start.y - hs[hs.size() / 2]
 		faces.append_array(_top_faces(n))
+		# A rock buttress under the slab, thick where it meets the face and
+		# thinning toward the lip, so the ledge grows out of the wall instead
+		# of reading as a thin shelf stuck on it.
+		var depth: float = 1.29 * float(piece[4])
+		var under := _place(ledge, CLIFF_OVERHANG, Vector3(n.position.x, n.position.y + 0.25 - 1.16 * 1.6, -0.1), float(piece[5]))
+		under.name = "LedgeButtress%d" % k
+		under.scale = Vector3(2.8 * float(piece[2]) / 3.0 * 0.92, 1.6, depth * 0.75 / 1.68)
 	return faces
 
 
@@ -284,6 +313,7 @@ static func _slab(holder: Node3D, name: String, outline: PackedVector2Array, y: 
 	mesh.surface_set_material(1, rock)
 	var mi := MeshInstance3D.new()
 	mi.name = name
+	mi.set_meta(Grounding.SURFACE, true)  # props stand on it
 	mi.mesh = mesh
 	holder.add_child(mi)
 	return faces

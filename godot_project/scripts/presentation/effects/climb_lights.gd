@@ -19,6 +19,9 @@ const CAMP_STOVE := "res://assets/props/camp_stove.glb"
 const ROPE_COIL := "res://assets/props/rope_coil.glb"
 const LAMP_MATERIAL := "mat_lamp_glow"
 const WARM := Color("ffc477")
+## Most the tent leans with the ledge (radians); the wall gap below
+## leaves room for its top leaning back that far.
+const TENT_TILT := 0.1
 
 
 ## Lights the climber's headlamp. Returns the SpotLight3D, or null if the
@@ -115,22 +118,96 @@ static func lanterns(terrain: Node3D, foot: Vector3, shadows: bool) -> Array[Omn
 ## A small base camp at the foot of the route: a tent off to the right, and a
 ## stove and a rope coil beside the foot lantern. Pieces whose model is
 ## missing are skipped. Dressing only; nothing in the game reads it.
+##
+## Grounded props pass (22 Dec 2026): each piece stands on the ledge surface
+## under it, and the tent goes where its whole floor is on the ledge and
+## level, so it never hangs off the front edge or pokes into the wall.
 static func base_camp(terrain: Node3D, foot: Vector3) -> void:
 	var holder := Node3D.new()
 	holder.name = "BaseCamp"
 	terrain.add_child(holder)
-	_place(holder, CAMP_TENT, foot + Vector3(3.1, 0.0, 1.3), -0.3)
-	_place(holder, CAMP_STOVE, foot + Vector3(0.5, 0.0, 0.2), 0.5)
-	_place(holder, ROPE_COIL, foot + Vector3(1.0, 0.0, 0.45), 0.9)
+	var probe := Grounding.probe_for(terrain)
+	var tent := _tent_spot(terrain, probe, foot)
+	if not tent.is_empty():
+		var n := _place(holder, CAMP_TENT, tent["at"], tent["yaw"], probe)
+		if n:
+			n.scale = Vector3.ONE * float(tent["scale"])
+			Grounding.settle(n, probe)
+			Grounding.tilt_to_ground(n, probe, TENT_TILT)
+	_place(holder, CAMP_STOVE, foot + Vector3(0.5, 0.0, 0.2), 0.5, probe)
+	_place(holder, ROPE_COIL, foot + Vector3(1.0, 0.0, 0.45), 0.9, probe)
 
 
-static func _place(parent: Node3D, path: String, at: Vector3, yaw: float) -> void:
+## Where the tent fits on the ledge: its floor (with a margin) all on the
+## ledge and level, clear of the climber's first steps and the foot
+## lantern. Tries the spot nearest the old place first, then smaller tents.
+## Empty when nothing fits.
+static func _tent_spot(terrain: Node3D, probe: GroundProbe, foot: Vector3) -> Dictionary:
+	if not ResourceLoader.exists(CAMP_TENT):
+		return {}
+	var box := Grounding.model_box(CAMP_TENT)
+	# A little wider than the tent itself, for its guy lines and pegs.
+	box = box.grow(0.1)
+	var wanted := foot + Vector3(2.4, 0.0, 0.3)
+	# How far out the wall's rock comes beside the ledge, up to tent height,
+	# in 0.5 m strips across the ledge.
+	var walls := {}
+	for i in range(-2, 20):
+		var x0 := foot.x + i * 0.5
+		walls[i] = wall_z_or_back(terrain, x0, foot.y)
+	var spots: Array[Vector3] = []
+	for dx in range(-6, 13):
+		for dz in range(-4, 9):
+			spots.append(Vector3(foot.x + 1.2 + dx * 0.25, foot.y, foot.z - 1.0 + dz * 0.25))
+	spots.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(wanted) < b.distance_squared_to(wanted))
+	for s: float in [1.0, 0.85, 0.7]:
+		for yaw: float in [-0.15, 0.0, -0.3, 0.15]:
+			for p in spots:
+				# Keep the climber's start and the lantern beside it clear.
+				var clear := 1.2 + box.size.x * 0.5 * s
+				if Vector2(p.x - foot.x, p.z - foot.z).length() < clear:
+					continue
+				if not _clear_of_wall(walls, foot, box, p, yaw, s):
+					continue
+				var y := Grounding.spot(probe, box, p.x, p.z, yaw, s, 0.4, foot.y + 0.6)
+				if not is_nan(y):
+					return {"at": Vector3(p.x, y, p.z), "yaw": yaw, "scale": s}
+	return {}
+
+
+static func wall_z_or_back(terrain: Node3D, x0: float, y: float) -> float:
+	var z := Grounding.wall_front(terrain, x0, x0 + 0.5, y - 0.2, y + 1.5)
+	return z if z > -INF else -INF
+
+
+## True if the whole footprint is in front of the wall's rock, with a
+## margin for the tent leaning back up to TENT_TILT (its ridge is 1.3 m up).
+static func _clear_of_wall(walls: Dictionary, foot: Vector3, box: AABB, p: Vector3, yaw: float, s: float) -> bool:
+	var pts := GroundProbe.footprint(p, box, yaw, s, 1.0)
+	var lo := INF
+	var hi := -INF
+	var back := INF
+	for c in pts:
+		lo = minf(lo, c.x)
+		hi = maxf(hi, c.x)
+		back = minf(back, c.y)
+	var wall := -INF
+	for i in range(floori((lo - foot.x) / 0.5), floori((hi - foot.x) / 0.5) + 1):
+		wall = maxf(wall, walls.get(i, -INF))
+	return back > wall + 0.3
+
+
+static func _place(parent: Node3D, path: String, at: Vector3, yaw: float, probe: GroundProbe = null) -> Node3D:
 	if not ResourceLoader.exists(path):
-		return
+		return null
 	var n := (load(path) as PackedScene).instantiate() as Node3D
 	parent.add_child(n)
 	n.global_position = at
 	n.rotation.y = yaw
+	Grounding.mark(n, 0.01)
+	if probe:
+		Grounding.settle(n, probe)
+	return n
 
 
 static func _first_mesh(n: Node) -> MeshInstance3D:
@@ -173,6 +250,7 @@ static func _lantern(parent: Node3D, at: Vector3, shadows: bool) -> OmniLight3D:
 	var root := Node3D.new()
 	root.name = "Lantern"
 	parent.add_child(root)
+	Grounding.mark(root, 0.0)
 	root.global_position = at
 	if ResourceLoader.exists(LANTERN_MODEL):
 		# The modelled lantern (blender_source/props/build_camp_kit.py). Its glass

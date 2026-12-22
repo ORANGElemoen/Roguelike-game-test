@@ -39,6 +39,10 @@ var _sun: DirectionalLight3D
 var _fill: DirectionalLight3D
 var _scenery: Node3D
 var _mood_act: int = -2
+## Grounded props pass: the plain, for the base camp to stand on.
+var _plain_probe: GroundProbe
+var _climber_yaw: float = 0.0
+var _climber_perch: Node3D
 
 const PINE_A := "res://assets/environments/scenery/pine_a.glb"
 const PINE_B := "res://assets/environments/scenery/pine_b.glb"
@@ -47,6 +51,14 @@ const ICE_SHARD := "res://assets/environments/scenery/ice_shard.glb"
 const FAR_RANGE := "res://assets/environments/scenery/far_range.glb"
 ## Size of scenery on the map (the mountain is about 27 units across).
 const MAP_PROP_SCALE := 0.17
+const LEDGE_SMALL := "res://assets/environments/ledge_small.glb"
+## Height of the plain around the mountain.
+const PLAIN_Y := -0.9
+## Radius (before scale) of the part of a pine that touches the ground.
+const TRUNK_RADIUS := 0.35
+## Scale of the rock perch under the climber and under each flag.
+const CLIMBER_PERCH := 0.62
+const FLAG_PERCH := 0.4
 
 
 func _ready() -> void:
@@ -88,8 +100,9 @@ func _ready() -> void:
 	gm.roughness = 1.0
 	pm.material = gm
 	ground.mesh = pm
-	ground.position.y = -0.9
+	ground.position.y = PLAIN_Y
 	add_child(ground)
+	_plain_probe = GroundProbe.from_nodes([ground])
 	for k in 4:
 		var far: Node3D = (load(FAR_RANGE) as PackedScene).instantiate()
 		far.scale = Vector3.ONE * 0.6
@@ -101,10 +114,12 @@ func _ready() -> void:
 	var tent_scene := _tent_mesh()
 	_base_tent = tent_scene
 	add_child(_base_tent)
+	Grounding.mark(_base_tent, 0.02)
 	var climber_scene: PackedScene = load("res://assets/characters/climber_placeholder.glb")
 	_climber = climber_scene.instantiate()
 	_climber.scale = Vector3.ONE * 0.55
 	add_child(_climber)
+	Grounding.mark(_climber, 0.0, 0.25)
 
 
 ## Sets the sky, sun and haze for an act (null: Act I's look).
@@ -143,7 +158,7 @@ func setup(p_expedition: ExpeditionState) -> void:
 	for n in map.nodes:
 		_positions[n.id] = shape.node_position(n.x, shape.row_y(map.global_row(n)))
 	_positions[-1] = shape.node_position(0.5, shape.row_y(0) - MountainShape.ROW_H * 1.1)
-	_base_tent.position = _positions[-1] + Vector3(-0.9, -0.15, 0.2)
+	_base_tent.position = _on_plain(_positions[-1] + Vector3(-0.9, 0.0, 0.2), 0.6)
 	_build_scenery(bands)
 	refresh()
 	focus_on_current(false)
@@ -158,8 +173,20 @@ func refresh() -> void:
 	_build_trails()
 	_place_flags()
 	var at: Vector3 = _positions.get(expedition.current_id, _positions[-1])
-	_climber.position = at + Vector3(-0.8, 0.0, 0.35)  # beside the badge
-	_climber.rotation = Vector3(0, 0, 0)
+	# Beside the badge. Grounded props pass: at base camp on the plain, on
+	# the face on a rock perch sticking out of it, never in the air.
+	if is_instance_valid(_climber_perch):
+		_climber_perch.free()
+	var spot := at + Vector3(-0.8, 0.0, 0.35)
+	if expedition.current_id < 0:
+		_climber.position = _on_plain(spot + Vector3(0.0, 0.0, 0.6), 0.25)
+		_climber_yaw = 0.0
+	else:
+		var perch := _perch(spot, CLIMBER_PERCH, expedition.map.act(expedition.map.node(expedition.current_id).act))
+		_climber_perch = perch["node"]
+		_climber.position = perch["top"]
+		_climber_yaw = perch["yaw"]
+	_climber.rotation = Vector3(0, _climber_yaw, 0)
 
 
 ## World position of a route point (-1 = base camp).
@@ -202,7 +229,7 @@ func _process(delta: float) -> void:
 		focus_y = lerpf(focus_y, _target_focus, clampf(delta * 6.0, 0.0, 1.0))
 	_place_camera()
 	if _climber:
-		_climber.rotation.y = sin(_time * 1.3) * 0.25
+		_climber.rotation.y = _climber_yaw + sin(_time * 1.3) * 0.25
 
 
 func _place_camera() -> void:
@@ -309,7 +336,9 @@ func _place_flags() -> void:
 	for id in expedition.visited:
 		var n := expedition.map.node(id)
 		if n.is_climb():
-			_flags.add_child(_flag(node_world(id) + Vector3(0.55, 0, 0.1)))
+			# On a little rock perch on the face (grounded props pass).
+			var perch := _perch(node_world(id) + Vector3(0.55, 0, 0.1), FLAG_PERCH, expedition.map.act(n.act), _flags)
+			_flags.add_child(Grounding.mark(_flag(perch["top"]), 0.0, 0.05))
 
 
 static func _flag(at: Vector3) -> Node3D:
@@ -336,6 +365,45 @@ static func _flag(at: Vector3) -> Node3D:
 	cloth.position = Vector3(0.2, 0.78, 0)
 	root.add_child(cloth)
 	return root
+
+
+## [param p] moved out from the mountain's foot until [param radius] of
+## clearance stays between it and the face, and set on the plain.
+func _on_plain(p: Vector3, radius: float) -> Vector3:
+	var th := atan2(p.x, p.z)
+	var out := MountainShape.outward(th)
+	var q := Vector3(p.x, PLAIN_Y, p.z)
+	if shape:
+		var need := shape.radius(th, PLAIN_Y + 0.1) + radius + 0.05
+		var have := Vector2(q.x, q.z).length()
+		if have < need:
+			q += out * (need - have)
+	if _plain_probe:
+		var h := _plain_probe.height_at(q.x, q.z)
+		if not is_nan(h):
+			q.y = h
+	return q
+
+
+## A small rock ledge sticking out of the face near [param near], its back
+## buried in the rock and its top level with [param near]'s height. Returns
+## {"node", "top" (the middle of its top surface), "yaw" (facing out)}.
+func _perch(near: Vector3, s: float, act: ActDefinition, parent: Node3D = null) -> Dictionary:
+	var th := atan2(near.x, near.z)
+	var out := MountainShape.outward(th)
+	var surface := shape.point(th, near.y)
+	var ledge: Node3D = (load(LEDGE_SMALL) as PackedScene).instantiate()
+	ledge.scale = Vector3.ONE * s
+	ledge.rotation.y = th  # its depth (+z) points out of the face
+	# The kit ledge is 1.07 m deep and 0.48 m tall; bury its back 0.3 m.
+	ledge.position = surface - out * (0.3 * s) + Vector3(0, -0.48 * s, 0)
+	(parent if parent != null else self).add_child(ledge)
+	SceneryStage.recolour(ledge, act, act.cover_color, act.ground_color, Color.WHITE)
+	var top := surface + out * (0.35 * s)
+	var h := GroundProbe.from_nodes([ledge]).height_at(top.x, top.z)
+	if not is_nan(h):
+		top.y = h
+	return {"node": ledge, "top": top, "yaw": th}
 
 
 static func _tent_mesh() -> Node3D:
@@ -380,22 +448,26 @@ func _build_scenery(bands: Array) -> void:
 		if _near_route(p, segments):
 			continue
 		var out := MountainShape.outward(th)
-		var basis := Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3.ONE * MAP_PROP_SCALE * rng.randf_range(0.75, 1.3))
-		var t := Transform3D(basis, p - out * 0.05)
-		if forest:
+		var yaw := rng.randf_range(0, TAU)
+		var sc := MAP_PROP_SCALE * rng.randf_range(0.75, 1.3)
+		var basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc)
+		var kind := 0 if forest else (1 if y < act2_top and rng.randf() < 0.6 else 2)
+		# Grounded props pass: the face is close to vertical, so a prop whose
+		# middle sits on it has half its base in the air. Push each one in by
+		# its base's radius so all of its base is in the rock.
+		var r := TRUNK_RADIUS if kind == 0 else _base_radius(ICE_SHARD if kind == 1 else BOULDER)
+		var t := Transform3D(basis, p - out * (r * sc + 0.01))
+		if kind == 0:
 			pines.append(t)
-		elif y < act2_top:
-			if rng.randf() < 0.6:
-				ice.append(t)
-			else:
-				rocks.append(t)
+		elif kind == 1:
+			ice.append(t)
 		else:
 			rocks.append(t)
 	# A forest around the foot of the mountain.
 	for i in 220:
 		var a := rng.randf_range(-2.0, 2.0)
 		var r := rng.randf_range(shape.base_radius(0.0) + 0.6, shape.base_radius(0.0) + 14.0)
-		var p := Vector3(sin(a) * r, -0.9, cos(a) * r)
+		var p := Vector3(sin(a) * r, PLAIN_Y, cos(a) * r)
 		if _near_route(p, segments) or p.distance_to(_positions[-1]) < 2.5:
 			continue
 		var basis := Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3.ONE * MAP_PROP_SCALE * rng.randf_range(0.9, 1.6))
@@ -404,6 +476,12 @@ func _build_scenery(bands: Array) -> void:
 	_scatter_multimesh(PINE_A, pines, acts.act(0))
 	_scatter_multimesh(ICE_SHARD, ice, acts.act(mini(1, acts.act_count() - 1)))
 	_scatter_multimesh(BOULDER, rocks, acts.act(acts.act_count() - 1))
+
+
+## Half the smaller side of a model's base, for pushing it into the face.
+static func _base_radius(path: String) -> float:
+	var box := Grounding.model_box(path)
+	return minf(box.size.x, box.size.z) * 0.5
 
 
 func _trail_segments() -> Array:

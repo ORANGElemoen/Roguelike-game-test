@@ -41,6 +41,7 @@ func _run() -> void:
 		"a_duplicate_at_the_trader_can_merge",
 		"every_act_gets_its_effects_and_graphics_rebuilds_them",
 		"every_climb_hangs_high_on_the_mountain",
+		"every_prop_stands_on_the_ground",
 	]:
 		_total += 1
 		_scenario = name
@@ -677,6 +678,75 @@ func every_climb_hangs_high_on_the_mountain() -> void:
 		_check(cam.global_position.y > climber.global_position.y + 2.0, "%s: the camera looks down the face" % label)
 		enc.queue_free()
 		await _frames(3)
+
+
+## Grounded props pass (22 Dec 2026): in a climb in each act and the
+## Broken Ridge, every standing prop (tent, camp gear, lanterns, trees,
+## shrubs, rocks, ferns) rests on the surface under it, with its footprint
+## on the ground; the climber starts standing on the ledge; the tent stands
+## in front of the wall. On the map, the base camp tent, the climber and
+## the flags stand on the plain or on rock.
+func every_prop_stands_on_the_ground() -> void:
+	for act in 4:
+		var enc: Node = load("res://scenes/climbing/climbing_encounter.tscn").instantiate()
+		var label := "Broken Ridge" if act == 3 else "act %d" % (act + 1)
+		if act < 3:
+			var node: MapNode = null
+			for n in game.expedition.map.nodes:
+				if n.act == act and n.kind == MapNode.Kind.CLIMB and not n.is_set_piece and n.route != null:
+					node = n
+					break
+			enc.route = node.route
+			enc.deck = game.expedition.deck
+			enc.expedition_mode = true
+			enc.standalone_rewards = false
+			enc.start_state = game.expedition.make_run_state()
+			enc.act = game.config.acts[act]
+		root.add_child(enc)
+		await _frames(3)
+		var terrain: Node3D = enc.get_node("Terrain")
+		var probe := Grounding.probe_for(terrain, true)
+		var rows := Grounding.report(terrain, probe)
+		_check(rows.size() > 20, "%s: the standing props are marked (%d)" % [label, rows.size()])
+		for r in rows:
+			var gap: float = r["gap"]
+			_check(not is_nan(gap), "%s: %s is over the drop" % [label, r["name"]])
+			if is_nan(gap):
+				continue
+			_check(gap <= Grounding.FLOAT_TOLERANCE, "%s: %s floats %.2f m above the ground" % [label, r["name"], gap])
+			_check(gap >= -0.35, "%s: %s is sunk %.2f m into the ground" % [label, r["name"], -gap])
+			_check(r["overhang"] <= 0.12, "%s: %s hangs %d%% off its ledge" % [label, r["name"], int(r["overhang"] * 100.0)])
+		var start: Vector3 = (enc.get_node("ClimbPath") as Path3D).curve.get_point_position(0)
+		var under := probe.height_at(start.x, start.z, start.y + 0.5)
+		_check(not is_nan(under) and absf(under - start.y) < 0.15, "%s: the climber starts standing on the ledge (ground %.2f)" % [label, under])
+		var tent: Node3D = null
+		for c in terrain.get_node("BaseCamp").get_children():
+			if (c as Node).scene_file_path.contains("camp_tent"):
+				tent = c
+		_check(tent != null, "%s: the base camp has its tent" % label)
+		if tent:
+			var box := GroundProbe.world_aabb(tent)
+			var wall := Grounding.wall_front(terrain, box.position.x, box.end.x, box.position.y + 0.1, box.end.y)
+			_check(box.position.z > wall, "%s: the tent stands in front of the wall (back %.2f, wall %.2f)" % [label, box.position.z, wall])
+		enc.queue_free()
+		await _frames(3)
+	# The route map: base camp, then a climb point in each later act.
+	var view: MountainView = game.map_screen.view
+	for act in 3:
+		if act > 0:
+			var e := game.expedition
+			e.current_id = e.map.crux_ids[act - 1]
+			if not e.visited.has(e.current_id):
+				e.visited.append(e.current_id)
+			game.map_screen.refresh(false)
+			await _frames(2)
+		var probe := GroundProbe.from_nodes([view], Grounding.marked_props(view))
+		var rows := Grounding.report(view, probe)
+		_check(rows.size() >= 2 + act, "map act %d: tent, climber and flags are marked (%d)" % [act + 1, rows.size()])
+		for r in rows:
+			var gap: float = r["gap"]
+			_check(not is_nan(gap) and absf(gap) <= Grounding.FLOAT_TOLERANCE,
+					"map act %d: %s stands on the ground (gap %s)" % [act + 1, r["name"], str(gap)])
 
 
 func _start_game(seed: int) -> void:

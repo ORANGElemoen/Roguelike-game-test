@@ -37,6 +37,13 @@ const CREST_CORNICE := "res://assets/environments/scenery/crest_cornice.glb"
 const WALL_Z := 0.25
 const DEFAULT_COVER := Color("5d7a3c")
 const DEFAULT_GROUND := Color(0.55, 0.36, 0.24)
+## Radius of the part of each tree that touches the ground (its trunk and
+## roots); the crown may spread past a ledge's edge, the trunk may not.
+const TRUNK_RADIUS := 0.35
+## How uneven the ground under a rock or shrub may be before it would show
+## a gap on its low side.
+const MAX_SPREAD := 0.35
+const TREES := [PINE_A, PINE_B, PINE_A_CARDS, PINE_B_CARDS, BROADLEAF_A, BROADLEAF_B]
 
 
 static func dress(scene: Node3D, act: ActDefinition) -> void:
@@ -79,43 +86,52 @@ static func dress(scene: Node3D, act: ActDefinition) -> void:
 	var faces := MountainBackdrop.build(root, scene, act, crest, mood)
 
 	_overhangs(root, scene, rng, half_w, crest)
+	# Grounded props pass: every surface built so far (the route's ledges,
+	# the bivouac ledge, the shoulder, the face) is what props stand on.
+	var probe := Grounding.probe_for(terrain, true)
 
 	match id:
 		&"glacier":
-			_scatter(root, rng, faces, [ICE_SHARD], 12, half_w, 0.7, 1.5)
-			_scatter(root, rng, faces, [BOULDER], 10, half_w, 0.6, 1.3)
-			_scatter(root, rng, faces, [SHRUB_DEAD], 9, half_w, 0.8, 1.4)
+			_scatter(root, rng, probe, faces, [ICE_SHARD], 12, half_w, 0.7, 1.5)
+			_scatter(root, rng, probe, faces, [BOULDER], 10, half_w, 0.6, 1.3)
+			_scatter(root, rng, probe, faces, [SHRUB_DEAD], 9, half_w, 0.8, 1.4)
 			_ice_on_wall(root, scene, rng, half_w, crest)
 		&"summit_ridge":
-			_scatter(root, rng, faces, [BOULDER], 12, half_w, 0.6, 1.5)
-			_scatter(root, rng, faces, [ICE_SHARD], 6, half_w, 0.6, 1.2)
-			_scatter(root, rng, faces, [SHRUB_DEAD], 6, half_w, 0.8, 1.3)
+			_scatter(root, rng, probe, faces, [BOULDER], 12, half_w, 0.6, 1.5)
+			_scatter(root, rng, probe, faces, [ICE_SHARD], 6, half_w, 0.6, 1.2)
+			_scatter(root, rng, probe, faces, [SHRUB_DEAD], 6, half_w, 0.8, 1.3)
 			_cornices(root, scene, half_w, crest)
 		_:
 			# Pines with needle cards, hand-modelled broadleaf trees and shrubs
 			# (Blender job 4, 22 Dec 2026) beside the code-grown trees.
-			_scatter(root, rng, faces, [PINE_A_CARDS, PINE_B_CARDS], 30, half_w, 0.75, 1.35)
-			_scatter(root, rng, faces, [BROADLEAF_A, BROADLEAF_B], 6, half_w, 0.8, 1.3)
-			_scatter(root, rng, faces, [SHRUB_A, SHRUB_B], 16, half_w, 0.8, 1.5)
-			_scatter(root, rng, faces, [BOULDER], 7, half_w, 0.5, 1.2)
+			_scatter(root, rng, probe, faces, [PINE_A_CARDS, PINE_B_CARDS], 30, half_w, 0.75, 1.35)
+			_scatter(root, rng, probe, faces, [BROADLEAF_A, BROADLEAF_B], 6, half_w, 0.8, 1.3)
+			_scatter(root, rng, probe, faces, [SHRUB_A, SHRUB_B], 16, half_w, 0.8, 1.5)
+			_scatter(root, rng, probe, faces, [BOULDER], 7, half_w, 0.5, 1.2)
 			# Shrubs and a broadleaf tree at each end of the wall, where the camera sees them.
 			for side: float in [-1.0, 1.0]:
 				# Mountain scale pass: the wall's ends drop away now, so these
 				# stand on the shoulder above, as near the end as it reaches.
 				var tx: float = side * (half_w + rng.randf_range(2.6, 3.6))
-				var tz: float = _back_onto_ground(faces, tx, rng.randf_range(-3.0, -1.0))
-				_place(root, BROADLEAF_A if side < 0.0 else BROADLEAF_B, Vector3(tx, _ground_y(faces, tx, tz) - 0.08, tz), rng.randf_range(0, TAU), rng.randf_range(0.9, 1.2))
+				var tree: String = BROADLEAF_A if side < 0.0 else BROADLEAF_B
+				_place_back(root, probe, faces, tree, tx, rng.randf_range(-3.0, -1.0), rng.randf_range(0, TAU), rng.randf_range(0.9, 1.2), 0.08)
 				for i in 3:
 					var sx: float = side * (half_w + rng.randf_range(1.2, 3.4))
-					var sz: float = _back_onto_ground(faces, sx, rng.randf_range(-0.8, 0.7))
-					_place(root, SHRUB_A if rng.randf() < 0.5 else SHRUB_B, Vector3(sx, _ground_y(faces, sx, sz) - 0.05, sz), rng.randf_range(0, TAU), rng.randf_range(0.9, 1.4))
+					var shrub: String = SHRUB_A if rng.randf() < 0.5 else SHRUB_B
+					_place_back(root, probe, faces, shrub, sx, rng.randf_range(-0.8, 0.7), rng.randf_range(0, TAU), rng.randf_range(0.9, 1.4), 0.05)
 			# A few pines on the crest of the wall, against the sky.
 			for i in 5:
 				var x := rng.randf_range(-half_w + 0.6, half_w - 0.6)
 				if absf(x - _end_x(scene)) < 1.6:
 					continue
-				_place(root, PINE_B_CARDS if rng.randf() < 0.6 else PINE_A_CARDS, Vector3(x, crest - 0.25, rng.randf_range(-0.35, 0.05)),
-						rng.randf_range(0, TAU), rng.randf_range(0.45, 0.8))
+				var pine: String = PINE_B_CARDS if rng.randf() < 0.6 else PINE_A_CARDS
+				var pz := rng.randf_range(-0.35, 0.05)
+				var yaw := rng.randf_range(0, TAU)
+				var ps := rng.randf_range(0.45, 0.8)
+				var py := Grounding.spot(probe, Grounding.base_box(Grounding.model_box(pine), TRUNK_RADIUS), x, pz, yaw, ps)
+				if is_nan(py):
+					continue  # the trunk would hang over the lip
+				Grounding.mark(_place(root, pine, Vector3(x, py - 0.1, pz), yaw, ps), 0.1, TRUNK_RADIUS)
 
 	var cover: Color = act.cover_color if act != null else DEFAULT_COVER
 	var ground_col: Color = act.ground_color if act != null else DEFAULT_GROUND
@@ -127,6 +143,9 @@ static func dress(scene: Node3D, act: ActDefinition) -> void:
 	# surfaces, weather and lights (EffectsRig).
 	FoliageKit.decorate(root, scene, id, rng, faces, half_w, crest)
 	EffectsRig.install(scene, act, faces, half_w, crest)
+	# Every standing prop (the trees and rocks here, the foot boulder, the
+	# base camp and lanterns) on the surface under it.
+	Grounding.settle_all(terrain, probe)
 
 
 ## Rock roofs that stick out of the wall (Blender job 2), kept well clear of
@@ -198,7 +217,7 @@ static func _start_x(scene: Node3D) -> float:
 
 ## Scatters [param count] props around the wall: on the ground to either
 ## side and behind it, never in front of the face where the camera looks.
-static func _scatter(root: Node3D, rng: RandomNumberGenerator, faces: PackedVector3Array, paths: Array, count: int, half_w: float,
+static func _scatter(root: Node3D, rng: RandomNumberGenerator, probe: GroundProbe, faces: PackedVector3Array, paths: Array, count: int, half_w: float,
 		min_s: float, max_s: float) -> void:
 	var placed := 0
 	var tries := 0
@@ -219,10 +238,41 @@ static func _scatter(root: Node3D, rng: RandomNumberGenerator, faces: PackedVect
 		if not beside and z > -14.0:
 			continue
 		if not on_ground(faces, x, z):
-			continue  # over the drop
+			continue  # over the drop, or off the top onto the shoulder's sloping edge
 		var s := rng.randf_range(min_s, max_s) * (1.0 + maxf(0.0, -z - 8.0) * 0.02)
-		_place(root, paths[rng.randi() % paths.size()], Vector3(x, _ground_y(faces, x, z) - 0.08, z), rng.randf_range(0, TAU), s)
+		var path: String = paths[rng.randi() % paths.size()]
+		var yaw := rng.randf_range(0, TAU)
+		if _try_place(root, probe, path, x, z, yaw, s, 0.08) == null:
+			continue  # over the drop, or hanging off an edge
 		placed += 1
+
+
+## Places a standing model at (x, z) if its footprint (a tree's trunk, any
+## other model's whole outline) has ground under it, on that ground.
+## Returns the node, or null if it would hang over the drop.
+static func _try_place(root: Node3D, probe: GroundProbe, path: String, x: float, z: float, yaw: float, s: float,
+		sink: float) -> Node3D:
+	var tree := TREES.has(path)
+	var r := TRUNK_RADIUS if tree else 0.0
+	var y := Grounding.spot(probe, Grounding.base_box(Grounding.model_box(path), r), x, z, yaw, s,
+			INF if tree else MAX_SPREAD)
+	if is_nan(y):
+		return null
+	return Grounding.mark(_place(root, path, Vector3(x, y - sink, z), yaw, s), sink, r)
+
+
+## Like [method _try_place], stepping back (away from the camera) up to
+## 16 m until the model fits.
+static func _place_back(root: Node3D, probe: GroundProbe, faces: PackedVector3Array, path: String, x: float, z: float,
+		yaw: float, s: float, sink: float) -> Node3D:
+	var zz := z
+	for i in 32:
+		if on_ground(faces, x, zz):
+			var n := _try_place(root, probe, path, x, zz, yaw, s, sink)
+			if n != null:
+				return n
+		zz -= 0.5
+	return null
 
 
 ## The ground mesh's triangles (it sits at the origin, unscaled).
@@ -247,19 +297,10 @@ static func on_ground(faces: PackedVector3Array, x: float, z: float) -> bool:
 	return false
 
 
-## Steps z back (away from the camera) until (x, z) is on ground, at most
-## 16 m; gives up and returns the last z tried.
-static func _back_onto_ground(faces: PackedVector3Array, x: float, z: float) -> float:
-	var zz := z
-	for i in 32:
-		if on_ground(faces, x, zz):
-			return zz
-		zz -= 0.5
-	return zz
-
-
-## Height of the ground patch at (x, z), from its triangles.
+## Height of the ground patch at (x, z), from its triangles: the highest
+## one there (the top, not an underside), or 0 over the drop.
 static func _ground_y(faces: PackedVector3Array, x: float, z: float) -> float:
+	var best := -INF
 	var p := Vector2(x, z)
 	for i in range(0, faces.size(), 3):
 		var a := faces[i]
@@ -278,8 +319,8 @@ static func _ground_y(faces: PackedVector3Array, x: float, z: float) -> float:
 			continue
 		var u := (v2.x * v1.y - v1.x * v2.y) / d
 		var v := (v0.x * v2.y - v2.x * v0.y) / d
-		return a.y + u * (b.y - a.y) + v * (c.y - a.y)
-	return 0.0
+		best = maxf(best, a.y + u * (b.y - a.y) + v * (c.y - a.y))
+	return best if best > -INF else 0.0
 
 
 static func _crest_y(scene: Node3D) -> float:
