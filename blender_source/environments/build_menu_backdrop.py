@@ -14,6 +14,8 @@ godot_project/assets/ui/menu/<layer>.webp (or .png without Pillow).
 Run (desktop Blender):  blender --background --python build_menu_backdrop.py
 Run (bpy module):       python build_menu_backdrop.py [--quick]
 
+--only=crag (comma list) re-renders just those layers.
+
 --quick renders one small combined preview to /tmp/menu_quick.png for
 layout work. The climber model comes from build_climber_placeholder.py's
 .glb, so rebuild that first.
@@ -36,6 +38,8 @@ import rock_tools as R  # noqa: E402
 OUT_DIR = os.path.join(ROOT, "godot_project", "assets", "ui", "menu")
 CLIMBER_GLB = os.path.join(ROOT, "godot_project", "assets", "characters", "climber_placeholder.glb")
 QUICK = "--quick" in sys.argv
+# --only=crag,forest re-renders just those layers (the others stay as they are).
+ONLY = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--only=")), None)
 
 # Direction towards the sun (upper right of the frame, low).
 SUN_DIR = Vector((0.43, 0.86, 0.27)).normalized()
@@ -321,6 +325,80 @@ def crag(seed):
     return body
 
 
+# Where the climber stands: the crag's top, seen just below its skyline at
+# this point on screen (share across, share down). Menu fix (22 Dec 2026):
+# the climber used to hang off the crag's left edge with one straight arm up
+# and a leg kicked out, which read as floating. With rigid limbs a standing
+# victory pose on the crag's top, arms up in a V against the bright sky,
+# reads much better.
+TOP_SPOT = (0.882, 0.378)
+CLIMBER_SCALE = 1.0
+CLIMBER_YAW = math.radians(-28)   # turned a little to the left, toward the far summit
+VICTORY_POSE = {
+    # (x, y, z) in degrees, added to the model's rest rotation. Arms hang
+    # down from the shoulder; a Y turn swings them out and up in the
+    # frontal plane, an X turn brings the hands a little forward.
+    "arm_l": (-12, -148, 0), "arm_r": (-12, 148, 0),
+    "leg_l": (4, -8, 0), "leg_r": (-6, 8, 0),
+    "head": (-14, 0, 0),
+}
+
+
+def _screen_ray(cam, u, v_down):
+    scene = bpy.context.scene
+    frame = [cam.matrix_world @ p for p in cam.data.view_frame(scene=scene)]
+    # view_frame: top-right, bottom-right, bottom-left, top-left.
+    top = frame[3].lerp(frame[0], u)
+    bot = frame[2].lerp(frame[1], u)
+    on_plane = bot.lerp(top, 1.0 - v_down)
+    return (on_plane - cam.location).normalized()
+
+
+def place_climber_on_top(cam, coll):
+    """Stands the climber on the crag's top in a victory pose."""
+    dg = bpy.context.view_layer.depsgraph
+    ray = _screen_ray(cam, *TOP_SPOT)
+    hit, loc, _n, _i, _o, _m = bpy.context.scene.ray_cast(dg, cam.location, ray)
+    if not hit:
+        raise RuntimeError("TOP_SPOT does not land on the crag")
+    # Look around that point for the flattest bit of the top that the camera
+    # can see, so the boots stand on level rock, not a steep facet.
+    scene = bpy.context.scene
+    best = None
+    for i in range(-5, 6):
+        for j in range(-5, 6):
+            xy = Vector((loc.x + i * 0.2, loc.y + j * 0.2, 0.0))
+            hit, p, n, _i, o, _m = scene.ray_cast(dg, xy + Vector((0, 0, 30.0)), Vector((0, 0, -1)))
+            if not hit or o.name.split(".")[0] != "crag":
+                continue
+            to_p = p - cam.location
+            seen, p2, _n2, _i2, _o2, _m2 = scene.ray_cast(dg, cam.location, to_p.normalized())
+            if not seen or (p2 - p).length > 0.15:
+                continue
+            score = n.z - 0.05 * (xy.xy - loc.xy).length
+            if best is None or score > best[0]:
+                best = (score, p, n)
+    if best is None:
+        raise RuntimeError("no crag top under the climber")
+    _score, top, normal = best
+    print("climber stands at", tuple(round(c, 2) for c in top), "slope", round(normal.z, 2))
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=CLIMBER_GLB)
+    new = [o for o in bpy.data.objects if o not in before]
+    croot = [o for o in new if o.parent is None][0]
+    for o in new:
+        move_to(o, coll)
+    croot.location = top - Vector((0, 0, 0.04))
+    croot.rotation_euler = (0, 0, CLIMBER_YAW)
+    croot.scale = (CLIMBER_SCALE,) * 3
+    for o in new:
+        base = o.name.split(".")[0]
+        if base in VICTORY_POSE:
+            o.rotation_mode = "XYZ"
+            rx, ry, rz = (math.radians(a) for a in VICTORY_POSE[base])
+            o.rotation_euler = (o.rotation_euler.x + rx, o.rotation_euler.y + ry, o.rotation_euler.z + rz)
+
+
 def build_scene():
     P.reset_scene()
     scene = bpy.context.scene
@@ -449,38 +527,7 @@ def build_scene():
     if hit:
         cr.location += normal * ((target - loc).dot(normal) - 0.38)
     bpy.context.view_layer.update()
-    before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=CLIMBER_GLB)
-    new = [o for o in bpy.data.objects if o not in before]
-    croot = [o for o in new if o.parent is None][0]
-    for o in new:
-        move_to(o, cols["crag"])
-    croot.location = target - Vector((0, 0, 1.05))
-    # Face into the rock: the model's front (-Y) turned to -normal.
-    croot.rotation_euler = (0, 0, math.atan2(-normal.x, normal.y))
-    pose = {"arm_r": (math.radians(-160), 0, math.radians(-10)), "arm_l": (math.radians(-95), 0, math.radians(15)),
-            "leg_l": (math.radians(-60), 0, 0), "leg_r": (math.radians(-15), 0, 0)}
-    for o in new:
-        base = o.name.split(".")[0]
-        if base in pose:
-            o.rotation_mode = "XYZ"
-            rx, ry, rz = pose[base]
-            o.rotation_euler = (o.rotation_euler.x + rx, o.rotation_euler.y + ry, o.rotation_euler.z + rz)
-    harness = target - Vector((0, 0, 0.2)) + normal * 0.05
-    # A rope from the harness down the face.
-    rope = bpy.data.curves.new("rope", "CURVE")
-    rope.dimensions = "3D"
-    rope.bevel_depth = 0.022
-    sp = rope.splines.new("BEZIER")
-    pts = [tuple(harness), tuple(harness + normal * 0.5 + Vector((0, 0, -3.0))),
-           tuple(harness + normal * 0.9 + Vector((-0.3, 0, -7.0))), tuple(harness + normal * 0.8 + Vector((-0.6, 0, -14.0)))]
-    sp.bezier_points.add(len(pts) - 1)
-    for bp, p in zip(sp.bezier_points, pts):
-        bp.co = p
-        bp.handle_left_type = bp.handle_right_type = "AUTO"
-    ro = bpy.data.objects.new("rope", rope)
-    ro.data.materials.append(hazed_material("rope_mat", srgb("e8d6a8"), 5000, 0.5))
-    cols["crag"].objects.link(ro)
+    place_climber_on_top(cam, cols["crag"])
     return cols
 
 
@@ -493,6 +540,8 @@ def render_layers(cols):
         return
     os.makedirs(OUT_DIR, exist_ok=True)
     for layer in LAYERS:
+        if ONLY and layer not in ONLY:
+            continue
         for name, c in cols.items():
             c.hide_render = name != layer
         scene.render.film_transparent = layer != "sky"
