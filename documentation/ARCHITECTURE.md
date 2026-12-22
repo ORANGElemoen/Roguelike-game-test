@@ -65,6 +65,8 @@ Game flow (21 Dec 2026): `scenes/main/expedition.tscn` is the main scene. `Exped
 
 Animation never feeds back into the simulation. Swapping the procedural `ClimberAnimator` for a rigged model with an `AnimationPlayer` only changes how `set_state()` is implemented.
 
+Animation pass (22 Dec 2026): the climber model has `forearm_l/r` (elbow) and `shin_l/r` (knee) children under its arms and legs, and `ClimberAnimator` hangs the arms, head and pack off `body` at runtime so leaning carries the shoulders. Each beat is one or more reach-and-pull moves driven by `ClimbPresenter` (`drive()` with the move's phase); the climber rises up the route only on the pull (`ClimbPresenter.moves_progress`). States: IDLE (chalks up at the foot), CLIMB/REACH (moves), HANG (waiting on the wall, shakes out a hand), SLIP (foot pops, hangs off one hand, scrambles back), REST (turns round and sits on the ledge), FALL (peels off, tumbles to the ground; the camera follows via `FollowCamera.focus`), DOWN (dazed on his back, sent down), CELEBRATE (jump, arms in a V, fist pump; two jumps when the target is beaten well or at the summit), TOP_SLIP (stumble at the top for a missed points target; if that slip takes the last Grip he falls back over the edge). `ClimbPresenter.moment` (&"slip", &"fall", &"land", &"top_slip") lets the encounter shake the camera and have Jeff speak as it happens. Previews: `documentation/previews/climber_animation` (`scripts/debug/animation_capture.gd`).
+
 ## 3. Systems and responsibilities
 
 | Design doc system | Built as | Status |
@@ -76,7 +78,7 @@ Animation never feeds back into the simulation. Swapping the procedural `Climber
 | Card Manager | `CardManager` | Built (passive triggers) |
 | Effect Resolver | `CardEffect` subclasses applied by `CardManager` | Built (4 effects) |
 | Combo Manager | Chain and multiplier live in `RunState`; score windows in `ClimbResolver` | Built (basic) |
-| Character Presentation | `ClimbPresenter` (moves the climber along the route Path3D), `ClimberAnimator` (climb, reach, slip, rest, fall, celebrate), `FollowCamera` | Built (placeholder animation) |
+| Character Presentation | `ClimbPresenter` (moves the climber along the route Path3D), `ClimberAnimator` (climb, reach, hang, slip, rest sit, fall, down, celebrate, top stumble), `FollowCamera` | Built (placeholder animation) |
 | Climbing HUD | `ExpeditionHUD` and its components (see "Encounter UI") | Built (redesign, 21 Dec 2026) |
 | Decision UI | `DecisionWindowUI` with `HazardPanel`, `ActiveCard`s, the safer-route signpost, the Continue seal and `OutcomePreview` | Built |
 | Outcome forecasts | `EncounterForecast` (runs a choice on `EncounterRunner.fork()`) | Built |
