@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DeckPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/deck/deck_preset.gd" id="1_preset"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_card"]
+[ext_resource type="Resource" path="res://resources/cards/hazard_reader.tres" id="3_hazard_reader"]
+[ext_resource type="Resource" path="res://resources/cards/steady_breathing.tres" id="4_steady_breathing"]
+[ext_resource type="Resource" path="res://resources/cards/chalk_up.tres" id="5_chalk_up"]
+[ext_resource type="Resource" path="res://resources/cards/equipment/sticky_gloves.tres" id="6_sticky_gloves"]
+[ext_resource type="Resource" path="res://resources/cards/equipment/trail_rations.tres" id="7_trail_rations"]
+[ext_resource type="Resource" path="res://resources/cards/active/calculated_risk.tres" id="8_calculated_risk"]
+[ext_resource type="Resource" path="res://resources/cards/active/brace.tres" id="9_brace"]
+[ext_resource type="Resource" path="res://resources/cards/active/bolt_anchor.tres" id="10_bolt_anchor"]
+[ext_resource type="Resource" path="res://resources/cards/active/emergency_supplies.tres" id="11_emergency_supplies"]
+[ext_resource type="Resource" path="res://resources/cards/active/deep_breath.tres" id="12_deep_breath"]
+[ext_resource type="Resource" path="res://resources/cards/active/chalk_pause.tres" id="13_chalk_pause"]
+
+[resource]
+script = ExtResource("1_preset")
+id = &"big_wall"
+display_name = "Big Wall"
+description = "Heavy and safe: Grip back on ledges and after slips, a full pack, and a climbing deck built to survive. It scores less, so the points targets are the danger."
+build = Array[ExtResource("2_card")]([ExtResource("3_hazard_reader"), ExtResource("4_steady_breathing"), ExtResource("5_chalk_up"), ExtResource("6_sticky_gloves"), ExtResource("7_trail_rations")])
+actives = Array[ExtResource("2_card")]([ExtResource("8_calculated_risk"), ExtResource("9_brace"), ExtResource("10_bolt_anchor"), ExtResource("11_emergency_supplies"), ExtResource("12_deep_breath"), ExtResource("13_chalk_pause")])

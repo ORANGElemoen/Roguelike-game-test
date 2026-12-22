@@ -21,6 +21,7 @@ func _initialize() -> void:
 	RunSave.path = "user://test_flow_run_save.json"
 	GameSettings.path = "user://test_flow_settings.cfg"
 	TutorialProgress.path = "user://test_flow_tutorial.cfg"
+	PlayerProfile.path = "user://test_flow_profile.json"
 	_run.call_deferred()
 
 
@@ -35,17 +36,22 @@ func _run() -> void:
 		"esc_mid_climb_pauses_and_quitting_keeps_the_stop_before",
 		"esc_on_the_rewards_clears_a_pick_first_then_pauses",
 		"the_menu_plaque_never_hides_a_route_point",
+		"progress_opens_from_the_menu_and_esc_goes_back",
+		"with_unlocks_start_run_offers_grade_and_kit",
+		"a_finished_run_is_recorded_and_the_end_screen_lists_unlocks",
 	]:
 		_total += 1
 		_scenario = name
 		var before := failures.size()
 		RunSave.delete()
+		PlayerProfile.delete()
 		await _start()
 		await call(name)
 		await _stop()
 		if failures.size() == before:
 			print("  PASS  menu::%s" % name)
 	RunSave.delete()
+	PlayerProfile.delete()
 	if FileAccess.file_exists(GameSettings.path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
 	for f in failures:
@@ -356,6 +362,84 @@ func the_menu_plaque_never_hides_a_route_point() -> void:
 					hidden.append("s%d to %d" % [seed, r.id])
 	_check(checked > 100, "checked enough points (%d)" % checked)
 	_check(hidden.is_empty(), "points under the Menu plaque: %s" % ", ".join(hidden))
+
+
+## Progress on the main menu: ↓ to it, Enter opens it, Esc goes back.
+func progress_opens_from_the_menu_and_esc_goes_back() -> void:
+	shell.menu.handle_key(KEY_DOWN)  # Load save is greyed out: How to play
+	shell.menu.handle_key(KEY_DOWN)
+	_check(shell.menu.progress_button.focused, "↓ ↓ reaches Progress")
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(shell.progress.is_open() and not shell.menu.accepting_input, "Enter opens Progress over the menu")
+	_check(shell.progress.rows.size() == Unlocks.MILESTONES.size(), "every milestone is listed")
+	_check(shell.progress.reached_count() == 0, "nothing reached on a fresh profile")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(not shell.progress.is_open() and shell.menu.accepting_input, "Esc goes back to the menu")
+	_check(shell.game == null, "no run started")
+
+
+## Once a grade and a kit are open, Start run shows the setup: pick Grade 1
+## and the Alpinist kit, Enter starts that run, and the save keeps both.
+func with_unlocks_start_run_offers_grade_and_kit() -> void:
+	# Without choices, Start run starts at once (the first test covers it).
+	shell.profile.unlocked.append("clear_act_1")
+	shell.profile.highest_grade = 1
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(shell.run_setup.is_open() and shell.game == null, "Start run opens the run setup")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(not shell.run_setup.is_open() and shell.game == null and shell.menu.accepting_input, "Esc goes back without a run")
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(2)
+	var rs := shell.run_setup
+	rs.handle_key(KEY_UP)
+	rs.handle_key(KEY_UP)
+	rs.handle_key(KEY_RIGHT)
+	_check(rs.chosen_grade() == 1, "→ on the grade row picks Grade 1")
+	rs.handle_key(KEY_RIGHT)
+	_check(rs.chosen_grade() == 1, "no grade above the highest open")
+	rs.handle_key(KEY_DOWN)
+	rs.handle_key(KEY_RIGHT)
+	_check(rs.chosen_kit() == &"alpinist", "→ on the kit row picks the Alpinist")
+	_check(rs._grade_rules.text.contains("Points targets"), "the grade's rule is shown: %s" % rs._grade_rules.text)
+	rs.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(shell.game != null, "Enter starts the run")
+	if shell.game == null:
+		return
+	var e := shell.game.expedition
+	_check(e.grade == 1 and e.kit == &"alpinist", "the run has the grade and kit")
+	_check(e.deck.build.any(func(c: CardDefinition) -> bool: return c.id == &"approach_shoes"), "the Alpinist's deck")
+	_check(shell.profile.last_grade == 1 and shell.profile.last_kit == "alpinist", "the picks are remembered")
+	var data := RunSave.load_run(shell.config)
+	_check(not data.is_empty() and data.expedition.grade == 1 and data.expedition.kit == &"alpinist", "the save keeps them")
+	var locked := Unlocks.locked_cards(shell.profile)
+	_check(not shell.game.card_pool.cards.any(func(c: CardDefinition) -> bool: return locked.has(c.id)), "rewards offer only unlocked cards")
+
+
+## A fall is recorded in the profile, and the end screen lists what the
+## run unlocked (the third finished run opens Guide Rope).
+func a_finished_run_is_recorded_and_the_end_screen_lists_unlocks() -> void:
+	shell.profile.runs_finished = 2
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(3)
+	if shell.game == null:
+		_check(false, "the run starts")
+		return
+	var e := shell.game.expedition
+	e.grip = 1
+	e.stamina = 1
+	await _enter_first_climb()
+	await _play_until(func() -> bool: return shell.end_screen.is_open())
+	_check(shell.end_screen.is_open() and not shell.end_screen.won, "the fall ends the run")
+	_check(shell.profile.runs_finished == 3 and shell.profile.falls == 1, "the profile counted it")
+	_check(shell.profile.has_unlocked(&"finish_3_runs"), "three runs finished")
+	_check(shell.end_screen.unlock_lines.size() == 1 and shell.end_screen.unlock_lines[0].contains("Guide Rope"), "the end screen says what opened: %s" % str(shell.end_screen.unlock_lines))
+	PlayerProfile.reset_cache()
+	_check(PlayerProfile.current().runs_finished == 3, "it's on disk")
 
 
 # ---- Helpers ---------------------------------------------------------------------------

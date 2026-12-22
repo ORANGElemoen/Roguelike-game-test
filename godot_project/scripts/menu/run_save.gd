@@ -14,7 +14,7 @@ extends RefCounted
 const PATH := "user://run_save.json"
 const VERSION := 1
 ## Fields written by hand or rebuilt from the seed.
-const SKIP := ["config", "map", "deck"]
+const SKIP := ["config", "map", "deck", "base_config"]
 
 ## Where to save; tests point this somewhere else.
 static var path: String = PATH
@@ -84,8 +84,11 @@ static func from_dict(data: Dictionary, config: ExpeditionConfig, pool: CardPool
 	if pool == null:
 		pool = CardPool.load_all()
 	var deck := PlayerDeck.from_dict(data.get("deck", {}), pool)
-	var e := ExpeditionState.create(config, int(data.seed), deck)
 	var fields: Dictionary = data.get("fields", {})
+	# The grade's rules shape the mountain, so they go on before it's made.
+	var grade := DifficultyGrades.clamp_grade(int(fields.get("grade", 0)))
+	var e := ExpeditionState.create(DifficultyGrades.apply(config, grade), int(data.seed), deck)
+	e.base_config = config
 	for p in e.get_property_list():
 		if not (p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE) or SKIP.has(p.name) or not fields.has(p.name):
 			continue
@@ -104,7 +107,8 @@ static func from_dict(data: Dictionary, config: ExpeditionConfig, pool: CardPool
 static func describe(e: ExpeditionState) -> String:
 	var cur := e.current()
 	var where := "Base camp" if cur == null else "%s · %s" % [e.act_label(cur.act), e.section_label(cur)]
-	return "%s · Grip %d · score %s" % [where, e.grip, UIStyle.thousands(e.score)]
+	var line := "%s · Grip %d · score %s" % [where, e.grip, UIStyle.thousands(e.score)]
+	return ("Grade %d · " % e.grade) + line if e.grade > 0 else line
 
 
 ## Traders already visited: the cards on offer, what was bought, the sale

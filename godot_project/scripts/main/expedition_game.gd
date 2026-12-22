@@ -35,6 +35,13 @@ signal expedition_ended(expedition: ExpeditionState)
 var menu_mode: bool = false
 ## Set before adding to the tree to resume a saved expedition.
 var start_state: ExpeditionState = null
+## The grade and starting kit new expeditions start with (also N on the
+## map). Set by GameShell from the run setup; 0 and the starter by default.
+var run_grade: int = 0
+var run_kit: StringName = Unlocks.STARTER_KIT
+## The cards rewards and traders offer (GameShell holds back the cards not
+## unlocked yet). Null = every card.
+var card_pool: CardPool = null
 
 var expedition: ExpeditionState
 var map_screen: MapScreen
@@ -106,7 +113,7 @@ func new_expedition(seed: int = -1) -> void:
 		seed = randi() % 1000000
 	if deck_editor != null and deck_editor.is_open():
 		deck_editor.close()
-	use_expedition(ExpeditionState.create(config, seed))
+	use_expedition(RunSetup.make(config, seed, run_grade, run_kit))
 	if not _smoke:
 		map_screen.toast("A new mountain (seed %d). Choose your first route." % seed, UIStyle.SANDSTONE_LIGHT, 2.4)
 
@@ -208,7 +215,7 @@ func reward_step(node: MapNode, result: EncounterResult) -> void:
 	if not result.completed or expedition.status != ExpeditionState.Status.CLIMBING:
 		return
 	if _pool == null:
-		_pool = CardPool.load_all()
+		_pool = card_pool if card_pool != null else CardPool.load_all()
 	if _smoke:
 		print("  reward: %s" % ExpeditionAutopilot.take_first_reward(expedition, node, result, _pool))
 		return
@@ -223,7 +230,7 @@ func reward_step(node: MapNode, result: EncounterResult) -> void:
 ## then Next goes back to the mountain.
 func visit_trader(node: MapNode) -> void:
 	if _pool == null:
-		_pool = CardPool.load_all()
+		_pool = card_pool if card_pool != null else CardPool.load_all()
 	var stock := expedition.trader_stock(node, _pool)
 	if _smoke:
 		print("  trader: %s" % ExpeditionAutopilot.shop(expedition, stock))

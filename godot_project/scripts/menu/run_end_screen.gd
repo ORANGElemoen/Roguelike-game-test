@@ -15,10 +15,13 @@ var stat_rows: Array = []
 var headline: Array = []   # [label, value, colour]
 var sentence: String = ""
 var cards_line: String = ""
+## What this run unlocked (PlayerProfile.record_run), one line each.
+var unlock_lines: PackedStringArray = []
 var stats_button: MenuPlaque
 var done_button: MenuPlaque
 var _sentence: Label
 var _cards: Label
+var _unlocks: Label
 var _stats: Control
 var _focus: int = 1
 
@@ -38,6 +41,8 @@ func _build() -> void:
 	_stats.draw.connect(_draw_stats)
 	body.add_child(_stats)
 	_cards = UIStyle.label(body, "", 14, UIStyle.CREAM_DIM, UIStyle.body_bold(), 0, W - 60)
+	_unlocks = UIStyle.label(body, "", 14, UIStyle.GOLD, UIStyle.body_heavy(), 0, W - 60)
+	_unlocks.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stats_button = MenuPlaque.new()
 	stats_button.text = "SHOW STATS"
 	stats_button.subtitle = "S"
@@ -56,7 +61,12 @@ func _build() -> void:
 
 
 ## Fills the screen from a finished expedition and its stats.
-func show_run(e: ExpeditionState, stats: RunStats) -> void:
+## [param unlocked] is what the run opened (PlayerProfile.record_run).
+func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = []) -> void:
+	unlock_lines = []
+	for u in unlocked:
+		unlock_lines.append("UNLOCKED  ·  %s" % String(u.get("text", "")))
+	_unlocks.text = "\n".join(unlock_lines)
 	won = e.status == ExpeditionState.Status.WON
 	title = "SUMMIT REACHED" if won else "YOU FELL"
 	title_color = UIStyle.GOLD if won else UIStyle.BAD.lightened(0.15)
@@ -111,7 +121,7 @@ func toggle_stats() -> void:
 func _apply_stats_shown() -> void:
 	stats_button.text = "HIDE STATS" if stats_shown else "SHOW STATS"
 	var rows := ceili(stat_rows.size() / 2.0)
-	panel_size = Vector2(W, COLLAPSED_H + (rows * ROW_H + 70.0 if stats_shown else 0.0))
+	panel_size = Vector2(W, COLLAPSED_H + _unlocks_h() + (rows * ROW_H + 70.0 if stats_shown else 0.0))
 	_stats.visible = stats_shown
 	_cards.visible = stats_shown
 	_layout()
@@ -127,6 +137,9 @@ func _layout_body() -> void:
 	# Headline numbers sit in the panel's own _draw at this y.
 	_headline_y = y
 	y += 86.0
+	_unlocks.position = Vector2(30, y - 6)
+	_unlocks.size = Vector2(W - 60, _unlocks_h())
+	y += _unlocks_h()
 	_stats.position = Vector2(24, y)
 	_stats.size = Vector2(W - 48, ceili(stat_rows.size() / 2.0) * ROW_H + 30)
 	_cards.position = Vector2(30, y + _stats.size.y + 2)
@@ -140,6 +153,16 @@ func _layout_body() -> void:
 
 
 var _headline_y: float = 0.0
+
+
+## Room for the unlock lines (they wrap at the panel's width).
+func _unlocks_h() -> float:
+	if unlock_lines.is_empty():
+		return 0.0
+	var lines := 0
+	for l in unlock_lines:
+		lines += ceili(l.length() / 78.0)
+	return lines * 20.0 + 10.0
 
 
 func _draw() -> void:

@@ -8,6 +8,8 @@ extends SceneTree
 ##   -- --set=trail_stamina=10 --set=act2.cost_scale=1.3
 ## "name=value" sets an ExpeditionConfig field; "actN.name=value" a field of
 ## act N (1-3). --quick runs only the three policies that take rewards.
+## --grade=N plays at difficulty grade N, --kit=ID with a starting kit
+## (Unlocks.KITS), as the run setup screen would.
 
 const POLICIES := [
 	["careful, best card", ExpeditionAutopilot.Policy.CAREFUL, ExpeditionAutopilot.RewardPick.BEST],
@@ -22,18 +24,26 @@ const POLICIES := [
 func _init() -> void:
 	var runs := 200
 	var quick := false
+	var grade := 0
+	var kit := &"starter"
 	var cfg: ExpeditionConfig = load("res://resources/expedition/expedition_config.tres")
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--runs="):
 			runs = int(a.trim_prefix("--runs="))
 		elif a == "--quick":
 			quick = true
+		elif a.begins_with("--grade="):
+			grade = int(a.trim_prefix("--grade="))
+		elif a.begins_with("--kit="):
+			kit = StringName(a.trim_prefix("--kit="))
 		elif a.begins_with("--set="):
 			_apply_override(cfg, a.trim_prefix("--set="))
+	if grade > 0 or kit != &"starter":
+		print("%s, %s kit" % [DifficultyGrades.label(grade), Unlocks.kit_preset(kit).display_name])
 	for p in POLICIES:
 		if quick and (p[2] == ExpeditionAutopilot.RewardPick.NONE or p[2] == ExpeditionAutopilot.RewardPick.FIRST):
 			continue
-		_report(cfg, runs, p[0], p[1], p[2])
+		_report(cfg, runs, p[0], p[1], p[2], grade, kit)
 	quit()
 
 
@@ -54,7 +64,7 @@ func _apply_override(cfg: ExpeditionConfig, text: String) -> void:
 	print("set %s = %s (was %s)" % [parts[0], str(value), str(old)])
 
 
-func _report(cfg: ExpeditionConfig, runs: int, label: String, policy: int, pick: int) -> void:
+func _report(cfg: ExpeditionConfig, runs: int, label: String, policy: int, pick: int, grade: int = 0, kit: StringName = &"starter") -> void:
 	var reached := [0, 0, 0]
 	var won := 0
 	var score := 0
@@ -63,7 +73,7 @@ func _report(cfg: ExpeditionConfig, runs: int, label: String, policy: int, pick:
 	var tried := 0
 	var missed := 0
 	for s in runs:
-		var e := ExpeditionAutopilot.play_with(cfg, 1000 + s, policy, pick)
+		var e := ExpeditionAutopilot.play_with(cfg, 1000 + s, policy, pick, grade, kit)
 		tried += e.targets_tried
 		missed += e.targets_missed
 		score += e.score

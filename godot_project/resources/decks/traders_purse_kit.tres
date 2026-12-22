@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DeckPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/deck/deck_preset.gd" id="1_preset"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_card"]
+[ext_resource type="Resource" path="res://resources/cards/dynamic_climber.tres" id="3_dynamic_climber"]
+[ext_resource type="Resource" path="res://resources/cards/flow_state.tres" id="4_flow_state"]
+[ext_resource type="Resource" path="res://resources/cards/summiteers_watch.tres" id="5_summiteers_watch"]
+[ext_resource type="Resource" path="res://resources/cards/chalk_up.tres" id="6_chalk_up"]
+[ext_resource type="Resource" path="res://resources/cards/active/calculated_risk.tres" id="7_calculated_risk"]
+[ext_resource type="Resource" path="res://resources/cards/active/adrenaline_rush.tres" id="8_adrenaline_rush"]
+[ext_resource type="Resource" path="res://resources/cards/active/last_push.tres" id="9_last_push"]
+[ext_resource type="Resource" path="res://resources/cards/active/chalk_pause.tres" id="10_chalk_pause"]
+[ext_resource type="Resource" path="res://resources/cards/active/deep_breath.tres" id="11_deep_breath"]
+
+[resource]
+script = ExtResource("1_preset")
+id = &"traders_purse"
+display_name = "Trader's Purse"
+description = "The starter deck's passive row with a thinner climbing deck, and 80 Supplies to spend at the first trader you meet."
+build = Array[ExtResource("2_card")]([ExtResource("3_dynamic_climber"), ExtResource("4_flow_state"), ExtResource("5_summiteers_watch"), ExtResource("6_chalk_up")])
+actives = Array[ExtResource("2_card")]([ExtResource("7_calculated_risk"), ExtResource("8_adrenaline_rush"), ExtResource("9_last_push"), ExtResource("10_chalk_pause"), ExtResource("11_deep_breath")])
+supplies = 80

@@ -39,8 +39,9 @@ static func play(config: ExpeditionConfig, seed: int, policy: Policy = Policy.CA
 
 
 ## Plays one expedition with a policy and a way of picking rewards.
-static func play_with(config: ExpeditionConfig, seed: int, policy: Policy, pick: RewardPick) -> ExpeditionState:
-	var e := ExpeditionState.create(config, seed)
+## [param grade] and [param kit] set up the run as the run setup screen would.
+static func play_with(config: ExpeditionConfig, seed: int, policy: Policy, pick: RewardPick, grade: int = 0, kit: StringName = &"starter") -> ExpeditionState:
+	var e := RunSetup.make(config, seed, grade, kit)
 	var pool := CardPool.load_all() if pick != RewardPick.NONE else null
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed, "autopilot"])
