@@ -44,6 +44,12 @@ var targets_tried: int = 0
 var targets_missed: int = 0
 ## Each trader's stock by route point id, made on the first visit.
 var _traders := {}
+## The run's grade (DifficultyGrades: 0 = standard; config already has its
+## rules) and starting kit (Unlocks.KITS). Saved with the run.
+var grade: int = 0
+var kit: StringName = &"starter"
+## The config before the grade's rules (null = config itself).
+var base_config: ExpeditionConfig = null
 
 
 const STARTER_DECK := "res://resources/decks/starter_deck.tres"
@@ -62,6 +68,11 @@ static func create(p_config: ExpeditionConfig, p_seed: int, p_deck: PlayerDeck =
 	e.stamina = e.max_stamina
 	e.deck = p_deck if p_deck != null else PlayerDeck.from_preset(load(STARTER_DECK))
 	return e
+
+
+## The config without the grade's rules (for the rules' own text).
+func config_base() -> ExpeditionConfig:
+	return base_config if base_config != null else config
 
 
 func current() -> MapNode:

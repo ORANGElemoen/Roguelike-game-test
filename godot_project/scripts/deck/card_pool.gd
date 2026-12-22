@@ -10,6 +10,9 @@ const ROOT := "res://resources/cards"
 
 var cards: Array[CardDefinition] = []
 var _by_id: Dictionary = {}
+## Looked in when a card isn't here (a pool with some cards held back, like
+## the cards not unlocked yet: see Unlocks.filter_pool).
+var fallback: CardPool = null
 
 
 ## Loads every card under [param root].
@@ -47,6 +50,8 @@ func get_card(id: StringName) -> CardDefinition:
 	var card: CardDefinition = _by_id.get(id)
 	if card == null:
 		card = CardUpgrades.resolve(id, self)
+	if card == null and fallback != null:
+		card = fallback.get_card(id)
 	return card
 
 

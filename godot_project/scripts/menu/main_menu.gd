@@ -1,7 +1,7 @@
 class_name MainMenu
 extends Control
 ## The title screen: painted mountain backdrop (MenuArt), the game's name
-## and Start run, Load save, How to play, Settings and Quit. Load save shows where the
+## and Start run, Load save, How to play, Progress, Settings and Quit. Load save shows where the
 ## saved run stands, and is greyed out when there is none.
 ##
 ## Keys: ↑ ↓ choose, Enter selects. GameShell owns what the buttons do.
@@ -10,6 +10,7 @@ signal start_requested
 signal load_requested
 signal settings_requested
 signal how_to_play_requested
+signal progress_requested
 signal quit_requested
 
 ## Working title (internal name) until the game is named.
@@ -20,6 +21,7 @@ var art: MenuArt
 var start_button: MenuPlaque
 var load_button: MenuPlaque
 var how_button: MenuPlaque
+var progress_button: MenuPlaque
 var settings_button: MenuPlaque
 var quit_button: MenuPlaque
 var buttons: Array = []
@@ -51,6 +53,8 @@ func _ready() -> void:
 	load_button = _button("LOAD SAVE", load_requested)
 	how_button = _button("HOW TO PLAY", how_to_play_requested)
 	how_button.subtitle = "Guided first climb and the full guide"
+	progress_button = _button("PROGRESS", progress_requested)
+	progress_button.subtitle = "Unlocks and grades"
 	settings_button = _button("SETTINGS", settings_requested)
 	quit_button = _button("QUIT", quit_requested)
 	_hint = UIStyle.label(self, "↑ ↓ choose   ·   Enter select", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
@@ -91,13 +95,15 @@ func _layout() -> void:
 	var h := size.y
 	var k := clampf(h / 720.0, 0.8, 1.6)
 	var bw := 340.0 * k
-	var bh := 56.0 * k
+	# Six plaques fit under the title down to 720 px high.
+	var bh := 52.0 * k
+	var gap := 10.0 * k
 	var x := maxf(48.0, w * 0.075)
-	var y := h * 0.42
+	var y := h * 0.41
 	for b in buttons:
 		b.size = Vector2(bw, bh)
 		b.position = Vector2(x, y)
-		y += bh + 14.0 * k
+		y += bh + gap
 	_title.position = Vector2(x, h * 0.12)
 	_title.size = Vector2(w * 0.5, h * 0.26)
 	_hint.position = Vector2(x, h - 34)

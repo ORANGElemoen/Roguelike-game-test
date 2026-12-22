@@ -1,0 +1,238 @@
+class_name PlayerProfile
+extends RefCounted
+## What carries from run to run (user://profile.json, beside the one-slot
+## run save): totals over every finished run, the milestones reached
+## (Unlocks), the highest grade open (DifficultyGrades) and the last
+## grade and kit picked, so Start run offers them again.
+##
+## Only finished runs count (a summit or a fall): a run abandoned with
+## Start run over a save, or still saved, adds nothing yet. record_run()
+## adds a finished run and returns what it newly unlocked.
+
+const PATH := "user://profile.json"
+const VERSION := 1
+
+## Where to save; tests point this somewhere else.
+static var path: String = PATH
+static var _current: PlayerProfile = null
+
+var runs_finished: int = 0
+var summits: int = 0
+var falls: int = 0
+var best_score: int = 0
+var best_sections: int = 0
+## Major challenges (act cruxes) climbed in one run, the best so far.
+var best_acts_cleared: int = 0
+## Totals over every run.
+var sections_climbed: int = 0
+var traders_visited: int = 0
+## Runs that finished with at least one "+" card in the deck.
+var upgraded_runs: int = 0
+## The highest grade open (0 until the first summit).
+var highest_grade: int = 0
+## The highest grade a summit was reached at (-1 = no summit yet).
+var best_summit_grade: int = -1
+## Summits at each grade, as {"0": n, ...}.
+var summits_by_grade: Dictionary = {}
+## Milestone ids reached (Unlocks.MILESTONES).
+var unlocked: Array[String] = []
+## Picked on the run setup screen last time.
+var last_grade: int = 0
+var last_kit: String = "starter"
+## The last few runs, newest first: {"result", "grade", "kit", "score", "sections", "seed"}.
+var recent: Array = []
+const RECENT_MAX := 8
+
+
+## The profile on disk (loaded once, then kept).
+static func current() -> PlayerProfile:
+	if _current == null:
+		_current = load_profile()
+	return _current
+
+
+## Forgets the loaded profile (tests, or after changing path).
+static func reset_cache() -> void:
+	_current = null
+
+
+static func exists() -> bool:
+	return FileAccess.file_exists(path)
+
+
+static func delete() -> void:
+	if exists():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_current = null
+
+
+static func load_profile() -> PlayerProfile:
+	var p := PlayerProfile.new()
+	if not exists():
+		return p
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return p
+	var json := JSON.new()
+	var ok := json.parse(f.get_as_text()) == OK
+	f.close()
+	if ok and json.data is Dictionary:
+		p.from_dict(json.data)
+	return p
+
+
+func save() -> bool:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		push_warning("Could not save the profile: %s" % error_string(FileAccess.get_open_error()))
+		return false
+	f.store_string(JSON.stringify(to_dict(), "\t"))
+	f.close()
+	return true
+
+
+func to_dict() -> Dictionary:
+	return {
+		"version": VERSION,
+		"runs_finished": runs_finished,
+		"summits": summits,
+		"falls": falls,
+		"best_score": best_score,
+		"best_sections": best_sections,
+		"best_acts_cleared": best_acts_cleared,
+		"sections_climbed": sections_climbed,
+		"traders_visited": traders_visited,
+		"upgraded_runs": upgraded_runs,
+		"highest_grade": highest_grade,
+		"best_summit_grade": best_summit_grade,
+		"summits_by_grade": summits_by_grade,
+		"unlocked": Array(unlocked),
+		"last_grade": last_grade,
+		"last_kit": last_kit,
+		"recent": recent,
+	}
+
+
+func from_dict(d: Dictionary) -> void:
+	runs_finished = int(d.get("runs_finished", 0))
+	summits = int(d.get("summits", 0))
+	falls = int(d.get("falls", 0))
+	best_score = int(d.get("best_score", 0))
+	best_sections = int(d.get("best_sections", 0))
+	best_acts_cleared = int(d.get("best_acts_cleared", 0))
+	sections_climbed = int(d.get("sections_climbed", 0))
+	traders_visited = int(d.get("traders_visited", 0))
+	upgraded_runs = int(d.get("upgraded_runs", 0))
+	highest_grade = DifficultyGrades.clamp_grade(int(d.get("highest_grade", 0)))
+	best_summit_grade = int(d.get("best_summit_grade", -1))
+	summits_by_grade = {}
+	var sbg: Variant = d.get("summits_by_grade", {})
+	if sbg is Dictionary:
+		for k in sbg:
+			summits_by_grade[str(k)] = int(sbg[k])
+	unlocked.clear()
+	for id in d.get("unlocked", []):
+		unlocked.append(String(id))
+	last_grade = int(d.get("last_grade", 0))
+	last_kit = String(d.get("last_kit", "starter"))
+	recent = []
+	var r: Variant = d.get("recent", [])
+	if r is Array:
+		for run in r:
+			if run is Dictionary:
+				recent.append({"result": String(run.get("result", "")), "grade": int(run.get("grade", 0)), "kit": String(run.get("kit", "starter")), "score": int(run.get("score", 0)), "sections": int(run.get("sections", 0)), "seed": int(run.get("seed", 0))})
+
+
+func has_unlocked(milestone_id: StringName) -> bool:
+	return unlocked.has(String(milestone_id))
+
+
+## Grades open to pick: 0 to highest_grade.
+func grade_open(grade: int) -> bool:
+	return grade >= 0 and grade <= highest_grade
+
+
+## Whether Start run should show the setup screen: once there is a choice
+## to make (a grade above 0, or a second kit).
+func has_choices() -> bool:
+	return highest_grade > 0 or Unlocks.open_kits(self).size() > 1
+
+
+## What a finished expedition did, read from its state: acts cleared,
+## traders visited, upgraded cards. {} while it's still climbing.
+static func summarize(e: ExpeditionState) -> Dictionary:
+	if e == null or e.status == ExpeditionState.Status.CLIMBING:
+		return {}
+	var acts := 0
+	var traders := 0
+	var last := e.visited.size() - 1
+	for i in e.visited.size():
+		var n := e.map.node(e.visited[i])
+		if n == null:
+			continue
+		if n.kind == MapNode.Kind.CRUX and not (i == last and e.status == ExpeditionState.Status.LOST):
+			acts += 1
+		elif n.kind == MapNode.Kind.SHOP:
+			traders += 1
+	var upgraded := false
+	if e.deck != null:
+		for c in e.deck.owned:
+			if c.is_plus:
+				upgraded = true
+				break
+	return {
+		"won": e.status == ExpeditionState.Status.WON,
+		"score": e.score,
+		"sections": e.sections_climbed,
+		"acts_cleared": acts,
+		"traders": traders,
+		"upgraded": upgraded,
+		"grade": e.grade,
+		"kit": String(e.kit),
+		"seed": e.seed,
+	}
+
+
+## Adds a finished run. Returns what it opened, as a list of
+## {"text": "...", "kind": "milestone" | "grade"}, in order, and saves.
+func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
+	var r := summarize(e)
+	if r.is_empty():
+		return []
+	runs_finished += 1
+	if r.won:
+		summits += 1
+		var key := str(int(r.grade))
+		summits_by_grade[key] = int(summits_by_grade.get(key, 0)) + 1
+		best_summit_grade = maxi(best_summit_grade, int(r.grade))
+	else:
+		falls += 1
+	best_score = maxi(best_score, int(r.score))
+	best_sections = maxi(best_sections, int(r.sections))
+	best_acts_cleared = maxi(best_acts_cleared, int(r.acts_cleared))
+	sections_climbed += int(r.sections)
+	traders_visited += int(r.traders)
+	if r.upgraded:
+		upgraded_runs += 1
+	recent.push_front({"result": "summit" if r.won else "fall", "grade": int(r.grade), "kit": r.kit, "score": int(r.score), "sections": int(r.sections), "seed": int(r.seed)})
+	if recent.size() > RECENT_MAX:
+		recent.resize(RECENT_MAX)
+	var news := []
+	for m in Unlocks.MILESTONES:
+		if not has_unlocked(m.id) and Unlocks.met(m, self):
+			unlocked.append(String(m.id))
+			news.append({"kind": "milestone", "id": m.id, "text": "%s: %s is unlocked." % [m.done, Unlocks.reward_text(m)]})
+	# A summit at the highest open grade opens the next one.
+	if r.won and int(r.grade) >= highest_grade and highest_grade < DifficultyGrades.MAX:
+		highest_grade = int(r.grade) + 1
+		news.append({"kind": "grade", "id": highest_grade, "text": "%s is open. %s" % [DifficultyGrades.label(highest_grade), DifficultyGrades.rule_text(highest_grade, e.config_base())]})
+	if save_now:
+		save()
+	return news
+
+
+## Remembers the setup picked for the next Start run.
+func remember_setup(grade: int, kit: StringName) -> void:
+	last_grade = clampi(grade, 0, highest_grade)
+	last_kit = String(kit)
+	save()

@@ -18,10 +18,11 @@ A stylised mountain-climbing roguelike deck-builder (working title only). The cl
 
 ## Quick start
 
-1. Open `godot_project/project.godot` in Godot 4.8 and press **Play** (F5). The **main menu** opens (`scenes/main/main_menu.tscn`): **Start run**, **Load save**, **How to play**, **Settings**, **Quit** (**↑ ↓** and **Enter**, or the mouse).
+1. Open `godot_project/project.godot` in Godot 4.8 and press **Play** (F5). The **main menu** opens (`scenes/main/main_menu.tscn`): **Start run**, **Load save**, **How to play**, **Progress**, **Settings**, **Quit** (**↑ ↓** and **Enter**, or the mouse).
    - **Settings:** Music and Sound effects volume (the Music and SFX buses; ambience follows Sound effects) and Brightness with a test picture. Saved between sessions in `user://settings.cfg`.
    - **How to play:** the whole game on 14 pages (the goal, the map, the climb, Grip, Stamina and Momentum, points, your hand, hazards, the passive row, points targets, rewards, the deck, camps and traders, saving, controls); **↑ ↓** pick a topic, **Esc** back. Also in the pause menu. Numbers on the pages come from the config, so they stay true when tuned (`scripts/tutorial/tutorial_pages.gd`). Every page has an in-game picture beside its text with numbered marks and a key under it; point at a number or a line of the key to light that part up, and click the picture (or press **V**) to see it bigger.
    - **Guided climb** (How to play → **Play the guided climb**, or **Enter** there): a real run on a fixed mountain (seed 28, `GameShell.GUIDED_SEED`). The first time each thing comes up (the map, the first decision, the first hazard, a resting ledge, topping out, the reward, the deck editor, back on the mountain, a trader) the game pauses for a short tip and lights up the part of the screen it's about. **Enter** next tip, **Esc** closes the tip, **X** turns tips off. What's been seen is kept in `user://tutorial.cfg`, so Load save of a guided run keeps its tips; starting the guided climb again shows them all again. Start run never shows tips.
+   - **Progress between runs:** milestones (clear Act I, finish 3 runs, reach the summit and more) unlock cards and starting kits, and reaching the summit opens harder **grades** (Grade 1 to 8, each adds one rule). **Progress** on the main menu lists them all; once there's a choice, **Start run** asks for a grade and a starting kit (**← →**, **Enter** starts). Kept in `user://profile.json`. See [documentation/PROGRESSION.md](documentation/PROGRESSION.md).
    - **Saves:** the run saves itself at every stop on the map (`user://run_save.json`, one slot). **Esc** anywhere in a run (map, climb, rewards, trader) pauses the game and opens the pause menu: where the run stands, Resume, Settings, and quit to menu. Esc first clears what it already clears there (a picked point, option or card) and closes the deck editor. On the map, quitting saves the run as it is; mid-climb or at a trader the button says **Quit to menu** and the note says your save is from the stop before. The **Menu** plaque on the map opens it too. **Load save** puts you back on the map where you left. A finished run deletes its save; Start run over a save asks first.
    - **End of a run:** **Success** (summit) or **Failed** (a fall) with the score, height climbed and sections cleared. **Show stats** (or **S**) lists the rest; **Done** (**Enter**) goes back to the main menu. Height is a placeholder scale, 12 m per move (`RunStats.METRES_PER_MOVE`).
    - Starting a run, you're at base camp below a generated three-act mountain (Lower Slopes, The Glacier, Summit Ridge). See [documentation/ROUTE_MAP.md](documentation/ROUTE_MAP.md).
@@ -53,6 +54,7 @@ godot --headless -- --smoke                                # play The Broken Rid
 godot --headless -- --smoke --ward                         # same, playing Calculated Risk at the hazard (--safer: safer route)
 godot --headless -- --smoke-expedition --seed=3            # play a whole expedition through the map and climbing screens
 godot --headless --script res://scripts/tools/balance_report.gd -- --runs=200   # how far 200 autopilot expeditions get
+godot --headless --script res://scripts/tools/balance_report.gd -- --quick --grade=3 --kit=alpinist   # a grade and a starting kit
 godot --headless --script res://scripts/tools/balance_report.gd -- --quick --set=trail_stamina=10 --set=act2.cost_scale=1.3   # try numbers without editing files
 ```
 
@@ -63,6 +65,7 @@ godot --resolution 1280x720 -- --capture=/tmp/shots       # plays a scripted cli
 godot --resolution 1280x720 -- --capture-deck=/tmp/shots  # deck editor and reward screen
 godot --resolution 1280x720 -- --seed=7 --capture-map=/tmp/map   # route map and generated climbs in each act
 godot --resolution 1280x720 -- --capture-menu=/tmp/menu   # main menu, settings, pause menu and end screens
+godot --resolution 1280x720 -- --capture-progress=/tmp/progress   # Progress, the run setup and an end screen with unlocks
 godot --resolution 1280x720 -- --capture-tutorial=/tmp/tutorial   # How to play and every tip of the guided climb
 godot --resolution 1280x720 -- --capture-guide=/tmp/guide --guide-enlarge   # every How to play page (and its picture, bigger)
 godot --resolution 1280x720 -- --capture-guide-pictures=/tmp/guide_pictures   # remake the How to play pictures and their marks (then run godot --import)
@@ -78,5 +81,6 @@ The smoke check and `--capture` use the fixed build from the scene (so their num
 
 - [Game design doc](documentation/GDD.md): the design source of truth.
 - [Architecture](documentation/ARCHITECTURE.md): systems, event flow, assumptions, open questions.
+- [Runs that build on each other](documentation/PROGRESSION.md): unlocks, starting kits and difficulty grades.
 - [Route map and generated encounters](documentation/ROUTE_MAP.md): map generation, route points, encounter generation, balance.
 - [Asset pipeline](documentation/ASSET_PIPELINE.md) and [asset inventory](documentation/ASSET_INVENTORY.md).

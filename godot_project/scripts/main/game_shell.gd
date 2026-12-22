@@ -6,6 +6,12 @@ extends Node
 ## and the brightness layer. Music and sounds come from the Audio autoload
 ## (AudioDirector plays the menu theme while this scene shows the menu).
 ##
+## Between runs: PlayerProfile (user://profile.json) keeps the totals,
+## milestones and grades. A finished run is recorded there and the end
+## screen lists what it unlocked. Start run opens the run setup (grade and
+## starting kit) once there is a choice; Progress on the menu shows it all.
+## Rewards and traders offer only the cards unlocked so far.
+##
 ## Saving: after every stop on the map (and when a run starts), the run is
 ## written to RunSave; Load save picks it up there. A finished run deletes
 ## its save. Esc anywhere in a run (or the Menu plaque on the map) pauses the
@@ -39,6 +45,10 @@ var menu_plaque: PlaqueButton
 ## How to play (main menu and pause menu) and the guided climb's coach.
 var how_to: HowToPlayPanel
 var coach: TutorialCoach
+## Unlocks and grades between runs, the run setup and the Progress screen.
+var profile: PlayerProfile
+var run_setup: RunSetupPanel
+var progress: ProgressPanel
 ## How to play was opened from the pause menu (go back there on close).
 var _how_to_from_pause: bool = false
 ## Settings was opened from the pause menu (go back there on close).
@@ -54,6 +64,7 @@ func _ready() -> void:
 				return
 	config = load("res://resources/expedition/expedition_config.tres")
 	GameSettings.load_settings()
+	profile = PlayerProfile.current()
 	brightness = BrightnessLayer.new()
 	add_child(brightness)
 	menu_layer = CanvasLayer.new()
@@ -64,6 +75,7 @@ func _ready() -> void:
 	menu.load_requested.connect(load_saved_run)
 	menu.settings_requested.connect(func() -> void: open_settings(false))
 	menu.how_to_play_requested.connect(func() -> void: open_how_to(false))
+	menu.progress_requested.connect(open_progress)
 	menu.quit_requested.connect(func() -> void: get_tree().quit())
 	menu_layer.add_child(menu)
 	overlay = CanvasLayer.new()
@@ -91,6 +103,13 @@ func _ready() -> void:
 	how_to.guided_requested.connect(_on_guided)
 	how_to.closed.connect(_on_how_to_closed)
 	overlay.add_child(how_to)
+	run_setup = RunSetupPanel.new()
+	run_setup.closed.connect(_on_menu_panel_closed)
+	run_setup.start_confirmed.connect(_on_run_setup_confirmed)
+	overlay.add_child(run_setup)
+	progress = ProgressPanel.new()
+	progress.closed.connect(_on_menu_panel_closed)
+	overlay.add_child(progress)
 	confirm = ConfirmPanel.new()
 	overlay.add_child(confirm)
 	settings = SettingsPanel.new()
@@ -114,6 +133,10 @@ func _ready() -> void:
 			var gcap: Node = load("res://scripts/debug/guide_capture.gd").new()
 			gcap.set("out_dir", a.trim_prefix("--capture-guide="))
 			add_child(gcap)
+		elif a.begins_with("--capture-progress="):
+			var prcap: Node = load("res://scripts/debug/progress_capture.gd").new()
+			prcap.set("out_dir", a.trim_prefix("--capture-progress="))
+			add_child(prcap)
 		elif a.begins_with("--capture-guide-pictures="):
 			var pcap: Node = load("res://scripts/debug/guide_picture_capture.gd").new()
 			pcap.set("out_dir", a.trim_prefix("--capture-guide-pictures="))
@@ -164,12 +187,38 @@ func _on_start() -> void:
 		menu.accepting_input = true
 		if not yes:
 			return
+	if profile.has_choices():
+		open_run_setup()
+		return
 	start_new_run()
 
 
-## Starts a run on a new mountain (seed -1 = random).
-func start_new_run(seed: int = -1) -> void:
-	_begin_game(null, null, seed)
+## Starts a run on a new mountain (seed -1 = random), at [param grade]
+## with starting kit [param kit].
+func start_new_run(seed: int = -1, grade: int = 0, kit: StringName = Unlocks.STARTER_KIT) -> void:
+	_begin_game(null, null, seed, grade, kit)
+
+
+## The run setup: pick a grade and a starting kit, then the run starts.
+func open_run_setup() -> void:
+	menu.accepting_input = false
+	run_setup.open_for(profile, config)
+
+
+func _on_run_setup_confirmed(grade: int, kit: StringName) -> void:
+	profile.remember_setup(grade, kit)
+	start_new_run(-1, grade, kit)
+
+
+func open_progress() -> void:
+	MenuSounds.play(&"click")
+	menu.accepting_input = false
+	progress.open_for(profile)
+
+
+func _on_menu_panel_closed() -> void:
+	if game == null:
+		menu.accepting_input = true
 
 
 ## How to play → Play the guided climb: a new run on the guided mountain
@@ -207,7 +256,7 @@ func load_saved_run() -> bool:
 	return true
 
 
-func _begin_game(state: ExpeditionState, p_stats: RunStats, seed: int = -1) -> void:
+func _begin_game(state: ExpeditionState, p_stats: RunStats, seed: int = -1, grade: int = 0, kit: StringName = Unlocks.STARTER_KIT) -> void:
 	if game != null:
 		_end_game()
 	coach.stop()
@@ -216,6 +265,10 @@ func _begin_game(state: ExpeditionState, p_stats: RunStats, seed: int = -1) -> v
 	game = load(EXPEDITION_SCENE).instantiate()
 	game.menu_mode = true
 	game.start_state = state
+	# N on the map starts the next mountain with the same grade and kit.
+	game.run_grade = state.grade if state != null else grade
+	game.run_kit = state.kit if state != null else kit
+	game.card_pool = Unlocks.filter_pool(CardPool.load_all(), profile)
 	stats = p_stats
 	_loading = state != null
 	game.expedition_started.connect(_on_expedition_started)
@@ -252,9 +305,10 @@ func _on_section_finished(node: MapNode, result: EncounterResult) -> void:
 func _on_expedition_ended(e: ExpeditionState) -> void:
 	coach.stop()
 	RunSave.delete()
+	var unlocked := profile.record_run(e)
 	game.map_screen.accepting_input = false
 	game.map_screen.end_panel.visible = false
-	end_screen.show_run(e, stats if stats != null else RunStats.begin(e))
+	end_screen.show_run(e, stats if stats != null else RunStats.begin(e), unlocked)
 
 
 ## Writes the run (on every stop on the map).
@@ -339,6 +393,8 @@ func open_pause() -> void:
 	var e := game.expedition
 	var cur := e.current()
 	var where := "Base camp" if cur == null else "%s · %s" % [e.act_label(cur.act), e.section_label(cur)]
+	if e.grade > 0:
+		where = "Grade %d · %s" % [e.grade, where]
 	var info := "%s · Grip %d · Stamina %d · Supplies %d · Score %s" % [where, e.grip, e.stamina, e.deck.supplies, UIStyle.thousands(e.score)]
 	pause_menu.set_context(info, _quit_note(), at_map_stop())
 	menu_plaque.visible = false  # _process stops while paused

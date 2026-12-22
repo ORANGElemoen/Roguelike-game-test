@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DeckPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/deck/deck_preset.gd" id="1_preset"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_card"]
+[ext_resource type="Resource" path="res://resources/cards/climbing_rhythm.tres" id="3_climbing_rhythm"]
+[ext_resource type="Resource" path="res://resources/cards/precision_footwork.tres" id="4_precision_footwork"]
+[ext_resource type="Resource" path="res://resources/cards/second_wind.tres" id="5_second_wind"]
+[ext_resource type="Resource" path="res://resources/cards/equipment/approach_shoes.tres" id="6_approach_shoes"]
+[ext_resource type="Resource" path="res://resources/cards/active/calculated_risk.tres" id="7_calculated_risk"]
+[ext_resource type="Resource" path="res://resources/cards/active/brace.tres" id="8_brace"]
+[ext_resource type="Resource" path="res://resources/cards/active/dyno.tres" id="9_dyno"]
+[ext_resource type="Resource" path="res://resources/cards/active/warm_up.tres" id="10_warm_up"]
+[ext_resource type="Resource" path="res://resources/cards/active/deep_breath.tres" id="11_deep_breath"]
+[ext_resource type="Resource" path="res://resources/cards/active/rest_step.tres" id="12_rest_step"]
+[ext_resource type="Resource" path="res://resources/cards/active/chalk_pause.tres" id="13_chalk_pause"]
+
+[resource]
+script = ExtResource("1_preset")
+id = &"alpinist"
+display_name = "Alpinist"
+description = "Light and fast: techniques that feed Momentum on long runs of clean moves, shoes that give Stamina back, and a quick climbing deck with two hazard answers."
+build = Array[ExtResource("2_card")]([ExtResource("3_climbing_rhythm"), ExtResource("4_precision_footwork"), ExtResource("5_second_wind"), ExtResource("6_approach_shoes")])
+actives = Array[ExtResource("2_card")]([ExtResource("7_calculated_risk"), ExtResource("8_brace"), ExtResource("9_dyno"), ExtResource("10_warm_up"), ExtResource("11_deep_breath"), ExtResource("12_rest_step"), ExtResource("13_chalk_pause")])

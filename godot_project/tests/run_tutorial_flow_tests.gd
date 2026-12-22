@@ -23,6 +23,8 @@ func _initialize() -> void:
 	RunSave.path = "user://test_tutorial_run_save.json"
 	GameSettings.path = "user://test_tutorial_settings.cfg"
 	TutorialProgress.path = "user://test_tutorial_progress.cfg"
+	PlayerProfile.path = "user://test_tutorial_profile.json"
+	PlayerProfile.delete()
 	_run.call_deferred()
 
 

@@ -107,7 +107,7 @@ Status: Built.
 | 39 | First node types: climbing section, rest camp, supply cache, shop. | Partly: climb, technical climb, rest camp, supply cache and major challenge. Shops are next: Supplies exist but nothing spends them yet. |
 | 40 | Each act has weather that changes hazards. | Built: three weathers per act, one rolled per expedition. |
 | 41 | No lasting injuries in the first version. | Built (none exist) |
-| 42 | No power carries between runs; unlock cards, relics and cosmetics. | Not yet |
+| 42 | No power carries between runs; unlock cards, relics and cosmetics. | Partly: milestones unlock cards and starting kits, and summits open eight difficulty grades. No relics or cosmetics yet. See [PROGRESSION.md](PROGRESSION.md). |
 | — | Acts look distinct: Lower Slopes (rock, forest, warmer), The Glacier (ice, crevasses, cold), Summit Ridge (exposed, severe). The mountain is a 3D place, not a flat node map. | Built (placeholder art): act colour bands on the 3D mountain, and each act's rock colour, sky and snowfall in the climbing view. |
 
 ## 7. Multiplayer

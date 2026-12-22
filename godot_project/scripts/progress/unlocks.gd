@@ -1,0 +1,170 @@
+class_name Unlocks
+extends RefCounted
+## What carries between runs: milestones you reach on the mountain, and what
+## each one opens (a card that joins rewards and traders, or a starting
+## kit to pick when a run starts). Grades open separately: reaching the
+## summit at grade N opens grade N + 1 (DifficultyGrades, PlayerProfile).
+##
+## Locked cards are still in the game's card pool, so a saved run or a kit
+## can hold them; they just aren't offered by rewards or traders until their
+## milestone is reached (filter_pool). New cards are open from the start
+## unless they're listed here.
+##
+## Each milestone: id, what to do (text), the reward (kind, id, text) and
+## its check on the PlayerProfile's totals (met()).
+
+enum Kind { CARD, KIT }
+
+const STARTER_KIT := &"starter"
+## Every starting kit, in menu order: id → preset. The starter is always open.
+const KITS := {
+	&"starter": "res://resources/decks/starter_deck.tres",
+	&"alpinist": "res://resources/decks/alpinist_kit.tres",
+	&"traders_purse": "res://resources/decks/traders_purse_kit.tres",
+	&"big_wall": "res://resources/decks/big_wall_kit.tres",
+}
+
+## Points in one run for the All In milestone (about what a run that clears
+## Act II scores; see PROGRESSION.md).
+const SCORE_GOAL := 30000
+const RUNS_GOAL := 3
+const TRADERS_GOAL := 5
+const SECTIONS_GOAL := 25
+const GRADE_GOAL := 3
+
+## In the order the Progress screen lists them (roughly how soon they come).
+const MILESTONES := [
+	{"id": &"clear_act_1", "done": "You cleared Act I", "goal": "Clear Act I: climb the Lower Slopes' major challenge", "kind": Kind.KIT, "reward": &"alpinist"},
+	{"id": &"finish_3_runs", "done": "You finished %d runs" % RUNS_GOAL, "goal": "Finish %d runs, at the summit or in a fall" % RUNS_GOAL, "kind": Kind.CARD, "reward": &"guide_rope"},
+	{"id": &"visit_5_traders", "done": "You've visited %d traders" % TRADERS_GOAL, "goal": "Visit %d traders, over any number of runs" % TRADERS_GOAL, "kind": Kind.KIT, "reward": &"traders_purse"},
+	{"id": &"upgrade_a_card", "done": "You finished a run with a \"+\" card", "goal": "Finish a run with a \"+\" card in your deck", "kind": Kind.CARD, "reward": &"crimp_focus"},
+	{"id": &"clear_act_2", "done": "You cleared Act II", "goal": "Clear Act II: climb the Glacier's major challenge", "kind": Kind.CARD, "reward": &"precision_crampons"},
+	{"id": &"climb_25_sections", "done": "You've climbed %d sections" % SECTIONS_GOAL, "goal": "Climb %d sections, over any number of runs" % SECTIONS_GOAL, "kind": Kind.KIT, "reward": &"big_wall"},
+	{"id": &"score_goal", "done": "You scored 30,000 in one run", "goal": "Score %s points in one run" % "30,000", "kind": Kind.CARD, "reward": &"all_in"},
+	{"id": &"summit", "done": "You reached the summit", "goal": "Reach the summit (this also opens Grade 1)", "kind": Kind.CARD, "reward": &"unstoppable_pace"},
+	{"id": &"summit_grade_3", "done": "You reached the summit at Grade %d" % GRADE_GOAL, "goal": "Reach the summit at Grade %d or higher" % GRADE_GOAL, "kind": Kind.CARD, "reward": &"crux_master"},
+]
+
+
+## Whether [param profile]'s totals reach milestone [param m].
+static func met(m: Dictionary, profile: PlayerProfile) -> bool:
+	match StringName(m.id):
+		&"clear_act_1":
+			return profile.best_acts_cleared >= 1
+		&"clear_act_2":
+			return profile.best_acts_cleared >= 2
+		&"finish_3_runs":
+			return profile.runs_finished >= RUNS_GOAL
+		&"visit_5_traders":
+			return profile.traders_visited >= TRADERS_GOAL
+		&"upgrade_a_card":
+			return profile.upgraded_runs >= 1
+		&"climb_25_sections":
+			return profile.sections_climbed >= SECTIONS_GOAL
+		&"score_goal":
+			return profile.best_score >= SCORE_GOAL
+		&"summit":
+			return profile.summits >= 1
+		&"summit_grade_3":
+			return profile.best_summit_grade >= GRADE_GOAL
+	return false
+
+
+static func milestone(id: StringName) -> Dictionary:
+	for m in MILESTONES:
+		if m.id == id:
+			return m
+	return {}
+
+
+## The milestone that opens card [param card_id] ({} if it's open from the start).
+static func milestone_for_card(card_id: StringName) -> Dictionary:
+	for m in MILESTONES:
+		if m.kind == Kind.CARD and m.reward == card_id:
+			return m
+	return {}
+
+
+## The milestone that opens kit [param kit_id] ({} for the starter).
+static func milestone_for_kit(kit_id: StringName) -> Dictionary:
+	for m in MILESTONES:
+		if m.kind == Kind.KIT and m.reward == kit_id:
+			return m
+	return {}
+
+
+## Card ids that start locked.
+static func lockable_cards() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for m in MILESTONES:
+		if m.kind == Kind.CARD:
+			out.append(StringName(m.reward))
+	return out
+
+
+## Card ids still locked for [param profile].
+static func locked_cards(profile: PlayerProfile) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for m in MILESTONES:
+		if m.kind == Kind.CARD and not profile.has_unlocked(m.id):
+			out.append(StringName(m.reward))
+	return out
+
+
+static func kit_unlocked(kit_id: StringName, profile: PlayerProfile) -> bool:
+	if kit_id == STARTER_KIT:
+		return true
+	var m := milestone_for_kit(kit_id)
+	return not m.is_empty() and profile != null and profile.has_unlocked(m.id)
+
+
+## Open kits for [param profile], in menu order.
+static func open_kits(profile: PlayerProfile) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id in KITS:
+		if kit_unlocked(id, profile):
+			out.append(id)
+	return out
+
+
+static func kit_preset(kit_id: StringName) -> DeckPreset:
+	var path: String = KITS.get(kit_id, KITS[STARTER_KIT])
+	return load(path)
+
+
+## What a milestone gives, in words: "the Alpinist starting kit".
+static func reward_text(m: Dictionary) -> String:
+	if m.is_empty():
+		return ""
+	if m.kind == Kind.KIT:
+		var p := kit_preset(m.reward)
+		return "the %s starting kit" % p.display_name
+	var card := _full_pool().get_card(m.reward)
+	return ("the %s card" % card.display_name) if card != null else String(m.reward)
+
+
+static var _pool: CardPool = null
+
+
+static func _full_pool() -> CardPool:
+	if _pool == null:
+		_pool = CardPool.load_all()
+	return _pool
+
+
+## [param pool] without the cards [param profile] hasn't opened yet, for
+## rewards and traders. Looking a card up by id still finds every card
+## (saved runs, kits, upgrades), through the full pool.
+static func filter_pool(pool: CardPool, profile: PlayerProfile) -> CardPool:
+	if profile == null:
+		return pool
+	var locked := locked_cards(profile)
+	if locked.is_empty():
+		return pool
+	var open: Array[CardDefinition] = []
+	for c in pool.cards:
+		if not locked.has(c.id):
+			open.append(c)
+	var out := CardPool.from_cards(open)
+	out.fallback = pool
+	return out
