@@ -134,6 +134,7 @@ func _ready() -> void:
 		presenter.beat_end_points = RouteStage.build(self, route, act)
 	elif act != null:
 		RouteStage.apply_look(self, act)
+	SceneryStage.dress(self, act)
 	if not _smoke:
 		_speed_index = clampi(remembered_speed_index, 0, SPEEDS.size() - 1)
 		presenter.playback_speed = SPEEDS[_speed_index]

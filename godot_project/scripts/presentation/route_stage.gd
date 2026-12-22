@@ -10,6 +10,8 @@ extends RefCounted
 ## simulation never reads any of it.
 
 const CLIFF := "res://assets/environments/cliff_face.glb"
+## Variants with other strata and cracks, mixed in so long walls don't repeat.
+const CLIFF_VARIANTS := ["res://assets/environments/cliff_face.glb", "res://assets/environments/cliff_face_b.glb", "res://assets/environments/cliff_face_c.glb"]
 const LEDGE_SMALL := "res://assets/environments/ledge_small.glb"
 const LEDGE_REST := "res://assets/environments/ledge_rest.glb"
 const LOOSE_ROCK := "res://assets/environments/loose_rock.glb"
@@ -83,7 +85,7 @@ static func build(scene: Node3D, route: RouteDefinition, act: ActDefinition) -> 
 		if y < -5.4:
 			break
 		for x in [-6.0, -2.0, 2.0, 6.0]:
-			_place(set_root, CLIFF, Vector3(x, y, -0.4 - 0.1 * k + rng.randf_range(-0.2, 0.0)))
+			_place(set_root, CLIFF_VARIANTS[rng.randi() % CLIFF_VARIANTS.size()], Vector3(x, y, -0.4 - 0.1 * k + rng.randf_range(-0.2, 0.0)))
 		k += 1
 	_place(set_root, LOOSE_ROCK, Vector3(-2.8, 0, 1.4), 1.0)  # a boulder at the foot
 	apply_look(scene, act, set_root)
@@ -139,8 +141,8 @@ static func _recolour(root: Node, act: ActDefinition) -> void:
 			continue
 		for s in mi.mesh.get_surface_count():
 			var mat := mi.get_active_material(s) as StandardMaterial3D
-			if mat == null:
-				continue
+			if mat == null or mat.resource_name.contains("cover"):
+				continue  # moss / snow: SceneryStage gives it the act's cover colour
 			if not cache.has(mat):
 				var lum := mat.albedo_color.get_luminance()
 				var copy: StandardMaterial3D = mat.duplicate()

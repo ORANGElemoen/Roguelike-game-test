@@ -1,13 +1,19 @@
 class_name MenuArt
 extends Control
-## The main menu's painted backdrop, drawn in code in the game's low-poly,
-## warm-canyon look: a golden-hour sky and sun, hazy far ridges, a big
-## faceted peak with a snow cap and a summit flag, pine hills, and a
-## sandstone crag in front with a climber on it. Clouds drift and warm motes
-## float; the heavy layers only redraw when the size changes.
+## The main menu's painted backdrop in the game's low-poly, warm-canyon
+## look: a golden-hour sky and sun, hazy far ranges, a big faceted peak with
+## a snow cap and a summit flag, a pine forest, and a sandstone crag in front
+## with the climber on it.
 ##
-## Placeholder until concept art arrives: swap this node for a painting
-## (TextureRect) without touching the menu.
+## Art upgrade (21 Dec 2026): the picture is a Blender render
+## (blender_source/environments/build_menu_backdrop.py) in four layers,
+## assets/ui/menu/{sky,massif,forest,crag}.webp, which shift a little against
+## each other with the mouse and a slow idle sway (parallax), with warm motes
+## floating in front. If the layers are missing, the older code-drawn picture
+## below is used instead.
+##
+## Placeholder until concept art arrives: replace the four images (same
+## names; a single painting can go in sky.webp with the others removed).
 
 ## Rebuilt whenever the size changes (seeded, so the picture is stable).
 var _tris: Array = []        # [PackedVector2Array, Color]
@@ -26,6 +32,15 @@ var _motes: Node2D
 var _front: Node2D
 var _time: float = 0.0
 
+const LAYER_DIR := "res://assets/ui/menu/"
+## The painted layers, back to front, and how far each moves with the mouse
+## (as a share of the screen width).
+const LAYERS := [["sky", 0.0], ["massif", 0.004], ["forest", 0.009], ["crag", 0.016]]
+## Extra size on the layers so their edges never show when they move.
+const OVERSCAN := 0.025
+var _painted: Array = []   # [TextureRect, depth]
+var _parallax := Vector2.ZERO
+
 const SKY_TOP := Color("27304a")
 const SKY_MID := Color("7c5a6a")
 const SKY_LOW := Color("e7a467")
@@ -38,6 +53,13 @@ const LIGHT := Vector3(0.62, -0.42, 0.66)  # from the sun, upper right, toward u
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
+	if _load_painted():
+		_motes = Node2D.new()
+		_motes.draw.connect(_draw_motes)
+		add_child(_motes)
+		resized.connect(_layout_painted)
+		_layout_painted()
+		return
 	_clouds = Node2D.new()
 	_clouds.draw.connect(_draw_clouds)
 	add_child(_clouds)
@@ -53,9 +75,55 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if not _painted.is_empty():
+		# Ease toward the mouse (centre = no shift), plus a slow sway.
+		var vp := get_viewport()
+		var want := Vector2.ZERO
+		if vp and size.x > 0.0:
+			var m := get_local_mouse_position() / size
+			if m.x >= 0.0 and m.x <= 1.0 and m.y >= 0.0 and m.y <= 1.0:
+				want = (m - Vector2(0.5, 0.5)) * -2.0
+		want += Vector2(sin(_time * 0.11), sin(_time * 0.07) * 0.4) * 0.35
+		_parallax = _parallax.lerp(want, clampf(delta * 2.5, 0.0, 1.0))
+		_layout_painted()
+		_motes.queue_redraw()
+		return
 	_clouds.queue_redraw()
 	_motes.queue_redraw()
 	_front.queue_redraw()
+
+
+# ---- The painted layers ---------------------------------------------------------------
+
+func _load_painted() -> bool:
+	var textures: Array = []
+	for l in LAYERS:
+		var path: String = LAYER_DIR + String(l[0]) + ".webp"
+		if not ResourceLoader.exists(path):
+			path = LAYER_DIR + String(l[0]) + ".png"
+		if not ResourceLoader.exists(path):
+			if l[0] == "sky":
+				return false
+			continue
+		textures.append([load(path), float(l[1]), String(l[0])])
+	for t in textures:
+		var tr := TextureRect.new()
+		tr.texture = t[0]
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(tr)
+		_painted.append([tr, t[1]])
+	return not _painted.is_empty()
+
+
+func _layout_painted() -> void:
+	var grow := size * OVERSCAN
+	for p in _painted:
+		var tr: TextureRect = p[0]
+		var depth: float = p[1]
+		tr.size = size + grow * 2.0
+		tr.position = -grow + _parallax * depth * size.x
 
 
 # ---- Building the picture -------------------------------------------------------------
@@ -262,6 +330,8 @@ func _build_crag(rng: RandomNumberGenerator, w: float, h: float) -> void:
 # ---- Drawing ---------------------------------------------------------------------------
 
 func _draw() -> void:
+	if not _painted.is_empty():
+		return
 	if _built_for != size:
 		_rebuild()
 	var w := size.x
@@ -303,7 +373,7 @@ func _draw_clouds() -> void:
 		var x := fposmod(float(s[0]) * w + _time * float(s[3]), w + 400.0) - 200.0
 		var y: float = float(s[1]) * h
 		var k: float = float(s[2]) * h / 720.0
-		var col := Color("fbe3c4", 0.32)
+		var col := Color("fbe3c4", 0.2 if not _painted.is_empty() else 0.32)
 		for j in 5:
 			var off := Vector2((j - 2) * 34.0 * k, -absf(j - 2.0) * -6.0 * k - (10.0 * k if j == 2 else 0.0))
 			_ellipse(_clouds, Vector2(x, y) + off, Vector2(46.0, 18.0) * k * (1.2 - absf(j - 2.0) * 0.18), col)

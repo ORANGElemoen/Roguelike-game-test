@@ -64,9 +64,10 @@ godot --resolution 1280x720 -- --capture-deck=/tmp/shots  # deck editor and rewa
 godot --resolution 1280x720 -- --seed=7 --capture-map=/tmp/map   # route map and generated climbs in each act
 godot --resolution 1280x720 -- --capture-menu=/tmp/menu   # main menu, settings, pause menu and end screens
 godot --resolution 1280x720 -- --capture-tutorial=/tmp/tutorial   # How to play and every tip of the guided climb
+godot --resolution 1280x720 -s res://scripts/debug/art_capture.gd -- --out=/tmp/art --art-seed=7   # art: menu, map and a climb in each act
 ```
 
-Current previews: [documentation/previews/encounter_ui](documentation/previews/encounter_ui), [documentation/previews/deck_and_rewards](documentation/previews/deck_and_rewards), [documentation/previews/route_map](documentation/previews/route_map) and [documentation/previews/tutorial](documentation/previews/tutorial).
+Current previews: [documentation/previews/encounter_ui](documentation/previews/encounter_ui), [documentation/previews/deck_and_rewards](documentation/previews/deck_and_rewards), [documentation/previews/route_map](documentation/previews/route_map), [documentation/previews/tutorial](documentation/previews/tutorial) and [documentation/previews/art_upgrade](documentation/previews/art_upgrade).
 
 The smoke check and `--capture` use the fixed build from the scene (so their numbers stay comparable); add `--deck` to smoke-test with the starter deck.
 
