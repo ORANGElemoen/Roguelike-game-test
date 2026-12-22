@@ -138,11 +138,15 @@ func _ready() -> void:
 	jeff_bark = JeffBark.new()
 	jeff_bark.anchor_source = _climber_screen_pos
 	hud.add_child(jeff_bark)
-	# Clearance pass (22 Dec 2026): The Broken Ridge is built like every
-	# other section too; its hand-placed ledges stood in the climber's way.
-	presenter.beat_end_points = RouteStage.build(self, route, act)
+	if route.resource_path != AUTHORED_ROUTE:
+		presenter.beat_end_points = RouteStage.build(self, route, act)
+	else:
+		# Clearance pass (22 Dec 2026): its hand-placed ledges stood in the
+		# climber's way; they move beside the line.
+		RouteStage.fit_authored(self)
+		if act != null:
+			RouteStage.apply_look(self, act)
 	SceneryStage.dress(self, act)
-	RouteStage.settle_on_ground(self)
 	if not _smoke:
 		_speed_index = clampi(remembered_speed_index, 0, SPEEDS.size() - 1)
 		presenter.playback_speed = SPEEDS[_speed_index]

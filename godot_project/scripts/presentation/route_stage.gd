@@ -6,9 +6,10 @@ extends RefCounted
 ## the act's look (rock colour, sky, ground). Snow and other weather come
 ## from EffectsRig.
 ##
-## Every section is built this way, The Broken Ridge included (its old
-## hand-placed set stays in the scene, hidden). Presentation only: the
-## simulation never reads any of it.
+## Hand-made sections (The Broken Ridge) keep their authored set, with its
+## ledges moved clear of the line (fit_authored); this is only used when the
+## scene is given another route. Presentation only: the simulation never
+## reads any of it.
 
 const CLIFF := "res://assets/environments/cliff_face.glb"
 ## Variants with other strata and cracks, mixed in so long walls don't repeat.
@@ -201,6 +202,41 @@ static func apply_look(scene: Node3D, act: ActDefinition, set_root: Node3D = nul
 	if set_root != null and not act.rock_color.is_equal_approx(KIT_ROCK):
 		_recolour(set_root, act)
 	# Snowfall: EffectsRig adds it (WeatherFX) with the rest of the weather.
+
+
+## The Broken Ridge's own set, made clear of the climber (clearance pass,
+## 22 Dec 2026): the left cliff steps back like the right one, the rest
+## ledge stands beyond the traverse with its top where he stands, the loose
+## rock sits beside the hazard move, the little ledge (which stood on the
+## line) goes, and he rises past the lip before stepping onto the top.
+static func fit_authored(scene: Node3D) -> void:
+	var terrain: Node3D = scene.get_node_or_null("Terrain")
+	var path: Path3D = scene.get_node_or_null("ClimbPath")
+	if terrain == null or path == null or path.curve == null or path.curve.point_count != 8:
+		return
+	var curve := path.curve
+	var cliff_left := terrain.get_node_or_null("CliffLeft") as Node3D
+	if cliff_left:
+		cliff_left.position.z = -0.3
+	var small := terrain.get_node_or_null("LedgeSmall") as Node3D
+	if small:
+		small.visible = false
+	var rest := terrain.get_node_or_null("LedgeRest") as Node3D
+	if rest:
+		var on := curve.get_point_position(5)
+		rest.scale.y = REST_THICK
+		rest.position = Vector3(on.x + REST_IN, on.y - 0.6, on.z - REST_BACK)
+		sit_on(rest, on)
+	var rock := terrain.get_node_or_null("LooseRock") as Node3D
+	if rock:
+		var mid := curve.get_point_position(2).lerp(curve.get_point_position(4), 0.55)
+		rock.position = Vector3(mid.x - 1.05, mid.y - 0.1, 0.3)
+		rock.scale = Vector3.ONE * 0.9
+	# Over the lip: the point before the top rises above the crest, in front
+	# of the rock (settle_on_ground puts both on the real top later).
+	var top := curve.get_point_position(7)
+	var lip := curve.get_point_position(6)
+	curve.set_point_position(6, Vector3(lip.x, top.y + 0.06, 1.2))
 
 
 ## Narrows [param ledge] (keeping [param stand] on it) until the climber's
