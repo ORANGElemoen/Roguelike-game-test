@@ -17,11 +17,15 @@ Writes:
 Conventions: 1 unit = 1 m, origin at the feet, front faces -Y in Blender
 (+Z in Godot after glTF export). Arms and legs are separate meshes whose
 origins sit at the shoulder and hip joints, so Godot can swing them for
-simple placeholder climbing animation before a rigged model exists.
+simple placeholder climbing animation before a rigged model exists. Each arm
+has a forearm child (origin at the elbow) and each leg a shin child (origin
+at the knee), so elbows and knees bend too (animation pass, 22 Dec 2026).
 
 Swapping in the final climber: keep the node names body, head, backpack,
-arm_l, arm_r, leg_l, leg_r (or give ClimberAnimator a rigged model and an
-AnimationPlayer); nothing else in the game reads the model.
+arm_l, arm_r, leg_l, leg_r, and their children forearm_l, forearm_r, shin_l,
+shin_r (ClimberAnimator works without the children, just stiffer), or give
+ClimberAnimator a rigged model and an AnimationPlayer; nothing else in the
+game reads the model.
 """
 import math
 import os
@@ -261,7 +265,11 @@ def build():
                      verts=8)
         knuckle = ball(f"knuckle_{side}", 0.04, (0.32 * sx, -0.012, 0.715), "glove_dark", scale=(0.8, 1.1, 0.8),
                        segments=10, rings=6)
-        arms.append(join(f"arm_{side}", [upper, lower, elbow, cuff, palm, thumb, knuckle], shoulder))
+        # Upper arm (origin at the shoulder) with the forearm as its child
+        # (origin at the elbow), so the animation can bend the elbow.
+        arm = join(f"arm_{side}", [upper, elbow], shoulder)
+        fore = join(f"forearm_{side}", [lower, cuff, palm, thumb, knuckle], (0.287 * sx, 0.012, 1.10))
+        arms.append((arm, fore))
 
     # ---- Legs: origin at the hip. ----
     legs = []
@@ -280,11 +288,21 @@ def build():
         sole = rbox(f"sole_{side}", (0.14, 0.255, 0.035), (0.10 * sx, -0.045, 0.0175), "sole", bevel=0.012)
         laces = [rbox(f"lace_{side}_{k}", (0.07, 0.012, 0.01), (0.10 * sx, -0.10 + k * 0.035, 0.145 - k * 0.006),
                       "jacket_orange", bevel=0.003) for k in range(3)]
-        legs.append(join(f"leg_{side}", [thigh, shin, knee, loop, gaiter, boot, toe, sole] + laces, hip))
+        # Thigh (origin at the hip) with the shin and boot as its child
+        # (origin at the knee), so the animation can bend the knee.
+        leg = join(f"leg_{side}", [thigh, knee, loop], hip)
+        lower_leg = join(f"shin_{side}", [shin, gaiter, boot, toe, sole] + laces, (0.105 * sx, -0.01, 0.46))
+        legs.append((leg, lower_leg))
 
-    parts = [body, head_obj, backpack] + arms + legs
+    parts = [body, head_obj, backpack]
     for o in parts:
         o.parent = root
+    for upper_part, lower_part in arms + legs:
+        upper_part.parent = root
+        # Keep the child where it is: its parent's origin is the joint above.
+        lower_part.parent = upper_part
+        lower_part.matrix_parent_inverse = upper_part.matrix_world.inverted()
+        parts += [upper_part, lower_part]
     bpy.context.scene.cursor.location = (0, 0, 0)
 
     os.makedirs(os.path.dirname(GLB_PATH), exist_ok=True)

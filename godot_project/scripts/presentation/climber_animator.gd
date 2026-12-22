@@ -1,116 +1,426 @@
 class_name ClimberAnimator
 extends Node3D
-## Procedural placeholder animation for the Blender climber.
+## Procedural animation for the Blender climber (Jeff). Presentation only.
 ##
-## The placeholder model has no rig: its arms and legs are separate meshes
-## whose origins sit at the shoulders and hips, so this script swings them.
-## Replace with an AnimationPlayer once a rigged climber exists; the presenter
-## only calls set_state(), so nothing else needs to change.
+## The climber has no skeleton: its parts are separate meshes. arm_l/arm_r
+## pivot at the shoulders with forearm_l/forearm_r children at the elbows;
+## leg_l/leg_r pivot at the hips with shin_l/shin_r children at the knees.
+## This script builds a target pose each frame and eases every joint
+## towards it. Without the forearm and shin children it still works, just
+## stiffer.
 ##
-## The climber model faces +Z in its own space. Rotating a limb by a negative
-## angle around X swings it forwards and up (towards the wall).
+## Animation pass (22 Dec 2026): climbing moves are hand-over-hand reaches
+## with the opposite foot stepping high, then a pull that lifts the body
+## (ClimbPresenter moves the climber up the route during the pull, so the
+## body surges and pauses instead of gliding). A slip, a fall, a sit on a
+## rest ledge, a summit celebration, a stumble at the top for a missed
+## points target and a dazed "sent down" pose on the ground are their own
+## states. Swap for an AnimationPlayer once a rigged climber exists; the
+## presenter only calls set_state() and drive().
+##
+## Joint angles (radians, in the climber's own space, which faces +Z):
+##   arm.x      0 hanging, negative swings forwards and up (-PI = straight up)
+##   arm.z      outwards for the left arm (mirrored for the right)
+##   forearm.x  0 straight, negative bends the elbow
+##   leg.x      negative lifts the thigh forwards
+##   shin.x     positive bends the knee
+##   body.x     positive leans in (towards the wall), negative leans back
+##   head.x     negative looks up, positive looks down
 
 enum State {
-	IDLE,
-	CLIMB,
-	REACH,
-	SLIP,
-	REST,
-	FALL,
-	CELEBRATE,
+	IDLE,       ## on the ground before a climb: chalks up, looks at the route
+	CLIMB,      ## a climbing move (drive: phase in moves)
+	REACH,      ## a big move on a difficult beat (drive: phase 0 to 1)
+	SLIP,       ## a foot pops, hangs off one hand, scrambles back (drive)
+	REST,       ## sits on a rest ledge, shakes out, chalks up (time)
+	FALL,       ## peels off and flails (time)
+	CELEBRATE,  ## topped out: jump, arms in a V, fist pump (time)
+	HANG,       ## on the wall between moves: breathes, shakes out a hand (time)
+	TOP_SLIP,   ## missed the points target: stumbles at the top, gets up tired (time)
+	DOWN,       ## after a fall: on his back, dazed, hand to his helmet (time)
 }
 
-## How fast limbs ease towards their target pose.
-@export var blend_speed: float = 10.0
-## Climbing cycles per second at playback speed 1.
-@export var cycle_rate: float = 1.6
+## How quickly joints catch up with the pose (higher is snappier).
+@export var blend_rate: float = 14.0
+## Climbing cycles per second for set_state(CLIMB) without drive().
+@export var cycle_rate: float = 0.8
 
 var state: State = State.IDLE
 var speed_scale: float = 1.0
+## Which hand leads the move being driven: 1 left, -1 right.
+var lead: int = 1
+## A grander celebration (beat the target well, or the summit).
+var grand: bool = false
 
-var _arm_l: Node3D
-var _arm_r: Node3D
-var _leg_l: Node3D
-var _leg_r: Node3D
-var _body: Node3D
-var _head: Node3D
+var _model: Node3D
+var _joints: Dictionary = {}  # StringName -> Node3D
 var _time: float = 0.0
+var _state_time: float = 0.0
+var _phase: float = 0.0
+var _driven: bool = false
+var _snap: bool = true
+
+const JOINTS := [&"arm_l", &"arm_r", &"forearm_l", &"forearm_r", &"leg_l", &"leg_r", &"shin_l", &"shin_r", &"body", &"head"]
+
+# Arm poses for the lead hand (arm rotation, forearm bend).
+const ARM_LOW := Vector3(-2.15, 0.0, 0.32)  ## a hold at head height, elbow bent
+const FORE_LOW := -1.45
+const ARM_HIGH := Vector3(-2.95, 0.0, 0.18)  ## reaching for the next hold
+const FORE_HIGH := -0.15
+const LEG_STAND := Vector3(-0.42, 0.0, 0.14)  ## a foot on a hold
+const SHIN_STAND := 0.62
+const LEG_STEP := Vector3(-1.45, 0.0, 0.22)   ## stepping high
+const SHIN_STEP := 1.85
 
 
 func _ready() -> void:
-	_arm_l = find_child("arm_l", true, false) as Node3D
-	_arm_r = find_child("arm_r", true, false) as Node3D
-	_leg_l = find_child("leg_l", true, false) as Node3D
-	_leg_r = find_child("leg_r", true, false) as Node3D
-	_body = find_child("body", true, false) as Node3D
-	_head = find_child("head", true, false) as Node3D
-	if _arm_l == null or _leg_l == null:
+	for n in get_children():
+		if n is Node3D:
+			_model = n
+			break
+	for j in JOINTS:
+		_joints[j] = find_child(String(j), true, false) as Node3D
+	if _joints[&"arm_l"] == null or _joints[&"leg_l"] == null:
 		push_warning("ClimberAnimator: limb nodes not found; is the climber model a child?")
+	# The model's parts are all siblings; hang the arms, head and pack off
+	# the body so leaning the body carries the shoulders with it.
+	var body: Node3D = _joints[&"body"]
+	if body != null:
+		for part in [&"arm_l", &"arm_r", &"head", &"backpack"]:
+			var n := find_child(String(part), true, false) as Node3D
+			if n == null or n.get_parent() != body.get_parent():
+				continue
+			# Siblings: the part's place relative to the body is a plain
+			# transform product, so this works before entering the tree.
+			var local := body.transform.affine_inverse() * n.transform
+			n.owner = null
+			n.get_parent().remove_child(n)
+			body.add_child(n)
+			n.transform = local
 
 
+## A state that runs on its own clock (idle, hang, rest, celebrate, ...).
 func set_state(new_state: State) -> void:
+	if new_state != state or _driven:
+		_state_time = 0.0
 	state = new_state
+	_driven = false
+
+
+## A state whose progress the presenter sets (climb moves, slips): [param
+## phase] runs 0 to 1 (for CLIMB, 0 to the number of moves).
+func drive(new_state: State, phase: float, p_lead: int = 1) -> void:
+	if new_state != state:
+		_state_time = 0.0
+	state = new_state
+	_phase = phase
+	lead = p_lead
+	_driven = true
+
+
+## Seconds (at speed 1) since the state began.
+func state_time() -> float:
+	return _state_time
+
+
+## Puts every joint straight onto the next pose (no easing), e.g. on a restart.
+func snap_next_pose() -> void:
+	_snap = true
 
 
 func _process(delta: float) -> void:
 	_time += delta * speed_scale
-	var phase := _time * TAU * cycle_rate
-	var arms := Vector2.ZERO  # x = left, y = right (X rotation, radians)
-	var legs := Vector2.ZERO
-	var arm_spread := 0.0     # Z rotation, outwards
-	var lean := 0.0
+	_state_time += delta * speed_scale
+	var pose := _pose_for_state()
+	var w := 1.0 if _snap else 1.0 - exp(-blend_rate * maxf(speed_scale, 1.0) * delta)
+	_snap = false
+	for j in JOINTS:
+		var node: Node3D = _joints[j]
+		if node == null:
+			continue
+		var target: Vector3 = pose.get(j, Vector3.ZERO)
+		node.rotation = Vector3(
+			lerp_angle(node.rotation.x, target.x, w),
+			lerp_angle(node.rotation.y, target.y, w),
+			lerp_angle(node.rotation.z, target.z, w))
+	if _model:
+		_model.position = _model.position.lerp(pose.get(&"hips", Vector3.ZERO), w)
+
+
+# ---- Poses --------------------------------------------------------------------------
+
+## Sets a left/right joint for [param side] (1 left, -1 right), mirroring
+## the sideways angles for the right.
+static func _side(p: Dictionary, joint: String, side: int, v: Vector3) -> void:
+	p[StringName(joint + ("_l" if side > 0 else "_r"))] = Vector3(v.x, v.y * side, v.z * side)
+
+
+static func _arm(p: Dictionary, side: int, arm: Vector3, fore: float) -> void:
+	_side(p, "arm", side, arm)
+	_side(p, "forearm", side, Vector3(minf(fore, 0.0), 0.0, 0.0))
+
+
+static func _leg(p: Dictionary, side: int, leg: Vector3, shin: float) -> void:
+	_side(p, "leg", side, leg)
+	_side(p, "shin", side, Vector3(maxf(shin, 0.0), 0.0, 0.0))
+
+
+static func _ease(t: float) -> float:
+	t = clampf(t, 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
+
+
+func _pose_for_state() -> Dictionary:
 	match state:
-		State.IDLE:
-			arms = Vector2(-0.15, -0.15)
-			arm_spread = 0.1
 		State.CLIMB:
-			var s := sin(phase)
-			arms = Vector2(-2.25 - 0.4 * s, -2.25 + 0.4 * s)
-			legs = Vector2(-0.45 - 0.45 * maxf(-s, 0.0), -0.45 - 0.45 * maxf(s, 0.0))
-			arm_spread = 0.25
-			lean = 0.12
+			var ph := _phase if _driven else _time * cycle_rate * 2.0
+			var m := floori(ph)
+			var side := lead if posmod(m, 2) == 0 else -lead
+			return move_pose(ph - m, side, false)
 		State.REACH:
-			var s := sin(phase * 0.5)
-			arms = Vector2(-2.95, -2.0 + 0.3 * s)
-			legs = Vector2(-0.2, -0.9)
-			arm_spread = 0.15
-			lean = 0.2
+			var ph := _phase if _driven else fmod(_time * cycle_rate, 1.0)
+			return move_pose(ph, lead, true)
 		State.SLIP:
-			var jitter := sin(_time * 40.0) * 0.25
-			arms = Vector2(-2.9 + jitter, -2.6 - jitter)
-			legs = Vector2(0.3 + jitter, -0.3 - jitter)
-			arm_spread = 0.6
-			lean = -0.15
+			return slip_pose(_phase if _driven else fmod(_time * 0.8, 1.0), lead)
 		State.REST:
-			var breathe := sin(_time * 2.0) * 0.05
-			arms = Vector2(-0.25 + breathe, -0.25 + breathe)
-			legs = Vector2(-0.1, -0.1)
-			arm_spread = 0.15
-			lean = 0.05 + breathe
+			return rest_pose(_state_time)
 		State.FALL:
-			var flail := sin(_time * 18.0) * 0.6
-			arms = Vector2(-2.6 + flail, -2.6 - flail)
-			legs = Vector2(-0.6 - flail, -0.6 + flail)
-			arm_spread = 0.8
-			lean = -0.4
+			return fall_pose(_state_time)
 		State.CELEBRATE:
-			var wave := sin(_time * 8.0) * 0.25
-			arms = Vector2(-3.0, -3.0)
-			legs = Vector2.ZERO
-			arm_spread = 0.35 + wave
-	var w := clampf(delta * blend_speed * maxf(speed_scale, 1.0), 0.0, 1.0)
-	_pose(_arm_l, arms.x, arm_spread, w)
-	_pose(_arm_r, arms.y, -arm_spread, w)
-	_pose(_leg_l, legs.x, 0.05, w)
-	_pose(_leg_r, legs.y, -0.05, w)
-	if _body:
-		_body.rotation.x = lerp_angle(_body.rotation.x, -lean, w)
-	if _head:
-		_head.rotation.x = lerp_angle(_head.rotation.x, -lean * 1.5 + (-0.35 if state in [State.CLIMB, State.REACH] else 0.0), w)
+			return celebrate_pose(_state_time, grand)
+		State.HANG:
+			return hang_pose(_state_time)
+		State.TOP_SLIP:
+			return top_slip_pose(_state_time)
+		State.DOWN:
+			return down_pose(_state_time)
+	return idle_pose(_state_time)
 
 
-func _pose(limb: Node3D, swing: float, spread: float, weight: float) -> void:
-	if limb == null:
-		return
-	limb.rotation.x = lerp_angle(limb.rotation.x, swing, weight)
-	limb.rotation.z = lerp_angle(limb.rotation.z, spread, weight)
+## Both hands on holds, feet on holds, breathing.
+static func _wall_stance(p: Dictionary, t: float) -> void:
+	var breathe := sin(t * 2.4)
+	for s in [1, -1]:
+		_arm(p, s, ARM_LOW + Vector3(-0.1, 0, 0), FORE_LOW + 0.25 + 0.04 * breathe)
+		_leg(p, s, LEG_STAND, SHIN_STAND)
+	p[&"body"] = Vector3(0.14 + 0.02 * breathe, 0, 0)
+	p[&"head"] = Vector3(-0.3, 0, 0)
+	p[&"hips"] = Vector3(0, 0.01 * breathe, 0)
+
+
+## One climbing move, [param u] 0 to 1: the lead hand reaches up while the
+## opposite foot steps high (0 to 0.45), then the pull: the hand comes down
+## to the chest as the stepping leg straightens and the body rises.
+## ClimbPresenter.move_progress gives the matching height on the route.
+static func move_pose(u: float, side: int, big: bool) -> Dictionary:
+	var p := {}
+	u = clampf(u, 0.0, 1.0)
+	var reach := _ease(u / 0.45)
+	var pull := _ease((u - 0.45) / 0.55)
+	var high := ARM_HIGH + (Vector3(-0.15, 0, -0.08) if big else Vector3.ZERO)
+	# Lead hand: up to the next hold, then pull it down to the chest.
+	var lead_arm := ARM_LOW.lerp(high, reach) if u < 0.45 else high.lerp(ARM_LOW, pull)
+	var lead_fore := lerpf(FORE_LOW, FORE_HIGH, reach) if u < 0.45 else lerpf(FORE_HIGH, FORE_LOW, pull)
+	_arm(p, side, lead_arm, lead_fore)
+	# Trailing hand holds on and presses as the body comes up.
+	var press := sin(pull * PI)
+	_arm(p, -side, ARM_LOW + Vector3(0.12 * press, 0, 0.04), FORE_LOW + 0.2 - 0.25 * press)
+	# Opposite foot steps high, then pushes; the other foot follows a little.
+	var step := reach if u < 0.45 else 1.0 - pull
+	var big_step := 1.15 if big else 1.0
+	_leg(p, -side, LEG_STAND.lerp(LEG_STEP * Vector3(big_step, 1, 1), step), lerpf(SHIN_STAND, SHIN_STEP * big_step, step))
+	_leg(p, side, LEG_STAND + Vector3(-0.25 * press, 0, 0), SHIN_STAND + 0.45 * press)
+	# Body: lean back to look at the hold, then in on the pull; sway to the
+	# reaching side, hips over the stepping foot.
+	var look := reach * (1.0 - pull)
+	p[&"body"] = Vector3(0.12 - 0.08 * look + 0.16 * press, 0.1 * side * look, 0.07 * side * look)
+	p[&"head"] = Vector3(-0.15 - 0.4 * look, 0.25 * side * look, 0.0)
+	var sink := (0.1 if big else 0.04) * look
+	var hop := (0.07 if big else 0.0) * sin(pull * PI)
+	p[&"hips"] = Vector3(-0.07 * side * press, -sink + hop, 0.0)
+	return p
+
+
+## A slip, [param t] 0 to 1: the foot pops (0 to 0.15), he hangs off the
+## lead hand with the legs scrabbling (to 0.55), then finds the holds again
+## and finishes with a quick move (0.6 to 1).
+static func slip_pose(t: float, side: int) -> Dictionary:
+	if t >= 0.6:
+		return move_pose((t - 0.6) / 0.4, -side, false)
+	var p := {}
+	var pop := _ease(t / 0.15)
+	var hang := clampf((t - 0.15) / 0.4, 0.0, 1.0)
+	var regrab := _ease((t - 0.42) / 0.18)
+	var kick := sin(t * 70.0) * (1.0 - regrab)
+	# Holding on: the lead arm straightens overhead.
+	_arm(p, side, ARM_LOW.lerp(Vector3(-3.0, 0, 0.12), pop), lerpf(FORE_LOW, -0.05, pop))
+	# The other hand comes off, flails, then reaches back for the rock.
+	var flail := Vector3(-1.5 + 0.35 * sin(t * 40.0), 0, 1.05)
+	_arm(p, -side, ARM_LOW.lerp(flail, pop).lerp(ARM_LOW, regrab), lerpf(lerpf(FORE_LOW, -0.4, pop), FORE_LOW, regrab))
+	# Feet off: one kicks out, both scrabble for the wall.
+	_leg(p, -side, LEG_STAND.lerp(Vector3(0.3, 0, 0.35), pop).lerp(LEG_STAND, regrab) + Vector3(0.35 * kick, 0, 0), lerpf(0.15, SHIN_STAND, regrab) + 0.4 * maxf(kick, 0.0))
+	_leg(p, side, LEG_STAND.lerp(Vector3(-0.1, 0, 0.18), pop).lerp(LEG_STAND, regrab) - Vector3(0.35 * kick, 0, 0), lerpf(0.4, SHIN_STAND, regrab) + 0.4 * maxf(-kick, 0.0))
+	var swing := sin(hang * PI * 2.5) * (1.0 - hang) * 0.22 * pop
+	p[&"body"] = Vector3(lerpf(0.12, -0.18, pop) * (1.0 - regrab) + 0.12 * regrab, 0, swing + 0.12 * side * pop * (1.0 - regrab))
+	p[&"head"] = Vector3(lerpf(-0.3, 0.5, pop) * (1.0 - regrab) - 0.3 * regrab, -0.2 * side * pop, 0)
+	p[&"hips"] = Vector3(0.05 * side * pop * (1.0 - regrab), 0, 0)
+	return p
+
+
+## Peeling off and falling: arms fly up, then windmill; legs pedal.
+static func fall_pose(t: float) -> Dictionary:
+	var p := {}
+	var peel := _ease(t / 0.2)
+	var k := t * 13.0
+	for s in [1, -1]:
+		var windmill := sin(k + (0.0 if s > 0 else PI)) * peel
+		_arm(p, s, ARM_LOW.lerp(Vector3(-2.6 + 0.9 * windmill, 0, 0.95), peel), lerpf(FORE_LOW, -0.35 + 0.3 * windmill, peel))
+		var pedal := sin(k * 0.8 + (0.0 if s > 0 else PI)) * peel
+		_leg(p, s, LEG_STAND.lerp(Vector3(-0.55 + 0.45 * pedal, 0, 0.38), peel), lerpf(SHIN_STAND, 0.9 + 0.6 * pedal, peel))
+	p[&"body"] = Vector3(-0.35 * peel, 0, 0.1 * sin(k * 0.5) * peel)
+	p[&"head"] = Vector3(-0.5 * peel, 0, 0)
+	return p
+
+
+## On the ground after a fall (ClimbPresenter lays him on his back): still
+## for a beat, then the head lolls and a hand comes up to the helmet.
+static func down_pose(t: float) -> Dictionary:
+	var p := {}
+	var stir := _ease((t - 0.6) / 0.8)
+	_arm(p, 1, Vector3(-0.35, 0, 0.95).lerp(Vector3(-2.7, 0, 0.35), stir), lerpf(-0.2, -2.1, stir))
+	_arm(p, -1, Vector3(-0.3, 0, 1.05), -0.3)
+	_leg(p, 1, Vector3(-0.5, 0, 0.18), 0.85)
+	_leg(p, -1, Vector3(-0.15, 0, 0.25), 0.25)
+	p[&"body"] = Vector3.ZERO
+	p[&"head"] = Vector3(-0.2, 0.35 * sin(t * 1.6) * stir, 0.0)
+	return p
+
+
+## Standing at the foot of the route: looks up at it, now and then dips a
+## hand in the chalk bag and rubs the chalk in.
+static func idle_pose(t: float) -> Dictionary:
+	var p := {}
+	var breathe := sin(t * 2.0)
+	var cycle := fmod(t, 4.0)
+	var side := 1 if posmod(floori(t / 4.0), 2) == 0 else -1
+	var dip := _ease((cycle - 1.2) / 0.35) * (1.0 - _ease((cycle - 2.0) / 0.3))
+	var rub := _ease((cycle - 2.1) / 0.3) * (1.0 - _ease((cycle - 3.2) / 0.3))
+	for s in [1, -1]:
+		var arm := Vector3(-0.18, 0, 0.12)
+		var fore := -0.35
+		if s == side:
+			arm = arm.lerp(Vector3(0.55, 0, 0.12), dip)
+			fore = lerpf(fore, -1.5, dip)
+		arm = arm.lerp(Vector3(-0.95, 0, -0.12), rub)
+		fore = lerpf(fore, -1.25 + 0.15 * sin(t * 22.0), rub)
+		_arm(p, s, arm, fore)
+		_leg(p, s, Vector3(0.0, 0, 0.06), 0.05)
+	p[&"body"] = Vector3(-0.04 + 0.015 * breathe + 0.1 * rub, 0.12 * side * dip, 0)
+	p[&"head"] = Vector3(lerpf(-0.45, 0.2, maxf(dip, rub)), 0.15 * sin(t * 0.7), 0)
+	p[&"hips"] = Vector3(0, 0.008 * breathe, 0)
+	return p
+
+
+## On the wall waiting (decision windows, after a move): breathing, and
+## every few seconds one hand comes off to shake out.
+static func hang_pose(t: float) -> Dictionary:
+	var p := {}
+	_wall_stance(p, t)
+	var cycle := fmod(t, 3.4)
+	var side := 1 if posmod(floori(t / 3.4), 2) == 0 else -1
+	var out := _ease((cycle - 1.4) / 0.3) * (1.0 - _ease((cycle - 2.6) / 0.3))
+	var shake := sin(t * 32.0) * 0.25 * out
+	_arm(p, side, (ARM_LOW + Vector3(-0.1, 0, 0)).lerp(Vector3(-0.35 + shake, 0, 0.3), out), lerpf(FORE_LOW + 0.25, -0.2 + shake, out))
+	p[&"body"] = Vector3(0.14 - 0.06 * out, 0, 0.06 * -side * out)
+	p[&"head"] = Vector3(lerpf(-0.3, 0.15, out), 0.3 * side * out, 0)
+	return p
+
+
+## Sitting on a rest ledge, facing out (ClimbPresenter turns him round):
+## legs over the edge, shakes out each arm, chalks up, breathes out.
+static func rest_pose(t: float) -> Dictionary:
+	var p := {}
+	var sit := _ease(t / 0.35)
+	var breathe := sin(t * 1.8)
+	var shake_l := _ease((t - 0.35) / 0.15) * (1.0 - _ease((t - 0.75) / 0.15))
+	var shake_r := _ease((t - 0.75) / 0.15) * (1.0 - _ease((t - 1.15) / 0.15))
+	var chalk := _ease((t - 1.15) / 0.15) * (1.0 - _ease((t - 1.45) / 0.15))
+	for s in [1, -1]:
+		var shaking := shake_l if s > 0 else shake_r
+		var wobble := sin(t * 30.0 + s) * 0.25 * shaking
+		# Hands on the ledge beside the hips, or out shaking, or at the chalk bag.
+		var arm := Vector3(0.25, 0, 0.32).lerp(Vector3(-1.2 + wobble, 0, 0.45), shaking)
+		var fore := lerpf(-0.25, -0.15 + wobble, shaking)
+		if s < 0:
+			arm = arm.lerp(Vector3(0.6, 0, 0.1), chalk)
+			fore = lerpf(fore, -1.5, chalk)
+		_arm(p, s, Vector3(-0.2, 0, 0.12).lerp(arm, sit), lerpf(-0.3, fore, sit))
+		# Thighs on the ledge, shins over the edge, swinging a little.
+		var swing := 0.15 * sin(t * 2.2 + (0.0 if s > 0 else 1.7)) * sit
+		_leg(p, s, Vector3(0, 0, 0.08).lerp(Vector3(-1.5, 0, 0.12), sit), lerpf(0.05, 1.35 + swing, sit))
+	p[&"body"] = Vector3(lerpf(0.0, -0.12 + 0.03 * breathe, sit), 0, 0)
+	p[&"head"] = Vector3(lerpf(-0.2, 0.05 * breathe, sit), 0.35 * sin(t * 0.9) * sit, 0)
+	p[&"hips"] = Vector3(0, -0.74 * sit, -0.12 * sit)
+	return p
+
+
+## Topped out: a crouch, a jump with the arms flung up in a V, a landing,
+## two fist pumps, then the V held with a sway. [param big]: a second jump.
+static func celebrate_pose(t: float, big: bool) -> Dictionary:
+	var p := {}
+	var jumps := 2 if big else 1
+	var jump_len := 0.55
+	var after := t - jump_len * jumps
+	var v_arm := Vector3(-2.75, 0, 0.72)
+	if after < 0.0:
+		var u := fmod(t, jump_len) / jump_len
+		var crouch := _ease(u / 0.3) * (1.0 - _ease((u - 0.3) / 0.12)) + 0.5 * _ease((u - 0.82) / 0.1) * (1.0 - _ease((u - 0.92) / 0.08))
+		var air := clampf((u - 0.35) / 0.48, 0.0, 1.0)
+		var lift := sin(air * PI)
+		var fling := _ease((u - 0.3) / 0.12)
+		var first := t < jump_len
+		for s in [1, -1]:
+			var arm := Vector3(-0.2, 0, 0.12).lerp(Vector3(0.45, 0, 0.15), crouch) if first else v_arm
+			_arm(p, s, arm.lerp(v_arm, fling), lerpf(-0.35, -0.1, fling))
+			_leg(p, s, Vector3(-0.95 * crouch - 0.25 * lift, 0, 0.1), 1.7 * crouch + 0.45 * lift)
+		p[&"body"] = Vector3(0.35 * crouch - 0.12 * lift, 0, 0)
+		p[&"head"] = Vector3(0.15 * crouch - 0.35 * lift, 0, 0)
+		p[&"hips"] = Vector3(0, -0.22 * crouch + 0.38 * lift, 0)
+		return p
+	var pump := maxf(sin(after * 14.0), 0.0) * (1.0 - _ease((after - 0.45) / 0.2))
+	var sway := sin(after * 2.6)
+	_arm(p, 1, v_arm + Vector3(0, 0, 0.08 * sway), -0.15)
+	_arm(p, -1, v_arm.lerp(Vector3(-2.35, 0, 0.4), pump) + Vector3(0, 0, -0.08 * sway), lerpf(-0.15, -1.9, pump))
+	for s in [1, -1]:
+		_leg(p, s, Vector3(-0.05, 0, 0.12), 0.1)
+	p[&"body"] = Vector3(-0.1, 0, 0.06 * sway)
+	p[&"head"] = Vector3(-0.3, 0.25 * sin(after * 0.8), 0.05 * sway)
+	p[&"hips"] = Vector3(0.03 * sway, 0, 0)
+	return p
+
+
+## Missed the points target: a foot slides on the top, he lands on his
+## hands and a knee, gets up and stands bent over, hands on his knees,
+## puffing; later a small, tired fist.
+static func top_slip_pose(t: float) -> Dictionary:
+	var p := {}
+	var fall := _ease(t / 0.18)
+	var up := _ease((t - 0.7) / 0.35)
+	var down := fall * (1.0 - up)
+	var puff := sin(t * 5.0)
+	var fist := _ease((t - 1.9) / 0.25) * (1.0 - _ease((t - 2.8) / 0.25))
+	for s in [1, -1]:
+		var tired := Vector3(-0.95, 0, 0.2)
+		var arm := Vector3(-0.2, 0, 0.12).lerp(Vector3(-1.35, 0, 0.42), down).lerp(tired, up)
+		var fore := lerpf(lerpf(-0.3, -0.25, down), -0.55, up)
+		if s < 0:
+			arm = arm.lerp(Vector3(-2.3, 0, 0.35), fist)
+			fore = lerpf(fore, -1.9, fist)
+		_arm(p, s, arm, fore)
+	# The sliding foot shoots back, he drops onto the other knee.
+	_leg(p, 1, Vector3(0, 0, 0.08).lerp(Vector3(0.55, 0, 0.15), down).lerp(Vector3(-0.55, 0, 0.14), up), lerpf(lerpf(0.05, 0.35, down), 0.8, up))
+	_leg(p, -1, Vector3(0, 0, 0.08).lerp(Vector3(-1.35, 0, 0.12), down).lerp(Vector3(-0.55, 0, 0.14), up), lerpf(lerpf(0.05, 2.2, down), 0.8, up))
+	p[&"body"] = Vector3(lerpf(0.65 * down, 0.55 - 0.3 * fist, up) + 0.03 * puff * up, 0, 0)
+	p[&"head"] = Vector3(0.4 * down + up * (0.1 - 0.4 * fist), 0, 0)
+	p[&"hips"] = Vector3(0, -0.42 * down - up * (0.14 + 0.015 * puff) * (1.0 - 0.6 * fist), 0)
+	return p
