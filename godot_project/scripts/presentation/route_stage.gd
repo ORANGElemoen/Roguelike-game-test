@@ -12,7 +12,8 @@ extends RefCounted
 
 const CLIFF := "res://assets/environments/cliff_face.glb"
 ## Variants with other strata and cracks, mixed in so long walls don't repeat.
-const CLIFF_VARIANTS := ["res://assets/environments/cliff_face.glb", "res://assets/environments/cliff_face_b.glb", "res://assets/environments/cliff_face_c.glb"]
+const CLIFF_VARIANTS := ["res://assets/environments/cliff_face.glb", "res://assets/environments/cliff_face_b.glb", "res://assets/environments/cliff_face_c.glb",
+		"res://assets/environments/cliff_face_d.glb", "res://assets/environments/cliff_face_e.glb"]
 const LEDGE_SMALL := "res://assets/environments/ledge_small.glb"
 const LEDGE_REST := "res://assets/environments/ledge_rest.glb"
 const LOOSE_ROCK := "res://assets/environments/loose_rock.glb"

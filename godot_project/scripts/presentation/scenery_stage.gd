@@ -16,10 +16,24 @@ const GROUND := "res://assets/environments/scenery/ground.glb"
 const FAR_RANGE := "res://assets/environments/scenery/far_range.glb"
 const PINE_A := "res://assets/environments/scenery/pine_a.glb"
 const PINE_B := "res://assets/environments/scenery/pine_b.glb"
+const PINE_A_CARDS := "res://assets/environments/scenery/pine_a_cards.glb"
+const PINE_B_CARDS := "res://assets/environments/scenery/pine_b_cards.glb"
+const BROADLEAF_A := "res://assets/environments/scenery/broadleaf_a.glb"
+const BROADLEAF_B := "res://assets/environments/scenery/broadleaf_b.glb"
+const SHRUB_A := "res://assets/environments/scenery/shrub_a.glb"
+const SHRUB_B := "res://assets/environments/scenery/shrub_b.glb"
+const SHRUB_DEAD := "res://assets/environments/scenery/shrub_dead.glb"
 const BOULDER := "res://assets/environments/scenery/boulder.glb"
 const ICE_SHARD := "res://assets/environments/scenery/ice_shard.glb"
+const ICE_SEEP := "res://assets/environments/scenery/ice_seep.glb"
+const ICE_ICICLES := "res://assets/environments/scenery/ice_icicles.glb"
+const ICE_ICICLES_SMALL := "res://assets/environments/scenery/ice_icicles_small.glb"
+const CLIFF_OVERHANG := "res://assets/environments/cliff_overhang.glb"
+const CREST_CORNICE := "res://assets/environments/scenery/crest_cornice.glb"
 
 ## Act I's moss and ground when there is no act (the authored set).
+## Where the front of the wall sits (the face has relief of a few cm to 0.2 m).
+const WALL_Z := 0.25
 const DEFAULT_COVER := Color("5d7a3c")
 const DEFAULT_GROUND := Color(0.55, 0.36, 0.24)
 
@@ -62,22 +76,41 @@ static func dress(scene: Node3D, act: ActDefinition) -> void:
 	for k in 4:
 		_place(root, FAR_RANGE, Vector3.ZERO, PI + k * PI * 0.5)
 
+	_overhangs(root, scene, rng, half_w, crest)
+
 	match id:
 		&"glacier":
 			_scatter(root, rng, faces, [ICE_SHARD], 12, half_w, 0.7, 1.5)
 			_scatter(root, rng, faces, [BOULDER], 10, half_w, 0.6, 1.3)
+			_scatter(root, rng, faces, [SHRUB_DEAD], 9, half_w, 0.8, 1.4)
+			_ice_on_wall(root, scene, rng, half_w, crest)
 		&"summit_ridge":
 			_scatter(root, rng, faces, [BOULDER], 12, half_w, 0.6, 1.5)
 			_scatter(root, rng, faces, [ICE_SHARD], 6, half_w, 0.6, 1.2)
+			_scatter(root, rng, faces, [SHRUB_DEAD], 6, half_w, 0.8, 1.3)
+			_cornices(root, scene, half_w, crest)
 		_:
-			_scatter(root, rng, faces, [PINE_A, PINE_B], 34, half_w, 0.75, 1.35)
+			# Pines with needle cards, hand-modelled broadleaf trees and shrubs
+			# (Blender job 4, 22 Dec 2026) beside the code-grown trees.
+			_scatter(root, rng, faces, [PINE_A_CARDS, PINE_B_CARDS], 30, half_w, 0.75, 1.35)
+			_scatter(root, rng, faces, [BROADLEAF_A, BROADLEAF_B], 6, half_w, 0.8, 1.3)
+			_scatter(root, rng, faces, [SHRUB_A, SHRUB_B], 16, half_w, 0.8, 1.5)
 			_scatter(root, rng, faces, [BOULDER], 7, half_w, 0.5, 1.2)
+			# Shrubs and a broadleaf tree at each end of the wall, where the camera sees them.
+			for side: float in [-1.0, 1.0]:
+				var tx: float = side * (half_w + rng.randf_range(2.6, 3.6))
+				var tz: float = rng.randf_range(-3.0, -1.0)
+				_place(root, BROADLEAF_A if side < 0.0 else BROADLEAF_B, Vector3(tx, _ground_y(faces, tx, tz) - 0.08, tz), rng.randf_range(0, TAU), rng.randf_range(0.9, 1.2))
+				for i in 3:
+					var sx: float = side * (half_w + rng.randf_range(1.2, 3.4))
+					var sz: float = rng.randf_range(-0.8, 0.7)
+					_place(root, SHRUB_A if rng.randf() < 0.5 else SHRUB_B, Vector3(sx, _ground_y(faces, sx, sz) - 0.05, sz), rng.randf_range(0, TAU), rng.randf_range(0.9, 1.4))
 			# A few pines on the crest of the wall, against the sky.
 			for i in 5:
 				var x := rng.randf_range(-half_w + 0.6, half_w - 0.6)
 				if absf(x - _end_x(scene)) < 1.6:
 					continue
-				_place(root, PINE_B if rng.randf() < 0.6 else PINE_A, Vector3(x, crest - 0.25, rng.randf_range(-0.35, 0.05)),
+				_place(root, PINE_B_CARDS if rng.randf() < 0.6 else PINE_A_CARDS, Vector3(x, crest - 0.25, rng.randf_range(-0.35, 0.05)),
 						rng.randf_range(0, TAU), rng.randf_range(0.45, 0.8))
 
 	var cover: Color = act.cover_color if act != null else DEFAULT_COVER
@@ -90,6 +123,73 @@ static func dress(scene: Node3D, act: ActDefinition) -> void:
 	# surfaces, weather and lights (EffectsRig).
 	FoliageKit.decorate(root, scene, id, rng, faces, half_w, crest)
 	EffectsRig.install(scene, act, faces, half_w, crest)
+
+
+## Rock roofs that stick out of the wall (Blender job 2), kept well clear of
+## the climb line in x so they never hide the climber.
+static func _overhangs(root: Node3D, scene: Node3D, rng: RandomNumberGenerator, half_w: float, crest: float) -> void:
+	var xs: Array[float] = []
+	var path: Path3D = scene.get_node_or_null("ClimbPath")
+	if path and path.curve:
+		for i in path.curve.point_count:
+			xs.append(path.curve.get_point_position(i).x)
+	var placed := 0
+	var tries := 0
+	while placed < 4 and tries < 80:
+		tries += 1
+		var x := rng.randf_range(-half_w + 1.5, half_w - 1.5)
+		var clear := true
+		for px in xs:
+			if absf(px - x) < 2.6:
+				clear = false
+				break
+		if not clear:
+			continue
+		var y := rng.randf_range(2.0, maxf(2.5, crest - 2.2))
+		_place(root, CLIFF_OVERHANG, Vector3(x, y, WALL_Z + 0.05), rng.randf_range(-0.06, 0.06), rng.randf_range(0.8, 1.1))
+		placed += 1
+
+
+## Act II: frozen seeps running down the face and rows of icicles hanging
+## from the shelves (Blender jobs, 22 Dec 2026). Kept clear of the climber's
+## first and last holds.
+static func _ice_on_wall(root: Node3D, scene: Node3D, rng: RandomNumberGenerator, half_w: float, crest: float) -> void:
+	var start_x := _start_x(scene)
+	var end_x := _end_x(scene)
+	var placed := 0
+	var tries := 0
+	while placed < 8 and tries < 60:
+		tries += 1
+		var x := rng.randf_range(-half_w + 0.8, half_w - 0.8)
+		if absf(x - start_x) < 1.4 or absf(x - end_x) < 1.4:
+			continue
+		var h := rng.randf_range(1.8, maxf(2.0, crest - 0.4))
+		if placed < 3:
+			_place(root, ICE_SEEP, Vector3(x, crest - 0.15, WALL_Z + 0.3), 0.0, rng.randf_range(0.75, 1.0))
+		else:
+			_place(root, ICE_ICICLES if rng.randf() < 0.55 else ICE_ICICLES_SMALL, Vector3(x, h, WALL_Z), rng.randf_range(-0.12, 0.12))
+		placed += 1
+
+
+## Act III: snow cornices along the crest. The wall is 4.4 m a section; the
+## last pieces keep clear of where the climber tops out.
+static func _cornices(root: Node3D, scene: Node3D, half_w: float, crest: float) -> void:
+	var end_x := _end_x(scene)
+	var x := -half_w + 2.2
+	var k := 0
+	while x < half_w - 1.0:
+		if absf(x - end_x) > 2.6:
+			var c := _place(root, CREST_CORNICE, Vector3(x, crest - 0.2, WALL_Z - 0.2), 0.0, 1.0)
+			c.scale.x = 1.0 + 0.1 * (k % 2)
+		x += 4.2
+		k += 1
+
+
+static func _start_x(scene: Node3D) -> float:
+	var path: Path3D = scene.get_node_or_null("ClimbPath")
+	if path and path.curve and path.curve.point_count > 0:
+		return path.curve.get_point_position(0).x
+	return 0.0
 
 
 ## Scatters [param count] props around the wall: on the ground to either
