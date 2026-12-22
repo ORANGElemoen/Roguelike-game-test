@@ -19,6 +19,7 @@ enum Kind {
 	MOVE,
 	FLAG,
 	ARROW_UP,
+	SUPPLIES,
 }
 
 @export var kind: Kind = Kind.GRIP:
@@ -113,5 +114,13 @@ static func paint(ci: CanvasItem, k: Kind, c: Vector2, s: float, col: Color) -> 
 		Kind.FLAG:
 			ci.draw_line(c + Vector2(-6, 11) * u, c + Vector2(-6, -11) * u, col, 2.2 * u, true)
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-6, -11) * u, c + Vector2(9, -6) * u, c + Vector2(-6, -1) * u]), col)
+		Kind.SUPPLIES:
+			# A wooden crate with a rope handle.
+			var box := Rect2(c + Vector2(-9, -5) * u, Vector2(18, 14) * u)
+			ci.draw_style_box(UIStyle.box(col, int(2 * u)), box)
+			ci.draw_rect(Rect2(box.position + Vector2(1.5, 1.5) * u, Vector2(15, 3) * u), Color(1, 1, 1, 0.3))
+			ci.draw_line(box.position + Vector2(2, 6) * u, box.end - Vector2(2, 2) * u, dark, 1.6 * u, true)
+			ci.draw_line(Vector2(box.end.x - 2 * u, box.position.y + 6 * u), Vector2(box.position.x + 2 * u, box.end.y - 2 * u), dark, 1.6 * u, true)
+			ci.draw_arc(c + Vector2(0, -5) * u, 4 * u, PI, TAU, 10, col, 2 * u, true)
 		Kind.ARROW_UP:
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -11) * u, c + Vector2(9, -1) * u, c + Vector2(3, -1) * u, c + Vector2(3, 10) * u, c + Vector2(-3, 10) * u, c + Vector2(-3, -1) * u, c + Vector2(-9, -1) * u]), col)

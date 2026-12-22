@@ -34,6 +34,9 @@ func _run() -> void:
 		"the_pad_answers_a_map_event",
 		"y_opens_the_deck_and_b_closes_it",
 		"card_tooltips_wait_for_the_mouse_and_follow_focus",
+		"tooltips_close_and_turn_off",
+		"side_panels_minimise_and_stay_minimised",
+		"the_target_chip_opens_its_details_and_supplies_show",
 	]:
 		_total += 1
 		_scenario = name
@@ -302,13 +305,172 @@ func card_tooltips_wait_for_the_mouse_and_follow_focus() -> void:
 	_check(not names.is_empty(), "it lists the card's keywords")
 	view.force_hover(false)
 	await _frames(1)
+	_check(tips.is_showing(), "it lingers a moment so the mouse can reach it")
+	await create_timer(0.5).timeout
 	_check(not tips.is_showing(), "and goes when the mouse leaves")
 	ed.close()
 	await _frames(2)
 	_check(not tips.is_showing(), "nothing left behind when the editor closes")
 
 
+func tooltips_close_and_turn_off() -> void:
+	shell.start_new_run(3)
+	await _frames(3)
+	var game := shell.game
+	game.deck_editor.open(game.expedition.deck)
+	await _frames(3)
+	var ed: DeckEditor = game.deck_editor
+	var view: CardView = ed._items[0].view
+	var tips := root.get_node("CardTips")
+	InputMode.set_device(InputMode.Device.MOUSE)
+	view.force_hover(true)
+	await create_timer(0.5).timeout
+	_check(tips.is_showing(), "the tooltip is up")
+	# Click its ×.
+	var tip: KeywordTooltip = tips.tip
+	_click(tip.global_position + KeywordTooltip.CLOSE.get_center())
+	await _frames(2)
+	_check(not tips.is_showing(), "× closes it")
+	view.force_hover(true)
+	await create_timer(0.5).timeout
+	_check(not tips.is_showing(), "a closed tooltip stays away while the card is still under the mouse")
+	view.force_hover(false)
+	await _frames(1)
+	view.force_hover(true)
+	await create_timer(0.5).timeout
+	_check(tips.is_showing(), "and comes back on the next visit")
+	# "Don't show tips" turns them off, like the setting.
+	_click(tip.global_position + tip._never_rect().get_center())
+	await _frames(2)
+	_check(not GameSettings.card_tips, "Don't show tips turns them off")
+	_check(not tips.is_showing(), "and closes it")
+	view.force_hover(false)
+	await _frames(1)
+	view.force_hover(true)
+	await create_timer(0.5).timeout
+	_check(not tips.is_showing(), "no tooltips while they're off")
+	view.force_hover(false)
+	ed.close()
+	await _frames(2)
+	# Back on in Settings.
+	GameSettings.reset_to_defaults()
+	GameSettings.set_card_tips(false)
+	shell.open_pause()
+	await _frames(2)
+	shell.open_settings(true)
+	await _frames(2)
+	var s := shell.settings
+	_check(s.is_open(), "Settings opens from the pause menu")
+	s._set_focus(s._rows.find(s.tips))
+	_check(s.tips.value < 0.5, "the Card tooltips row reads Off")
+	s.handle_key(KEY_RIGHT)
+	_check(GameSettings.card_tips, "Card tooltips On in Settings turns them back on")
+	s.handle_key(KEY_ESCAPE)
+	await _frames(2)
+	shell.close_pause()
+	await _frames(2)
+
+
+func side_panels_minimise_and_stay_minimised() -> void:
+	shell.start_new_run(5)
+	await _frames(3)
+	var game := shell.game
+	await _enter_first_climb(game)
+	var enc = game.encounter
+	_check(enc != null, "a climb opened")
+	if enc == null:
+		return
+	await _until(func() -> bool: return enc.hud.window_open(), MAX_FRAMES)
+	await _frames(15)
+	var panels: Array = enc.hud.decision.side_panels()
+	var ahead: InfoPanel = panels[0]
+	var preview: InfoPanel = panels[1]
+	var tall := ahead.size.y
+	# Click the left panel's title bar.
+	_click(ahead.global_position + Vector2(120, 22))
+	await _frames(2)
+	_check(ahead.collapsed, "clicking the title bar minimises the panel")
+	_check(ahead.size.y < tall * 0.6, "it shrinks to its title")
+	_check(GameSettings.is_panel_collapsed("ahead"), "and that is remembered")
+	_click(ahead.global_position + Vector2(120, 22))
+	await _frames(2)
+	_check(not ahead.collapsed, "a second click opens it again")
+	# H (LS on a pad) folds both, and again opens both.
+	await _pad(JOY_BUTTON_LEFT_STICK)
+	_check(ahead.collapsed and preview.collapsed, "LS minimises both side panels")
+	# The next pause keeps them minimised.
+	enc.presenter.playback_speed = 20.0
+	await _pad(JOY_BUTTON_A)
+	await _until(func() -> bool: return not enc.hud.window_open(), 600)
+	await _until(func() -> bool: return enc.hud.window_open() or enc.is_section_over(), MAX_FRAMES)
+	if enc.hud.window_open():
+		_check(ahead.collapsed and preview.collapsed, "the next pause keeps them minimised")
+		await _pad(JOY_BUTTON_LEFT_STICK)
+		_check(not ahead.collapsed and not preview.collapsed, "LS again opens both")
+	GameSettings.reset_to_defaults()
+	GameSettings.save_settings()
+
+
+func the_target_chip_opens_its_details_and_supplies_show() -> void:
+	shell.start_new_run(5)
+	await _frames(3)
+	var game := shell.game
+	game.expedition.deck.add_supplies(42)
+	await _enter_first_climb(game)
+	var enc = game.encounter
+	if enc == null:
+		_check(false, "a climb opened")
+		return
+	await _frames(5)
+	var top: TopHud = enc.hud.top
+	_check(top.supplies == game.expedition.deck.supplies, "the climb HUD shows the Supplies carried")
+	_check(top.supplies_rect().size.x > 0.0, "with its crate")
+	_check(top.supplies_rect().end.x <= top.combo.position.x + top.combo.size.x - 150.0, "clear of the score")
+	var chip := top.target_rect()
+	_check(chip.size.x > 0.0, "the climb has a target chip")
+	_click(top.global_position + chip.get_center())
+	await _frames(2)
+	_check(enc.hud.target_details_open(), "clicking the target chip opens its details")
+	var rows: Array = enc.hud.target_panel.rows
+	_check(rows.size() >= 3 and String(rows[1][2]) == UIStyle.thousands(top.target), "it shows the target to meet")
+	_check(rows.size() >= 3 and String(rows[2][2]) == UIStyle.thousands(ceili(top.target * RewardGenerator.OUTSTANDING_TARGET_RATIO)), "and the score to beat for the best rewards")
+	_click(enc.hud.target_panel.global_position + Vector2(100, 40))
+	await _frames(2)
+	_check(not enc.hud.target_details_open(), "clicking the details closes them")
+	await _pad(JOY_BUTTON_RIGHT_STICK)
+	_check(enc.hud.target_details_open(), "RS opens them")
+	await _pad(JOY_BUTTON_B)
+	_check(not enc.hud.target_details_open(), "B closes them before anything else")
+	_check(not shell.pause_menu.is_open(), "without pausing")
+
+
 # ---- Helpers ---------------------------------------------------------------------
+
+func _enter_first_climb(game) -> void:
+	for n in game.expedition.reachable():
+		if n.is_climb():
+			game.map_screen.select(n.id)
+			game.map_screen.handle_key(KEY_ENTER)
+			break
+	await _until(func() -> bool: return game.encounter != null, 600)
+
+
+func _click(at: Vector2) -> void:
+	var mv := InputEventMouseMotion.new()
+	mv.position = at
+	mv.global_position = at
+	# Headless windows are tiny; these coordinates are the viewport's own.
+	root.push_input(mv, true)
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.position = at
+	ev.global_position = at
+	ev.pressed = true
+	root.push_input(ev, true)
+	var up := ev.duplicate()
+	up.pressed = false
+	root.push_input(up, true)
+
 
 func _start() -> void:
 	shell = load(GAME_SCENE).instantiate()

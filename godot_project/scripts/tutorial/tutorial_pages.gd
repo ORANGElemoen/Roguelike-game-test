@@ -165,11 +165,11 @@ static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 		"Everything works with the mouse. These are the keys.",
 		[
 			"[b]Map:[/b] click or Enter to go · ← → points in reach · wheel or ↑ ↓ look · Home back to you · D deck · Esc pause.",
-			"[b]Climb:[/b] Q W E R T Y or ← → cards · S safer route · Enter play or continue · Esc clear · Space speed · F skip · D deck.",
+			"[b]Climb:[/b] Q W E R T Y or ← → cards · S safer route · Enter play or continue · Esc clear · Space speed · F skip · D deck · H minimise the side panels · P the points target.",
 			"[b]Passive row:[/b] drag, or 1-4 then ← →, before the first move or after the climb.",
 			"[b]Rewards and traders:[/b] numbers or click to pick, the same again to take or buy · Enter or Next to leave · D deck.",
 			"[b]Menus:[/b] ↑ ↓ choose · Enter select · Esc back. F11 switches fullscreen on and off.",
-			"[b]Controller:[/b] D-pad or stick to move, ← → through your hand · A select or play · B back · X speed · RT skip · LT safer route · Y deck · LB RB pick a passive card · Start pause.",
+			"[b]Controller:[/b] D-pad or stick to move, ← → through your hand · A select or play · B back · X speed · RT skip · LT safer route · Y deck · LB RB pick a passive card · LS side panels · RS points target · Start pause.",
 		]))
 	return pages
 

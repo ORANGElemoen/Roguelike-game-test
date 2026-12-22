@@ -22,6 +22,8 @@ const BUTTON_KEYS := {
 	JOY_BUTTON_Y: [KEY_D, false],
 	JOY_BUTTON_START: [KEY_ESCAPE, false],
 	JOY_BUTTON_BACK: [KEY_HOME, false],
+	JOY_BUTTON_LEFT_STICK: [KEY_H, false],
+	JOY_BUTTON_RIGHT_STICK: [KEY_P, false],
 	JOY_BUTTON_LEFT_SHOULDER: [KEY_TAB, true],
 	JOY_BUTTON_RIGHT_SHOULDER: [KEY_TAB, false],
 	JOY_BUTTON_DPAD_UP: [KEY_UP, false],
@@ -105,6 +107,10 @@ static func pad_name(what: String) -> String:
 			return "Share" if ps else "View"
 		"dpad":
 			return "D-pad"
+		"ls":
+			return "L3" if ps else "LS"
+		"rs":
+			return "R3" if ps else "RS"
 	return what
 
 
