@@ -74,6 +74,8 @@ func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = []) -> void
 		unlock_lines.append("UNLOCKED  ·  %s" % String(u.get("text", "")))
 	reveal.set_items(unlocked)
 	won = e.status == ExpeditionState.Status.WON
+	# Less dim over a painting, so it reads as a place and not a smudge.
+	dim = 0.6 if ScreenArt.end_picture(won) != null else 0.7
 	title = LoreText.SUMMIT_TITLE if won else LoreText.FALL_TITLE
 	title_color = UIStyle.GOLD if won else UIStyle.BAD.lightened(0.15)
 	accent = UIStyle.GOLD if won else UIStyle.BAD
@@ -177,6 +179,11 @@ func _unlocks_h() -> float:
 
 
 func _draw() -> void:
+	# The Success or Failed painting fills the screen behind the panel
+	# (assets/ui/panels/end_summit, end_fall); MenuPanel's dim goes over it.
+	var picture := ScreenArt.end_picture(won) if is_open() else null
+	if picture != null:
+		ScreenArt.draw_backdrop(self, picture, Rect2(Vector2.ZERO, size), 1.0, 0.0, 0.4)
 	# The banner, drawn before the panel title so the title sits under it.
 	super._draw()
 	var r := panel_rect()

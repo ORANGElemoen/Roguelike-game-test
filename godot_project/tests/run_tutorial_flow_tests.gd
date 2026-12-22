@@ -121,7 +121,7 @@ func how_to_play_opens_from_the_main_menu() -> void:
 
 
 func how_to_play_opens_from_the_pause_menu() -> void:
-	shell.start_new_run(3)
+	await shell.start_new_run(3)
 	await _frames(3)
 	await _wait(func() -> bool: return shell._map_idle())
 	shell.open_pause()
@@ -219,7 +219,7 @@ func the_guided_climb_teaches_every_moment() -> void:
 
 func tips_off_stops_the_coach_and_a_saved_guided_run_keeps_its_tips() -> void:
 	shell.coach.settle = 0.05
-	shell.start_guided_run()
+	await shell.start_guided_run()
 	await _wait(func() -> bool: return shell.coach.is_showing())
 	shell.coach.next_tip()
 	shell.coach.next_tip()
@@ -234,7 +234,7 @@ func tips_off_stops_the_coach_and_a_saved_guided_run_keeps_its_tips() -> void:
 	await _frames(3)
 	_check(shell.game == null, "saved and quit to the menu")
 	_check(not shell.coach.active, "no coach on the menu")
-	_check(shell.load_saved_run(), "the guided run loads")
+	_check(await shell.load_saved_run(), "the guided run loads")
 	await _frames(3)
 	_check(shell.coach.active, "a loaded guided run keeps its tips")
 	await _frames(20)
@@ -252,7 +252,7 @@ func tips_off_stops_the_coach_and_a_saved_guided_run_keeps_its_tips() -> void:
 
 func a_normal_run_shows_no_tips() -> void:
 	shell.coach.settle = 0.05
-	shell.start_new_run(GameShell.GUIDED_SEED)
+	await shell.start_new_run(GameShell.GUIDED_SEED)
 	await _frames(3)
 	_check(not shell.coach.active, "Start run has no coach, even on the same mountain")
 	await _frames(30)
@@ -289,6 +289,7 @@ func _enter_first_climb() -> void:
 			shell.game.map_screen.handle_key(KEY_ENTER)
 			break
 	await _wait(func() -> bool: return shell.game.encounter != null or shell.coach.is_showing())
+	await _settle_loading()
 
 
 func _wait(done: Callable, frames: int = 2000) -> void:
@@ -354,6 +355,21 @@ func _press(key: Key) -> void:
 func _frames(n: int) -> void:
 	for i in n:
 		await process_frame
+	await _settle_loading()
+
+
+## Waits while a loading screen is up (Start run, Load save, a climb, back
+## to the map), up to 15 seconds.
+func _settle_loading() -> void:
+	var t := Time.get_ticks_msec()
+	while _loading_busy() and Time.get_ticks_msec() - t < 15000:
+		await process_frame
+
+
+func _loading_busy() -> bool:
+	if shell == null or not is_instance_valid(shell):
+		return false
+	return shell._starting or (shell.loading != null and shell.loading.is_busy())
 
 
 func _check(condition: bool, message: String) -> void:

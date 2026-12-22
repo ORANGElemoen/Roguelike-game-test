@@ -47,14 +47,14 @@ func _run() -> void:
 	shell.settings._reset()
 	shell.settings.handle_key(KEY_ESCAPE)
 	# A run: start, take one stop, then the map and pause menu.
-	shell.start_new_run(7)
+	await shell.start_new_run(7)
 	await _shot("06_map_with_menu_plaque", 20)
 	shell.open_pause()
 	await _shot("07_pause_menu")
 	shell.save_and_quit_to_menu()
 	shell.menu.focus_default()
 	await _shot("08_main_menu_with_save", 12)
-	shell.load_saved_run()
+	await shell.load_saved_run()
 	await _shot("09_loaded_run", 20)
 	# End screens with made-up stats.
 	var e := shell.game.expedition
@@ -89,7 +89,7 @@ func _run() -> void:
 	await _shot("13_back_to_menu", 12)
 	# Esc mid-climb: the climb freezes under the pause menu.
 	RunSave.delete()
-	shell.start_new_run(7)
+	await shell.start_new_run(7)
 	await _shot("_skip", 4)
 	for n in shell.game.expedition.reachable():
 		if n.is_climb():

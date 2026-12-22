@@ -150,7 +150,7 @@ func display_rows_change_and_grey_out() -> void:
 
 
 func the_pad_plays_a_climb_and_takes_a_reward() -> void:
-	shell.start_new_run(5)
+	await shell.start_new_run(5)
 	await _frames(3)
 	var game := shell.game
 	_check(game != null, "a run started")
@@ -224,7 +224,7 @@ func the_pad_plays_a_climb_and_takes_a_reward() -> void:
 
 
 func arrows_then_enter_buy_at_the_trader() -> void:
-	shell.start_new_run(7)
+	await shell.start_new_run(7)
 	await _frames(3)
 	var game := shell.game
 	var e := game.expedition
@@ -265,7 +265,7 @@ func arrows_then_enter_buy_at_the_trader() -> void:
 
 ## A map event by controller: ↓ picks, B clears, ↓ and A take it, A leaves.
 func the_pad_answers_a_map_event() -> void:
-	shell.start_new_run(7)
+	await shell.start_new_run(7)
 	await _frames(3)
 	var game := shell.game
 	var e := game.expedition
@@ -299,7 +299,7 @@ func the_pad_answers_a_map_event() -> void:
 
 
 func y_opens_the_deck_and_b_closes_it() -> void:
-	shell.start_new_run(3)
+	await shell.start_new_run(3)
 	await _frames(3)
 	var game := shell.game
 	await _pad(JOY_BUTTON_Y)
@@ -317,7 +317,7 @@ func y_opens_the_deck_and_b_closes_it() -> void:
 
 
 func card_tooltips_wait_for_the_mouse_and_follow_focus() -> void:
-	shell.start_new_run(3)
+	await shell.start_new_run(3)
 	await _frames(3)
 	var game := shell.game
 	game.deck_editor.open(game.expedition.deck)
@@ -351,7 +351,7 @@ func card_tooltips_wait_for_the_mouse_and_follow_focus() -> void:
 
 
 func tooltips_close_and_turn_off() -> void:
-	shell.start_new_run(3)
+	await shell.start_new_run(3)
 	await _frames(3)
 	var game := shell.game
 	game.deck_editor.open(game.expedition.deck)
@@ -409,7 +409,7 @@ func tooltips_close_and_turn_off() -> void:
 
 
 func side_panels_minimise_and_stay_minimised() -> void:
-	shell.start_new_run(5)
+	await shell.start_new_run(5)
 	await _frames(3)
 	var game := shell.game
 	await _enter_first_climb(game)
@@ -449,7 +449,7 @@ func side_panels_minimise_and_stay_minimised() -> void:
 
 
 func the_target_chip_opens_its_details_and_supplies_show() -> void:
-	shell.start_new_run(5)
+	await shell.start_new_run(5)
 	await _frames(3)
 	var game := shell.game
 	game.expedition.deck.add_supplies(42)
@@ -489,7 +489,7 @@ func _enter_first_climb(game) -> void:
 			game.map_screen.select(n.id)
 			game.map_screen.handle_key(KEY_ENTER)
 			break
-	await _until(func() -> bool: return game.encounter != null, 600)
+	await _until(func() -> bool: return game.encounter != null and not _loading_busy(), 600)
 
 
 func _click(at: Vector2) -> void:
@@ -573,12 +573,29 @@ func _until(cond: Callable, max_frames: int) -> void:
 	var n := 0
 	while not cond.call() and n < max_frames:
 		await process_frame
-		n += 1
+		# Frames spent behind a loading screen don't count.
+		if not _loading_busy():
+			n += 1
 
 
 func _frames(n: int) -> void:
 	for i in n:
 		await process_frame
+	await _settle_loading()
+
+
+## Waits while a loading screen is up (Start run, Load save, a climb, back
+## to the map), up to 15 seconds.
+func _settle_loading() -> void:
+	var t := Time.get_ticks_msec()
+	while _loading_busy() and Time.get_ticks_msec() - t < 15000:
+		await process_frame
+
+
+func _loading_busy() -> bool:
+	if shell == null or not is_instance_valid(shell):
+		return false
+	return shell._starting or (shell.loading != null and shell.loading.is_busy())
 
 
 func _check(condition: bool, message: String) -> void:

@@ -58,6 +58,13 @@ var _how_to_from_pause: bool = false
 ## Settings was opened from the pause menu (go back there on close).
 var _settings_from_pause: bool = false
 var _loading: bool = false
+## The loading screen between screens (LoadingScreen): Start run, Load save,
+## the guided climb, and (through the game) climbs and back to the map.
+var loading: LoadingScreen
+## A run is being started (the loading screen is up): a second press waits.
+var _starting: bool = false
+## Runs started this session, to take the loading pictures in turn.
+var _runs_started: int = 0
 
 
 func _ready() -> void:
@@ -130,6 +137,8 @@ func _ready() -> void:
 	overlay.add_child(coach)
 	story = StoryScene.new()
 	overlay.add_child(story)
+	loading = LoadingScreen.new()
+	add_child(loading)
 	get_viewport().size_changed.connect(_place_plaque)
 	show_menu()
 	for a in OS.get_cmdline_user_args():
@@ -153,6 +162,10 @@ func _ready() -> void:
 			var scap: Node = load("res://scripts/debug/story_capture.gd").new()
 			scap.set("out_dir", a.trim_prefix("--capture-story="))
 			add_child(scap)
+		elif a.begins_with("--capture-loading="):
+			var lcap: Node = load("res://scripts/debug/loading_capture.gd").new()
+			lcap.set("out_dir", a.trim_prefix("--capture-loading="))
+			add_child(lcap)
 		elif a.begins_with("--capture-guide-pictures="):
 			var pcap: Node = load("res://scripts/debug/guide_picture_capture.gd").new()
 			pcap.set("out_dir", a.trim_prefix("--capture-guide-pictures="))
@@ -215,9 +228,9 @@ func _on_start() -> void:
 
 
 ## Starts a run on a new mountain (seed -1 = random), at [param grade]
-## with starting kit [param kit].
+## with starting kit [param kit]. Await it: the loading screen comes first.
 func start_new_run(seed: int = -1, grade: int = 0, kit: StringName = Unlocks.STARTER_KIT) -> void:
-	_begin_game(null, null, seed, grade, kit)
+	await _begin_game(null, null, seed, grade, kit)
 
 
 ## The run setup: pick a grade and a starting kit, then the run starts.
@@ -265,17 +278,18 @@ func start_guided_run() -> void:
 	if how_to.is_open():
 		how_to.close()
 	TutorialProgress.start_guided(GUIDED_SEED)
-	_begin_game(null, null, GUIDED_SEED)
+	await _begin_game(null, null, GUIDED_SEED)
 	coach.begin()
 
 
 ## Loads the saved run. Returns false if there is none (or it is broken).
+## Await it: the loading screen comes first.
 func load_saved_run() -> bool:
 	var data := RunSave.load_run(config)
 	if data.is_empty():
 		refresh_menu()
 		return false
-	_begin_game(data.expedition, data.stats)
+	await _begin_game(data.expedition, data.stats)
 	# A saved guided climb keeps its tips.
 	if TutorialProgress.is_guided(data.expedition.seed):
 		coach.begin()
@@ -283,13 +297,48 @@ func load_saved_run() -> bool:
 
 
 func _begin_game(state: ExpeditionState, p_stats: RunStats, seed: int = -1, grade: int = 0, kit: StringName = Unlocks.STARTER_KIT) -> void:
+	if _starting:
+		return
+	_starting = true
 	if game != null:
 		_end_game()
 	coach.stop()
 	MenuSounds.play(&"click")
+	menu.accepting_input = false
+	_begin_loading(state, grade)
+	var files := await loading.load_files()
+	var packed: PackedScene = files.get(EXPEDITION_SCENE)
+	if packed == null:
+		packed = load(EXPEDITION_SCENE)
 	_hide_menu()
-	game = load(EXPEDITION_SCENE).instantiate()
+	await loading.run_step("Building the mountain", _make_game.bind(packed, state, p_stats, seed, grade, kit))
+	await loading.frame_step("Drawing the mountain")
+	await loading.finish()
+	_starting = false
+
+
+## The loading screen for a run: a loading picture (or the key art), where
+## the run starts, and a line of story or a tip.
+func _begin_loading(state: ExpeditionState, grade: int) -> void:
+	var pictures := ScreenArt.loading_pictures()
+	var picture: Texture2D = pictures[_runs_started % pictures.size()] if not pictures.is_empty() else ScreenArt.key_art()
+	_runs_started += 1
+	var kicker := "SETTING OUT"
+	var title := "Base camp"
+	if state != null:
+		kicker = "PICKING UP YOUR SAVE"
+		var act := state.current_act()
+		if state.current() != null and act < config.acts.size():
+			title = "%s · %s" % [state.act_label(act), config.acts[act].display_name]
+	elif grade > 0:
+		kicker = "SETTING OUT  ·  GRADE %d" % grade
+	loading.begin(&"run", kicker, title, LoadingScreen.next_line(), picture, [EXPEDITION_SCENE], 2)
+
+
+func _make_game(packed: PackedScene, state: ExpeditionState, p_stats: RunStats, seed: int, grade: int, kit: StringName) -> void:
+	game = packed.instantiate()
 	game.menu_mode = true
+	game.loading = loading
 	game.start_state = state
 	# N on the map starts the next mountain with the same grade and kit.
 	game.run_grade = state.grade if state != null else grade
@@ -380,6 +429,8 @@ func at_map_stop() -> bool:
 func _map_idle() -> bool:
 	if game == null or game.encounter != null or game.expedition == null:
 		return false
+	if loading != null and loading.is_showing():
+		return false
 	if game.expedition.status != ExpeditionState.Status.CLIMBING:
 		return false
 	if game.reward_screen.is_open() or game.deck_editor.is_open() or game.trader_screen.is_open() or game.event_screen.is_open():
@@ -400,6 +451,8 @@ func _map_idle() -> bool:
 ## when nothing is picked.
 func can_pause() -> bool:
 	if game == null or game.expedition == null:
+		return false
+	if loading != null and loading.is_showing():
 		return false
 	if game.expedition.status != ExpeditionState.Status.CLIMBING:
 		return false

@@ -66,7 +66,7 @@ func _run() -> void:
 	GameSettings.reset_to_defaults()
 	s.handle_key(KEY_ESCAPE)
 	# A run, played with the controller.
-	shell.start_new_run(5)
+	await shell.start_new_run(5)
 	await _shot("04_warmup_map", 30)
 	await _pad(JOY_BUTTON_DPAD_RIGHT)
 	await _shot("05_map_controller_hints")
