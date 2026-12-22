@@ -37,6 +37,8 @@ var _detail: CardView
 var _hovered: int = -1
 var _notes: Array[Label] = []
 var _meal: MealTile
+## Prue, by the title.
+var portrait: LorePortrait
 var _meal_note: Label
 var _buy: PlaqueButton
 var _next: PlaqueButton
@@ -105,6 +107,9 @@ func _build() -> void:
 	_sale_tags.clear()
 	_notes.clear()
 	_hovered = -1
+	portrait = LorePortrait.new()
+	portrait.character = &"prue"
+	add_child(portrait)
 	_title = UIStyle.label(self, LoreText.TRADER_TITLE, 30, UIStyle.CREAM, UIStyle.display_font(900), 6)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sub = UIStyle.label(self, "", 17, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
@@ -177,6 +182,7 @@ func _layout() -> void:
 	_frame = Rect2(Vector2((w - frame_w) * 0.5, (h - frame_h) * 0.5 - 10), Vector2(frame_w, frame_h))
 	_title.size = Vector2(frame_w, 40)
 	_title.position = _frame.position + Vector2(0, 24)
+	portrait.position = _frame.position + Vector2(22, 8)
 	_sub.size = Vector2(frame_w, 24)
 	_sub.position = _frame.position + Vector2(0, 64)
 	var x := _frame.position.x + 30
