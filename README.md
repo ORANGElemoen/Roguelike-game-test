@@ -49,6 +49,7 @@ godot --headless --script res://tests/run_tests.gd         # run the tests (exit
 godot --headless --script res://tests/run_flow_tests.gd    # play the real screens by key: map, climb, reward, deck, end
 godot --headless --script res://tests/run_menu_flow_tests.gd   # main menu, settings, save and load, pause, end screen and back
 godot --headless --script res://tests/run_tutorial_flow_tests.gd   # How to play and the guided climb's tips, by key
+godot --headless --script res://tests/run_controller_flow_tests.gd   # controller presses, display settings, card keyword tooltips
 godot --headless res://scenes/debug/encounter_debug.tscn -- --autorun   # print the debug encounter twice
 godot --headless -- --smoke                                # play The Broken Ridge's climbing view fast and check it finishes
 godot --headless -- --smoke --ward                         # same, playing Calculated Risk at the hazard (--safer: safer route)
@@ -68,6 +69,7 @@ godot --resolution 1280x720 -- --capture-menu=/tmp/menu   # main menu, settings,
 godot --resolution 1280x720 -- --capture-progress=/tmp/progress   # Progress, the run setup and an end screen with unlocks
 godot --resolution 1280x720 -- --capture-tutorial=/tmp/tutorial   # How to play and every tip of the guided climb
 godot --resolution 1280x720 -- --capture-guide=/tmp/guide --guide-enlarge   # every How to play page (and its picture, bigger)
+godot --resolution 1280x720 --script res://scripts/debug/polish_capture.gd -- --out=/tmp/polish   # display settings, controller focus, card tooltips
 godot --resolution 1280x720 -- --capture-guide-pictures=/tmp/guide_pictures   # remake the How to play pictures and their marks (then run godot --import)
 godot --resolution 1280x720 -s res://scripts/debug/art_capture.gd -- --out=/tmp/art --art-seed=7   # art: menu, map and a climb in each act
 godot --resolution 1280x720 -s res://scripts/debug/scale_capture.gd -- --out=/tmp/scale --art-seed=7   # mountain scale: start, partway and top of a climb in each act
