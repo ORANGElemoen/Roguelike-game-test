@@ -30,7 +30,8 @@ func _run() -> void:
 	shell.refresh_menu()
 	shell.menu.focus_default()
 	await _shot("01_main_menu", 30)
-	shell.menu.handle_key(KEY_DOWN)  # Load save is greyed out: skips to Settings
+	shell.menu.handle_key(KEY_DOWN)  # Load save is greyed out: skips to How to play
+	shell.menu.handle_key(KEY_DOWN)
 	await _shot("02_main_menu_settings_focused")
 	shell.menu.handle_key(KEY_ENTER)
 	await _shot("03_settings")

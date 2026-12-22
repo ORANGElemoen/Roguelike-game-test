@@ -17,6 +17,9 @@ extends Node
 ## checks in the README work as before.
 
 const EXPEDITION_SCENE := "res://scenes/main/expedition.tscn"
+## The guided climb's mountain: a gentle first climb with a hazard and a
+## resting ledge, so the first lessons come early (TutorialCoach).
+const GUIDED_SEED := 28
 const DEV_FLAGS := ["--smoke", "--smoke-expedition", "--capture=", "--capture-deck=", "--capture-hand=", "--capture-map=", "--seed="]
 
 ## The run being played (null on the main menu).
@@ -33,6 +36,11 @@ var pause_menu: PauseMenu
 var confirm: ConfirmPanel
 var end_screen: RunEndScreen
 var menu_plaque: PlaqueButton
+## How to play (main menu and pause menu) and the guided climb's coach.
+var how_to: HowToPlayPanel
+var coach: TutorialCoach
+## How to play was opened from the pause menu (go back there on close).
+var _how_to_from_pause: bool = false
 ## Settings was opened from the pause menu (go back there on close).
 var _settings_from_pause: bool = false
 var _loading: bool = false
@@ -55,6 +63,7 @@ func _ready() -> void:
 	menu.start_requested.connect(_on_start)
 	menu.load_requested.connect(load_saved_run)
 	menu.settings_requested.connect(func() -> void: open_settings(false))
+	menu.how_to_play_requested.connect(func() -> void: open_how_to(false))
 	menu.quit_requested.connect(func() -> void: get_tree().quit())
 	menu_layer.add_child(menu)
 	overlay = CanvasLayer.new()
@@ -72,16 +81,24 @@ func _ready() -> void:
 	pause_menu = PauseMenu.new()
 	pause_menu.resume_requested.connect(close_pause)
 	pause_menu.settings_requested.connect(func() -> void: open_settings(true))
+	pause_menu.how_to_play_requested.connect(func() -> void: open_how_to(true))
 	pause_menu.quit_to_menu_requested.connect(save_and_quit_to_menu)
 	overlay.add_child(pause_menu)
 	end_screen = RunEndScreen.new()
 	end_screen.done.connect(back_to_menu)
 	overlay.add_child(end_screen)
+	how_to = HowToPlayPanel.new()
+	how_to.guided_requested.connect(_on_guided)
+	how_to.closed.connect(_on_how_to_closed)
+	overlay.add_child(how_to)
 	confirm = ConfirmPanel.new()
 	overlay.add_child(confirm)
 	settings = SettingsPanel.new()
 	settings.closed.connect(_on_settings_closed)
 	overlay.add_child(settings)
+	coach = TutorialCoach.new()
+	coach.shell = self
+	overlay.add_child(coach)
 	get_viewport().size_changed.connect(_place_plaque)
 	show_menu()
 	for a in OS.get_cmdline_user_args():
@@ -89,6 +106,10 @@ func _ready() -> void:
 			var cap: Node = load("res://scripts/debug/menu_capture.gd").new()
 			cap.set("out_dir", a.trim_prefix("--capture-menu="))
 			add_child(cap)
+		elif a.begins_with("--capture-tutorial="):
+			var tcap: Node = load("res://scripts/debug/tutorial_capture.gd").new()
+			tcap.set("out_dir", a.trim_prefix("--capture-tutorial="))
+			add_child(tcap)
 
 
 func _process(delta: float) -> void:
@@ -143,6 +164,28 @@ func start_new_run(seed: int = -1) -> void:
 	_begin_game(null, null, seed)
 
 
+## How to play → Play the guided climb: a new run on the guided mountain
+## with the coach's tips. Over a save it asks first, like Start run.
+func _on_guided() -> void:
+	if RunSave.exists():
+		how_to.visible = false
+		confirm.ask("GUIDED CLIMB", "START THE GUIDED CLIMB?", "Your saved run will be replaced by the guided climb.", "START GUIDED CLIMB", "KEEP MY SAVE")
+		var yes: bool = await confirm.answered
+		how_to.visible = true
+		if not yes:
+			return
+	start_guided_run()
+
+
+## A new run on [constant GUIDED_SEED] with tips from the first stop.
+func start_guided_run() -> void:
+	if how_to.is_open():
+		how_to.close()
+	TutorialProgress.start_guided(GUIDED_SEED)
+	_begin_game(null, null, GUIDED_SEED)
+	coach.begin()
+
+
 ## Loads the saved run. Returns false if there is none (or it is broken).
 func load_saved_run() -> bool:
 	var data := RunSave.load_run(config)
@@ -150,12 +193,16 @@ func load_saved_run() -> bool:
 		refresh_menu()
 		return false
 	_begin_game(data.expedition, data.stats)
+	# A saved guided climb keeps its tips.
+	if TutorialProgress.is_guided(data.expedition.seed):
+		coach.begin()
 	return true
 
 
 func _begin_game(state: ExpeditionState, p_stats: RunStats, seed: int = -1) -> void:
 	if game != null:
 		_end_game()
+	coach.stop()
 	MenuSounds.play(&"click")
 	_hide_menu()
 	game = load(EXPEDITION_SCENE).instantiate()
@@ -195,6 +242,7 @@ func _on_section_finished(node: MapNode, result: EncounterResult) -> void:
 
 
 func _on_expedition_ended(e: ExpeditionState) -> void:
+	coach.stop()
 	RunSave.delete()
 	game.map_screen.accepting_input = false
 	game.map_screen.end_panel.visible = false
@@ -208,6 +256,7 @@ func save_run() -> void:
 
 
 func back_to_menu() -> void:
+	coach.stop()
 	get_tree().paused = false
 	_end_game()
 	stats = null
@@ -240,6 +289,8 @@ func _map_idle() -> bool:
 		return false
 	if pause_menu.is_open() or settings.is_open() or end_screen.is_open() or confirm.is_open():
 		return false
+	if how_to.is_open() or coach.is_showing():
+		return false
 	return game.map_screen.is_inside_tree() and game.map_screen.accepting_input
 
 
@@ -254,6 +305,8 @@ func can_pause() -> bool:
 	if game.expedition.status != ExpeditionState.Status.CLIMBING:
 		return false
 	if pause_menu.is_open() or settings.is_open() or end_screen.is_open() or confirm.is_open():
+		return false
+	if how_to.is_open() or coach.is_showing():
 		return false
 	if game.deck_editor.is_open():
 		return false
@@ -308,6 +361,23 @@ func open_settings(from_pause: bool) -> void:
 	else:
 		menu.accepting_input = false
 	settings.open()
+
+
+## How to play, from the main menu (with the guided climb) or the pause menu.
+func open_how_to(from_pause: bool) -> void:
+	_how_to_from_pause = from_pause
+	if from_pause:
+		pause_menu.visible = false
+	else:
+		menu.accepting_input = false
+	how_to.open_guide(not from_pause)
+
+
+func _on_how_to_closed() -> void:
+	if _how_to_from_pause and pause_menu.is_open():
+		pause_menu.visible = true
+	elif game == null:
+		menu.accepting_input = true
 
 
 func _on_settings_closed() -> void:

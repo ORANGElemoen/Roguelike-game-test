@@ -1,0 +1,259 @@
+class_name TutorialPages
+extends RefCounted
+## Every word the tutorial says, in one place:
+##
+## - [method guide]: the How to play pages (main menu and pause menu), one
+##   page per system, in the order a new player meets them.
+## - [method lessons]: the guided climb's tips, grouped by the moment they
+##   pop up (TutorialCoach decides when; see [constant LESSON_ORDER]).
+##
+## Numbers come from the expedition config and the game's own constants,
+## so the text stays true when they are tuned. Text uses [b]bold[/b]
+## BBCode for the words a reader scans for.
+
+## Lessons in the order a guided run usually meets them. The coach shows a
+## lesson once, the first time its moment comes.
+const LESSON_ORDER: Array[StringName] = [
+	&"map_first", &"climb_first", &"climbing_first", &"hazard_first", &"ledge_first",
+	&"top_out", &"reward_first", &"deck_first", &"map_back", &"trader_first",
+]
+
+## The lesson whose end means the player has seen the core of the game.
+const CORE_DONE_LESSON := &"map_back"
+
+
+## The How to play pages. Each: {id, title, lead, points: PackedStringArray}.
+static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
+	var n := _numbers(config)
+	var pages: Array[Dictionary] = []
+	pages.append(_page(&"goal", "The goal",
+		"Climb a mountain from base camp to the summit. Your climber climbs by themselves: you choose the route, build the deck, and make the calls when the climb pauses.",
+		[
+			"[b]Three acts:[/b] %s. Each has its own weather and ends in a major challenge." % n.acts,
+			"[b]Every run is new:[/b] the mountain, its routes and its climbs are generated from a seed.",
+			"[b]Win[/b] by reaching the summit. [b]Lose[/b] when Grip runs out: that's a fall, and it ends the run.",
+			"[b]Score:[/b] every climb adds to your expedition score, the run's final result.",
+		]))
+	pages.append(_page(&"map", "The route map",
+		"Pick your way up the mountain one route point at a time. You can only move to the points that glow.",
+		[
+			"[b]Hover a point[/b] to see what it is. For a climb: its moves, hazards, costs, points target, and the Grip you'd end on if you played no cards.",
+			"[b]Click it[/b] to select it, then click it again, press Enter or press the plaque to go. ← → cycle the points in reach.",
+			"[b]Kinds of stop:[/b] Climb, Technical climb (harder, more points), Rest camp, Supply cache, Trader, and each act's major challenge at the top.",
+			"[b]The walk[/b] to any point gives back %d Stamina." % n.trail,
+			"[b]Look around[/b] with the mouse wheel or ↑ ↓. Home jumps back to your climber.",
+		]))
+	pages.append(_page(&"climb", "The climb",
+		"Each route point is a short climb of a few moves. The climber does every move by themselves, and the game shows exactly what happened.",
+		[
+			"[b]Moves[/b] cost Stamina and a little Grip, and give points and Momentum.",
+			"[b]Resting ledges[/b] give Grip and Stamina back.",
+			"[b]Hazards[/b] like loose rock or ice hit for Grip unless you prepare (see Hazards).",
+			"[b]No dice:[/b] the same build and the same choices always give the same result, so every preview is exact.",
+			"[b]Space[/b] changes the speed (x1, x2, x4). [b]F[/b] skips ahead to the next choice.",
+		]))
+	pages.append(_page(&"resources", "Grip, Stamina, Momentum",
+		"Three bars at the top of the climb tell you how your climber is doing.",
+		[
+			"[b]Grip[/b] is your life. Moves, hazards and slips take it. At 0 you fall and the run ends. It carries from climb to climb.",
+			"[b]Stamina[/b] pays for every move. When you're short, the missing Stamina is paid in Grip, point for point. It carries too.",
+			"[b]Momentum[/b] builds with every clean move and pays for some active cards. It starts at 0 every climb.",
+			"[b]Topping up:[/b] resting ledges, camps, caches, a trader's hot meal and some cards. Grip and Stamina never go over their maximum.",
+		]))
+	pages.append(_page(&"score", "Points and combos",
+		"Every clean move scores. How much depends on your build and your multiplier.",
+		[
+			"[b]A clean move[/b] scores its points times your multiplier. Points pop up next to the climber.",
+			"[b]Perfect:[/b] no hazard hit, Stamina at least twice the move's cost before it, and enough Grip after it. +%d points." % n.perfect,
+			"[b]Combo:[/b] clean moves in a row build a chain that some cards feed on. The multiplier starts at x1.0 every climb, and cards raise it.",
+			"[b]A slip[/b] (a hazard hit that doesn't kill) scores nothing and resets both the chain and the multiplier.",
+			"[b]Topping out[/b] adds the climb's completion bonus, multiplier included.",
+		]))
+	pages.append(_page(&"windows", "Your hand",
+		"The climb pauses before it starts, before each hazard, and on each resting ledge. That's when you play active cards.",
+		[
+			"[b]Your hand:[/b] each climb deals %d cards from your climbing deck. Each can be played once per climb." % n.hand,
+			"[b]Up to %d cards per pause.[/b] Each costs Momentum or Stamina, shown top left on the card." % n.plays,
+			"[b]Play a card:[/b] drag it onto the climb, or press its key (Q W E R T Y) to select it and the same key or Enter to play it.",
+			"[b]Previews:[/b] hover a card to see exactly what it changes. A greyed card says why it can't be played now.",
+			"[b]Continue:[/b] Enter with nothing selected climbs on. If that would make the next move a fall, it asks you to press again.",
+		]))
+	pages.append(_page(&"hazards", "Hazards",
+		"Before every hazard the climb pauses, so you can get ready for it.",
+		[
+			"[b]An unprepared hazard always hits[/b] for its Grip damage. That's a slip: no points, no Momentum, and your combo and multiplier reset.",
+			"[b]Ward it:[/b] cards like Calculated Risk and Brace cancel the next hazard completely.",
+			"[b]Or take the safer route (S):[/b] no hazard damage and your combo is kept, but half points, no Momentum, and it ends that pause.",
+			"[b]What's ahead[/b] (the panel on the left) shows the next move and what happens if you play nothing.",
+		]))
+	pages.append(_page(&"build", "Your passive row",
+		"Techniques and equipment are always on. They sit in one row at the bottom and fire left to right on every move.",
+		[
+			"[b]Slots:[/b] up to %d techniques, plus one item each for Hands, Feet and Pack." % n.techniques,
+			"[b]Order matters:[/b] each card works on what the cards before it did. From 5 Momentum, Flow State then Dynamic Climber makes 20; the other way round makes 30.",
+			"[b]Rearrange[/b] before the first move or after the climb: drag a card, or press 1-4 then ← →.",
+			"[b]Numbered pop-ups[/b] by the climber show the order your cards fired in. Hover a card to see what it does.",
+		]))
+	pages.append(_page(&"targets", "Points targets",
+		"Reaching the top passes a climb. Each climb also has a points target: the TARGET chip under your score.",
+		[
+			"[b]Miss the target[/b] and you still top out, but slip near the top and lose Grip: %s. A major challenge costs half as much again." % n.slips,
+			"[b]A slip that takes your last Grip[/b] is a fall and ends the run.",
+			"[b]Meet the target[/b] for better rewards, and beat it by a quarter for the best.",
+			"[b]Targets grow[/b] act by act, so a build that doesn't grow will start to miss them.",
+		]))
+	pages.append(_page(&"rewards", "Rewards and Supplies",
+		"After every climb you top out, you choose a reward before going back to the mountain.",
+		[
+			"[b]Pick 1 of %d cards[/b] or take Supplies instead, then press Next." % n.offered,
+			"[b]Better rewards:[/b] missing the target gives Steady rewards, meeting it Strong, beating it by a quarter Outstanding: rarer cards and more Supplies.",
+			"[b]New cards[/b] go straight into your row or climbing deck when there's room, otherwise onto the bench.",
+			"[b]A card you already own[/b] can come up too. Take it and choose: [b]Merge[/b] makes your copy a stronger \"+\" version (once per card), or [b]Keep both[/b] gives you two copies.",
+			"[b]Supplies[/b] are your money. Spend them at Traders.",
+		]))
+	pages.append(_page(&"deck", "Your deck",
+		"Every card you own sits in one of three places. Change them in the deck editor.",
+		[
+			"[b]Passive row:[/b] up to %d techniques plus Hands, Feet and Pack. [b]Climbing deck:[/b] up to %d active cards, which deal your hand. [b]Bench:[/b] everything else you own." % [n.techniques, n.actives],
+			"[b]Open it[/b] with D on the map, before the first move, after a climb, or on the reward screen.",
+			"[b]Click a card[/b] (or Tab) to select it, Enter to take it in or bench it, ← → or drag to reorder. D or Esc closes it.",
+			"[b]Only between climbs:[/b] your deck never changes mid-climb.",
+		]))
+	pages.append(_page(&"stops", "Camps and traders",
+		"Not every stop is a climb. The others help you get ready for the next one.",
+		[
+			"[b]Rest camp:[/b] +%d Grip and +%d Stamina." % [n.camp_grip, n.camp_stamina],
+			"[b]Supply cache:[/b] +%d Supplies, +%d Grip and +%d Stamina." % [n.cache_supplies, n.cache_grip, n.cache_stamina],
+			"[b]Trader:[/b] six cards, one of them on sale, for %d, %d or %d Supplies by rarity, and a hot meal for %d (+%d Grip, +%d Stamina). Every act has at least one." % [n.price_common, n.price_uncommon, n.price_rare, n.meal, n.meal_grip, n.meal_stamina],
+			"[b]Buying:[/b] click a card or press its number, then the same again (or Buy). Next leaves.",
+			"[b]End of an act:[/b] top its major challenge and you make camp: +%d Grip, Stamina refilled." % n.camp_grip,
+		]))
+	pages.append(_page(&"saving", "Pausing and saving",
+		"Take a break whenever you like.",
+		[
+			"[b]Esc[/b] pauses anywhere in a run: resume, settings, how to play, or quit to the menu. If something is selected, Esc clears that first.",
+			"[b]Saving:[/b] the run saves itself at every stop on the map. Load save on the main menu puts you back on the map where you left. There is one save slot.",
+			"[b]Quitting mid-climb[/b] or at a trader keeps the save from the stop before.",
+			"[b]Settings:[/b] music, sound effects and brightness.",
+		]))
+	pages.append(_page(&"keys", "Controls",
+		"Everything works with the mouse. These are the keys.",
+		[
+			"[b]Map:[/b] click or Enter to go · ← → points in reach · wheel or ↑ ↓ look · Home back to you · D deck · Esc pause.",
+			"[b]Climb:[/b] Q W E R T Y cards · S safer route · Enter play or continue · Esc clear · Space speed · F skip · D deck.",
+			"[b]Passive row:[/b] drag, or 1-4 then ← →, before the first move or after the climb.",
+			"[b]Rewards and traders:[/b] numbers or click to pick, the same again to take or buy · Enter or Next to leave · D deck.",
+			"[b]Menus:[/b] ↑ ↓ choose · Enter select · Esc back.",
+		]))
+	return pages
+
+
+## The guided climb's tips, by lesson. Each tip: {id, title, text, focus}.
+## [code]focus[/code] names the part of the screen to light up (see
+## TutorialCoach.focus_rect); &"" lights up nothing.
+static func lessons(config: ExpeditionConfig = null) -> Dictionary:
+	var n := _numbers(config)
+	return {
+		&"map_first": [
+			_tip("WELCOME TO THE MOUNTAIN", "This guided climb is a real run. The game pauses for a short tip the first time you meet something new. Enter for the next tip; X turns tips off.", &""),
+			_tip("THE ROUTE MAP", "You start at base camp at the bottom. Three acts lead up to the summit. Every point on the mountain is a stop: a climb, a camp, a cache, a trader, or an act's major challenge. This key says which is which.", &"map_legend"),
+			_tip("WHAT YOU CARRY", "Your Grip, Stamina, Supplies and score. Grip and Stamina carry from stop to stop, and the walk to each point gives back %d Stamina." % n.trail, &"map_top"),
+			_tip("PICK A ROUTE", "Only the glowing points are in reach. Hover one to see its climb and its points target. Click it, then click it again or press Enter to start climbing.", &""),
+		],
+		&"climb_first": [
+			_tip("THE CLIMB", "Your climber climbs this section by themselves, one move at a time. The track under the name shows the moves ahead, hazards and ledges included.", &"hud_header"),
+			_tip("GRIP IS YOUR LIFE", "Moves and hazards take Grip. At 0 you fall and the run is over. It carries into the next climb, so spend it carefully.", &"hud_grip"),
+			_tip("STAMINA PAYS FOR MOVES", "Every move costs Stamina. When you run short, the rest is paid in Grip, point for point.", &"hud_stamina"),
+			_tip("MOMENTUM", "Clean moves build Momentum, and some active cards spend it. It starts at 0 every climb.", &"hud_momentum"),
+			_tip("SCORE AND TARGET", "Clean moves score points times your multiplier. Under the score is this climb's points target: reach the top to pass, but miss the target and you slip near the top and lose Grip.", &"hud_score"),
+			_tip("WHAT'S AHEAD", "The climb has paused for a decision. This panel shows the next move, and exactly what happens if you play nothing.", &"window_ahead"),
+			_tip("YOUR HAND", "Each climb deals %d cards from your climbing deck. Drag one onto the climb to play it, or press its key (Q to Y) twice. Up to %d cards per pause. The cost is top left on each card." % [n.hand, n.plays], &"window_hand"),
+			_tip("EXACT PREVIEWS", "Hover a card and this panel shows exactly what it changes. There are no dice, so what the preview shows is what happens. Press Enter or Continue to climb on.", &"window_preview"),
+		],
+		&"climbing_first": [
+			_tip("YOUR PASSIVE ROW", "These techniques and equipment are always on. They fire left to right on every move, and the numbered pop-ups by the climber show the order. Space speeds up the climb; F skips to the next choice.", &"hud_row"),
+		],
+		&"hazard_first": [
+			_tip("A HAZARD IS NEXT", "An unprepared hazard always hits for its Grip damage. That's a slip: no points, and your combo and multiplier reset.", &"window_ahead"),
+			_tip("WARD IT OR GO AROUND", "Cards like Calculated Risk and Brace cancel the hazard completely. Or press S for the safer route: no damage and your combo is kept, but half points and no Momentum.", &"window_hand"),
+		],
+		&"ledge_first": [
+			_tip("A RESTING LEDGE", "The climber gets Grip and Stamina back here. It's also the moment for cards like Rest Step that only work on a ledge.", &"window_hand"),
+		],
+		&"top_out": [
+			_tip("YOU TOPPED OUT", "Your points were checked against the target. Beat it and the rewards get better; miss it and you slipped near the top and lost Grip. Your reward comes next.", &"hud_result"),
+		],
+		&"reward_first": [
+			_tip("PICK A REWARD", "Take 1 of %d cards, or Supplies to spend at a trader. A new card goes straight into your row or climbing deck when there's room. A card you already own can be merged into a stronger + version. Press D to look at your deck first." % n.offered, &""),
+		],
+		&"deck_first": [
+			_tip("YOUR DECK", "Top: your passive row, up to %d techniques plus Hands, Feet and Pack. Then your climbing deck of up to %d active cards, which deals your hand. Last, the bench: everything else you own." % [n.techniques, n.actives], &""),
+			_tip("CHANGING IT", "Click a card to select it, then Enter (or the button) takes it in or benches it. ← → or drag reorders. D or Esc closes. Your deck only changes between climbs.", &""),
+		],
+		&"map_back": [
+			_tip("BACK ON THE MOUNTAIN", "Your Grip and Stamina carried over. When they're low, head for a Rest camp (+%d Grip, +%d Stamina) or a Supply cache (+%d Supplies and a smaller top-up)." % [n.camp_grip, n.camp_stamina, n.cache_supplies], &"map_top"),
+			_tip("TRADERS AND CHALLENGES", "Traders sell cards and a hot meal for Supplies, and every act has one. Each act ends in a major challenge; top it and you make camp before the next act.", &"map_legend"),
+			_tip("YOU'RE SET", "That's the core of the game. A tip still pops up the first time you meet something new. Esc pauses, and the run saves at every stop. The full guide is How to play, on the main menu and in the pause menu.", &""),
+		],
+		&"trader_first": [
+			_tip("A TRADER", "Spend Supplies on cards or a hot meal (+%d Grip, +%d Stamina). One card is on sale. Click a card or press its number twice to buy it, then Next to leave." % [n.meal_grip, n.meal_stamina], &""),
+		],
+	}
+
+
+## How many tips the guided climb has in all.
+static func tip_count(config: ExpeditionConfig = null) -> int:
+	var total := 0
+	var all := lessons(config)
+	for id in all:
+		total += (all[id] as Array).size()
+	return total
+
+
+static func _page(id: StringName, title: String, lead: String, points: Array) -> Dictionary:
+	return {"id": id, "title": title, "lead": lead, "points": PackedStringArray(points)}
+
+
+static func _tip(title: String, text: String, focus: StringName) -> Dictionary:
+	return {"title": title, "text": text, "focus": focus}
+
+
+## The numbers the text quotes, from the config and the game's constants.
+static func _numbers(config: ExpeditionConfig) -> Dictionary:
+	if config == null:
+		config = load("res://resources/expedition/expedition_config.tres")
+	var act_names: PackedStringArray = []
+	var slips: PackedStringArray = []
+	for i in config.acts.size():
+		var a: ActDefinition = config.acts[i]
+		act_names.append(a.display_name)
+		slips.append("%s %d" % ["Act " + ["I", "II", "III", "IV", "V"][mini(i, 4)], a.slip_grip])
+	return {
+		"acts": _join(act_names),
+		"slips": _join(slips),
+		"trail": config.trail_stamina,
+		"camp_grip": config.rest_camp_grip,
+		"camp_stamina": config.rest_camp_stamina,
+		"cache_supplies": config.supply_cache_supplies,
+		"cache_grip": config.supply_cache_grip,
+		"cache_stamina": config.supply_cache_stamina,
+		"perfect": ClimbResolver.PERFECT_BONUS_POINTS,
+		"hand": PlayerDeck.HAND_SIZE,
+		"plays": DecisionWindow.MAX_PLAYS,
+		"techniques": PlayerDeck.MAX_TECHNIQUES,
+		"actives": PlayerDeck.MAX_ACTIVES,
+		"offered": RewardGenerator.CARDS_OFFERED,
+		"price_common": TraderStock.CARD_PRICES[0],
+		"price_uncommon": TraderStock.CARD_PRICES[1],
+		"price_rare": TraderStock.CARD_PRICES[2],
+		"meal": TraderStock.MEAL_PRICE,
+		"meal_grip": TraderStock.MEAL_GRIP,
+		"meal_stamina": TraderStock.MEAL_STAMINA,
+	}
+
+
+## "a, b and c".
+static func _join(parts: PackedStringArray) -> String:
+	if parts.size() <= 1:
+		return "".join(parts)
+	return ", ".join(parts.slice(0, parts.size() - 1)) + " and " + parts[parts.size() - 1]

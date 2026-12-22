@@ -20,6 +20,7 @@ var _total := 0
 func _initialize() -> void:
 	RunSave.path = "user://test_flow_run_save.json"
 	GameSettings.path = "user://test_flow_settings.cfg"
+	TutorialProgress.path = "user://test_flow_tutorial.cfg"
 	_run.call_deferred()
 
 
@@ -117,8 +118,7 @@ func save_and_quit_then_load_resumes() -> void:
 	var sections := shell.stats.sections.size()
 	shell.open_pause()
 	_check(shell.pause_menu.is_open(), "the pause menu opens on the map")
-	shell.pause_menu.handle_key(KEY_DOWN)
-	shell.pause_menu.handle_key(KEY_DOWN)
+	shell.pause_menu.handle_key(KEY_UP)  # the quit button is last
 	shell.pause_menu.handle_key(KEY_ENTER)
 	await _frames(3)
 	_check(shell.game == null and shell.menu_layer.visible, "Save and quit goes to the main menu")
@@ -165,7 +165,7 @@ func start_over_a_save_asks_first() -> void:
 
 
 func settings_change_the_buses_and_persist() -> void:
-	shell.menu._set_focus(2)
+	shell.menu._set_focus(shell.menu.buttons.find(shell.menu.settings_button))
 	shell.menu.handle_key(KEY_ENTER)
 	await _frames(2)
 	_check(shell.settings.is_open(), "Settings opens")
@@ -274,8 +274,7 @@ func esc_mid_climb_pauses_and_quitting_keeps_the_stop_before() -> void:
 	_press(KEY_F)
 	await _frames(30)
 	_check(not enc._skipping and enc.runner.next_beat_index == beat, "keys don't reach the climb while paused")
-	_press(KEY_DOWN)
-	_press(KEY_DOWN)
+	_press(KEY_UP)  # the quit button is last
 	_press(KEY_ENTER)
 	await _frames(3)
 	_check(shell.game == null and shell.menu_layer.visible and not paused, "Quit goes to the main menu")

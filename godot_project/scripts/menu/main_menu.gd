@@ -1,7 +1,7 @@
 class_name MainMenu
 extends Control
 ## The title screen: painted mountain backdrop (MenuArt), the game's name
-## and Start run, Load save, Settings and Quit. Load save shows where the
+## and Start run, Load save, How to play, Settings and Quit. Load save shows where the
 ## saved run stands, and is greyed out when there is none.
 ##
 ## Keys: ↑ ↓ choose, Enter selects. GameShell owns what the buttons do.
@@ -9,6 +9,7 @@ extends Control
 signal start_requested
 signal load_requested
 signal settings_requested
+signal how_to_play_requested
 signal quit_requested
 
 ## Working title (internal name) until the game is named.
@@ -18,6 +19,7 @@ const TAGLINE := "A CLIMBING ROGUELIKE"
 var art: MenuArt
 var start_button: MenuPlaque
 var load_button: MenuPlaque
+var how_button: MenuPlaque
 var settings_button: MenuPlaque
 var quit_button: MenuPlaque
 var buttons: Array = []
@@ -47,6 +49,8 @@ func _ready() -> void:
 	start_button = _button("START RUN", start_requested)
 	start_button.primary = true
 	load_button = _button("LOAD SAVE", load_requested)
+	how_button = _button("HOW TO PLAY", how_to_play_requested)
+	how_button.subtitle = "Guided first climb and the full guide"
 	settings_button = _button("SETTINGS", settings_requested)
 	quit_button = _button("QUIT", quit_requested)
 	_hint = UIStyle.label(self, "↑ ↓ choose   ·   Enter select", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
