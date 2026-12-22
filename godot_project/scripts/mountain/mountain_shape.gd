@@ -111,6 +111,12 @@ static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Color
 	st.add_vertex(c)
 
 
+## True where the act's cover (forest, ice or snow patches) shows at this
+## point of the face; the same rule the mesh colours use.
+func cover_at(theta: float, y: float) -> bool:
+	return _noise.get_noise_3d(cos(theta) * 6.0, y * 0.4, sin(theta) * 6.0) > 0.12
+
+
 func _colour(theta: float, y: float, bands: Array) -> Color:
 	# Which act band, blended across the boundary.
 	var idx := bands.size() - 1

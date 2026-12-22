@@ -226,6 +226,16 @@ The passive row overlaps its cards when the build is longer than 1240 px (up to 
   - music: a scene whose path contains "menu" gets `menu_theme`; the map plays `map_actN` (`rest_camp` while standing at a rest camp); climbs play `climb_actN`, major challenges `challenge_actN`; ambience `amb_actN` with `weather_snow` (fresh snow, cold snap) or `weather_storm` (whiteout, high winds)
 - `-- --audio-log` prints every sound and music change, marking placeholders. `tests/unit/test_audio.gd` checks that every file named in AUDIO_PROMPTS.md has a placeholder and that real files replace them.
 
+### Art and scenery (art upgrade, 21 Dec 2026)
+
+Presentation only; the simulation never reads any of it.
+
+- `scripts/presentation/act_mood.gd` (`ActMood`): the look of each act, keyed by `ActDefinition.id`: procedural sky with a sun disc, sun and a soft cool fill light, AgX tonemapping, depth haze, glow, SSAO (Forward+ only; the Compatibility renderer ignores it) and light colour grading. Act I is a warm golden afternoon, Act II a crisp blue glacier, Act III a deep sky with a rosy horizon. No act (the authored Broken Ridge) gets Act I.
+- `scripts/presentation/scenery_stage.gd` (`SceneryStage.dress(scene, act)`), called by `climbing_encounter.gd` after `RouteStage`: applies the mood, swaps the flat ground for a faceted ground with hills, rings the scene with four far ranges and scatters pines and boulders (Act I), ice blades and snowy boulders (Acts II and III) beside and far behind the wall, never between the camera and the face. It recolours `mat_cover` (moss / snow), `mat_ground` and `mat_far_rock` per act. `RouteStage` now mixes three cliff variants and leaves `mat_cover` to `SceneryStage`.
+- `MountainView` (the route map) uses the mood of the act the climber is in, a ring of far ranges, a muted plain and MultiMesh scenery: pines on Act I's forest patches (`MountainShape.cover_at`, the same rule as the mesh colours) and around the foot, ice blades and boulders higher up. Scenery keeps 0.95 units from route points and 0.55 from trails.
+- `MenuArt` draws the Blender-rendered menu layers (`assets/ui/menu/*.webp`) with mouse parallax and a slow sway, code clouds between the massif and the forest, motes in front and a soft shade behind the title. Without the images it falls back to the old code-drawn picture.
+- Screenshots of all of it: `godot --path godot_project --resolution 1280x720 -s res://scripts/debug/art_capture.gd -- --out=<folder> --seed=7` (menu, map in each act, a climb in each act, the Broken Ridge). Forward+ needs Vulkan; on a server, Mesa's lavapipe works under `xvfb-run -a`.
+
 ## 4. Resolution rules (all PROPOSALS, numbers are placeholders)
 
 - **Deterministic.** No dice. Outcomes come from resources, beat data, preparation and cards, as the doc asks.

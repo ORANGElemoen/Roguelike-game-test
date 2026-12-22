@@ -34,36 +34,36 @@ const CAMERA_SIZE := 18.5
 const CAMERA_X := 2.6
 
 
-func _ready() -> void:
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_SKY
-	var sky := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color(0.32, 0.47, 0.72)
-	sm.sky_horizon_color = Color(0.93, 0.78, 0.6)
-	sm.ground_horizon_color = Color(0.93, 0.78, 0.6)
-	sm.ground_bottom_color = Color(0.35, 0.24, 0.17)
-	sky.sky_material = sm
-	e.sky = sky
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	e.ambient_light_energy = 0.35
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.environment = e
-	add_child(env)
+var _env: WorldEnvironment
+var _sun: DirectionalLight3D
+var _fill: DirectionalLight3D
+var _scenery: Node3D
+var _mood_act: int = -2
 
-	var sun := DirectionalLight3D.new()
-	sun.light_color = Color(1, 0.88, 0.74)
-	sun.light_energy = 0.95
-	sun.shadow_enabled = true
-	sun.rotation = Vector3(deg_to_rad(-30), deg_to_rad(-70), 0)
-	add_child(sun)
+const PINE_A := "res://assets/environments/scenery/pine_a.glb"
+const PINE_B := "res://assets/environments/scenery/pine_b.glb"
+const BOULDER := "res://assets/environments/scenery/boulder.glb"
+const ICE_SHARD := "res://assets/environments/scenery/ice_shard.glb"
+const FAR_RANGE := "res://assets/environments/scenery/far_range.glb"
+## Size of scenery on the map (the mountain is about 27 units across).
+const MAP_PROP_SCALE := 0.17
+
+
+func _ready() -> void:
+	# The look (sky, sun, haze) follows the act the climber is in: ActMood.
+	_env = WorldEnvironment.new()
+	add_child(_env)
+	_sun = DirectionalLight3D.new()
+	add_child(_sun)
+	_fill = DirectionalLight3D.new()
+	add_child(_fill)
+	_apply_mood(null)
 
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = CAMERA_SIZE
 	camera.near = 1.0
-	camera.far = 200.0
+	camera.far = 260.0
 	camera.current = true
 	add_child(camera)
 
@@ -73,35 +73,27 @@ func _ready() -> void:
 	add_child(_trails)
 	_flags = Node3D.new()
 	add_child(_flags)
+	_scenery = Node3D.new()
+	add_child(_scenery)
 
-	# Foothills and a distant range for depth.
+	# The plain around the mountain and a ring of distant ranges for depth.
 	var ground := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(260, 260)
+	pm.size = Vector2(320, 320)
 	var gm := StandardMaterial3D.new()
-	gm.albedo_color = Color(0.47, 0.36, 0.24)
+	gm.albedo_color = Color("5c4b3a")  # muted, so the lit mountain stands out
 	gm.roughness = 1.0
 	pm.material = gm
 	ground.mesh = pm
 	ground.position.y = -0.9
 	add_child(ground)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
-	for i in 9:
-		var hill := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.0
-		cm.bottom_radius = rng.randf_range(10, 18)
-		cm.height = rng.randf_range(9, 20)
-		cm.radial_segments = 7
-		var hm := StandardMaterial3D.new()
-		hm.albedo_color = Color(0.55, 0.42, 0.33).lerp(Color(0.72, 0.68, 0.7), rng.randf())
-		hm.roughness = 1.0
-		cm.material = hm
-		hill.mesh = cm
-		var ang := lerpf(-2.6, 2.6, float(i) / 8.0) + PI
-		hill.position = Vector3(sin(ang) * 48, cm.height * 0.5 - 1.0, cos(ang) * 48 - 10)
-		add_child(hill)
+	for k in 4:
+		var far: Node3D = (load(FAR_RANGE) as PackedScene).instantiate()
+		far.scale = Vector3.ONE * 0.6
+		far.rotation.y = PI + k * PI * 0.5 + 0.3
+		far.position.y = -0.9
+		add_child(far)
+		SceneryStage.recolour(far, null, Color.WHITE, Color.WHITE, ActMood.for_act(null)["far_rock"])
 
 	var tent_scene := _tent_mesh()
 	_base_tent = tent_scene
@@ -110,6 +102,22 @@ func _ready() -> void:
 	_climber = climber_scene.instantiate()
 	_climber.scale = Vector3.ONE * 0.55
 	add_child(_climber)
+
+
+## Sets the sky, sun and haze for an act (null: Act I's look).
+func _apply_mood(act: ActDefinition) -> void:
+	var mood := ActMood.for_act(act)
+	# The map is seen from far away with an orthographic camera: much less
+	# haze than the climbing view, or the mountain washes out.
+	var e := ActMood.make_environment(mood, 0.25)
+	e.ambient_light_energy = float(mood["ambient"]) * 0.75
+	e.ssao_radius = 2.0
+	e.fog_aerial_perspective = 0.0
+	_env.environment = e
+	ActMood.light(_sun, _fill, mood)
+	# A steady three-quarter light across the face, whatever the act.
+	_sun.rotation = Vector3(deg_to_rad(-34), deg_to_rad(-52), 0)
+	_sun.directional_shadow_max_distance = 120.0
 
 
 func setup(p_expedition: ExpeditionState) -> void:
@@ -131,12 +139,17 @@ func setup(p_expedition: ExpeditionState) -> void:
 		_positions[n.id] = shape.node_position(n.x, shape.row_y(map.global_row(n)))
 	_positions[-1] = shape.node_position(0.5, shape.row_y(0) - MountainShape.ROW_H * 1.1)
 	_base_tent.position = _positions[-1] + Vector3(-0.9, -0.15, 0.2)
+	_build_scenery(bands)
 	refresh()
 	focus_on_current(false)
 
 
 ## Rebuilds trails, flags and the climber for the expedition's state.
 func refresh() -> void:
+	var a := expedition.current_act()
+	if a != _mood_act:
+		_mood_act = a
+		_apply_mood(expedition.map.act(clampi(a, 0, expedition.map.act_count() - 1)))
 	_build_trails()
 	_place_flags()
 	var at: Vector3 = _positions.get(expedition.current_id, _positions[-1])
@@ -332,3 +345,111 @@ static func _tent_mesh() -> Node3D:
 	tent.position.y = 0.35
 	root.add_child(tent)
 	return root
+
+
+# ---- Scenery ----------------------------------------------------------------------------
+
+## Pines on the forest patches of Act I's band and around the foot of the
+## mountain, ice blades and boulders higher up. Kept clear of route points
+## and trails so nothing hides the map.
+func _build_scenery(bands: Array) -> void:
+	for c in _scenery.get_children():
+		c.free()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = expedition.map.seed * 31 + 7
+	var segments := _trail_segments()
+	var pines: Array[Transform3D] = []
+	var ice: Array[Transform3D] = []
+	var rocks: Array[Transform3D] = []
+	var act1_top: float = bands[0][0] if not bands.is_empty() else 12.0
+	var act2_top: float = bands[1][0] if bands.size() > 1 else act1_top + 12.0
+	for i in 2600:
+		var y := rng.randf_range(-0.6, shape.peak_y - 5.0)
+		var th := rng.randf_range(-1.75, 1.75)
+		var forest := y < act1_top - 0.3
+		if forest and not shape.cover_at(th, y) and rng.randf() > 0.08:
+			continue
+		if not forest and rng.randf() > 0.06:
+			continue
+		var p := shape.point(th, y)
+		if _near_route(p, segments):
+			continue
+		var out := MountainShape.outward(th)
+		var basis := Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3.ONE * MAP_PROP_SCALE * rng.randf_range(0.75, 1.3))
+		var t := Transform3D(basis, p - out * 0.05)
+		if forest:
+			pines.append(t)
+		elif y < act2_top:
+			if rng.randf() < 0.6:
+				ice.append(t)
+			else:
+				rocks.append(t)
+		else:
+			rocks.append(t)
+	# A forest around the foot of the mountain.
+	for i in 220:
+		var a := rng.randf_range(-2.0, 2.0)
+		var r := rng.randf_range(shape.base_radius(0.0) + 0.6, shape.base_radius(0.0) + 14.0)
+		var p := Vector3(sin(a) * r, -0.9, cos(a) * r)
+		if _near_route(p, segments) or p.distance_to(_positions[-1]) < 2.5:
+			continue
+		var basis := Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3.ONE * MAP_PROP_SCALE * rng.randf_range(0.9, 1.6))
+		pines.append(Transform3D(basis, p))
+	var acts := expedition.map
+	_scatter_multimesh(PINE_A, pines, acts.act(0))
+	_scatter_multimesh(ICE_SHARD, ice, acts.act(mini(1, acts.act_count() - 1)))
+	_scatter_multimesh(BOULDER, rocks, acts.act(acts.act_count() - 1))
+
+
+func _trail_segments() -> Array:
+	var segs: Array = []
+	var map := expedition.map
+	for n in map.start_nodes():
+		segs.append([node_world(-1), node_world(n.id)])
+	for n in map.nodes:
+		for nid in n.next:
+			segs.append([node_world(n.id), node_world(nid)])
+	return segs
+
+
+func _near_route(p: Vector3, segments: Array) -> bool:
+	for id in _positions:
+		if p.distance_to(_positions[id]) < 0.95:
+			return true
+	for s in segments:
+		var c := Geometry3D.get_closest_point_to_segment(p, s[0], s[1])
+		if p.distance_to(c) < 0.55:
+			return true
+	return false
+
+
+func _scatter_multimesh(path: String, transforms: Array[Transform3D], act: ActDefinition) -> void:
+	if transforms.is_empty():
+		return
+	var holder: Node3D = (load(path) as PackedScene).instantiate()
+	SceneryStage.recolour(holder, act, act.cover_color, act.ground_color, Color.WHITE)
+	var src: MeshInstance3D = null
+	var stack: Array[Node] = [holder]
+	while not stack.is_empty() and src == null:
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		if n is MeshInstance3D:
+			src = n
+	if src == null:
+		holder.free()
+		return
+	var mesh: Mesh = src.mesh.duplicate()
+	for s in mesh.get_surface_count():
+		var m := src.get_active_material(s)
+		if m:
+			mesh.surface_set_material(s, m)
+	holder.free()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = transforms.size()
+	for i in transforms.size():
+		mm.set_instance_transform(i, transforms[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	_scenery.add_child(mmi)

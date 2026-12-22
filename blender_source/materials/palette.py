@@ -23,7 +23,29 @@ PALETTE = {
     "helmet_white": (0.86, 0.86, 0.84),
     "rope_yellow": (0.90, 0.68, 0.05),
     "metal": (0.55, 0.56, 0.58),
+    # Second pass (art upgrade): climber details.
+    "jacket_deep": (0.62, 0.14, 0.02),
+    "pack_teal_dark": (0.03, 0.13, 0.16),
+    "pack_strap": (0.04, 0.05, 0.06),
+    "rope_red": (0.60, 0.05, 0.04),
+    "visor": (0.02, 0.05, 0.09),
+    "lamp_glow": (1.0, 0.85, 0.55),
+    "glove": (0.10, 0.09, 0.09),
+    "glove_dark": (0.05, 0.045, 0.045),
+    "trousers_patch": (0.11, 0.10, 0.10),
+    "sole": (0.03, 0.03, 0.03),
+    # Second pass: scenery. "cover" is the moss / snow on rock tops; Godot
+    # recolours it per act (ActDefinition.cover_color).
+    "cover": (0.16, 0.22, 0.07),
+    "pine_needles": (0.035, 0.09, 0.04),
+    "pine_needles_light": (0.07, 0.15, 0.05),
+    "bark": (0.12, 0.06, 0.03),
+    "ice": (0.45, 0.70, 0.88),
+    "ice_deep": (0.16, 0.36, 0.58),
+    "far_rock": (0.30, 0.22, 0.24),
 }
+
+EMISSION = {"lamp_glow": 3.0}
 
 ROUGHNESS = {"snow": 0.55, "metal": 0.35, "helmet_white": 0.4, "ice_blue": 0.3}
 METALLIC = {"metal": 1.0}
@@ -42,9 +64,38 @@ def material(name: str) -> bpy.types.Material:
     bsdf.inputs["Base Color"].default_value = (r, g, b, 1.0)
     bsdf.inputs["Roughness"].default_value = ROUGHNESS.get(name, 0.85)
     bsdf.inputs["Metallic"].default_value = METALLIC.get(name, 0.0)
+    if name in EMISSION:
+        bsdf.inputs["Emission Color"].default_value = (r, g, b, 1.0)
+        bsdf.inputs["Emission Strength"].default_value = EMISSION[name]
     mat.diffuse_color = (r, g, b, 1.0)
     return mat
 
+
+def material_vc(name: str) -> bpy.types.Material:
+    """Like material(), but the base colour is multiplied by the mesh's
+    "Col" colour attribute (baked shading and strata). glTF exports the
+    attribute as COLOR_0; Godot multiplies it into the albedo, so the
+    material's own colour (which Godot recolours per act) stays the base.
+    """
+    mat_name = "mat_" + name
+    mat = bpy.data.materials.get(mat_name)
+    if mat and mat.get("vc"):
+        return mat
+    mat = material(name)
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    attr = nt.nodes.new("ShaderNodeVertexColor")
+    attr.layer_name = "Col"
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MULTIPLY"
+    mix.inputs["Factor"].default_value = 1.0
+    r, g, b, _ = bsdf.inputs["Base Color"].default_value
+    mix.inputs[6].default_value = (r, g, b, 1.0)
+    nt.links.new(attr.outputs["Color"], mix.inputs[7])
+    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    mat["vc"] = True
+    return mat
 
 def reset_scene() -> None:
     """Start from an empty file (no default cube, camera or light)."""

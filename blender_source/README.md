@@ -6,6 +6,9 @@ Every asset here is built by a Python script, so it can be rebuilt and tweaked r
 | --- | --- |
 | `characters/build_climber_placeholder.py` | `climber_placeholder.blend` → `godot_project/assets/characters/climber_placeholder.glb` |
 | `environments/build_cliff_kit.py` | `cliff_kit.blend` → `godot_project/assets/environments/{cliff_face,ledge_small,ledge_rest,loose_rock}.glb` |
+| `environments/build_scenery_kit.py` | `scenery_kit.blend` → `godot_project/assets/environments/scenery/{pine_a,pine_b,boulder,ice_shard,far_range,ground}.glb` |
+| `environments/build_menu_backdrop.py` | renders the main menu layers → `godot_project/assets/ui/menu/{sky,massif,forest,crag}.webp` (`--quick` for a small layout preview) |
+| `materials/rock_tools.py` | Faceted rock helpers: displaced strata walls, boulders, decimation, baked vertex-colour shading |
 | `render_previews.py` | `documentation/previews/*.png` (renders the exported `.glb` files with Cycles) |
 | `materials/palette.py` | Shared materials and helpers (imported by the scripts above) |
 
@@ -14,9 +17,13 @@ Run from this folder with desktop Blender:
 ```bash
 blender --background --python characters/build_climber_placeholder.py
 blender --background --python environments/build_cliff_kit.py
+blender --background --python environments/build_scenery_kit.py
+blender --background --python environments/build_menu_backdrop.py   # after the climber
 blender --background --python render_previews.py
 ```
 
 or with Blender's Python module (`pip install bpy`, Python 3.13): `python characters/build_climber_placeholder.py`, and so on.
 
 Built and rendered with Blender 5.3.1 (the official `bpy` module). Conventions: 1 unit = 1 m, origin at the bottom centre or feet, front faces -Y in Blender (+Z in Godot).
+
+Art upgrade (21 Dec 2026): rock and scenery bake their shading into a "Col" colour attribute (exported as COLOR_0) that multiplies the material colour, so Godot can still recolour the material per act. Materials Godot recolours: `mat_sandstone*`/`mat_rock_grey` (the act's rock), `mat_cover` (moss or snow, the act's cover colour), `mat_ground`, `mat_far_rock` (see `scripts/presentation/scenery_stage.gd` and `act_mood.gd`). The menu render needs Pillow for WebP output (`pip install pillow`); without it the layers are written as PNG.
