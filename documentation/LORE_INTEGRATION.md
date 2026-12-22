@@ -16,6 +16,8 @@ Five phases, each merged into main on its own so the game stays playable the who
 | 4. Art swap-in | Your concept art becomes the event pictures, portraits and story panels; I build the matching 3D pieces in Blender (the register box on the summit, June’s juniper tin, the inn for the menu) | Yes: the prompts below |
 | 5. Title and polish | Pick the title (Old Tally, Sent Down or another), update the menu, store text and credits; tie the unlock messages to the people who give them | A logo, if you want one |
 
+Which Blender models phase 4 builds, and where each one stands in the 3D game, is in [BLENDER_MODEL_PLAN.md](BLENDER_MODEL_PLAN.md) (22 December 2026).
+
 **What stays the same**
 
 No rule, number or balance changes. The story explains the systems the game already has, so phases 1 to 3 are text, screens and a little saved progress (which pages you have read). The simulation never reads any of it.
