@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CruxRule" format=3]
+
+[ext_resource type="Script" path="res://scripts/expedition/crux_rule.gd" id="1_rule"]
+
+[resource]
+script = ExtResource("1_rule")
+id = &"bitter_cold"
+display_name = "Bitter Cold"
+description = "Resting ledges restore half the Stamina and no Grip."
+short_text = "Rests: half, no Grip"
+rest_stamina_factor = 0.5
+rest_grip_factor = 0.0

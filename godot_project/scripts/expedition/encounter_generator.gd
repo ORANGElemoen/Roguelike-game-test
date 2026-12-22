@@ -74,11 +74,17 @@ func target_for(route: RouteDefinition) -> int:
 
 
 ## The quality gate: climb the section with no cards and no choices.
+## A major challenge is a boss: it only has to be survivable for a player
+## who answers every hazard (its hazards may well kill one who doesn't), from
+## the act's test Grip and Stamina plus crux_test_bonus.
 func passes_test_climb(route: RouteDefinition, act: ActDefinition, kind: MapNode.Kind) -> bool:
-	var bonus := 20 if kind == MapNode.Kind.CRUX else 0  # a crux comes right after a rest camp
+	var crux := kind == MapNode.Kind.CRUX
+	var bonus := config.crux_test_bonus if crux else 0
 	var s := RunState.new(config.start_grip, config.start_stamina)
 	s.grip = mini(act.test_start_grip + bonus, s.max_grip)
 	s.stamina = mini(act.test_start_stamina + bonus, s.max_stamina)
+	if crux:
+		s.hazard_wards = 99
 	var runner := EncounterRunner.new(s, route)
 	return runner.run_to_end().completed
 
@@ -103,6 +109,7 @@ func _build(act: ActDefinition, act_index: int, row: int, kind: MapNode.Kind, we
 		MapNode.Kind.CRUX:
 			points_scale *= 1.25
 			completion_scale = config.crux_points_scale
+			hazard_add += config.crux_hazard_add
 
 	var beats: Array[BeatDefinition] = []
 	var last: BeatPiece = null
@@ -119,7 +126,17 @@ func _build(act: ActDefinition, act_index: int, row: int, kind: MapNode.Kind, we
 		last = piece
 		beats.append(_scaled_beat(piece.beat, i, cost_scale, points_scale, hazard_add, weather, ease))
 
+	# A major challenge's special rules (CruxRule): the ones built into the
+	# moves change the copies now; the runner applies the rest in the climb.
+	var rules: Array[CruxRule] = []
+	if kind == MapNode.Kind.CRUX:
+		for rule in act.crux_rules:
+			if rule != null:
+				rule.apply_to_beats(beats)
+				rules.append(rule)
+
 	var route := RouteDefinition.new()
+	route.rules = rules
 	route.id = StringName("gen_%s_%d_%d" % [act.id, row, rng.randi() % 100000])
 	route.display_name = _name(act, kind, rng, used_names)
 	route.terrain = act.terrain_label

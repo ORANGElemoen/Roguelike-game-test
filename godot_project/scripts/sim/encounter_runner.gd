@@ -131,9 +131,34 @@ func play_active(card: CardDefinition) -> String:
 	return ""
 
 
+## Why the safer route can't be taken now, or "" if it can.
+func why_no_safer_route() -> String:
+	var rule := CruxRule.blocking_safer_route(route.rules)
+	if rule != null:
+		return "%s: there's no way round on this climb." % rule.display_name
+	if window == null or window.kind != DecisionWindow.Kind.HAZARD:
+		return "The safer route is only offered at a hazard."
+	if window.acted:
+		return "This window is used."
+	return ""
+
+
+## True when a major challenge rule takes the safer route away.
+func safer_route_blocked() -> bool:
+	return CruxRule.blocking_safer_route(route.rules) != null
+
+
+## Grip the hazard of the beat at [param index] costs if it hits now
+## (Shifting Seracs and the like included). 0 without a hazard.
+func hazard_damage_at(index: int) -> int:
+	if index < 0 or index >= route.beats.size():
+		return 0
+	return ClimbResolver.hazard_damage(state, route.beats[index])
+
+
 ## Takes the safer route around the coming hazard (hazard windows only).
 func take_safer_route() -> bool:
-	if window == null or not window.allows_safer_route():
+	if window == null or not window.allows_safer_route() or safer_route_blocked():
 		return false
 	window.safer_route_chosen = true
 	_safer_route_next = true
@@ -202,6 +227,7 @@ func step() -> BeatResolution:
 	var safer := _safer_route_next
 	_safer_route_next = false
 	var resolution := _resolver.resolve(state, beat, next_beat_index, safer)
+	_apply_escalation(beat, resolution)
 	resolution.state_after = state.snapshot()
 	next_beat_index += 1
 	resolutions.append(resolution)
@@ -215,6 +241,16 @@ func step() -> BeatResolution:
 	elif beat.is_rest():
 		_open_window(DecisionWindow.Kind.REST, next_beat_index)
 	return resolution
+
+
+## Major challenge rule (Shifting Seracs): a hazard that hit makes every
+## later hazard in the section hit harder.
+func _apply_escalation(beat: BeatDefinition, resolution: BeatResolution) -> void:
+	if not beat.has_hazard() or resolution.hazard_avoided:
+		return
+	var add := CruxRule.escalation(route.rules)
+	if add > 0:
+		state.hazard_bonus += add
 
 
 ## Resolves every remaining beat and returns the result.
@@ -231,6 +267,7 @@ func _finish(completed: bool, reason: String) -> void:
 	result.completed = completed
 	result.failure_reason = reason
 	result.beats_resolved = resolutions.size()
+	result.major_challenge = route.is_major_challenge()
 	if completed:
 		status = Status.COMPLETED
 		# PROPOSAL: completion points also use the current multiplier.

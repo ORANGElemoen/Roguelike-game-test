@@ -3,6 +3,9 @@
 [ext_resource type="Script" path="res://scripts/expedition/act_definition.gd" id="1_cg70s"]
 [ext_resource type="Script" path="res://scripts/data/route_definition.gd" id="2_1q6av"]
 [ext_resource type="Script" path="res://scripts/expedition/weather_definition.gd" id="3_pbsnw"]
+[ext_resource type="Script" path="res://scripts/expedition/crux_rule.gd" id="9_cruxrule"]
+[ext_resource type="Resource" path="res://resources/expedition/crux_rules/shifting_seracs.tres" id="9_crux1"]
+[ext_resource type="Resource" path="res://resources/expedition/crux_rules/bitter_cold.tres" id="9_crux2"]
 
 [sub_resource type="Resource" id="Resource_vlga1"]
 script = ExtResource("3_pbsnw")
@@ -46,6 +49,7 @@ name_adjectives = PackedStringArray("Frozen", "Blue", "Glass", "Hollow", "Groani
 name_features = PackedStringArray("Serac", "Icefall", "Couloir", "Ice Wall", "Snow Bridge", "Crevasse", "Ice Step")
 crux_name = "The Great Icefall"
 crux_description = "A frozen river of ice towers and crevasses: the hardest climb of the glacier."
+crux_rules = Array[ExtResource("9_cruxrule")]([ExtResource("9_crux1"), ExtResource("9_crux2")])
 rock_color = Color(0.49803922, 0.62352943, 0.70980394, 1)
 rock_dark_color = Color(0.24705882, 0.3529412, 0.4392157, 1)
 cover_color = Color(0.8627451, 0.90588236, 0.93333334, 1)

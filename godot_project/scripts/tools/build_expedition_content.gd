@@ -191,6 +191,7 @@ func _act_lower_slopes() -> ActDefinition:
 	a.name_features = PackedStringArray(["Ridge", "Slab", "Buttress", "Gully", "Chimney", "Wall", "Arete", "Spur"])
 	a.crux_name = "The Old Buttress"
 	a.crux_description = "The great rock buttress between the slopes and the glacier: the hardest climb of the act."
+	a.crux_rules = _crux_rules(["pumped_forearms","one_way_up"])
 	a.rock_color = Color("c98a55")
 	a.rock_dark_color = Color("7a4a2c")
 	a.cover_color = Color("4f6b38")
@@ -225,6 +226,7 @@ func _act_glacier() -> ActDefinition:
 	a.name_features = PackedStringArray(["Serac", "Icefall", "Couloir", "Ice Wall", "Snow Bridge", "Crevasse", "Ice Step"])
 	a.crux_name = "The Great Icefall"
 	a.crux_description = "A frozen river of ice towers and crevasses: the hardest climb of the glacier."
+	a.crux_rules = _crux_rules(["shifting_seracs","bitter_cold"])
 	a.rock_color = Color("7f9fb5")
 	a.rock_dark_color = Color("3f5a70")
 	a.cover_color = Color("dce7ee")
@@ -259,6 +261,7 @@ func _act_summit_ridge() -> ActDefinition:
 	a.name_features = PackedStringArray(["Ridge", "Step", "Traverse", "Spine", "Notch", "Crest", "Tower"])
 	a.crux_name = "The Summit"
 	a.crux_description = "The final push along the ridge to the top of the mountain. Complete it to win the expedition."
+	a.crux_rules = _crux_rules(["thin_air","final_pitch"])
 	a.rock_color = Color("8a8790")
 	a.rock_dark_color = Color("4a4650")
 	a.cover_color = Color("e9edf1")
@@ -267,3 +270,11 @@ func _act_summit_ridge() -> ActDefinition:
 	a.ground_color = Color(0.90, 0.92, 0.95)
 	a.snowfall = 0.7
 	return a
+
+
+## The major challenge's rules (resources/expedition/crux_rules), made by hand.
+func _crux_rules(ids: Array) -> Array[CruxRule]:
+	var out: Array[CruxRule] = []
+	for id in ids:
+		out.append(load("res://resources/expedition/crux_rules/%s.tres" % id))
+	return out

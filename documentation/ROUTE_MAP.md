@@ -33,7 +33,7 @@ Route points:
 | Technical climb | 5 to 7 moves with more hard moves, hazards +4 Grip, points and completion bonus x1.4. |
 | Rest camp | +30 Grip, +60 Stamina (capped). |
 | Supply cache | **PROPOSAL**: +20 Supplies (decision 16, for shops later), +15 Grip, +30 Stamina. |
-| Major challenge | The act's crux: 9 or 10 moves, completion bonus x2.5. |
+| Major challenge | The act's crux, like a boss: 9 or 10 moves, completion bonus x2.5, hazards +4 Grip, two special rules per act and a reward one tier better. See "Major challenges" in DESIGN_DECISIONS.md. |
 | Event ("?") | A short story and two or three choices (cards, Supplies, Grip, Stamina, points; some are gambles). Can't make you fall. About 1.6 per act. See "Map events" in DESIGN_DECISIONS.md. |
 | Trader | Spend Supplies on six cards, two of each kind (50, 75 or 110 by rarity, one card 30 to 50% off), or a hot meal (40: +25 Grip, +40 Stamina). At least one per act. See "Traders" in DESIGN_DECISIONS.md. |
 
@@ -48,7 +48,7 @@ Route points:
 
 The library already gives over 150,000 different move sequences before names, rows and weather. Adding one piece or one pattern multiplies that, with no code.
 
-**The test climb.** The simulation has no randomness, so every generated section is climbed once by the real `EncounterRunner` before it's offered: no cards, no choices, from the act's test Grip and Stamina (55, 72 and 82; +20 for a crux, capped at 100). A section that falls is rebuilt from a new seed, 6% easier each time. Every section on the map has passed. The test Grip is also a difficulty dial: the higher it is, the harder a section may be and still pass, so Acts II and III were raised from 60 and 65 in the balance pass.
+**The test climb.** The simulation has no randomness, so every generated section is climbed once by the real `EncounterRunner` before it's offered: no cards, no choices, from the act's test Grip and Stamina (55, 72 and 82). A major challenge is climbed with every hazard answered instead, from 15 more (capped at 100), so ignoring its hazards can kill you. A section that falls is rebuilt from a new seed, 6% easier each time. Every section on the map has passed. The test Grip is also a difficulty dial: the higher it is, the harder a section may be and still pass, so Acts II and III were raised from 60 and 65 in the balance pass.
 
 **PROPOSAL:** generated moves cost about two thirds of the Grip of the hand-made Broken Ridge, because Grip now carries across 12 to 16 sections. Hazards keep their full damage, so hazard choices decide most of a run.
 
@@ -112,10 +112,13 @@ The autopilot used to take the first or a random reward card and drop it into th
 
 Rewards and traders now offer cards you already have, and the autopilots merge them into "+" cards. Same 100 seeds: careful + best card summits 51% (was 48%), misses 23% of targets (was 35%) and averages 37,067 points (was 23,357). Careful + first card 47% (was 37%), careful + random card 45% (was 42%), sloppy + random 30% (was 29%), careful without rewards 41% (unchanged). Rewards now clearly pay off, mostly in score.
 
+### Major challenges (22 December 2026)
+
+Each act's crux now has two special rules, harder hazards, a test climb that assumes you answer its hazards, and a better reward (details in DESIGN_DECISIONS.md, "Major challenges"). Same 200 seeds (main with map events): careful + best card summits 48% (was 57%), careful + first card 49% (51%), careful + random card 53% (54%), sloppy + random card 23% (34%), careful without rewards 43% (48%). Falls on a major challenge: careful 5 to 10 runs in 200 (was 0), sloppy 24 (was 6).
+
 ### Next steps (not built)
 
 - **Spending Supplies** beyond the trader: removing a card or a rescue (upgrades now come from duplicate cards).
-- **Major challenges** hardly ever end a run, since an all-rest-camp row comes right before each one. Options: a different row before the crux, or a harder crux test climb (its +20 test bonus is fixed in `EncounterGenerator.passes_test_climb`).
 - **The autopilot** only plays Calculated Risk and the safer route. A smarter one (Last Push, Emergency Supplies, choosing rewards by value) would show how much skill can add.
 - **A human playtest** of the new numbers: people misjudge more than the careful autopilot and less than the sloppy one, maybe.
 

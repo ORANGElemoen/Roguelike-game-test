@@ -4,6 +4,9 @@
 [ext_resource type="Script" path="res://scripts/data/route_definition.gd" id="2_j5uuy"]
 [ext_resource type="Resource" path="res://resources/encounters/broken_ridge.tres" id="3_g2xxa"]
 [ext_resource type="Script" path="res://scripts/expedition/weather_definition.gd" id="4_6d31e"]
+[ext_resource type="Script" path="res://scripts/expedition/crux_rule.gd" id="9_cruxrule"]
+[ext_resource type="Resource" path="res://resources/expedition/crux_rules/pumped_forearms.tres" id="9_crux1"]
+[ext_resource type="Resource" path="res://resources/expedition/crux_rules/one_way_up.tres" id="9_crux2"]
 
 [sub_resource type="Resource" id="Resource_tagoq"]
 script = ExtResource("4_6d31e")
@@ -44,5 +47,6 @@ name_adjectives = PackedStringArray("Broken", "Crumbling", "Mossy", "Sunlit", "S
 name_features = PackedStringArray("Ridge", "Slab", "Buttress", "Gully", "Chimney", "Wall", "Arete", "Spur")
 crux_name = "The Old Buttress"
 crux_description = "The great rock buttress between the slopes and the glacier: the hardest climb of the act."
+crux_rules = Array[ExtResource("9_cruxrule")]([ExtResource("9_crux1"), ExtResource("9_crux2")])
 rock_dark_color = Color(0.47843137, 0.2901961, 0.17254902, 1)
 cover_color = Color(0.30980393, 0.41960785, 0.21960784, 1)

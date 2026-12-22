@@ -71,6 +71,11 @@ extends Resource
 @export var crux_name: String = ""
 @export_multiline var crux_description: String = ""
 
+@export_group("Major challenge")
+## The crux's special rules, like a boss fight's (see "Major challenges" in
+## DESIGN_DECISIONS.md).
+@export var crux_rules: Array[CruxRule] = []
+
 @export_group("Look")
 ## Map and climbing-view colours.
 @export var rock_color: Color = Color("c98a55")

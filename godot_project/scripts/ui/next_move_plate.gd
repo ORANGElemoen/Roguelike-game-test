@@ -4,6 +4,8 @@ extends Control
 ## costs and points. Small on purpose so the mountain stays the focus.
 
 var _beat: BeatDefinition
+## Extra Grip the hazard costs now (a major challenge rule).
+var _hazard_bonus: int = 0
 var _show: float = 1.0:
 	set(v):
 		_show = v
@@ -15,8 +17,9 @@ func _ready() -> void:
 	size = Vector2(300, 64)
 
 
-func show_beat(beat: BeatDefinition) -> void:
+func show_beat(beat: BeatDefinition, hazard_bonus: int = 0) -> void:
 	_beat = beat
+	_hazard_bonus = hazard_bonus
 	visible = beat != null
 	queue_redraw()
 
@@ -56,7 +59,7 @@ func _draw() -> void:
 		x = _chip(x, y, HudIcon.Kind.STAMINA, "-%d" % _beat.stamina_cost, UIStyle.STAMINA)
 		x = _chip(x, y, HudIcon.Kind.GRIP, "-%d" % _beat.grip_cost, UIStyle.GRIP)
 		if _beat.has_hazard():
-			x = _chip(x, y, HudIcon.Kind.HAZARD, "-%d if unprepared" % _beat.hazard_severity, UIStyle.BAD)
+			x = _chip(x, y, HudIcon.Kind.HAZARD, "-%d if unprepared" % (_beat.hazard_severity + _hazard_bonus), UIStyle.BAD)
 		x = _chip(x, y, HudIcon.Kind.SCORE, "%d pts" % _beat.base_points, UIStyle.SANDSTONE_LIGHT)
 
 

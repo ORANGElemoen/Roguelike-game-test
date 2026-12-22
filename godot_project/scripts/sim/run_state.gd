@@ -29,6 +29,9 @@ var hazard_wards: int = 0
 ## Multiplies the points of the next movement after its card pass (Last Push).
 ## Resets to 1 once a movement uses it.
 var next_move_points_factor: float = 1.0
+## Extra Grip every hazard costs when it hits, for this section only (a
+## major challenge's Shifting Seracs raises it after each hit).
+var hazard_bonus: int = 0
 
 
 func _init(p_max_grip: int = 100, p_max_stamina: int = 100) -> void:
@@ -105,6 +108,7 @@ func copy() -> RunState:
 	c.consecutive_successes = consecutive_successes
 	c.hazard_wards = hazard_wards
 	c.next_move_points_factor = next_move_points_factor
+	c.hazard_bonus = hazard_bonus
 	return c
 
 
@@ -118,4 +122,5 @@ func snapshot() -> Dictionary:
 		"consecutive": consecutive_successes,
 		"wards": hazard_wards,
 		"points_factor": next_move_points_factor,
+		"hazard_bonus": hazard_bonus,
 	}

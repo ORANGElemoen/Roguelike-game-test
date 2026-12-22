@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CruxRule" format=3]
+
+[ext_resource type="Script" path="res://scripts/expedition/crux_rule.gd" id="1_rule"]
+
+[resource]
+script = ExtResource("1_rule")
+id = &"final_pitch"
+display_name = "The Final Pitch"
+description = "The last three moves score double points, and their hazards hit half again as hard."
+short_text = "Last 3: x2 pts"
+final_moves = 3
+final_hazard_factor = 1.5
+final_points_factor = 2.0

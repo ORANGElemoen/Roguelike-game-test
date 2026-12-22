@@ -13,6 +13,13 @@ extends Resource
 @export var beats: Array[BeatDefinition] = []
 ## Points (before the multiplier) for completing the whole section.
 @export var completion_points: int = 100
+## A major challenge's special rules (CruxRule), copied from its act. Empty
+## for every other section.
+@export var rules: Array[CruxRule] = []
+
+
+func is_major_challenge() -> bool:
+	return not rules.is_empty()
 
 
 func beat_count() -> int:

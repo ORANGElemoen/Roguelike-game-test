@@ -20,6 +20,8 @@ extends RefCounted
 ##   the passive row (Orange's playtest, 21 Dec 2026).
 ## - Supplies: 15 + 1 per 25 points scored, +10 Strong, +25 Outstanding.
 ## - A failed section offers nothing (a fall ends the expedition).
+## - An act's major challenge gives one tier better (Steady -> Strong ->
+##   Outstanding), like a boss's loot.
 
 const CARDS_OFFERED := 3
 const STRONG_SCORE := 400
@@ -58,6 +60,14 @@ const OUTSTANDING_TARGET_RATIO := 1.25
 
 
 static func tier_for_result(result: EncounterResult) -> RewardOffer.Tier:
+	var tier := _base_tier(result)
+	# A major challenge is the act's boss: its reward is one tier better.
+	if result.major_challenge and tier != RewardOffer.Tier.OUTSTANDING:
+		tier = RewardOffer.Tier.OUTSTANDING if tier == RewardOffer.Tier.STRONG else RewardOffer.Tier.STRONG
+	return tier
+
+
+static func _base_tier(result: EncounterResult) -> RewardOffer.Tier:
 	if result.target_points <= 0:
 		return tier_for_score(result.score_gained)
 	var ratio := result.target_ratio()
