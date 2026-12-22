@@ -22,6 +22,8 @@ func _initialize() -> void:
 	GameSettings.path = "user://test_flow_settings.cfg"
 	TutorialProgress.path = "user://test_flow_tutorial.cfg"
 	PlayerProfile.path = "user://test_flow_profile.json"
+	# Stories have their own tests; elsewhere they would wait for a key.
+	StoryScene.auto_skip = true
 	_run.call_deferred()
 
 
@@ -39,6 +41,9 @@ func _run() -> void:
 		"progress_opens_from_the_menu_and_esc_goes_back",
 		"with_unlocks_start_run_offers_grade_and_kit",
 		"a_finished_run_is_recorded_and_the_end_screen_lists_unlocks",
+		"the_opening_plays_on_the_first_start_run",
+		"a_fall_is_sent_down_before_the_end_screen",
+		"junes_pages_open_from_progress",
 	]:
 		_total += 1
 		_scenario = name
@@ -47,6 +52,7 @@ func _run() -> void:
 		PlayerProfile.delete()
 		await _start()
 		await call(name)
+		StoryScene.auto_skip = true
 		await _stop()
 		if failures.size() == before:
 			print("  PASS  menu::%s" % name)
@@ -536,3 +542,72 @@ func _frames(n: int) -> void:
 func _check(condition: bool, message: String) -> void:
 	if not condition:
 		failures.append("%s: %s" % [_scenario, message])
+
+
+## The first Start run plays the opening (June's note and the watch) before
+## the run; Enter turns the panels, and it's only shown once.
+func the_opening_plays_on_the_first_start_run() -> void:
+	StoryScene.auto_skip = false
+	_check(not shell.profile.opening_seen, "a new profile hasn't seen it")
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(shell.story.is_open() and shell.story.index == 0, "the opening shows")
+	_check(shell.game == null, "the run waits for it")
+	for i in LoreText.OPENING.size() - 1:
+		shell.story.handle_key(KEY_ENTER)
+	_check(shell.story.index == LoreText.OPENING.size() - 1, "Enter turns the panels")
+	shell.story.handle_key(KEY_LEFT)
+	_check(shell.story.index == LoreText.OPENING.size() - 2, "← goes back one")
+	shell.story.handle_key(KEY_ENTER)
+	shell.story.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(not shell.story.is_open(), "the last Enter closes it")
+	_check(shell.game != null, "then the run starts")
+	_check(shell.profile.opening_seen, "it's marked as seen")
+
+
+## A fall shows Jeff waking at the Sent-Down Inn, then the end screen.
+func a_fall_is_sent_down_before_the_end_screen() -> void:
+	shell.profile.opening_seen = true
+	StoryScene.auto_skip = false
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(3)
+	if shell.game == null:
+		_check(false, "the run starts")
+		return
+	var e := shell.game.expedition
+	e.grip = 1
+	e.stamina = 1
+	await _enter_first_climb()
+	await _play_until(func() -> bool: return shell.story.is_open() or shell.end_screen.is_open())
+	_check(shell.story.is_open(), "the sent-down scene shows")
+	_check(String(shell.story.current().get("text", "")).contains("Sent-Down Inn"), "Jeff wakes at the inn")
+	_check(not shell.end_screen.is_open(), "the end screen waits")
+	shell.story.handle_key(KEY_ESCAPE)
+	await _frames(3)
+	_check(shell.end_screen.is_open() and shell.end_screen.title == LoreText.FALL_TITLE, "then SENT DOWN")
+	_check(shell.end_screen.lore_line.begins_with("Mags"), "with a line from Mags")
+
+
+## Progress → R opens June's pages; a read page opens as a story page,
+## a blank one doesn't.
+func junes_pages_open_from_progress() -> void:
+	shell.profile.pages_read.assign([0])
+	shell.open_progress()
+	await _frames(3)
+	shell.progress.handle_key(KEY_R)
+	await _frames(2)
+	_check(shell.register_book.is_open(), "R opens June's pages")
+	_check(shell.register_book.selected == 0 and shell.register_book.pages_read() == 1, "the first page is read")
+	StoryScene.auto_skip = false
+	shell.register_book.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(shell.story.is_open() and String(shell.story.current().get("kind", "")) == "page", "Enter reads the page")
+	shell.story.skip()
+	await _frames(2)
+	shell.register_book.handle_key(KEY_DOWN)
+	shell.register_book.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(not shell.story.is_open(), "a blank page doesn't open")
+	shell.register_book.handle_key(KEY_ESCAPE)
+	_check(not shell.register_book.is_open(), "Esc closes it")

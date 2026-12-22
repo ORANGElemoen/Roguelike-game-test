@@ -49,6 +49,10 @@ var coach: TutorialCoach
 var profile: PlayerProfile
 var run_setup: RunSetupPanel
 var progress: ProgressPanel
+## The story: panels for the opening, the summit register and being sent
+## down, and June's pages from the Progress screen.
+var story: StoryScene
+var register_book: RegisterBook
 ## How to play was opened from the pause menu (go back there on close).
 var _how_to_from_pause: bool = false
 ## Settings was opened from the pause menu (go back there on close).
@@ -109,7 +113,13 @@ func _ready() -> void:
 	overlay.add_child(run_setup)
 	progress = ProgressPanel.new()
 	progress.closed.connect(_on_menu_panel_closed)
+	progress.register_requested.connect(open_register)
 	overlay.add_child(progress)
+	register_book = RegisterBook.new()
+	register_book.page_requested.connect(func(g: int) -> void:
+		story.play([LoreText.page_panel(g), {"art": &"juniper_house_reading", "text": LoreText.JUNE_REPLIES[g]}]))
+	register_book.opening_requested.connect(func() -> void: story.play(LoreText.opening_panels()))
+	overlay.add_child(register_book)
 	confirm = ConfirmPanel.new()
 	overlay.add_child(confirm)
 	settings = SettingsPanel.new()
@@ -118,6 +128,8 @@ func _ready() -> void:
 	coach = TutorialCoach.new()
 	coach.shell = self
 	overlay.add_child(coach)
+	story = StoryScene.new()
+	overlay.add_child(story)
 	get_viewport().size_changed.connect(_place_plaque)
 	show_menu()
 	for a in OS.get_cmdline_user_args():
@@ -137,6 +149,10 @@ func _ready() -> void:
 			var prcap: Node = load("res://scripts/debug/progress_capture.gd").new()
 			prcap.set("out_dir", a.trim_prefix("--capture-progress="))
 			add_child(prcap)
+		elif a.begins_with("--capture-story="):
+			var scap: Node = load("res://scripts/debug/story_capture.gd").new()
+			scap.set("out_dir", a.trim_prefix("--capture-story="))
+			add_child(scap)
 		elif a.begins_with("--capture-guide-pictures="):
 			var pcap: Node = load("res://scripts/debug/guide_picture_capture.gd").new()
 			pcap.set("out_dir", a.trim_prefix("--capture-guide-pictures="))
@@ -187,6 +203,11 @@ func _on_start() -> void:
 		menu.accepting_input = true
 		if not yes:
 			return
+	if not profile.opening_seen:
+		menu.accepting_input = false
+		await story.play(LoreText.opening_panels())
+		profile.see_opening()
+		menu.accepting_input = true
 	if profile.has_choices():
 		open_run_setup()
 		return
@@ -208,6 +229,11 @@ func open_run_setup() -> void:
 func _on_run_setup_confirmed(grade: int, kit: StringName) -> void:
 	profile.remember_setup(grade, kit)
 	start_new_run(-1, grade, kit)
+
+
+## June's register pages, from the Progress screen.
+func open_register() -> void:
+	register_book.open_for(profile)
 
 
 func open_progress() -> void:
@@ -308,7 +334,16 @@ func _on_expedition_ended(e: ExpeditionState) -> void:
 	var unlocked := profile.record_run(e)
 	game.map_screen.accepting_input = false
 	game.map_screen.end_panel.visible = false
-	end_screen.show_run(e, stats if stats != null else RunStats.begin(e), unlocked)
+	var run_stats := stats if stats != null else RunStats.begin(e)
+	if e.status == ExpeditionState.Status.WON:
+		var first := profile.pages_read.is_empty()
+		var new_page := profile.read_page(e.grade)
+		await story.play(LoreText.summit_panels(e.grade, new_page, first))
+	else:
+		await story.play([LoreText.SENT_DOWN])
+	if game == null or game.expedition != e:
+		return
+	end_screen.show_run(e, run_stats, unlocked)
 
 
 ## Writes the run (on every stop on the map).
@@ -352,6 +387,8 @@ func _map_idle() -> bool:
 	if pause_menu.is_open() or settings.is_open() or end_screen.is_open() or confirm.is_open():
 		return false
 	if how_to.is_open() or coach.is_showing():
+		return false
+	if story != null and story.is_open():
 		return false
 	return game.map_screen.is_inside_tree() and game.map_screen.accepting_input
 

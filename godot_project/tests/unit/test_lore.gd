@@ -47,3 +47,34 @@ func test_every_act_has_an_intro() -> void:
 func test_a_fall_is_sent_down() -> void:
 	assert_eq(LoreText.FALL_TITLE, "SENT DOWN")
 	assert_true((LoreText.FALL_REASON % ["The Old Buttress", "Grip ran out."]).begins_with("Sent down from The Old Buttress."), "the reason says where")
+
+
+func test_a_summit_brings_back_that_grades_page() -> void:
+	var panels := LoreText.summit_panels(3, true, false)
+	assert_eq(panels.size(), 4)
+	assert_eq(String(panels[1].kind), "page")
+	assert_true(String(panels[1].text).begins_with("1974"), "the Grade 3 page")
+	assert_eq(String(panels[3].text), LoreText.JUNE_REPLIES[3])
+	assert_eq(String(LoreText.summit_panels(0, true, true)[0].text), LoreText.REGISTER_FIRST)
+	assert_eq(LoreText.summit_panels(3, false, false).size(), 1, "no new page: one short note")
+
+
+func test_every_page_has_a_reply_and_a_year() -> void:
+	assert_eq(LoreText.PAGES.size(), LoreText.PAGE_YEARS.size())
+	assert_eq(LoreText.JUNE_REPLIES.size(), LoreText.PAGES.size())
+	for g in LoreText.PAGES.size():
+		assert_true(String(LoreText.PAGES[g]).begins_with(str(LoreText.PAGE_YEARS[g])), "page %d starts with its year" % g)
+
+
+func test_the_profile_remembers_the_story() -> void:
+	var old_path := PlayerProfile.path
+	PlayerProfile.path = "user://test_lore_profile.json"
+	var p := PlayerProfile.new()
+	assert_true(p.read_page(2), "a new page")
+	assert_false(p.read_page(2), "the same page again")
+	p.opening_seen = true
+	var q := PlayerProfile.new()
+	q.from_dict(p.to_dict())
+	assert_true(q.opening_seen and q.has_read_page(2) and not q.has_read_page(1), "saved and loaded")
+	PlayerProfile.delete()
+	PlayerProfile.path = old_path

@@ -12,10 +12,15 @@ extends ArtScreen
 ## (MenuArt.layer_point), so it stays on the mountain at any window shape
 ## and moves with the parallax.
 ##
-## Keys: ← → (or ↑ ↓) step through the flags and stars, Esc or Enter back.
+## Keys: ← → (or ↑ ↓) step through the flags and stars, R June's pages,
+## Esc or Enter back.
+
+signal register_requested
 
 var profile: PlayerProfile
 var back_button: MenuPlaque
+## June's register pages (RegisterBook).
+var register_button: MenuPlaque
 ## [goal, reward, reached] for each milestone, in Unlocks order.
 var rows: Array = []
 ## [label, value, HudIcon.Kind] down the left side.
@@ -84,7 +89,7 @@ func _build() -> void:
 	_reward_holder = Control.new()
 	_reward_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_note.add_child(_reward_holder)
-	_hint = UIStyle.label(self, "Point at a flag or a star   ·   ← → step through   ·   Esc back", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_hint = UIStyle.label(self, "Point at a flag or a star   ·   ← → step through   ·   R June's pages   ·   Esc back", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	back_button = MenuPlaque.new()
 	back_button.text = "BACK"
 	back_button.subtitle = "Esc"
@@ -94,6 +99,13 @@ func _build() -> void:
 		MenuSounds.play(&"back")
 		close())
 	add_child(back_button)
+	register_button = MenuPlaque.new()
+	register_button.text = "JUNE'S PAGES"
+	register_button.subtitle = "R"
+	register_button.pressed.connect(func() -> void:
+		MenuSounds.play(&"click")
+		register_requested.emit())
+	add_child(register_button)
 	for m in Unlocks.MILESTONES:
 		if m.id == &"summit_grade_3":
 			_star_milestone = m
@@ -108,7 +120,7 @@ func _update_hints() -> void:
 		_hint.text = "%s step through the flags and stars   ·   %s back" % [InputMode.pad_name("dpad"), InputMode.pad_name("back")]
 		back_button.subtitle = InputMode.pad_name("back")
 	else:
-		_hint.text = "Point at a flag or a star   ·   ← → step through   ·   Esc back"
+		_hint.text = "Point at a flag or a star   ·   ← → step through   ·   R June's pages   ·   Esc back"
 		back_button.subtitle = "Esc"
 
 
@@ -157,6 +169,8 @@ func _layout() -> void:
 	var x := maxf(48.0, size.x * 0.06)
 	back_button.size = Vector2(250 * k, 54 * k)
 	back_button.position = Vector2(x, size.y - 54 * k - 44)
+	register_button.size = Vector2(250 * k, 54 * k)
+	register_button.position = back_button.position + Vector2(back_button.size.x + 14 * k, 0)
 	_hint.position = Vector2(x, size.y - 30)
 	_shade.queue_redraw()
 	_left.queue_redraw()
@@ -697,6 +711,8 @@ func handle_key(keycode: Key) -> void:
 	match keycode:
 		KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			back_button.press()
+		KEY_R:
+			register_button.press()
 		KEY_RIGHT, KEY_DOWN:
 			select(posmod(selected + 1, _item_count()))
 		KEY_LEFT, KEY_UP:

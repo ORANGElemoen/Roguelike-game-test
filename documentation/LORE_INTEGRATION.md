@@ -1,6 +1,6 @@
 # Bringing the lore into the game
 
-Planned 22 December 2026, from [LORE.md](LORE.md). Phase 1 (words) is built: every line lives in `godot_project/scripts/lore/lore_text.gd`; the live, editable copy is the Claude Doc of the same name.
+Planned 22 December 2026, from [LORE.md](LORE.md). Phases 1 (words) and 2 (story moments) are built: every line lives in `godot_project/scripts/lore/lore_text.gd`, the scenes in `scripts/lore/story_scene.gd`, and painted story pictures go in `godot_project/assets/ui/story/` under the file names below; the live, editable copy is the Claude Doc of the same name.
 
 The story goes in through words first, then story moments at the summit and after a fall, then characters and finally Orange’s art. Each phase is playable on its own.
 
