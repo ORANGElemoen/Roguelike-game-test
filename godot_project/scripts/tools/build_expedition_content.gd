@@ -123,6 +123,8 @@ func _pieces() -> Array[BeatPiece]:
 	out.append(_piece(_rest("wind_notch", "Wind Notch", "A gap in the ridge, out of the wind for a moment.", 18, 12), R.REST, "ridge"))
 	out.append(_piece(_move("summit_tower", "Summit Tower", "The last tower of rock and ice. Everything you have left.", 22, 12, 12, 80, true, true, 75), R.CRUX | R.FINISH, "ridge"))
 	out.append(_piece(_move("final_crest", "Final Crest", "Up the last crest into the light.", 18, 10, 10, 60, true, true, 75), R.FINISH, "ridge"))
+	# Draining, Rattling and Numbing hazards (22 Dec 2026).
+	out.append_array(preload("res://scripts/tools/add_hazard_kinds.gd").pieces())
 	return out
 
 
@@ -190,7 +192,7 @@ func _act_lower_slopes() -> ActDefinition:
 	a.name_adjectives = PackedStringArray(["Broken", "Crumbling", "Mossy", "Sunlit", "Split", "Red", "Pine", "Hollow", "Weathered", "Leaning"])
 	a.name_features = PackedStringArray(["Ridge", "Slab", "Buttress", "Gully", "Chimney", "Wall", "Arete", "Spur"])
 	a.crux_name = "The Old Buttress"
-	a.crux_description = "The great rock buttress between the slopes and the glacier: the hardest climb of the act."
+	a.crux_description = "A wall of old grey rock across the mountain, like a bouncer at a club door. There is no way round it, only up: the hardest climb of the act."
 	a.crux_rules = _crux_rules(["pumped_forearms","one_way_up"])
 	a.rock_color = Color("c98a55")
 	a.rock_dark_color = Color("7a4a2c")
@@ -225,7 +227,7 @@ func _act_glacier() -> ActDefinition:
 	a.name_adjectives = PackedStringArray(["Frozen", "Blue", "Glass", "Hollow", "Groaning", "Shattered", "Silent", "Pale"])
 	a.name_features = PackedStringArray(["Serac", "Icefall", "Couloir", "Ice Wall", "Snow Bridge", "Crevasse", "Ice Step"])
 	a.crux_name = "The Great Icefall"
-	a.crux_description = "A frozen river of ice towers and crevasses: the hardest climb of the glacier."
+	a.crux_description = "A frozen river of ice towers and crevasses, tipped on its end. Grandad Arthur said to answer every point it makes, as it comes, calmly."
 	a.crux_rules = _crux_rules(["shifting_seracs","bitter_cold"])
 	a.rock_color = Color("7f9fb5")
 	a.rock_dark_color = Color("3f5a70")
@@ -260,7 +262,7 @@ func _act_summit_ridge() -> ActDefinition:
 	a.name_adjectives = PackedStringArray(["Knife", "Windswept", "Cloud", "Corniced", "Last", "Thin", "Storm", "Frost"])
 	a.name_features = PackedStringArray(["Ridge", "Step", "Traverse", "Spine", "Notch", "Crest", "Tower"])
 	a.crux_name = "The Summit"
-	a.crux_description = "The final push along the ridge to the top of the mountain. Complete it to win the expedition."
+	a.crux_description = "The final push along the ridge to the top of Old Tally, where the summit register waits. Complete it to win the expedition."
 	a.crux_rules = _crux_rules(["thin_air","final_pitch"])
 	a.rock_color = Color("8a8790")
 	a.rock_dark_color = Color("4a4650")

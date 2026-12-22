@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_8gus6"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_7sa7w"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_w3imv"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_rtosg"]
+[ext_resource type="Script" path="res://scripts/cards/effects/add_points_per_resource_effect.gd" id="5_7w78j"]
+
+[sub_resource type="Resource" id="Resource_0h213"]
+script = ExtResource("5_7w78j")
+source = 3
+amount = 5
+step = 1
+
+[sub_resource type="Resource" id="Resource_dbjn1"]
+script = ExtResource("3_w3imv")
+effects = Array[ExtResource("1_8gus6")]([SubResource("Resource_0h213")])
+
+[resource]
+script = ExtResource("2_7sa7w")
+id = &"pitch_by_pitch"
+display_name = "Pitch by Pitch"
+description = "A success: +5 points for each success in a row."
+triggers = Array[ExtResource("3_w3imv")]([SubResource("Resource_dbjn1")])

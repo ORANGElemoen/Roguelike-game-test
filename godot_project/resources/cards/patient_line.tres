@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_id1vq"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_pop7r"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_ah7gu"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_j7pcp"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/beat_flag_condition.gd" id="5_2lc8f"]
+[ext_resource type="Script" path="res://scripts/cards/effects/multiply_pending_points_effect.gd" id="6_hvjrp"]
+
+[sub_resource type="Resource" id="Resource_t1ejq"]
+script = ExtResource("5_2lc8f")
+
+[sub_resource type="Resource" id="Resource_278nh"]
+script = ExtResource("6_hvjrp")
+
+[sub_resource type="Resource" id="Resource_417qi"]
+script = ExtResource("3_ah7gu")
+event_type = 19
+conditions = Array[ExtResource("4_j7pcp")]([SubResource("Resource_t1ejq")])
+effects = Array[ExtResource("1_id1vq")]([SubResource("Resource_278nh")])
+
+[resource]
+script = ExtResource("2_pop7r")
+id = &"patient_line"
+display_name = "Patient Line"
+description = "When you take the safer route: x2 its points."
+rarity = 1
+triggers = Array[ExtResource("3_ah7gu")]([SubResource("Resource_417qi")])

@@ -116,7 +116,7 @@ func refresh() -> void:
 		_art.art_id = art_id
 		_art.position = Vector2(16, y)
 		# Painted pictures get a taller window; the code-drawn ones stay slim.
-		var art_h := 84.0 if CardArt.painted(art_id) != null and not slim_art else 58.0
+		var art_h := 84.0 if CardArt.image_for(art_id) != null and not slim_art else 58.0
 		_art.size = Vector2(W - 32, art_h)
 		y += art_h + 8.0
 	_sentence.visible = sentence != ""

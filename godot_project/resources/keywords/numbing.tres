@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="KeywordDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/keyword_definition.gd" id="1_kw"]
+
+[resource]
+script = ExtResource("1_kw")
+id = &"numbing"
+title = "Numbing"
+words = PackedStringArray("Numbing")
+text = "A hazard that takes half its damage in Grip and makes you Numb."
+color = Color(0.533, 0.682, 0.863, 1)

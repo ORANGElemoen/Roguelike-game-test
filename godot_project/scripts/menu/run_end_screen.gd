@@ -14,12 +14,15 @@ var stats_shown: bool = false
 var stat_rows: Array = []
 var headline: Array = []   # [label, value, colour]
 var sentence: String = ""
+## The story line under it: Mags after a fall, Jeff at the summit (LoreText).
+var lore_line: String = ""
 var cards_line: String = ""
 ## What this run unlocked (PlayerProfile.record_run), one line each.
 var unlock_lines: PackedStringArray = []
 var stats_button: MenuPlaque
 var done_button: MenuPlaque
 var _sentence: Label
+var _lore: Label
 var _cards: Label
 ## What the run unlocked, turning over one by one (UnlockReveal).
 var reveal: UnlockReveal
@@ -27,7 +30,7 @@ var _stats: Control
 var _focus: int = 1
 
 const W := 660.0
-const COLLAPSED_H := 300.0
+const COLLAPSED_H := 326.0
 const ROW_H := 30.0
 
 
@@ -37,6 +40,8 @@ func _build() -> void:
 	panel_size = Vector2(W, COLLAPSED_H)
 	_sentence = UIStyle.label(body, "", 17, UIStyle.CREAM, UIStyle.body_bold(), 0, W - 60)
 	_sentence.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lore = UIStyle.label(body, "", 15, UIStyle.SANDSTONE_LIGHT, UIStyle.body_bold(), 0, W - 60)
+	_lore.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_stats = Control.new()
 	_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stats.draw.connect(_draw_stats)
@@ -69,11 +74,13 @@ func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = []) -> void
 		unlock_lines.append("UNLOCKED  ·  %s" % String(u.get("text", "")))
 	reveal.set_items(unlocked)
 	won = e.status == ExpeditionState.Status.WON
-	title = "SUMMIT REACHED" if won else "YOU FELL"
+	title = LoreText.SUMMIT_TITLE if won else LoreText.FALL_TITLE
 	title_color = UIStyle.GOLD if won else UIStyle.BAD.lightened(0.15)
 	accent = UIStyle.GOLD if won else UIStyle.BAD
 	sentence = e.end_reason if e.end_reason != "" else ("You stood on the summit." if won else "The mountain won this time.")
 	_sentence.text = sentence
+	lore_line = LoreText.end_line(won, _end_act(e), e.seed)
+	_lore.text = lore_line
 	headline = [
 		["SCORE", UIStyle.thousands(e.score), UIStyle.GOLD],
 		["HEIGHT CLIMBED (METRES)", UIStyle.thousands(stats.height_climbed()), UIStyle.SANDSTONE_LIGHT],
@@ -135,7 +142,10 @@ func _layout_body() -> void:
 	var y := content_top() + 2.0
 	_sentence.position = Vector2(30, y)
 	_sentence.size = Vector2(W - 60, 26)
-	y += 44.0
+	y += 28.0
+	_lore.position = Vector2(30, y)
+	_lore.size = Vector2(W - 60, 22)
+	y += 42.0
 	# Headline numbers sit in the panel's own _draw at this y.
 	_headline_y = y
 	y += 86.0
@@ -236,3 +246,11 @@ func handle_key(keycode: Key) -> void:
 		KEY_LEFT, KEY_RIGHT, KEY_TAB, KEY_UP, KEY_DOWN:
 			_set_focus(1 - _focus)
 			MenuSounds.play(&"hover")
+
+
+## The act the run ended in (0 to 2): where the climber stood.
+func _end_act(e: ExpeditionState) -> int:
+	if e.map == null or e.current_id < 0:
+		return 0
+	var n: MapNode = e.map.node(e.current_id)
+	return n.act if n != null else 0

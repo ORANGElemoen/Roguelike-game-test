@@ -40,6 +40,10 @@ enum Rarity {
 @export var equipment_slot: EquipmentSlot = EquipmentSlot.NONE
 ## Passive behaviour: reactions to events, resolved left to right.
 @export var triggers: Array[CardTrigger] = []
+## Mirror Move: this card has no triggers of its own and copies the card to
+## its left in the passive row, firing in its own place (see CardManager).
+## The "+" version copies the "+" version of that card.
+@export var copies_left: bool = false
 
 @export_group("Active play")
 ## Bit flags for where an ACTIVE card can be played (DecisionWindow.Kind).

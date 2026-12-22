@@ -105,7 +105,7 @@ func _build() -> void:
 	_sale_tags.clear()
 	_notes.clear()
 	_hovered = -1
-	_title = UIStyle.label(self, "TRAVELLING TRADER", 30, UIStyle.CREAM, UIStyle.display_font(900), 6)
+	_title = UIStyle.label(self, LoreText.TRADER_TITLE, 30, UIStyle.CREAM, UIStyle.display_font(900), 6)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sub = UIStyle.label(self, "", 17, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -207,7 +207,7 @@ func _layout() -> void:
 
 
 func _refresh() -> void:
-	_sub.text = "You have %d Supplies. Buy what you like, then Next to go back to the mountain." % expedition.deck.supplies
+	_sub.text = "%s You have %d Supplies; buy what you like, then Next." % [LoreText.TRADER_GREETING, expedition.deck.supplies]
 	for i in stock.cards.size():
 		var card := stock.cards[i]
 		var why := stock.why_not_card(expedition.deck, i)
@@ -298,7 +298,7 @@ func _draw() -> void:
 ## The trader's stall, painted faintly behind everything so the screen has
 ## a place and a mood. Kept dim so card text and prices stay easy to read.
 func _draw_stall_backdrop() -> void:
-	var tex := CardArt.painted(&"trader_stall")
+	var tex := CardArt.image_for(&"trader_stall")
 	if tex == null:
 		return
 	var r := _frame.grow(-7)
@@ -457,7 +457,7 @@ class MealTile:
 			draw_polyline(PackedVector2Array([c + Vector2(x, -14), c + Vector2(x + 4, -22), c + Vector2(x - 2, -30), c + Vector2(x + 3, -38)]), Color(UIStyle.CREAM, 0.7), 2.0, true)
 		if flash_amount > 0.0:
 			draw_circle(c, 54, Color(1, 0.95, 0.8, 0.35 * flash_amount))
-		UIStyle.draw_text_centered(self, UIStyle.display_font(800), Vector2(SIZE.x * 0.5, 150), "HOT MEAL", 15, UIStyle.CREAM, 4)
+		UIStyle.draw_text_centered(self, UIStyle.display_font(800), Vector2(SIZE.x * 0.5, 150), LoreText.MEAL_TITLE, 15, UIStyle.CREAM, 4)
 		UIStyle.draw_text_centered(self, UIStyle.display_font(900), Vector2(SIZE.x * 0.5, 172), "EATEN" if eaten else "%d SUPPLIES" % price, 13, UIStyle.GOLD, 4)
 		if key_text != "":
 			var kw := UIStyle.keycap_width(key_text)

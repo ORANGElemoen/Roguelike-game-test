@@ -149,7 +149,7 @@ Proposed by Claude from decisions 17, 22, 26, 27, 31 and 32, and shared with Ora
 | Tier | On the map: from the section's points target (see "Points targets and slips"). Without a target (The Broken Ridge alone): score under 400 Steady, 400 to 799 Strong, 800+ Outstanding. Rarity odds common/uncommon/rare: 70/25/5, 55/35/10, 40/40/20. Outstanding always shows an uncommon or rare. |
 | Supplies | 15 + 1 per 25 points, +10 Strong, +25 Outstanding. |
 | Starter deck | Passive row: Dynamic Climber, Flow State, Summiteer's Watch, Chalk Up. Climbing deck: Calculated Risk, Adrenaline Rush, Last Push, Chalk Pause, Deep Breath, Rest Step, Emergency Supplies. |
-| Card pool | 35 cards: 13 techniques, 7 equipment, 15 active. Made only from existing effects. |
+| Card pool | 48 cards: 18 techniques, 11 equipment, 19 active (35 at first; 13 more in card batch 3, see "Hazard kinds and card batch 3"). |
 
 ## Points targets and slips (decided 21 December 2026)
 
@@ -290,3 +290,88 @@ Screenshots: `documentation/previews/act_cruxes` (remake with `scripts/debug/cru
 | Passive | 0% → 0% | 25 → 37 (almost all Act I) |
 
 What it means: a climber who answers hazards still gets through almost every major challenge (2 to 5% of runs end on one), and a sloppy one now falls on one in about one run in eight. The Summit is the hardest (most careful falls there), the Icefall punishes hazards you ignore, and the Old Buttress stays gentle enough for a first expedition. `scripts/tools/crux_report.gd` prints each act's crux from full Grip with no cards: Act I survives with hazards ignored, Acts II and III almost never do (2% and 4%), and with hazards answered they end on about 67, 36 and 24 Grip. Tried and set aside: Thin Air at x1.5 Stamina made the Summit fail its test climb even from full Grip.
+
+## Hazard kinds and card batch 3 (22 December 2026)
+
+From Orange's "Do all five" (timeline, 22 December 2026), item 3: more cards and hazards. All numbers are PROPOSALS for playtesting.
+
+### Hazard kinds
+
+Every hazard still pauses the climb first, and a ward (Calculated Risk, Brace, Read the Rock) or the safer route answers every kind the same way. An unprepared hit is always a slip: no points, no Momentum, combo and multiplier reset. What differs is what the hit takes (`BeatDefinition.hazard_kind`).
+
+| Kind | Unprepared hit | Hazards |
+| --- | --- | --- |
+| Grip (unchanged) | Its damage in Grip. | Loose Rock, Rockfall, Wet Slab, Brittle Ice, Hidden Crevasse, Falling Ice, Cornice, Gusting Wind, Rotten Snow |
+| **Draining** | Its damage in Stamina. Missing Stamina is paid in Grip, as always. | Midday Heat (Act I, Baking Wall), Altitude (Act III, Breathless Step) |
+| **Rattling** | Half its damage in Grip (rounded up) and all your Momentum. | Snagged Rope (Act I, Rope Drag), Spindrift (Act II, Spindrift Gully) |
+| **Numbing** | Half its damage in Grip and you go **Numb**: your next 2 movements each cost a quarter of its damage in extra Grip. A resting ledge clears it. | Verglas (Act II, Verglas Slab), Rime Ice (Act III, Rime-Coated Holds) |
+
+- Two new hazards per act join the beat library (`scripts/tools/add_hazard_kinds.gd`, safe to run again). They fill Hazard slots like the old ones, so about two in five hazards are now a new kind.
+- Weather and the act add to their damage as for any hazard. Every generated section still passes its no-cards test climb.
+- Previews stay exact: Numb and Paced are part of `RunState` and are copied into every forecast.
+- Where it shows: the "What's ahead" panel names the kind and says what a hit does; the map's route list and the next-move plate say "-9 Grip, Numb" and so on; the top HUD shows a chip while you're Numb or Paced.
+
+### Keywords
+
+Card and panel text uses these words exactly. Each one except Paced has a tooltip file in `resources/keywords`, so the card tooltips explain it.
+
+| Keyword | Meaning |
+| --- | --- |
+| Draining | A hazard that takes Stamina instead of Grip. |
+| Rattling | A hazard that takes half its damage in Grip and all your Momentum. |
+| Numbing | A hazard that takes half its damage in Grip and makes you Numb. |
+| Numb | Your next 2 movements cost extra Grip. A resting ledge or Warm Hands clears it. |
+| Paced | Your next movements cost less Stamina (Pace Yourself). Shown on the HUD chip only, so it has no tooltip file. |
+| Copies | Mirror Move fires the card to its left again, in its own place. |
+| Spend all Momentum | Dig Deep and Send It use every full step of your Momentum; the rest stays. |
+
+### Card batch 3
+
+New mechanics: copying the card to the left, points that scale with a live value, lowering a hazard's damage before it lands, answers to one hazard kind, spending all Momentum, and "next N moves" effects. Built by `scripts/tools/build_card_batch_3.gd`; every card gets its "+" version from `CardUpgrades` as usual.
+
+| Card | Kind | Rarity | Text |
+| --- | --- | --- | --- |
+| Mirror Move | Technique | Rare | Copies the card to its left. (+: copies that card's + version.) |
+| Ice in the Veins | Technique | Uncommon | A success: +2 points for every 5 Grip you're missing. |
+| Pitch by Pitch | Technique | Common | A success: +5 points for each success in a row. |
+| Grit | Technique | Common | After a slip: +12 Momentum. |
+| Patient Line | Technique | Uncommon | When you take the safer route: x2 its points. |
+| Climbing Helmet | Equipment, Pack | Common | A hazard that hits you does 6 less damage. |
+| Down Mittens | Equipment, Hands | Common | A Numbing hazard that hits you: 4 less damage, and no Numb. |
+| Insulated Boots | Equipment, Feet | Common | A Draining hazard that hits you does 10 less damage. |
+| Locking Carabiner | Equipment, Pack | Common | A Rattling hazard that hits you: keep your Momentum, +5 Grip back. |
+| Dig Deep | Active (start, hazard, ledge) | Common, free | Spend all Momentum: +2 Grip per 3 spent. |
+| Send It | Active (hazard, ledge) | Uncommon, free | Spend all Momentum: +0.2 multiplier per 10 spent. |
+| Warm Hands | Active (start, hazard, ledge) | Common, 5 Momentum | Clear Numb and +10 Grip now. |
+| Pace Yourself | Active (start, ledge) | Common, free | Your next 3 movements cost 4 less Stamina each. |
+
+Rules worth knowing:
+
+- **Mirror Move** follows strict left to right: it fires where it sits, under its own name, reading the values the cards before it left. Two Mirror Moves in a row both copy the nearest real card to their left; at the far left it copies nothing. Moving it changes what it copies, so it rewards arranging the row.
+- **Hazard damage cards** fire on `hazard_hit`, before the hit lands, so a Climbing Helmet lowers the Stamina of a Draining hit and the Grip of the others. The kind cards only react to their own kind.
+- **Patient Line** reacts when the safer-route move is climbed (not when you pick it), doubling the half points.
+- The three kind-specific items are Common because they only help against one kind.
+
+Painted art: [NEW_CARD_ART_PROMPTS.md](NEW_CARD_ART_PROMPTS.md) has a Forge prompt for each new card and hazard. Pictures saved as `godot_project/assets/ui/cards/<card id>.png` (and `assets/ui/hazards/<name>.png`) replace the code-drawn placeholder with no code change, through the same `ArtSlots` as event and kit pictures (older cards too).
+
+### Balance
+
+`balance_report.gd`, 600 expeditions each, on main with map events and major challenges, before and after. The autopilot now also plays Dig Deep and Pace Yourself when they would help, like its other Grip and Stamina cards.
+
+| Autopilot | Summit before | Summit after | Avg score before → after |
+| --- | --- | --- | --- |
+| Careful, best card | 48% | 37% | 30,400 → 33,900 |
+| Careful, first card | 50% | 44% | 18,500 → 17,500 |
+| Careful, random card | 55% | 47% | 18,000 → 17,000 |
+| Sloppy, random card | 25% | 24% | 11,900 → 11,700 |
+| Careful, no rewards | 44% | 41% | 16,100 → 15,700 |
+| Passive | 0% | 0% (clears Act I 17%, was 7%) | 900 → 1,200 |
+
+What it means:
+
+- **The new hazards change little.** Tested on their own (old card pool, new hazards) and the other way round, the drop comes from the cards. The careful autopilot answers every hazard with a ward or the safer route, so a hazard's kind rarely matters to it; the sloppy one, which takes hits, is unchanged. The Act I hazards are gentler on Grip, so the passive autopilot gets further.
+- **The bigger card pool lowers the careful autopilot's summit rate.** Most new cards answer hazard hits (Helmet, Mittens, Boots, Carabiner, Grit) or build score (Mirror Move, Pitch by Pitch, Ice in the Veins, Patient Line, Send It). The careful autopilot never takes a hit and only plays survival cards, so to it these are empty picks, and with 48 cards instead of 35 each offer holds fewer of the cards it uses and fewer duplicates to upgrade. Removing any one group of new cards didn't bring it back; it's the pool size.
+- **"Best card" scores more but summits less:** it takes the rare Mirror Move over a survival technique.
+- A person who takes hits or plays for points gets real use from these cards, so expect a smaller effect in play. If the early game feels harder, the simplest fix is to lock some of the new cards behind milestones (see PROGRESSION.md), so a first run's offers stay close to the old pool.
+
+Next to tune after a human playtest: how often the new hazard kinds appear (piece weight 1.0 each) and Numb's size (a quarter of the damage per move).

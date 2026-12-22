@@ -15,7 +15,7 @@ signal quit_requested
 
 ## Working title (internal name) until the game is named.
 const GAME_TITLE := "PROJECT SUMMIT"
-const TAGLINE := "A CLIMBING ROGUELIKE"
+const TAGLINE := LoreText.TAGLINE
 
 var art: MenuArt
 var start_button: MenuPlaque
@@ -54,7 +54,7 @@ func _ready() -> void:
 	how_button = _button("HOW TO PLAY", how_to_play_requested)
 	how_button.subtitle = "Guided first climb and the full guide"
 	progress_button = _button("PROGRESS", progress_requested)
-	progress_button.subtitle = "Unlocks and grades"
+	progress_button.subtitle = LoreText.PROGRESS_SUBTITLE
 	settings_button = _button("SETTINGS", settings_requested)
 	quit_button = _button("QUIT", quit_requested)
 	_hint = UIStyle.label(self, "↑ ↓ choose   ·   Enter select", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)

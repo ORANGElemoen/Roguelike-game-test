@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_hynox"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_c3ag6"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_1fih3"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_1exwo"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/hazard_kind_condition.gd" id="5_qa0r3"]
+[ext_resource type="Script" path="res://scripts/cards/effects/reduce_hazard_damage_effect.gd" id="6_8lrdb"]
+
+[sub_resource type="Resource" id="Resource_42ecv"]
+script = ExtResource("5_qa0r3")
+kinds = 2
+
+[sub_resource type="Resource" id="Resource_n8vdl"]
+script = ExtResource("6_8lrdb")
+amount = 10
+
+[sub_resource type="Resource" id="Resource_lmpke"]
+script = ExtResource("3_1fih3")
+event_type = 3
+conditions = Array[ExtResource("4_1exwo")]([SubResource("Resource_42ecv")])
+effects = Array[ExtResource("1_hynox")]([SubResource("Resource_n8vdl")])
+
+[resource]
+script = ExtResource("2_c3ag6")
+id = &"insulated_boots"
+display_name = "Insulated Boots"
+description = "A Draining hazard that hits you does 10 less damage."
+category = 3
+equipment_slot = 2
+triggers = Array[ExtResource("3_1fih3")]([SubResource("Resource_lmpke")])

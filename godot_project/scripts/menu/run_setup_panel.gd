@@ -178,6 +178,7 @@ func _refresh_grade(animate: bool) -> void:
 			lines.append(("+  " if i == rules.size() - 1 else "•  ") + rules[i])
 		if g == profile.highest_grade and g < DifficultyGrades.MAX:
 			lines.append("Reach the summit at this grade to open Grade %s." % ROMAN[g + 1])
+	lines.append("Summit at this grade for %s." % LoreText.page_label(g))
 	_grade_rules.text = "\n".join(lines)
 	if animate:
 		_grade_rules.modulate.a = 0.0
@@ -187,7 +188,8 @@ func _refresh_grade(animate: bool) -> void:
 
 func _refresh_kit_text() -> void:
 	var preset := Unlocks.kit_preset(chosen_kit())
-	_kit_text.text = preset.description
+	var origin := LoreText.kit_origin(chosen_kit())
+	_kit_text.text = preset.description + ((" " + origin) if origin != "" else "")
 	var names: PackedStringArray = []
 	for c in preset.actives:
 		names.append(c.display_name)

@@ -19,6 +19,8 @@ var keywords: Array[KeywordDefinition] = []
 ## [title label, text label] per keyword.
 var _rows: Array = []
 var _hover: String = ""  # "close", "never" or ""
+## Where the line under the card's story sits (-1: no story line).
+var _flavour_line_y: float = -1.0
 
 
 func _ready() -> void:
@@ -29,18 +31,28 @@ func _ready() -> void:
 	visible = false
 
 
-func set_keywords(p_keywords: Array[KeywordDefinition]) -> void:
+## [param flavour] is the card's line of story (LoreText), shown first.
+func set_keywords(p_keywords: Array[KeywordDefinition], flavour: String = "") -> void:
 	keywords = p_keywords
 	for child in get_children():
 		child.queue_free()
 	_rows.clear()
+	_flavour_line_y = -1.0
 	var y := PAD
 	var text_w := W - PAD * 2.0
+	if flavour != "":
+		var fw := text_w - 24.0
+		var fl := UIStyle.label(self, flavour, TEXT_SIZE, UIStyle.SANDSTONE_LIGHT, UIStyle.body_bold(), 0, fw)
+		fl.position = Vector2(PAD, y)
+		var fh := UIStyle.text_height(flavour, UIStyle.body_bold(), TEXT_SIZE, fw)
+		fl.size = Vector2(fw, fh)
+		y += fh + GAP * 1.5
+		_flavour_line_y = y - GAP * 0.75 if not keywords.is_empty() else -1.0
 	for i in keywords.size():
 		var kw := keywords[i]
 		var t := UIStyle.label(self, kw.title.to_upper(), TITLE_SIZE, kw.color, UIStyle.display_font(800), 3)
 		t.position = Vector2(PAD, y)
-		t.size = Vector2(text_w - (24.0 if i == 0 else 0.0), 18)
+		t.size = Vector2(text_w - (24.0 if i == 0 and flavour == "" else 0.0), 18)
 		y += 20.0
 		var body := CardKeywords.explain(kw)
 		var d := UIStyle.label(self, body, TEXT_SIZE, UIStyle.CREAM, UIStyle.body_bold(), 0, text_w)
@@ -49,7 +61,7 @@ func set_keywords(p_keywords: Array[KeywordDefinition]) -> void:
 		d.size = Vector2(text_w, h)
 		y += h + GAP
 		_rows.append([t, d])
-	size = Vector2(W, y - GAP + PAD + FOOT_H)
+	size = Vector2(W, maxf(y - GAP, PAD + 18.0) + PAD + FOOT_H)
 	queue_redraw()
 
 
@@ -77,6 +89,8 @@ func _draw() -> void:
 	draw_style_box(UIStyle.box(Color(0, 0, 0, 0.0), 10, Color.TRANSPARENT, 0, 10), r)
 	draw_style_box(UIStyle.box(Color(UIStyle.CHARCOAL, 0.97), 9, UIStyle.EDGE, 2), r)
 	draw_rect(Rect2(10, 4, size.x - 20, 2), Color(UIStyle.GOLD, 0.7))
+	if _flavour_line_y >= 0.0:
+		draw_line(Vector2(PAD, _flavour_line_y), Vector2(size.x - PAD, _flavour_line_y), Color(UIStyle.EDGE, 0.7), 1.0)
 	for i in range(1, _rows.size()):
 		var y: float = (_rows[i][0] as Label).position.y - GAP * 0.5
 		draw_line(Vector2(PAD, y), Vector2(size.x - PAD, y), Color(UIStyle.EDGE, 0.7), 1.0)

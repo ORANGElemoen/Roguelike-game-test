@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_7dqkl"]
+[ext_resource type="Script" path="res://scripts/cards/effects/pace_next_moves_effect.gd" id="2_hpog8"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="3_gpqwh"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="4_vnhe5"]
+
+[sub_resource type="Resource" id="Resource_st5j6"]
+script = ExtResource("2_hpog8")
+
+[resource]
+script = ExtResource("3_gpqwh")
+id = &"pace_yourself"
+display_name = "Pace Yourself"
+description = "Your next 3 movements cost 4 less Stamina each."
+category = 1
+play_windows = 5
+play_effects = Array[ExtResource("1_7dqkl")]([SubResource("Resource_st5j6")])

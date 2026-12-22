@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="KeywordDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/keyword_definition.gd" id="1_kw"]
+
+[resource]
+script = ExtResource("1_kw")
+id = &"spend_all"
+title = "Spend all Momentum"
+words = PackedStringArray("Spend all Momentum")
+text = "Uses every full step of your Momentum at once; anything less than a step stays."
+color = Color(0.949, 0.71, 0.259, 1)

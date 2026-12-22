@@ -28,6 +28,8 @@ const PLUS_SUFFIX := "_plus"
 const COPY_MARK := "@"
 const STRONGER := 1.5
 const CHEAPER := 2.0 / 3.0
+## A copier's "+" text (Mirror Move+): it copies the "+" version instead.
+const COPIER_PLUS_TEXT := "Copies the card to its left, as its upgraded + version."
 
 ## Upgraded cards by the original's instance id, copies by "<instance>@n",
 ## so the same card always gives back the same object.
@@ -87,6 +89,8 @@ static func upgraded(card: CardDefinition) -> CardDefinition:
 		up.cost_stamina = roundi(card.cost_stamina * CHEAPER)
 	var misses := []
 	up.description = rewrite_description(card.description, changes, misses)
+	if card.copies_left:
+		up.description = COPIER_PLUS_TEXT
 	up.set_meta(&"description_misses", misses.size())
 	_plus[key] = up
 	return up

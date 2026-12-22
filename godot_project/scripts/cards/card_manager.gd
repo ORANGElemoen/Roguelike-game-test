@@ -16,6 +16,11 @@ extends RefCounted
 ##   fire at most MAX_TRIGGERS_PER_CHAIN triggers. Hitting either stops the
 ##   chain and writes a note in the trigger log.
 ##
+## COPYING (Mirror Move): a card with [member CardDefinition.copies_left]
+## fires the triggers of the card to its left, in its own place and under
+## its own name. Two copiers in a row both copy the first real card to their
+## left; a copier at the far left copies nothing.
+##
 ## Cards are indexed by event type, so dispatch is a lookup, not a match.
 
 const MAX_CHAIN_DEPTH := 4
@@ -168,10 +173,31 @@ func _beat_name(resolution: BeatResolution) -> String:
 	return resolution.beat.display_name if resolution != null else _label
 
 
+## The card whose triggers the card at [param index] fires: itself, or for
+## a copier the nearest card to its left that isn't a copier (null if none).
+## A "+" copier copies that card's "+" version.
+func source_of(index: int) -> CardDefinition:
+	if index < 0 or index >= cards.size():
+		return null
+	var card := cards[index]
+	if not card.copies_left:
+		return card
+	var i := index - 1
+	while i >= 0 and cards[i].copies_left:
+		i -= 1
+	if i < 0:
+		return null
+	return CardUpgrades.upgraded(cards[i]) if card.is_plus else cards[i]
+
+
 func _rebuild_index() -> void:
 	_listeners.clear()
-	for card in cards:
-		for trigger in card.triggers:
+	for index in cards.size():
+		var card := cards[index]
+		var source := source_of(index)
+		if source == null:
+			continue
+		for trigger in source.triggers:
 			if trigger == null:
 				continue
 			if not _listeners.has(trigger.event_type):

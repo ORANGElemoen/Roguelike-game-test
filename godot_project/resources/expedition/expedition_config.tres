@@ -703,8 +703,120 @@ beat = SubResource("Resource_10nli")
 roles = 32
 terrain = &"ridge"
 
+[sub_resource type="Resource" id="Resource_1larh"]
+script = ExtResource("7_rqnxt")
+id = &"baking_wall"
+display_name = "Baking Wall"
+description = "South-facing rock in the full sun. The heat cooks the strength out of you."
+stamina_cost = 10
+grip_cost = 3
+momentum_gain = 5
+base_points = 15
+hazard_name = "Midday Heat"
+hazard_severity = 20
+hazard_kind = 1
+
+[sub_resource type="Resource" id="Resource_0hcj0"]
+script = ExtResource("6_rm5gm")
+beat = SubResource("Resource_1larh")
+roles = 4
+
+[sub_resource type="Resource" id="Resource_tv6ap"]
+script = ExtResource("7_rqnxt")
+id = &"rope_drag"
+display_name = "Rope Drag"
+description = "The rope snags in a crack and yanks you off balance."
+stamina_cost = 9
+grip_cost = 3
+momentum_gain = 5
+base_points = 15
+hazard_name = "Snagged Rope"
+hazard_severity = 16
+hazard_kind = 2
+
+[sub_resource type="Resource" id="Resource_2mbf0"]
+script = ExtResource("6_rm5gm")
+beat = SubResource("Resource_tv6ap")
+roles = 4
+
+[sub_resource type="Resource" id="Resource_henqq"]
+script = ExtResource("7_rqnxt")
+id = &"verglas_slab"
+display_name = "Verglas Slab"
+description = "A thin glaze of ice over the rock. Your hands freeze on it."
+stamina_cost = 11
+grip_cost = 3
+momentum_gain = 5
+base_points = 15
+hazard_name = "Verglas"
+hazard_severity = 18
+hazard_kind = 3
+
+[sub_resource type="Resource" id="Resource_rm5gm"]
+script = ExtResource("6_rm5gm")
+beat = SubResource("Resource_henqq")
+roles = 4
+terrain = &"ice"
+
+[sub_resource type="Resource" id="Resource_rqnxt"]
+script = ExtResource("7_rqnxt")
+id = &"spindrift_gully"
+display_name = "Spindrift Gully"
+description = "Powder snow pours down the gully and knocks you off your rhythm."
+stamina_cost = 12
+grip_cost = 3
+momentum_gain = 5
+base_points = 20
+hazard_name = "Spindrift"
+hazard_severity = 18
+hazard_kind = 2
+
+[sub_resource type="Resource" id="Resource_lvtin"]
+script = ExtResource("6_rm5gm")
+beat = SubResource("Resource_rqnxt")
+roles = 4
+terrain = &"ice"
+
+[sub_resource type="Resource" id="Resource_e1uwu"]
+script = ExtResource("7_rqnxt")
+id = &"breathless_step"
+display_name = "Breathless Step"
+description = "So high the air runs out. Every step takes twice the effort."
+stamina_cost = 12
+grip_cost = 3
+momentum_gain = 5
+base_points = 20
+hazard_name = "Altitude"
+hazard_severity = 18
+hazard_kind = 1
+
+[sub_resource type="Resource" id="Resource_jvumi"]
+script = ExtResource("6_rm5gm")
+beat = SubResource("Resource_e1uwu")
+roles = 4
+terrain = &"ridge"
+
+[sub_resource type="Resource" id="Resource_7ywdx"]
+script = ExtResource("7_rqnxt")
+id = &"rime_holds"
+display_name = "Rime-Coated Holds"
+description = "Feathers of rime ice on every hold. Grab them and your fingers go numb."
+stamina_cost = 12
+grip_cost = 3
+momentum_gain = 5
+base_points = 20
+hazard_name = "Rime Ice"
+hazard_severity = 16
+hazard_kind = 3
+
+[sub_resource type="Resource" id="Resource_bj8y8"]
+script = ExtResource("6_rm5gm")
+beat = SubResource("Resource_7ywdx")
+roles = 4
+terrain = &"ridge"
+
 [resource]
 script = ExtResource("8_lvtin")
 acts = Array[ExtResource("1_1larh")]([ExtResource("2_0hcj0"), ExtResource("3_tv6ap"), ExtResource("4_2mbf0")])
 patterns = Array[ExtResource("5_henqq")]([SubResource("Resource_qevsn"), SubResource("Resource_qkuen"), SubResource("Resource_i5icw"), SubResource("Resource_bw3le"), SubResource("Resource_58np7"), SubResource("Resource_twbwl"), SubResource("Resource_w2txi"), SubResource("Resource_e5e72")])
-pieces = Array[ExtResource("6_rm5gm")]([SubResource("Resource_ria83"), SubResource("Resource_dt8n3"), SubResource("Resource_aqyfk"), SubResource("Resource_7bekh"), SubResource("Resource_ae1iy"), SubResource("Resource_rol7o"), SubResource("Resource_o662w"), SubResource("Resource_fe1vw"), SubResource("Resource_rkpjr"), SubResource("Resource_8wykm"), SubResource("Resource_r6r3d"), SubResource("Resource_7m7fi"), SubResource("Resource_uut0d"), SubResource("Resource_vodek"), SubResource("Resource_b3svd"), SubResource("Resource_ehfnc"), SubResource("Resource_18qsc"), SubResource("Resource_c75cn"), SubResource("Resource_67hga"), SubResource("Resource_nmcm8"), SubResource("Resource_63jmg"), SubResource("Resource_pmdc1"), SubResource("Resource_gxoo1"), SubResource("Resource_e115p"), SubResource("Resource_0pr6h"), SubResource("Resource_r34rg"), SubResource("Resource_sepgx"), SubResource("Resource_ty6b8"), SubResource("Resource_2taah"), SubResource("Resource_f0loc"), SubResource("Resource_da50t"), SubResource("Resource_f4riu"), SubResource("Resource_nn0tc"), SubResource("Resource_xl26o"), SubResource("Resource_s2505"), SubResource("Resource_2d1uw"), SubResource("Resource_ba23m"), SubResource("Resource_8nnqj")])
+pieces = Array[ExtResource("6_rm5gm")]([SubResource("Resource_ria83"), SubResource("Resource_dt8n3"), SubResource("Resource_aqyfk"), SubResource("Resource_7bekh"), SubResource("Resource_ae1iy"), SubResource("Resource_rol7o"), SubResource("Resource_o662w"), SubResource("Resource_fe1vw"), SubResource("Resource_rkpjr"), SubResource("Resource_8wykm"), SubResource("Resource_r6r3d"), SubResource("Resource_7m7fi"), SubResource("Resource_uut0d"), SubResource("Resource_vodek"), SubResource("Resource_b3svd"), SubResource("Resource_ehfnc"), SubResource("Resource_18qsc"), SubResource("Resource_c75cn"), SubResource("Resource_67hga"), SubResource("Resource_nmcm8"), SubResource("Resource_63jmg"), SubResource("Resource_pmdc1"), SubResource("Resource_gxoo1"), SubResource("Resource_e115p"), SubResource("Resource_0pr6h"), SubResource("Resource_r34rg"), SubResource("Resource_sepgx"), SubResource("Resource_ty6b8"), SubResource("Resource_2taah"), SubResource("Resource_f0loc"), SubResource("Resource_da50t"), SubResource("Resource_f4riu"), SubResource("Resource_nn0tc"), SubResource("Resource_xl26o"), SubResource("Resource_s2505"), SubResource("Resource_2d1uw"), SubResource("Resource_ba23m"), SubResource("Resource_8nnqj"), SubResource("Resource_0hcj0"), SubResource("Resource_2mbf0"), SubResource("Resource_rm5gm"), SubResource("Resource_lvtin"), SubResource("Resource_jvumi"), SubResource("Resource_bj8y8")])

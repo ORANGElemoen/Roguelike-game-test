@@ -90,14 +90,15 @@ func _show_for(view: Control, card: CardDefinition, wait: float) -> void:
 			_hide()
 		return
 	var keywords := CardKeywords.for_card(card)
-	if keywords.is_empty():
+	var flavour := LoreText.card_flavour(card)
+	if keywords.is_empty() and flavour == "":
 		_hide()
 		return
 	_linger = -1.0
 	_owner = view
 	_from_focus = wait <= 0.0
 	_wait = wait
-	tip.set_keywords(keywords)
+	tip.set_keywords(keywords, flavour)
 	tip.visible = wait <= 0.0
 	if tip.visible:
 		_place()

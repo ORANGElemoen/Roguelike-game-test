@@ -1,14 +1,19 @@
 @tool
 class_name CardArt
 extends Control
-## Illustration for a card (or a panel), one picture per art id.
-## If assets/ui/art/<art_id>.webp exists it is painted cover-fit into the
-## slot; otherwise the code-drawn placeholder below is used, so a card with
-## no painting yet still looks right. The card layout does not depend on
-## this script. To change a painting, save over its .webp (see
-## documentation/ASSET_PIPELINE.md).
+## Code-drawn placeholder illustration for a card, one scene per card id.
+## Each card gets its own palette and emblem so cards are told apart at a
+## glance.
+##
+## Painted art slots in with no code (ArtSlots): save the picture as
+## assets/ui/cards/<card id>.webp (or .png / .jpg), e.g.
+## assets/ui/cards/mirror_move.png, and it replaces the placeholder
+## everywhere the card shows (cropped to fill, so 1216 x 832 works). Upgraded
+## cards and copies use the original's picture. Hazard pictures use the
+## ids "hazard_<name>" and live in assets/ui/hazards/<name>. See
+## documentation/NEW_CARD_ART_PROMPTS.md. Map stop, end-of-run and trader
+## pictures are in assets/ui/panels/ (map_climb, end_summit, trader_stall...).
 
-const PAINTED_DIR := "res://assets/ui/art/"
 ## Art ids that share a painting. Hazards with no painting of their own are
 ## left out on purpose: they keep the code-drawn hazard picture.
 const ALIASES := {
@@ -18,12 +23,6 @@ const ALIASES := {
 	&"hazard_cornice": &"hazard_crumbling_ledge",
 	&"hazard_wet_slab": &"hazard_crumbling_ledge",
 }
-## Where the picture is cropped when the slot is wider than the painting:
-## 0 = keep the top, 1 = keep the bottom. A little above centre keeps
-## climbers' heads and hands in frame.
-const FOCUS_Y := 0.4
-## Painted art id -> texture (null when there is none), shared by every card.
-static var _painted_cache: Dictionary = {}
 
 @export var art_id: StringName = &"":
 	set(value):
@@ -76,6 +75,20 @@ const SCENES := {
 	&"big_reach": [Color("3a2614"), Color("f0c890"), Color("c98a55")],
 	&"bolt_anchor": [Color("2a2a2e"), Color("d0d4dc"), Color("9098a8")],
 	&"crimp_focus": [Color("341a3c"), Color("dcb4ec"), Color("a874c8")],
+	# Card batch 3 (22 Dec 2026).
+	&"mirror_move": [Color("1f2a44"), Color("c8d4f4"), Color("8ea2e0")],
+	&"ice_in_the_veins": [Color("14283c"), Color("b8e2f6"), Color("5fb4dc")],
+	&"pitch_by_pitch": [Color("3a2a16"), Color("f0cf96"), Color("d09a4a")],
+	&"grit": [Color("3c1e12"), Color("eeaa7c"), Color("c8643a")],
+	&"patient_line": [Color("26341e"), Color("d2e2a8"), Color("8eaa62")],
+	&"climbing_helmet": [Color("3a2016"), Color("f2b88a"), Color("e0703c")],
+	&"down_mittens": [Color("1c2c40"), Color("d4e4f4"), Color("88aedc")],
+	&"insulated_boots": [Color("2e2418"), Color("e8cfa4"), Color("b08a58")],
+	&"locking_carabiner": [Color("28282e"), Color("dadce4"), Color("e9a93b")],
+	&"dig_deep": [Color("401812"), Color("f4b08a"), Color("e05a3a")],
+	&"send_it": [Color("3e1a10"), Color("f8d080"), Color("f08a3a")],
+	&"warm_hands": [Color("3e2010"), Color("f8c890"), Color("f09a4a")],
+	&"pace_yourself": [Color("1a3030"), Color("b4e0d4"), Color("5aaa96")],
 }
 
 ## Emblems for cards without a hand-drawn scene: HudIcon kinds, drawn
@@ -109,7 +122,40 @@ const EMBLEMS := {
 	&"big_reach": [HudIcon.Kind.MOVE, HudIcon.Kind.GRIP],
 	&"bolt_anchor": [HudIcon.Kind.GRIP, HudIcon.Kind.LOCK],
 	&"crimp_focus": [HudIcon.Kind.MULTIPLIER, HudIcon.Kind.DIFFICULT],
+	&"mirror_move": [HudIcon.Kind.MOVE, HudIcon.Kind.ARROW_UP],
+	&"ice_in_the_veins": [HudIcon.Kind.SCORE, HudIcon.Kind.GRIP],
+	&"pitch_by_pitch": [HudIcon.Kind.SCORE, HudIcon.Kind.MOVE],
+	&"grit": [HudIcon.Kind.MOMENTUM, HudIcon.Kind.HAZARD],
+	&"patient_line": [HudIcon.Kind.SCORE, HudIcon.Kind.FLAG],
+	&"climbing_helmet": [HudIcon.Kind.WARD, HudIcon.Kind.HAZARD],
+	&"down_mittens": [HudIcon.Kind.GRIP, HudIcon.Kind.WARD],
+	&"insulated_boots": [HudIcon.Kind.STAMINA, HudIcon.Kind.WARD],
+	&"locking_carabiner": [HudIcon.Kind.LOCK, HudIcon.Kind.MOMENTUM],
+	&"dig_deep": [HudIcon.Kind.GRIP, HudIcon.Kind.MOMENTUM],
+	&"send_it": [HudIcon.Kind.MULTIPLIER, HudIcon.Kind.MOMENTUM],
+	&"warm_hands": [HudIcon.Kind.GRIP, HudIcon.Kind.REST],
+	&"pace_yourself": [HudIcon.Kind.STAMINA, HudIcon.Kind.MOVE],
 }
+
+
+## Orange's painted picture for [param id], if one is saved (null
+## otherwise): assets/ui/cards/<id>, or assets/ui/hazards/<name> for an id
+## "hazard_<name>".
+static func image_for(id: StringName) -> Texture2D:
+	id = ALIASES.get(id, id)
+	var s := String(id)
+	if s == "":
+		return null
+	# Map stop, end-of-run and trader pictures: assets/ui/panels/<id>.
+	if s.begins_with("map_") or s.begins_with("end_") or s == "trader_stall":
+		return ArtSlots.texture("panels", [s])
+	if s.begins_with("hazard_"):
+		var haz := ArtSlots.texture("hazards", [s.trim_prefix("hazard_"), s])
+		if haz != null:
+			return haz
+		# Not a hazard: the card "hazard_reader" starts the same way.
+	# "card_<id>" is the lore plan's file name for the same picture.
+	return ArtSlots.texture("cards", [s, "card_" + s])
 
 
 func _init() -> void:
@@ -120,25 +166,16 @@ func _init() -> void:
 ## [param id] if it has a painting, else [param fallback] (the code-drawn
 ## picture). Panels use this so a missing file never shows a blank.
 static func pick(id: StringName, fallback: StringName) -> StringName:
-	return id if painted(id) != null else fallback
-
-
-## The painting for [param id], or null if it has none.
-static func painted(id: StringName) -> Texture2D:
-	if id == &"":
-		return null
-	id = ALIASES.get(id, id)
-	if not _painted_cache.has(id):
-		var path := PAINTED_DIR + String(id) + ".webp"
-		_painted_cache[id] = load(path) as Texture2D if ResourceLoader.exists(path) else null
-	return _painted_cache[id]
+	return id if image_for(id) != null else fallback
 
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	var tex := painted(art_id)
-	if tex != null:
-		_draw_painted(r, tex)
+	var painted := CardArt.image_for(art_id)
+	if painted != null:
+		ArtSlots.draw_cover(self, painted, r)
+		if glow > 0.0:
+			draw_rect(r, Color(1, 1, 1, 0.12 * glow))
 		return
 	var pal: Array = SCENES.get(art_id, [Color("3a2a20"), Color("e3b27c"), UIStyle.SANDSTONE])
 	var deep: Color = pal[0]
@@ -180,20 +217,6 @@ func _draw() -> void:
 			_emblem(c, s, accent, light)
 	# Inner vignette.
 	draw_rect(r, Color(0, 0, 0, 0.0), false)
-	UIStyle.draw_vgradient(self, Rect2(r.position, Vector2(r.size.x, r.size.y * 0.25)), Color(0, 0, 0, 0.25), Color(0, 0, 0, 0))
-
-
-## The painting, scaled to cover the slot and cropped to fit, with a soft
-## top shade and the hover glow.
-func _draw_painted(r: Rect2, tex: Texture2D) -> void:
-	var ts := tex.get_size()
-	var k := maxf(r.size.x / ts.x, r.size.y / ts.y)
-	var src_size := r.size / k
-	var src := Rect2(Vector2((ts.x - src_size.x) * 0.5, (ts.y - src_size.y) * FOCUS_Y), src_size)
-	draw_texture_rect_region(tex, r, src)
-	if glow > 0.0:
-		var pal: Array = SCENES.get(art_id, [Color("3a2a20"), Color("e3b27c"), UIStyle.SANDSTONE])
-		draw_rect(r, Color(pal[1], 0.22 * glow))
 	UIStyle.draw_vgradient(self, Rect2(r.position, Vector2(r.size.x, r.size.y * 0.25)), Color(0, 0, 0, 0.25), Color(0, 0, 0, 0))
 
 
