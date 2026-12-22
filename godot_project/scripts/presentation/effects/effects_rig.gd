@@ -124,7 +124,11 @@ func _foot_spot() -> Vector3:
 		start = path.curve.get_point_position(0)
 	var x := start.x + 0.85
 	var z := start.z + 0.55
-	var y := SceneryStage._ground_y(faces, x, z) if faces.size() > 0 else 0.0
+	# The top of the start ledge there (grounded props pass), not whatever
+	# ledge triangle happens to come first.
+	var y := Grounding.probe_for(scene.get_node("Terrain")).height_at(x, z, start.y + 0.6)
+	if is_nan(y):
+		y = SceneryStage._ground_y(faces, x, z) if faces.size() > 0 else start.y
 	return Vector3(x, y, z)
 
 

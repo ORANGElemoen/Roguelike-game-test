@@ -24,6 +24,10 @@ const BARK := Color("6b5138")
 const SNAG := Color("7d756c")
 
 static var _tree_cache := {}
+## Radius of the part of a code-grown tree, or a fern clump, that touches
+## the ground (grounded props pass).
+const TRUNK_RADIUS := 0.3
+const FERN_ROOT := 0.18
 ## Foliage materials made this session (WeatherFX sways them in gusts).
 static var foliage_materials: Array[ShaderMaterial] = []
 
@@ -34,18 +38,20 @@ static func decorate(root: Node3D, scene: Node3D, act_id: StringName, rng: Rando
 	var holder := Node3D.new()
 	holder.name = "Foliage"
 	root.add_child(holder)
+	# Grounded props pass: stand on the surface actually under them.
+	var probe := Grounding.probe_for(scene.get_node("Terrain"))
 	match act_id:
 		&"glacier":
-			_trees(holder, rng, faces, half_w, 3, false)
+			_trees(holder, rng, probe, half_w, 3, false)
 		&"summit_ridge":
-			_trees(holder, rng, faces, half_w, 2, false)
+			_trees(holder, rng, probe, half_w, 2, false)
 		_:
-			_trees(holder, rng, faces, half_w, 7, true)
-			_ferns(holder, scene, rng, faces, half_w)
+			_trees(holder, rng, probe, half_w, 7, true)
+			_ferns(holder, scene, rng, probe, half_w)
 			_vines(holder, scene, rng, half_w, crest)
 
 
-static func _trees(holder: Node3D, rng: RandomNumberGenerator, faces: PackedVector3Array, half_w: float,
+static func _trees(holder: Node3D, rng: RandomNumberGenerator, probe: GroundProbe, half_w: float,
 		count: int, leafy: bool) -> void:
 	var placed := 0
 	var tries := 0
@@ -58,18 +64,23 @@ static func _trees(holder: Node3D, rng: RandomNumberGenerator, faces: PackedVect
 			continue
 		if z > -2.0 and absf(x) < half_w + 7.0:
 			continue
-		if not SceneryStage.on_ground(faces, x, z):
-			continue  # over the drop
+		var yaw := rng.randf_range(0, TAU)
+		var s := rng.randf_range(0.8, 1.25)
+		var trunk := Grounding.base_box(AABB(), TRUNK_RADIUS)
+		var y := Grounding.spot(probe, trunk, x, z, yaw, s)
+		if is_nan(y):
+			continue  # over the drop, or the trunk would hang off an edge
 		var mi := MeshInstance3D.new()
 		mi.name = "FractalTree%d" % placed
 		mi.mesh = tree_mesh(rng.randi() % 3, leafy)
-		mi.position = Vector3(x, SceneryStage._ground_y(faces, x, z) - 0.1, z)
-		mi.rotation.y = rng.randf_range(0, TAU)
-		mi.scale = Vector3.ONE * rng.randf_range(0.8, 1.25)
+		mi.position = Vector3(x, y - 0.1, z)
+		mi.rotation.y = yaw
+		mi.scale = Vector3.ONE * s
 		# Thin limbs throw long straight shadow lines across the wall at a
 		# low sun, which read as glitches: these trees cast none.
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(mi)
+		Grounding.mark(mi, 0.1, TRUNK_RADIUS)
 		placed += 1
 
 
@@ -185,7 +196,7 @@ static func _card_material(tex: Texture2D, sway: float) -> ShaderMaterial:
 	return m
 
 
-static func _ferns(holder: Node3D, scene: Node3D, rng: RandomNumberGenerator, faces: PackedVector3Array, half_w: float) -> void:
+static func _ferns(holder: Node3D, scene: Node3D, rng: RandomNumberGenerator, probe: GroundProbe, half_w: float) -> void:
 	var mat := _card_material(ProceduralTextures.fern(&"act1", FERN_GREEN), 0.06)
 	var start_x := _start_x(scene)
 	var placed := 0
@@ -196,16 +207,22 @@ static func _ferns(holder: Node3D, scene: Node3D, rng: RandomNumberGenerator, fa
 		if absf(x - start_x) < 1.4:
 			continue  # leave the climber's first steps clear
 		var z := rng.randf_range(1.3, 2.6)
-		if not SceneryStage.on_ground(faces, x, z):
+		# On the start ledge, its rooted middle clear of the edge (the
+		# fronds may arch out over it, as ferns do).
+		var yaw := rng.randf_range(0, TAU)
+		var s := rng.randf_range(0.6, 1.0)
+		var y := Grounding.spot(probe, Grounding.base_box(AABB(), FERN_ROOT), x, z, yaw, s, 0.2, 1.0)
+		if is_nan(y):
 			continue  # off the start ledge
 		var clump := MeshInstance3D.new()
 		clump.name = "Fern%d" % placed
 		clump.mesh = _fern_clump(rng)
 		clump.material_override = mat
-		clump.position = Vector3(x, SceneryStage._ground_y(faces, x, z) - 0.02, z)
-		clump.rotation.y = rng.randf_range(0, TAU)
-		clump.scale = Vector3.ONE * rng.randf_range(0.6, 1.0)
+		clump.position = Vector3(x, y - 0.02, z)
+		clump.rotation.y = yaw
+		clump.scale = Vector3.ONE * s
 		holder.add_child(clump)
+		Grounding.mark(clump, 0.02, FERN_ROOT)
 		placed += 1
 
 

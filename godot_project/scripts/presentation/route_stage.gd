@@ -89,7 +89,7 @@ static func build(scene: Node3D, route: RouteDefinition, act: ActDefinition) -> 
 		for x in [-6.0, -2.0, 2.0, 6.0]:
 			_place(set_root, CLIFF_VARIANTS[rng.randi() % CLIFF_VARIANTS.size()], Vector3(x, y, -0.4 - 0.1 * k + rng.randf_range(-0.2, 0.0)))
 		k += 1
-	_place(set_root, LOOSE_ROCK, Vector3(-2.8, 0, 1.4), 1.0)  # a boulder at the foot
+	Grounding.mark(_place(set_root, LOOSE_ROCK, Vector3(-2.8, 0, 1.4), 1.0), 0.1)  # a boulder at the foot
 	apply_look(scene, act, set_root)
 	return ends
 
