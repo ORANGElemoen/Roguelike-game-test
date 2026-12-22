@@ -47,7 +47,12 @@ func _ready() -> void:
 	ClimberStyle.apply_outline(self)
 	_player = find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if _player:
+		for sk in find_children("*", "Skeleton3D", true, false):
+			_limb_ik = ClimberLimbIK.new()
+			sk.add_child(_limb_ik)
+			break
 		_play_clip()
+		set_state(state)
 		return
 	if _arm_l == null or _leg_l == null:
 		push_warning("ClimberAnimator: limb nodes not found; is the climber model a child?")
@@ -66,11 +71,15 @@ const CLIPS := {
 }
 
 var _player: AnimationPlayer
+var _limb_ik: ClimberLimbIK
 
 
 func set_state(new_state: State) -> void:
 	state = new_state
 	_play_clip()
+	if _limb_ik:
+		# On the wall, hands and feet go to real holds in the rock instead of the baked poses.
+		_limb_ik.climbing = state in [State.CLIMB, State.REACH, State.REST]
 
 
 ## The rigged climber carries its own animations; the procedural poses below
