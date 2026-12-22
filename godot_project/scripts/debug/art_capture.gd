@@ -109,6 +109,10 @@ func _climb_shots(enc: Node, prefix: String) -> void:
 		t += 0.25
 	await _wait(0.5)
 	await _shot(prefix + "_climbing")
+	# Jeff says something (LoreText.JEFF_LINES).
+	enc.jeff_bark.say(LoreText.jeff_line(&"perfect", 0))
+	await _wait(0.4)
+	await _shot(prefix + "_jeff_line")
 
 
 func _shot(name: String) -> void:

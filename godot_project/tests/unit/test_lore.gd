@@ -78,3 +78,27 @@ func test_the_profile_remembers_the_story() -> void:
 	assert_true(q.opening_seen and q.has_read_page(2) and not q.has_read_page(1), "saved and loaded")
 	PlayerProfile.delete()
 	PlayerProfile.path = old_path
+
+
+func test_every_event_character_is_a_real_event_and_character() -> void:
+	for id in LoreText.EVENT_CHARACTERS:
+		assert_true(MapEventLibrary.get_event(id) != null, "%s is an event" % id)
+		assert_true(LoreText.CHARACTERS.has(LoreText.event_character(id)), "%s has a character" % id)
+	assert_eq(LoreText.event_character(&"storm"), &"", "the storm is the mountain's own")
+
+
+func test_jeff_has_a_line_for_every_moment() -> void:
+	for moment in [&"perfect", &"slip", &"rest", &"safe", &"top", &"summit"]:
+		assert_true(LoreText.jeff_line(moment, 3) != "", "%s" % moment)
+	assert_eq(LoreText.jeff_line(&"summit", 7), "Hello, Nana.")
+	assert_eq(LoreText.JEFF_CRUX_LINES.size(), 3)
+	assert_eq(LoreText.jeff_line(&"nothing", 1), "")
+
+
+func test_a_portrait_shows_only_for_someone_jeff_meets() -> void:
+	var p := LorePortrait.new()
+	p.character = &"prue"
+	assert_true(p.visible, "Prue shows")
+	p.character = &""
+	assert_false(p.visible, "no one, no portrait")
+	p.free()

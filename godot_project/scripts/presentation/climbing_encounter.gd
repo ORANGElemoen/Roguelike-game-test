@@ -111,6 +111,9 @@ var _selected_card: int = -1
 ## Until then Enter, D and reordering wait, even though the simulation has
 ## already finished the section when its last move starts animating.
 var _section_over: bool = false
+## Jeff's short lines over the climber (LoreText.JEFF_LINES).
+var jeff_bark: JeffBark
+var _beats_since_bark: int = 99
 
 signal _window_closed
 ## Emitted after each beat has been animated and shown (used by captures).
@@ -131,6 +134,9 @@ func _ready() -> void:
 	hud.next_pressed.connect(func() -> void: handle_key(KEY_ENTER))
 	hud.climber_screen_pos = _climber_screen_pos
 	hud.hazard_screen_pos = _hazard_screen_pos
+	jeff_bark = JeffBark.new()
+	jeff_bark.anchor_source = _climber_screen_pos
+	hud.add_child(jeff_bark)
 	if route.resource_path != AUTHORED_ROUTE:
 		presenter.beat_end_points = RouteStage.build(self, route, act)
 	elif act != null:
@@ -201,6 +207,9 @@ func play() -> void:
 	_update_hint()
 
 	hud.show_upcoming(route.beats[0], runner.state.hazard_bonus)
+	_beats_since_bark = 99
+	if route.is_major_challenge():
+		_say(LoreText.JEFF_CRUX_LINES[clampi(_act_index(), 0, LoreText.JEFF_CRUX_LINES.size() - 1)])
 	await _handle_window()
 	if run_id != _run_id:
 		return
@@ -219,6 +228,7 @@ func play() -> void:
 			camera.shake(0.25)
 		hud.show_beat(r)
 		beat_presented.emit(r)
+		_bark_for(r)
 		if _smoke:
 			print("beat %d %s -> %s  grip %d stamina %d momentum %d score %d  [%s]" % [
 				r.beat_index + 1, r.beat.display_name, r.outcome_name(), r.state_after.grip,
@@ -243,6 +253,9 @@ func play() -> void:
 		hud.show_result(runner.result, _expedition_footer(runner.result), "SEE REWARDS" if runner.result.completed else "SEE HOW FAR YOU GOT")
 	else:
 		hud.show_result(runner.result, "", "CLIMB AGAIN")
+	if runner.result.completed:
+		var summit := route.is_major_challenge() and _act_index() == 2
+		_say(LoreText.jeff_line(&"summit" if summit else &"top", hash(route.id)))
 	await presenter.play_finish(runner.result.completed)
 	if run_id != _run_id:
 		return
@@ -672,3 +685,41 @@ func _finish_smoke() -> void:
 		return
 	print("SMOKE OK")
 	get_tree().quit(0)
+
+
+# ---- Jeff's lines -----------------------------------------------------------------
+
+func _say(line: String) -> void:
+	if _smoke or jeff_bark == null:
+		return
+	jeff_bark.say(line, presenter.playback_speed)
+	_beats_since_bark = 0
+
+
+## A line for the move just played: always after a slip, on a ledge or the
+## safer route; after a perfect move only now and then.
+func _bark_for(r: BeatResolution) -> void:
+	_beats_since_bark += 1
+	var n := r.beat_index + hash(route.id)
+	match r.outcome:
+		BeatResolution.Outcome.SLIP:
+			_say(LoreText.jeff_line(&"slip", n))
+		BeatResolution.Outcome.REST:
+			_say(LoreText.jeff_line(&"rest", n))
+		BeatResolution.Outcome.SAFE:
+			_say(LoreText.jeff_line(&"safe", n))
+		BeatResolution.Outcome.PERFECT:
+			if _beats_since_bark >= 4:
+				_say(LoreText.jeff_line(&"perfect", n))
+
+
+## 0 to 2 for the act this section is in (0 without one).
+func _act_index() -> int:
+	if act == null:
+		return 0
+	match act.id:
+		&"glacier":
+			return 1
+		&"summit_ridge":
+			return 2
+	return 0

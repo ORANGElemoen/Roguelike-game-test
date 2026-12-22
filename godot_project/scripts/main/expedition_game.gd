@@ -169,7 +169,8 @@ func _on_node_confirmed(id: int) -> void:
 	else:
 		var gain := expedition.use_camp(node)
 		map_screen.refresh()
-		var text := "%s: +%d Grip, +%d Stamina" % [node.kind_name(), int(gain.grip), int(gain.stamina) + trail]
+		var place := LoreText.CACHE_NAME if node.kind == MapNode.Kind.SUPPLY_CACHE else node.kind_name()
+		var text := "%s: +%d Grip, +%d Stamina" % [place, int(gain.grip), int(gain.stamina) + trail]
 		if int(gain.supplies) > 0:
 			text += ", +%d Supplies" % int(gain.supplies)
 		map_screen.toast(text, UIStyle.COOL)

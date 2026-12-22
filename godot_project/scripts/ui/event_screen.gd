@@ -32,6 +32,8 @@ var act: ActDefinition
 
 var _rows: Array[EventChoiceRow] = []
 var _art: EventArt
+## Who this event is about (Dez, Hennie, Gerald, Kasia or June's crest).
+var portrait: LorePortrait
 var _kicker: Label
 var _title: Label
 var _story: Label
@@ -118,6 +120,9 @@ func _build() -> void:
 		_art.rock = act.rock_color
 		_art.rock_dark = act.rock_dark_color
 	add_child(_art)
+	portrait = LorePortrait.new()
+	portrait.character = LoreText.event_character(visit.event.id) if visit.event != null else &""
+	add_child(portrait)
 	var where := "%s  ·  %s" % [expedition.act_label(expedition.current().act).to_upper(), expedition.section_label(expedition.current()).to_upper()] if expedition.current() != null else ""
 	_kicker = UIStyle.label(self, "EVENT  ·  %s" % where, 14, UIStyle.SANDSTONE_LIGHT, UIStyle.body_heavy(), 3)
 	_title = UIStyle.label(self, visit.event.title.to_upper() if visit.event != null else "EVENT", 30, UIStyle.CREAM, UIStyle.display_font(900), 6)
@@ -185,6 +190,7 @@ func _layout() -> void:
 	var o := _frame.position
 	_art.position = o + Vector2(30, 40)
 	_art.size = ART
+	portrait.position = _art.position + Vector2(-16, ART.y - LorePortrait.SIZE.y + 20)
 	_kicker.position = o + Vector2(RIGHT_X, 30)
 	_title.position = o + Vector2(RIGHT_X, 50)
 	_story.position = o + Vector2(RIGHT_X, 98)

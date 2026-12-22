@@ -50,6 +50,9 @@ const MAGS_FALL_LINES := [
 ## On the end screen after a summit.
 const SUMMIT_LINE := "Jeff: \"Hello, Nana.\""
 
+## The toast at a supply cache: many are June's old tins.
+const CACHE_NAME := "One of June's juniper tins"
+
 ## The toast when a new mountain starts.
 const NEW_MOUNTAIN := "Old Tally moved in the night (seed %d). Choose your first route."
 
@@ -267,3 +270,79 @@ static func page_heading(grade: int) -> String:
 	var g := clampi(grade, 0, PAGES.size() - 1)
 	var name: String = DifficultyGrades.NAMES[g]
 	return ("%s · %d" % [name, PAGE_YEARS[g]]) if g == 0 else ("Grade %d · %s · %d" % [g, name, PAGE_YEARS[g]])
+
+
+# ---- On the mountain (phase 3) ---------------------------------------------------------
+
+## What Jeff says while he climbs, by moment. A line is picked by the move,
+## so the same climb always says the same things.
+const JEFF_LINES := {
+	&"perfect": [
+		"Oh! Oh, that was nice. Did you see that, Kevin?",
+		"Feet first. Feet first. Yes!",
+		"Nana would call that humming.",
+		"Don't think. Hum.",
+	],
+	&"slip": [
+		"No, no, I meant to do that.",
+		"Sorry! Sorry, rock.",
+		"A slip's not a fall. A slip's not a fall.",
+		"I did not mean to do that.",
+	],
+	&"rest": [
+		"Just going to sit here and be a person for a minute.",
+		"Kevin, chalk. Thank you, Kevin.",
+		"Lovely view. Terrible ledge.",
+	],
+	&"safe": [
+		"The long way round. The mountain lets me have this one.",
+		"Not today, loose rock.",
+	],
+	&"top": [
+		"Up! Right. Next one.",
+		"Got it. Don't look down. Too late.",
+		"Thanks for the holds.",
+	],
+	&"summit": ["Hello, Nana."],
+}
+
+## Before each act's major challenge (act index 0 to 2).
+const JEFF_CRUX_LINES := [
+	"Right. Look up first. Have a plan before it gets there.",
+	"Answer it as it comes, calmly. Thanks, Grandad.",
+	"The register's up there. Three moves at the top. Don't look down.",
+]
+
+
+## Jeff's line for [param moment] (a JEFF_LINES key), picked by [param n].
+static func jeff_line(moment: StringName, n: int) -> String:
+	var lines: Array = JEFF_LINES.get(moment, [])
+	return lines[posmod(n, lines.size())] if not lines.is_empty() else ""
+
+
+## Who you meet: a portrait (painted in assets/ui/portraits/<id>, else
+## drawn) with a name plate.
+const CHARACTERS := {
+	&"prue": {"name": "PRUE", "coat": Color("8a5a2b"), "skin": Color("c98e5f"), "hat": true},
+	&"dez": {"name": "DEZ", "coat": Color("3f7f8c"), "skin": Color("e0b08a"), "hat": false},
+	&"hennie": {"name": "HENNIE", "coat": Color("5d4a3a"), "skin": Color("d9a07a"), "hat": true},
+	&"gerald": {"name": "GERALD", "coat": Color("8b6a45"), "skin": Color("8b6a45"), "hat": false},
+	&"kasia": {"name": "KASIA", "coat": Color("1f8a8a"), "skin": Color("e6bf9b"), "hat": false},
+	&"june": {"name": "JUNE", "coat": Color("4d6b45"), "skin": Color("efe2c4"), "hat": false},
+}
+
+## Which character each map event belongs to ("june" is her crest).
+const EVENT_CHARACTERS := {
+	&"stranded_climber": &"dez",
+	&"mountain_hut": &"hennie",
+	&"abandoned_camp": &"gerald",
+	&"other_expedition": &"kasia",
+	&"buried_cache": &"june",
+	&"fixed_rope": &"june",
+	&"practice_boulder": &"june",
+	&"ice_cave": &"june",
+}
+
+
+static func event_character(event_id: StringName) -> StringName:
+	return EVENT_CHARACTERS.get(event_id, &"")
