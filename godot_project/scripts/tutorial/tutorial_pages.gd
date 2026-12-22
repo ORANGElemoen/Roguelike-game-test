@@ -21,6 +21,30 @@ const LESSON_ORDER: Array[StringName] = [
 ## The lesson whose end means the player has seen the core of the game.
 const CORE_DONE_LESSON := &"map_back"
 
+## Every How to play page has an in-game picture: PICTURE_DIR/<page id>.webp,
+## made by scripts/debug/guide_picture_capture.gd, which also writes where
+## each mark sits (PICTURE_DIR/pictures.json, from the live UI).
+const PICTURE_DIR := "res://assets/ui/how_to_play"
+
+## The numbered marks on each page's picture, in order: [mark key, what
+## the key under the picture calls it]. The keys match the capture tool.
+const PICTURE_MARKS := {
+	&"goal": [["start", "Base camp: you start here"], ["crux", "Act I's major challenge"], ["act", "The act and its weather"], ["score", "Your expedition score"]],
+	&"map": [["hover", "A climb, hovered"], ["panel", "What that climb holds"], ["reach", "Other points in reach glow"], ["legend", "The kinds of stop"]],
+	&"climb": [["header", "The climb and its moves ahead"], ["climber", "Your climber, climbing"], ["next", "The next move"], ["speed", "Speed and skip keys"]],
+	&"resources": [["grip", "Grip: your life"], ["stamina", "Stamina: pays for moves"], ["momentum", "Momentum: pays for some cards"]],
+	&"score": [["popup", "A Perfect move and its points"], ["score", "Your score this climb"], ["multiplier", "Multiplier and combo"], ["target", "The points target"]],
+	&"windows": [["hand", "Your hand"], ["cost", "The card's cost"], ["preview", "Exactly what it changes"], ["continue", "Climb on without a card"]],
+	&"hazards": [["ahead", "The hazard, if you do nothing"], ["ward", "A card that cancels it"], ["preview", "What that card changes"], ["safer", "The safer route (S)"]],
+	&"build": [["row", "Your passive row"], ["order", "The order they fire in"], ["ticker", "What each card just did"]],
+	&"targets": [["target", "The target chip: met"], ["result", "The climb's result"]],
+	&"rewards": [["cards", "Pick one card"], ["supplies", "Or take Supplies"], ["next", "Then Next"]],
+	&"deck": [["row", "Passive row"], ["deck", "Climbing deck"], ["bench", "Bench"], ["detail", "The selected card"]],
+	&"stops": [["cards", "Cards for Supplies"], ["sale", "One card on sale"], ["meal", "A hot meal"], ["supplies", "Your Supplies"]],
+	&"saving": [["resume", "Back to the climb"], ["how", "This guide"], ["quit", "Saves and goes to the menu"], ["note", "When the run saves"]],
+	&"keys": [["card_keys", "Q W E R T Y play cards"], ["safer_key", "S takes the safer route"], ["enter", "Enter plays or climbs on"], ["list", "What each key would do"], ["hint", "Space, F, D and Esc"]],
+}
+
 
 ## The How to play pages. Each: {id, title, lead, points: PackedStringArray}.
 static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
@@ -146,6 +170,37 @@ static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 			"[b]Menus:[/b] ↑ ↓ choose · Enter select · Esc back.",
 		]))
 	return pages
+
+
+## Page [param id]'s picture: {texture: Texture2D, marks: Array of
+## {rect: Rect2 in fractions of the picture, label: String}}. Empty when
+## the page has no picture. A mark the capture didn't place is left out.
+static func picture(id: StringName) -> Dictionary:
+	var path := PICTURE_DIR.path_join("%s.webp" % id)
+	if not ResourceLoader.exists(path):
+		return {}
+	var texture: Texture2D = load(path)
+	var placed: Dictionary = _placed_marks().get(String(id), {}).get("marks", {})
+	var marks: Array[Dictionary] = []
+	for m in PICTURE_MARKS.get(id, []):
+		var r = placed.get(m[0])
+		if r is Array and r.size() == 4:
+			marks.append({"key": StringName(m[0]), "rect": Rect2(r[0], r[1], r[2], r[3]), "label": m[1]})
+	return {"texture": texture, "marks": marks}
+
+
+static var _placed: Dictionary = {}
+
+
+## Where the capture tool placed each page's marks (pictures.json).
+static func _placed_marks() -> Dictionary:
+	if _placed.is_empty():
+		var path := PICTURE_DIR.path_join("pictures.json")
+		if ResourceLoader.exists(path):
+			var json: JSON = load(path)
+			if json != null and json.data is Dictionary:
+				_placed = json.data
+	return _placed
 
 
 ## The guided climb's tips, by lesson. Each tip: {id, title, text, focus}.
