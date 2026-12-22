@@ -34,15 +34,15 @@ const GRADE_GOAL := 3
 
 ## In the order the Progress screen lists them (roughly how soon they come).
 const MILESTONES := [
-	{"id": &"clear_act_1", "done": "You cleared Act I", "goal": "Clear Act I: climb the Lower Slopes' major challenge", "kind": Kind.KIT, "reward": &"alpinist"},
-	{"id": &"finish_3_runs", "done": "You finished %d runs" % RUNS_GOAL, "goal": "Finish %d runs, at the summit or in a fall" % RUNS_GOAL, "kind": Kind.CARD, "reward": &"guide_rope"},
-	{"id": &"visit_5_traders", "done": "You've visited %d traders" % TRADERS_GOAL, "goal": "Visit %d traders, over any number of runs" % TRADERS_GOAL, "kind": Kind.KIT, "reward": &"traders_purse"},
-	{"id": &"upgrade_a_card", "done": "You finished a run with a \"+\" card", "goal": "Finish a run with a \"+\" card in your deck", "kind": Kind.CARD, "reward": &"crimp_focus"},
-	{"id": &"clear_act_2", "done": "You cleared Act II", "goal": "Clear Act II: climb the Glacier's major challenge", "kind": Kind.CARD, "reward": &"precision_crampons"},
-	{"id": &"climb_25_sections", "done": "You've climbed %d sections" % SECTIONS_GOAL, "goal": "Climb %d sections, over any number of runs" % SECTIONS_GOAL, "kind": Kind.KIT, "reward": &"big_wall"},
-	{"id": &"score_goal", "done": "You scored 30,000 in one run", "goal": "Score %s points in one run" % "30,000", "kind": Kind.CARD, "reward": &"all_in"},
-	{"id": &"summit", "done": "You reached the summit", "goal": "Reach the summit (this also opens Grade 1)", "kind": Kind.CARD, "reward": &"unstoppable_pace"},
-	{"id": &"summit_grade_3", "done": "You reached the summit at Grade %d" % GRADE_GOAL, "goal": "Reach the summit at Grade %d or higher" % GRADE_GOAL, "kind": Kind.CARD, "reward": &"crux_master"},
+	{"id": &"clear_act_1", "title": "Clear Act I", "done": "You cleared Act I", "goal": "Clear Act I: climb the Lower Slopes' major challenge", "kind": Kind.KIT, "reward": &"alpinist"},
+	{"id": &"finish_3_runs", "title": "Three runs", "done": "You finished %d runs" % RUNS_GOAL, "goal": "Finish %d runs, at the summit or in a fall" % RUNS_GOAL, "kind": Kind.CARD, "reward": &"guide_rope"},
+	{"id": &"visit_5_traders", "title": "Friend of traders", "done": "You've visited %d traders" % TRADERS_GOAL, "goal": "Visit %d traders, over any number of runs" % TRADERS_GOAL, "kind": Kind.KIT, "reward": &"traders_purse"},
+	{"id": &"upgrade_a_card", "title": "Sharpened", "done": "You finished a run with a \"+\" card", "goal": "Finish a run with a \"+\" card in your deck", "kind": Kind.CARD, "reward": &"crimp_focus"},
+	{"id": &"clear_act_2", "title": "Clear Act II", "done": "You cleared Act II", "goal": "Clear Act II: climb the Glacier's major challenge", "kind": Kind.CARD, "reward": &"precision_crampons"},
+	{"id": &"climb_25_sections", "title": "Seasoned climber", "done": "You've climbed %d sections" % SECTIONS_GOAL, "goal": "Climb %d sections, over any number of runs" % SECTIONS_GOAL, "kind": Kind.KIT, "reward": &"big_wall"},
+	{"id": &"score_goal", "title": "High score", "done": "You scored 30,000 in one run", "goal": "Score %s points in one run" % "30,000", "kind": Kind.CARD, "reward": &"all_in"},
+	{"id": &"summit", "title": "The summit", "done": "You reached the summit", "goal": "Reach the summit (this also opens Grade 1)", "kind": Kind.CARD, "reward": &"unstoppable_pace"},
+	{"id": &"summit_grade_3", "title": "Grade III summit", "done": "You reached the summit at Grade %d" % GRADE_GOAL, "goal": "Reach the summit at Grade %d or higher" % GRADE_GOAL, "kind": Kind.CARD, "reward": &"crux_master"},
 ]
 
 
@@ -68,6 +68,37 @@ static func met(m: Dictionary, profile: PlayerProfile) -> bool:
 		&"summit_grade_3":
 			return profile.best_summit_grade >= GRADE_GOAL
 	return false
+
+
+## How far [param profile] is toward milestone [param m]: [current, goal]
+## (current capped at goal; [1, 1] once it's reached).
+static func progress(m: Dictionary, profile: PlayerProfile) -> Array:
+	if profile.has_unlocked(m.id):
+		return [1, 1]
+	var cur := 0
+	var goal := 1
+	match StringName(m.id):
+		&"clear_act_1":
+			cur = mini(profile.best_acts_cleared, 1)
+		&"clear_act_2":
+			cur = mini(profile.best_acts_cleared, 2)
+			goal = 2
+		&"finish_3_runs":
+			cur = profile.runs_finished
+			goal = RUNS_GOAL
+		&"visit_5_traders":
+			cur = profile.traders_visited
+			goal = TRADERS_GOAL
+		&"climb_25_sections":
+			cur = profile.sections_climbed
+			goal = SECTIONS_GOAL
+		&"score_goal":
+			cur = profile.best_score
+			goal = SCORE_GOAL
+		&"summit_grade_3":
+			cur = maxi(profile.best_summit_grade, 0)
+			goal = GRADE_GOAL
+	return [mini(cur, goal), goal]
 
 
 static func milestone(id: StringName) -> Dictionary:

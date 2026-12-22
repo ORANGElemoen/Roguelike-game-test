@@ -6,19 +6,40 @@ extends CanvasLayer
 ## short wait) or when the keyboard or controller moves onto it
 ## ([method focus], at once). One tooltip shows at a time, follows its card
 ## as it lifts, and goes away when the card does.
+##
+## The mouse can move onto the tooltip (it stays a moment after leaving the
+## card) to close it (×) or turn tooltips off ("Don't show tips", same as
+## Card tooltips Off in Settings). A closed tooltip stays away until the
+## card is left and come back to.
 
 const HOVER_DELAY := 0.3
+## How long the tooltip waits after the card lets go, so the mouse can reach it.
+const LINGER := 0.3
 
 var tip: KeywordTooltip
 var _owner: Control
 var _wait: float = 0.0
+## The card let go; hide after LINGER unless the mouse is on the tooltip.
+var _linger: float = -1.0
+## The card whose tooltip was closed with × (until it lets go).
+var _closed_for: Control
+## Shown by keyboard or controller focus (goes when the mouse comes back).
+var _from_focus: bool = false
 
 
 func _ready() -> void:
 	layer = 110
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group(&"input_device_listeners")
 	tip = KeywordTooltip.new()
 	add_child(tip)
+	tip.close_pressed.connect(func() -> void:
+		_closed_for = _owner
+		_hide())
+	tip.never_pressed.connect(func() -> void:
+		GameSettings.set_card_tips(false)
+		GameSettings.save_settings()
+		_hide())
 
 
 ## The mouse rests on [param view]; the tooltip shows after HOVER_DELAY.
@@ -32,10 +53,27 @@ func focus(view: Control, card: CardDefinition) -> void:
 
 
 ## [param view] no longer wants the tooltip (no effect if another card has it).
+## A showing tooltip lingers a moment so the mouse can reach its buttons.
 func release(view: Control) -> void:
-	if view == _owner:
-		_owner = null
-		tip.visible = false
+	if view == _closed_for:
+		_closed_for = null
+	if view != _owner or _owner == null:
+		return
+	if tip.visible and InputMode.using_mouse():
+		_linger = LINGER
+	else:
+		_hide()
+
+
+func on_input_device_changed() -> void:
+	if _from_focus and InputMode.using_mouse():
+		_hide()
+
+
+func _hide() -> void:
+	_owner = null
+	_linger = -1.0
+	tip.visible = false
 
 
 func owner_view() -> Control:
@@ -47,11 +85,17 @@ func is_showing() -> bool:
 
 
 func _show_for(view: Control, card: CardDefinition, wait: float) -> void:
+	if not GameSettings.card_tips or view == _closed_for:
+		if _owner != null and _owner != view:
+			_hide()
+		return
 	var keywords := CardKeywords.for_card(card)
 	if keywords.is_empty():
-		release(_owner)
+		_hide()
 		return
+	_linger = -1.0
 	_owner = view
+	_from_focus = wait <= 0.0
 	_wait = wait
 	tip.set_keywords(keywords)
 	tip.visible = wait <= 0.0
@@ -62,9 +106,15 @@ func _show_for(view: Control, card: CardDefinition, wait: float) -> void:
 func _process(delta: float) -> void:
 	if _owner == null:
 		return
-	if not is_instance_valid(_owner) or not _owner.is_inside_tree() or not _owner.is_visible_in_tree():
-		_owner = null
-		tip.visible = false
+	if not is_instance_valid(_owner) or not _owner.is_inside_tree() or not _owner.is_visible_in_tree() or not GameSettings.card_tips:
+		_hide()
+		return
+	if _linger >= 0.0:
+		if Rect2(Vector2.ZERO, tip.size).has_point(tip.get_local_mouse_position()):
+			return  # the mouse is on the tooltip: keep it where it is
+		_linger -= delta
+		if _linger < 0.0:
+			_hide()
 		return
 	if _wait > 0.0:
 		_wait -= delta

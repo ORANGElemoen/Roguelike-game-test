@@ -61,6 +61,8 @@ func _run() -> void:
 	s._set_focus(s._rows.find(s.resolution))
 	s.handle_key(KEY_RIGHT)
 	await _shot("03_settings_resolution_row")
+	s._set_focus(s._rows.find(s.tips))
+	await _shot("12_settings_card_tooltips_row")
 	GameSettings.reset_to_defaults()
 	s.handle_key(KEY_ESCAPE)
 	# A run, played with the controller.
@@ -89,6 +91,22 @@ func _run() -> void:
 	await _pad(JOY_BUTTON_DPAD_RIGHT)
 	await _shot("08_window_next_card_tooltip", 20)
 	await _pad(JOY_BUTTON_B)
+	# Interactive HUD: Supplies, the target's details, minimised panels,
+	# and a hovered card's tooltip with its × and Don't show tips.
+	InputMode.set_device(InputMode.Device.MOUSE)
+	game.expedition.deck.add_supplies(60)
+	enc.hud.set_supplies(game.expedition.deck.supplies)
+	enc.hud.toggle_target_details()
+	await _shot("13_target_details_and_supplies", 20)
+	enc.hud.toggle_target_details()
+	enc.hud.decision.toggle_panels()
+	await _shot("14_side_panels_minimised", 20)
+	var hand_view: CardView = enc.hud.decision._options[1].view
+	hand_view.force_hover(true)
+	await _shot("15_hover_tooltip_with_close_and_dont_show", 40)
+	hand_view.force_hover(false)
+	enc.hud.decision.toggle_panels()
+	await _shot("16_side_panels_open_again", 20)
 	# Mouse hover tooltip on the deck editor.
 	InputMode.set_device(InputMode.Device.MOUSE)
 	game.deck_editor.open(game.expedition.deck)

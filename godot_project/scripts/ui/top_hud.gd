@@ -3,7 +3,11 @@ extends Control
 ## The top band of the ExpeditionHUD. Composes EncounterHeader (left),
 ## Grip and Stamina ResourceBars and the MomentumDisplay (centre) and the
 ## ComboDisplay (right) on a charcoal band, plus chips for lasting
-## active-card effects (a hazard ward, a boosted next move).
+## active-card effects (a hazard ward, a boosted next move), the Supplies you
+## carry (a crate, between Momentum and the score) and the points target
+## chip, which can be clicked (ExpeditionHUD opens its details).
+
+signal target_pressed
 
 const BAND_H := 62.0
 
@@ -18,7 +22,14 @@ var _points_factor: float = 1.0
 ## Points target rule: the section's points target (0 = none) and its points so far.
 var target: int = 0
 var section_points: int = 0
+## Grip a missed target costs at the top (for the target's details).
+var slip_grip: int = 0
+## Supplies carried (-1 hides the crate: practice climbs have none).
+var supplies: int = -1
 var _section_start: int = 0
+var _target_button: Control
+var _supplies_tip: Control
+var _target_hover: bool = false
 
 
 func _ready() -> void:
@@ -36,6 +47,27 @@ func _ready() -> void:
 	_tip(stamina_bar, "Stamina: your energy. Moves cost it; when it runs out, moves cost Grip instead. Rests and the walk between points restore it.")
 	_tip(momentum, "Momentum: built by good moves. Active cards spend it. Starts at 0 each section.")
 	_tip(combo, "Score and combo: successes in a row raise the multiplier on points. Beat the section's points target to avoid a slip at the top.")
+	# Click the target chip for what it takes (ExpeditionHUD shows it).
+	_target_button = Control.new()
+	_target_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	_target_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_target_button.visible = false
+	_target_button.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			MenuSounds.play(&"click")
+			target_pressed.emit()
+			_target_button.accept_event())
+	_target_button.mouse_entered.connect(func() -> void:
+		_target_hover = true
+		queue_redraw())
+	_target_button.mouse_exited.connect(func() -> void:
+		_target_hover = false
+		queue_redraw())
+	add_child(_target_button)
+	_supplies_tip = Control.new()
+	_supplies_tip.visible = false
+	add_child(_supplies_tip)
+	_tip(_supplies_tip, "Supplies: your money on the mountain. Rewards and caches add them; spend them at Traders.")
 	resized.connect(_layout)
 	_layout()
 
@@ -65,7 +97,51 @@ func _layout() -> void:
 	stamina_bar.size = Vector2(190, 44)
 	momentum.position = Vector2(centre + 178, 0)
 	combo.position = Vector2(size.x - combo.size.x - 16, 0)
+	_place_controls()
 	queue_redraw()
+
+
+func _place_controls() -> void:
+	if _target_button == null:
+		return
+	var tr := target_rect()
+	_target_button.visible = tr.size.x > 0.0
+	_target_button.position = tr.position
+	_target_button.size = tr.size
+	var sr := supplies_rect()
+	_supplies_tip.visible = sr.size.x > 0.0
+	_supplies_tip.position = sr.position
+	_supplies_tip.size = sr.size
+
+
+## Shows the Supplies crate with [param amount] (-1 hides it).
+func set_supplies(amount: int) -> void:
+	supplies = amount
+	_place_controls()
+	queue_redraw()
+
+
+## Where the Supplies crate sits (empty when hidden).
+func supplies_rect() -> Rect2:
+	if supplies < 0 or momentum == null:
+		return Rect2()
+	var x := momentum.position.x + momentum.size.x + 16.0
+	return Rect2(x, 8, 92, 46)
+
+
+## The points target chip, below the score (empty when there's no target).
+func target_rect() -> Rect2:
+	if target <= 0:
+		return Rect2()
+	var text := _target_text()
+	var tw := UIStyle.body_heavy().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	return Rect2(size.x - tw - 56, BAND_H - 2, tw + 40, 30)
+
+
+func _target_text() -> String:
+	if section_points >= target:
+		return "TARGET MET  %s / %s" % [UIStyle.thousands(section_points), UIStyle.thousands(target)]
+	return "TARGET  %s / %s" % [UIStyle.thousands(maxi(section_points, 0)), UIStyle.thousands(target)]
 
 
 func setup(route: RouteDefinition, act_text: String, section_text: String, max_grip: int, max_stamina: int) -> void:
@@ -82,15 +158,18 @@ func show_state(s: Dictionary, animate: bool = true) -> void:
 	section_points = int(s.score) - _section_start
 	_wards = int(s.get("wards", 0))
 	_points_factor = float(s.get("points_factor", 1.0))
+	_place_controls()
 	queue_redraw()
 
 
 ## The section's points target (0 hides the chip) and the expedition
 ## score it started from.
-func set_target(points: int, start_score: int) -> void:
+func set_target(points: int, start_score: int, p_slip_grip: int = 0) -> void:
 	target = points
+	slip_grip = p_slip_grip
 	_section_start = start_score
 	section_points = 0
+	_place_controls()
 	queue_redraw()
 
 
@@ -116,6 +195,18 @@ func _draw() -> void:
 		UIStyle.draw_diamond(self, Vector2(x, BAND_H * 0.5), 3, UIStyle.BURNT_DEEP)
 	_draw_effect_chips()
 	_draw_target_chip()
+	_draw_supplies()
+
+
+## The Supplies crate: icon, amount and a small label.
+func _draw_supplies() -> void:
+	var r := supplies_rect()
+	if r.size.x <= 0.0:
+		return
+	HudIcon.paint(self, HudIcon.Kind.SUPPLIES, r.position + Vector2(13, 23), 24, UIStyle.SANDSTONE_LIGHT)
+	var f := UIStyle.display_font(900)
+	draw_string(f, r.position + Vector2(30, 27), str(supplies), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 30, 20, UIStyle.GOLD)
+	draw_string(UIStyle.body_heavy(), r.position + Vector2(30, 42), "SUPPLIES", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 30, 10, UIStyle.CREAM_DIM)
 
 
 ## Below the score: this section's points against its target, with a bar.
@@ -125,12 +216,9 @@ func _draw_target_chip() -> void:
 		return
 	var met := section_points >= target
 	var col := UIStyle.GOLD if met else UIStyle.BURNT
-	var text := "TARGET  %s / %s" % [UIStyle.thousands(maxi(section_points, 0)), UIStyle.thousands(target)]
-	if met:
-		text = "TARGET MET  %s / %s" % [UIStyle.thousands(section_points), UIStyle.thousands(target)]
-	var tw := UIStyle.body_heavy().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	var r := Rect2(size.x - tw - 56, BAND_H - 2, tw + 40, 30)
-	draw_style_box(UIStyle.box(UIStyle.CHARCOAL, 7, col, 2), r)
+	var text := _target_text()
+	var r := target_rect()
+	draw_style_box(UIStyle.box(UIStyle.CHARCOAL_2 if _target_hover else UIStyle.CHARCOAL, 7, col.lightened(0.2) if _target_hover else col, 2), r)
 	HudIcon.paint(self, HudIcon.Kind.FLAG, r.position + Vector2(16, 13), 16, col.lightened(0.3))
 	draw_string(UIStyle.body_heavy(), r.position + Vector2(30, 17), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.CREAM)
 	var bar := Rect2(r.position.x + 30, r.end.y - 8, r.size.x - 40, 4)

@@ -15,7 +15,7 @@ Two things carry from run to run, and neither makes you stronger on its own (dec
 | Grades and their rules | `scripts/progress/difficulty_grades.gd` |
 | Milestones, locked cards, kits | `scripts/progress/unlocks.gd`; kits are `DeckPreset`s in `resources/decks/` |
 | Making a run from a grade and kit | `scripts/progress/run_setup.gd` |
-| Screens | `scripts/menu/run_setup_panel.gd` (Start run), `scripts/menu/progress_panel.gd` (Progress on the main menu), unlock lines on `run_end_screen.gd` |
+| Screens | `scripts/menu/progress_panel.gd` (the Summit Log), `scripts/menu/run_setup_panel.gd` (Choose your climb), both on `scripts/menu/art_screen.gd` (the painting, fades, sounds); `scripts/menu/unlock_reveal.gd` on the end screen |
 
 - Only **finished** runs count (a summit or a fall). A run abandoned with Start run over a save, or still saved, adds nothing yet.
 - The run save keeps the run's grade and kit, so Load save rebuilds the same harsher mountain.
@@ -25,9 +25,11 @@ Two things carry from run to run, and neither makes you stronger on its own (dec
 
 ## Main menu
 
-- **Progress** (new button under How to play): runs, summits, best score, which grades are open, and every milestone with what it unlocks (a gold gem once reached).
-- **Start run** works as before until there's something to choose. Once a grade above 0 or a second kit is open, it opens **Choose your climb**: the grade (← →, with every rule in force listed) and the starting kit (← →, with its passive row and deck; locked kits say how to open them). **Enter** starts, **Esc** goes back. The last picks come up again next time.
-- The end screen lists what the run unlocked ("UNLOCKED · You cleared Act I: the Alpinist starting kit is unlocked.").
+Both screens sit on the main menu's own painting, with its parallax, rather than in a box (Orange asked on 22 December 2026 for them to feel like part of the game, not tables).
+
+- **Progress** (under How to play) opens the **Summit Log**. Each milestone is a flag on a trail that switches back and forth up the big peak, from base camp to the summit flag. Opening it draws the trail up the mountain, pops the flags in on the way and walks a little climber up to the highest flag reached; reached flags burn gold and the lit trail runs up to them with sparks moving along it. The eight grades are stars over the peak, lit once open, joined like a constellation. Point at a flag or a star (or step with **← →**) and a parchment note shows what it takes, how far along you are, and what it unlocks: the real card, or the kit's cards fanned out, dimmed with LOCKED until reached. The Grade III summit milestone hangs on star III. Your totals sit on the left. Flags and stars are placed on the painting itself (`MenuArt.layer_point`), so they stay on the mountain at any window shape.
+- **Start run** works as before until there's something to choose. Then it opens **Choose your climb**. On the left, the grade is a row of carved tablets (0, then I to VIII; locked ones carry a lock) with every rule in force. On the right, the starting kit: a seal for each kit (locked ones carry a lock and say how to open them), its passive row dealt out as real cards in a fan (hover one to lift it), and its climbing deck and Supplies. The mountain answers the grade: the light cools and darkens as it rises, snow starts at Grade III, wind streaks from Grade VI and the storm flashes at Grade VII and VIII. Switching kits deals the new cards in. **↑ ↓** choose a row, **← →** change it (or click a tablet or a seal), **Enter** begins the climb, **Esc** goes back. The last picks come up again next time.
+- The end screen turns over what the run unlocked, one by one with a burst of light, under **New on the mountain**: a card as the card, a kit as its first cards, a grade as a star, each with the milestone that opened it. Show stats takes its room.
 - The pause menu and the Load save line show the grade when it's above 0.
 
 ## Milestones
@@ -67,17 +69,17 @@ Each grade changes only numbers in a copy of the expedition config, so the map, 
 
 | Grade | Name | Adds | Summit (careful, best card) | Summit (sloppy) |
 | --- | --- | --- | --- | --- |
-| 0 | Standard | The game as it is | 51% | 30% |
-| 1 | Thin air | Points targets 10% higher | 47% | 29% |
-| 2 | Cold hands | Start with 90 Grip, not 100 | 39% | 26% |
-| 3 | Short trails | Walks restore 10 Stamina, not 20 | 31% | 20% |
-| 4 | Hard slips | A missed target costs half as much Grip again | 26% | 11% |
-| 5 | Cold camps | Rest camps restore 20 Grip and 40 Stamina, not 30 and 60 | 21% | 9% |
-| 6 | Scarce caches | Supply caches give 10 Supplies, 8 Grip and 15 Stamina, not 20, 15 and 30 | 16% | 5% |
-| 7 | Storm season | Every hazard hits for 4 more Grip | 12% | 2% |
-| 8 | Heavy packs | Every move costs 10% more Stamina and Grip | 9% | 3% |
+| 0 | Standard | The game as it is | 50% | 19% |
+| 1 | Thin air | Points targets 10% higher | 43% | 17% |
+| 2 | Cold hands | Start with 90 Grip, not 100 | 34% | 15% |
+| 3 | Short trails | Walks restore 10 Stamina, not 20 | 21% | 9% |
+| 4 | Hard slips | A missed target costs half as much Grip again | 17% | 2% |
+| 5 | Cold camps | Rest camps restore 20 Grip and 40 Stamina, not 30 and 60 | 10% | 2% |
+| 6 | Scarce caches | Supply caches give 10 Supplies, 8 Grip and 15 Stamina, not 20, 15 and 30 | 9% | 2% |
+| 7 | Storm season | Every hazard hits for 4 more Grip | 9% | 2% |
+| 8 | Heavy packs | Every move costs 10% more Stamina and Grip | 5% | 0% |
 
-Autopilot, 100 to 200 runs each, `balance_report.gd -- --quick --grade=N`. Storm season also raises the Grip each section's test climb starts from by 15, because otherwise the generator rebuilds stormy sections into gentler ones and the rule does nothing (it measured no harder before that).
+Autopilot, 100 runs each, `balance_report.gd -- --quick --grade=N`, measured again on 22 December 2026 after map events and the major challenges' special rules landed (both made every grade harder; Grade 0 sloppy play went from 30% to 19%). Storm season also raises the Grip each section's test climb starts from by 15, because otherwise the generator rebuilds stormy sections into gentler ones and the rule does nothing (it measured no harder before that).
 
 ## Checking it
 
@@ -91,5 +93,5 @@ godot --resolution 1280x720 -- --capture-progress=/tmp/progress  # the screens (
 ## Open for Orange
 
 - The milestone list and which cards start locked.
-- Whether Grade 0 at 51% for careful play and Grade 8 at 9% is the right range.
+- Whether Grade 0 at 50% for careful play and Grade 8 at 5% is the right range. Grades VI and VII measure about the same now.
 - Cosmetics (decision 42) aren't in yet.

@@ -146,6 +146,26 @@ func _layout_painted() -> void:
 		sp.position = -grow + (cover - tex_size * k) * 0.5 + _parallax * depth * size.x
 
 
+## Where a point of a painted layer is right now, in this control's
+## coordinates: [param uv] is a fraction of the layer's picture (0,0 top
+## left, 1,1 bottom right), so a mark placed on the mountain stays on it at
+## any window shape and moves with the parallax. Without the painted
+## layers it's a fraction of this control's size.
+func layer_point(layer: String, uv: Vector2) -> Vector2:
+	for p in _painted:
+		var sp: Sprite2D = p[0]
+		if sp.name == "Layer_" + layer:
+			return sp.position + uv * sp.texture.get_size() * sp.scale
+	return uv * size
+
+
+## How much the painted layers are scaled (1 = the picture's own pixels).
+func layer_scale() -> float:
+	if _painted.is_empty():
+		return 1.0
+	return (_painted[0][0] as Sprite2D).scale.x
+
+
 ## One step of a critically damped spring from `current` toward `target`
 ## (Unity's SmoothDamp): eases in and out with no overshoot, and comes out
 ## the same whatever the frame rate. Returns [new position, new velocity].

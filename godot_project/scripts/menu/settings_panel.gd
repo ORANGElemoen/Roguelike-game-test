@@ -4,7 +4,8 @@ extends MenuPanel
 ## picture, Graphics (Low, Medium, High: how much lighting and weather
 ## is drawn, see GraphicsQuality), Display (Windowed, Borderless,
 ## Fullscreen; F11 also toggles fullscreen) and Resolution (the window size,
-## greyed while the game fills the screen). Changes apply at once and save
+## greyed while the game fills the screen) and Card tooltips (on or off).
+## Changes apply at once and save
 ## when the panel closes.
 ##
 ## Keys: ↑ ↓ choose a row, ← → change it, Enter on a button, Esc closes.
@@ -15,6 +16,7 @@ var brightness: SettingSlider
 var graphics: SettingSlider
 var display: SettingSlider
 var resolution: SettingSlider
+var tips: SettingSlider
 var test: BrightnessTest
 var reset_button: MenuPlaque
 var back_button: MenuPlaque
@@ -26,7 +28,7 @@ var _focus: int = 0
 func _build() -> void:
 	kicker = "OPTIONS"
 	title = "SETTINGS"
-	panel_size = Vector2(600, 640)
+	panel_size = Vector2(600, 690)
 	music = _slider("Music", UIStyle.SANDSTONE)
 	music.value_changed.connect(func(v: float) -> void: GameSettings.set_music(v))
 	sfx = _slider("Sound effects", UIStyle.BURNT)
@@ -63,6 +65,14 @@ func _build() -> void:
 	resolution.value_changed.connect(func(v: float) -> void:
 		var list := GameSettings.resolutions()
 		GameSettings.set_resolution(list[clampi(roundi(v), 0, list.size() - 1)]))
+	tips = _slider("Card tooltips", UIStyle.GOLD)
+	tips.min_value = 0.0
+	tips.max_value = 1.0
+	tips.step = 1.0
+	tips.whole_steps = true
+	tips.value_width = 130.0
+	tips.formatter = func(v: float) -> String: return "On" if roundi(v) == 1 else "Off"
+	tips.value_changed.connect(func(v: float) -> void: GameSettings.set_card_tips(roundi(v) == 1))
 	test = BrightnessTest.new()
 	body.add_child(test)
 	_hint = UIStyle.label(body, "Brightness test: raise or lower it until the middle mountain is just visible and the left one is hidden.", 14, UIStyle.CREAM_DIM, UIStyle.body_bold(), 0, 540)
@@ -75,7 +85,7 @@ func _build() -> void:
 	back_button.primary = true
 	back_button.pressed.connect(close)
 	body.add_child(back_button)
-	_rows = [music, sfx, brightness, graphics, display, resolution, reset_button, back_button]
+	_rows = [music, sfx, brightness, graphics, display, resolution, tips, reset_button, back_button]
 	for i in _rows.size():
 		var idx := i
 		_rows[i].hovered.connect(func() -> void: _set_focus(idx))
@@ -108,6 +118,8 @@ func _layout_body() -> void:
 	display.position = Vector2(30, y + 202)
 	resolution.size = Vector2(panel_size.x - 60, 44)
 	resolution.position = Vector2(30, y + 252)
+	tips.size = Vector2(panel_size.x - 60, 44)
+	tips.position = Vector2(30, y + 302)
 	var by := panel_size.y - 74.0
 	reset_button.size = Vector2(220, 50)
 	back_button.size = Vector2(220, 50)
@@ -122,6 +134,7 @@ func open() -> void:
 	brightness.value = GameSettings.brightness
 	graphics.value = GameSettings.graphics
 	display.value = GameSettings.display
+	tips.value = 1.0 if GameSettings.card_tips else 0.0
 	_sync_resolution()
 	super.open()
 	_set_focus(0)
@@ -140,6 +153,7 @@ func _reset() -> void:
 	brightness.value = GameSettings.brightness
 	graphics.value = GameSettings.graphics
 	display.value = GameSettings.display
+	tips.value = 1.0 if GameSettings.card_tips else 0.0
 	_sync_resolution()
 
 

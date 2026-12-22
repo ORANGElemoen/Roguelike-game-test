@@ -1,0 +1,238 @@
+class_name UnlockReveal
+extends Control
+## "New on the mountain": what a finished run unlocked, on the end screen.
+## Each unlock turns over one after another with a burst of light: a card
+## as the real card, a starting kit as its first cards, a grade as a star.
+## Under each, what it is and the milestone that opened it.
+##
+## Fed from PlayerProfile.record_run(): {"kind": "milestone", "id": ...} or
+## {"kind": "grade", "id": grade}.
+
+## [kind ("card" | "kit" | "grade"), cards (Array[CardDefinition]), name, why, grade]
+var items: Array = []
+var _holders: Array = []   # Control per item (cards inside), or null for a grade
+var _shown: PackedFloat32Array = []   # 0..1 per item: how far it has turned over
+var _burst: PackedFloat32Array = []   # 0..1 per item: the light burst
+var _scale: float = 0.62
+var _time: float = 0.0
+
+const HEADER_H := 26.0
+const CAPTION_H := 40.0
+const GAP := 16.0
+const ROMAN := ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"]
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	resized.connect(_place)
+
+
+func set_items(unlocked: Array) -> void:
+	for h in _holders:
+		if h != null:
+			h.queue_free()
+	_holders = []
+	items = []
+	var pool := Unlocks._full_pool()
+	for u in unlocked:
+		if String(u.get("kind", "")) == "grade":
+			var g := int(u.get("id", 0))
+			items.append(["grade", [], "Grade %s" % ROMAN[clampi(g, 0, 8)], String(DifficultyGrades.NAMES[clampi(g, 0, 8)]), g])
+			continue
+		var m := Unlocks.milestone(StringName(u.get("id", "")))
+		if m.is_empty():
+			continue
+		if m.kind == Unlocks.Kind.CARD:
+			var c := pool.get_card(m.reward)
+			if c != null:
+				items.append(["card", [c], c.display_name, String(m.title), 0])
+		else:
+			var preset := Unlocks.kit_preset(m.reward)
+			var cs: Array = []
+			for c in preset.build:
+				if cs.size() < 3:
+					cs.append(c)
+			items.append(["kit", cs, "%s kit" % preset.display_name, String(m.title), 0])
+	_shown = PackedFloat32Array()
+	_burst = PackedFloat32Array()
+	for it in items:
+		_shown.append(0.0)
+		_burst.append(0.0)
+		if it[0] == "grade":
+			_holders.append(null)
+			continue
+		var holder := Control.new()
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var cards: Array = it[1]
+		for i in cards.size():
+			var v := CardView.new()
+			v.setup(cards[i], CardView.Layout.COMPACT, i)
+			v.lift_height = 12.0
+			v.home = Vector2(i * 30.0, 0)
+			v.rotation = deg_to_rad((i - (cards.size() - 1) * 0.5) * 5.0)
+			v.pivot_offset = v.size * Vector2(0.5, 1.0)
+			holder.add_child(v)
+		holder.size = Vector2(CardView.COMPACT_SIZE.x + (cards.size() - 1) * 30.0, CardView.COMPACT_SIZE.y)
+		holder.pivot_offset = holder.size * 0.5
+		holder.modulate.a = 0.0
+		add_child(holder)
+		_holders.append(holder)
+	_place()
+	queue_redraw()
+
+
+func is_empty() -> bool:
+	return items.is_empty()
+
+
+## The height the strip needs (0 when there's nothing to show).
+func strip_height() -> float:
+	if items.is_empty():
+		return 0.0
+	return HEADER_H + CardView.COMPACT_SIZE.y * _scale + CAPTION_H + 8.0
+
+
+func _token_w(i: int) -> float:
+	match String(items[i][0]):
+		"grade":
+			return CardView.COMPACT_SIZE.x * _scale
+		"kit":
+			return (CardView.COMPACT_SIZE.x + (items[i][1].size() - 1) * 30.0) * _scale
+	return CardView.COMPACT_SIZE.x * _scale
+
+
+func _place() -> void:
+	if items.is_empty() or size.x <= 0.0:
+		return
+	# Shrink to fit when a run unlocked a lot.
+	_scale = 0.62
+	var total := 0.0
+	for i in items.size():
+		total += _token_w(i) + GAP
+	if total - GAP > size.x - 10.0:
+		_scale *= (size.x - 10.0 - GAP * (items.size() - 1)) / (total - GAP * items.size())
+		total = 0.0
+		for i in items.size():
+			total += _token_w(i) + GAP
+	var x := (size.x - (total - GAP)) * 0.5
+	for i in items.size():
+		var w := _token_w(i)
+		var h: Control = _holders[i]
+		if h != null:
+			h.scale = Vector2(_scale * maxf(_shown[i], 0.02), _scale)
+			var card_h := CardView.COMPACT_SIZE.y * _scale
+			h.position = Vector2(x + w * 0.5 - h.size.x * 0.5, HEADER_H + 4.0 + card_h * 0.5 - h.size.y * 0.5)
+			# Scale about the token's centre (the flip).
+			h.pivot_offset = h.size * 0.5
+		x += w + GAP
+	queue_redraw()
+
+
+## Turns the unlocks over one after another.
+func play(delay: float = 0.55) -> void:
+	for i in items.size():
+		_shown[i] = 0.0
+		_burst[i] = 0.0
+		var t := create_tween()
+		t.tween_interval(delay + i * 0.38)
+		t.tween_callback(func() -> void:
+			_sfx("reward_popup" if i == 0 else "card_draw", -4.0 if i == 0 else -2.0)
+			if items[i][0] == "grade":
+				_sfx("target_reached", -4.0)
+			if _holders[i] != null:
+				(_holders[i] as Control).modulate.a = 1.0)
+		t.tween_method(func(v: float) -> void:
+			_shown[i] = v
+			_place(), 0.0, 1.0, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		t.tween_callback(func() -> void:
+			if _holders[i] != null:
+				for c in (_holders[i] as Control).get_children():
+					(c as CardView).flash())
+		var b := create_tween()
+		b.tween_interval(delay + i * 0.38 + 0.18)
+		b.tween_method(func(v: float) -> void:
+			_burst[i] = v
+			queue_redraw(), 0.0, 1.0, 0.7)
+
+
+## Shows everything at once (no animation).
+func show_all() -> void:
+	for i in items.size():
+		_shown[i] = 1.0
+		_burst[i] = 1.0
+		if _holders[i] != null:
+			(_holders[i] as Control).modulate.a = 1.0
+	_place()
+
+
+func _process(delta: float) -> void:
+	if items.is_empty() or not is_visible_in_tree():
+		return
+	_time += delta
+	queue_redraw()
+
+
+func _draw() -> void:
+	if items.is_empty():
+		return
+	var head := "NEW ON THE MOUNTAIN"
+	var f := UIStyle.body_heavy()
+	var tw := f.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var cx := size.x * 0.5
+	draw_line(Vector2(cx - tw * 0.5 - 90, 9), Vector2(cx - tw * 0.5 - 12, 9), Color(UIStyle.GOLD, 0.5), 1.0)
+	draw_line(Vector2(cx + tw * 0.5 + 12, 9), Vector2(cx + tw * 0.5 + 90, 9), Color(UIStyle.GOLD, 0.5), 1.0)
+	UIStyle.draw_text_centered(self, f, Vector2(cx, 9), head, 13, UIStyle.GOLD)
+	var total := 0.0
+	for i in items.size():
+		total += _token_w(i) + GAP
+	var x := (size.x - (total - GAP)) * 0.5
+	var card_h := CardView.COMPACT_SIZE.y * _scale
+	for i in items.size():
+		var w := _token_w(i)
+		var c := Vector2(x + w * 0.5, HEADER_H + 4.0 + card_h * 0.5)
+		# The light burst behind as it turns over.
+		var b := _burst[i]
+		if b > 0.0 and b < 1.0:
+			draw_circle(c, w * (0.4 + b * 0.9), Color(UIStyle.GOLD, 0.35 * (1.0 - b)))
+		if _shown[i] >= 1.0:
+			draw_circle(c, w * 0.72, Color(UIStyle.GOLD, 0.07 + 0.04 * sin(_time * 2.5 + i)))
+		if items[i][0] == "grade":
+			_draw_grade_star(c, w * 0.42, _shown[i], int(items[i][4]))
+		if _shown[i] > 0.6:
+			var a := clampf((_shown[i] - 0.6) / 0.4, 0.0, 1.0)
+			var ty := HEADER_H + 4.0 + card_h + 15.0
+			_caption(Vector2(c.x, ty), String(items[i][2]), 13, Color(UIStyle.GOLD, a), w + GAP - 2)
+			_caption(Vector2(c.x, ty + 17.0), String(items[i][3]), 11, Color(UIStyle.CREAM_DIM, a), w + GAP - 2)
+		x += w + GAP
+
+
+func _draw_grade_star(c: Vector2, r: float, shown: float, g: int) -> void:
+	if shown <= 0.0:
+		return
+	var sx := maxf(shown, 0.02)
+	var pts := PackedVector2Array()
+	for i in 10:
+		var a := i * TAU / 10.0 - PI / 2.0
+		var rr := r if i % 2 == 0 else r * 0.45
+		pts.append(c + Vector2(cos(a) * rr * sx, sin(a) * rr))
+	draw_circle(c, r * 1.25, Color(0.12, 0.13, 0.25, 0.9))
+	draw_arc(c, r * 1.25, 0, TAU, 40, UIStyle.GOLD, 2.0, true)
+	draw_colored_polygon(pts, UIStyle.GOLD)
+	UIStyle.draw_text_centered(self, UIStyle.display_font(900), c + Vector2(0, 2), ROMAN[clampi(g, 0, 8)], 15, UIStyle.INK)
+
+
+func _caption(p: Vector2, text: String, fs: int, col: Color, max_w: float) -> void:
+	var f := UIStyle.body_heavy()
+	var size_now := fs
+	while size_now > 8 and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_now).x > max_w:
+		size_now -= 1
+	UIStyle.draw_text_centered(self, f, p, text, size_now, col, 3)
+
+
+func _sfx(name: String, volume_db: float) -> void:
+	var tree := get_tree()
+	if tree == null:
+		return
+	var audio := tree.root.get_node_or_null(^"Audio")
+	if audio != null and audio.has_method("sfx"):
+		audio.call("sfx", "sfx/" + name, 1.0, volume_db, 0.03)

@@ -38,7 +38,8 @@ func _run() -> void:
 	shell.menu.handle_key(KEY_DOWN)
 	await _shot("01_main_menu_progress", 30)
 	shell.menu.handle_key(KEY_ENTER)
-	await _shot("02_progress_fresh")
+	await _shot("02a_progress_opening", 30)
+	await _shot("02_progress_fresh", 120)
 	shell.progress.handle_key(KEY_ESCAPE)
 	# Part way: a few runs, Act II cleared, one summit at grade 0 and one at 1.
 	var p := shell.profile
@@ -49,10 +50,16 @@ func _run() -> void:
 	p.record_run(_finished(cfg, 2, 1, 8000), false)
 	p.save()
 	shell.open_progress()
-	await _shot("03_progress_part_way")
+	await _shot("03_progress_part_way", 120)
+	shell.progress.select(3)
+	await _shot("03b_progress_note_flag", 20)
+	shell.progress.select(4)
+	await _shot("03c_progress_note_kit", 20)
+	shell.progress.select(8 + 2)
+	await _shot("03d_progress_note_star", 20)
 	shell.progress.handle_key(KEY_ESCAPE)
 	shell.open_run_setup()
-	await _shot("04_run_setup")
+	await _shot("04_run_setup", 90)
 	var rs := shell.run_setup
 	rs.handle_key(KEY_UP)
 	rs.handle_key(KEY_UP)
@@ -60,10 +67,16 @@ func _run() -> void:
 	rs.handle_key(KEY_RIGHT)
 	rs.handle_key(KEY_DOWN)
 	rs.handle_key(KEY_RIGHT)
-	await _shot("05_run_setup_grade_2_alpinist")
+	await _shot("05_run_setup_grade_2_alpinist", 60)
 	rs.handle_key(KEY_RIGHT)
 	rs.handle_key(KEY_RIGHT)
-	await _shot("06_run_setup_big_wall")
+	await _shot("06_run_setup_big_wall", 60)
+	rs.profile.highest_grade = 8
+	rs.set_grade(5)
+	await _shot("06b_run_setup_grade_5_snow", 90)
+	rs.set_grade(8)
+	await _shot("06c_run_setup_grade_8_storm", 90)
+	rs.profile.highest_grade = 2
 	rs.handle_key(KEY_ESCAPE)
 	# An end screen that lists unlocks: a summit at grade 2 on a fresh profile.
 	PlayerProfile.delete()
@@ -79,7 +92,8 @@ func _run() -> void:
 	shell.profile.highest_grade = 2
 	shell.stats = RunStats.begin(e)
 	shell._on_expedition_ended(e)
-	await _shot("09_end_screen_unlocks", 12)
+	await _shot("09a_end_screen_unlocks_turning", 50)
+	await _shot("09_end_screen_unlocks", 140)
 	shell.end_screen.handle_key(KEY_ENTER)
 	shell.menu.focus_default()
 	await _shot("10_main_menu_after", 12)
