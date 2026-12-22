@@ -42,6 +42,10 @@ var last_kit: String = "starter"
 ## The last few runs, newest first: {"result", "grade", "kit", "score", "sections", "seed"}.
 var recent: Array = []
 const RECENT_MAX := 8
+## The story (LoreText): the opening has played, and which of June's
+## register pages (by grade) a summit has brought back.
+var opening_seen: bool = false
+var pages_read: Array[int] = []
 
 
 ## The profile on disk (loaded once, then kept).
@@ -110,6 +114,8 @@ func to_dict() -> Dictionary:
 		"last_grade": last_grade,
 		"last_kit": last_kit,
 		"recent": recent,
+		"opening_seen": opening_seen,
+		"pages_read": Array(pages_read),
 	}
 
 
@@ -135,12 +141,39 @@ func from_dict(d: Dictionary) -> void:
 		unlocked.append(String(id))
 	last_grade = int(d.get("last_grade", 0))
 	last_kit = String(d.get("last_kit", "starter"))
+	opening_seen = bool(d.get("opening_seen", false))
+	pages_read.clear()
+	for g in d.get("pages_read", []):
+		if not pages_read.has(int(g)):
+			pages_read.append(int(g))
 	recent = []
 	var r: Variant = d.get("recent", [])
 	if r is Array:
 		for run in r:
 			if run is Dictionary:
 				recent.append({"result": String(run.get("result", "")), "grade": int(run.get("grade", 0)), "kit": String(run.get("kit", "starter")), "score": int(run.get("score", 0)), "sections": int(run.get("sections", 0)), "seed": int(run.get("seed", 0))})
+
+
+func has_read_page(grade: int) -> bool:
+	return pages_read.has(grade)
+
+
+## Marks June's page for [param grade] as read and saves. Returns true if
+## it's new.
+func read_page(grade: int) -> bool:
+	if pages_read.has(grade):
+		return false
+	pages_read.append(grade)
+	pages_read.sort()
+	save()
+	return true
+
+
+## The opening has played; saves.
+func see_opening() -> void:
+	if not opening_seen:
+		opening_seen = true
+		save()
 
 
 func has_unlocked(milestone_id: StringName) -> bool:

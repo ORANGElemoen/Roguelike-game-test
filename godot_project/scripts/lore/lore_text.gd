@@ -12,7 +12,7 @@ extends RefCounted
 const TAGLINE := "A MOUNTAIN THAT KEEPS SCORE"
 
 ## Main menu subtitle for Progress.
-const PROGRESS_SUBTITLE := "The tally board: unlocks and grades"
+const PROGRESS_SUBTITLE := "The tally board and June's pages"
 
 ## The trader's screen.
 const TRADER_TITLE := "PRUE AND BISCUIT"
@@ -122,6 +122,19 @@ const CARD_FLAVOUR := {
 	&"precision_crampons": "Grandad Arthur's. Never used.",
 	&"sticky_gloves": "Not Arthur's. Arthur's were worse.",
 	&"trail_rations": "Prue's. She charges for them even when she says they're free.",
+	&"dig_deep": "Nine times up the hardest mountain in the world. Some days it's all nerve.",
+	&"pace_yourself": "Hennie's pace: slow to the woodpile, never tired at the top.",
+	&"send_it": "The Apex lot say it before every move. Jeff says it once, quietly.",
+	&"warm_hands": "Breathe into your fists. June's trick for cold mornings.",
+	&"climbing_helmet": "A strip of tape inside it says: A slip's not a fall.",
+	&"down_mittens": "Better than Arthur's gloves. Most things are.",
+	&"insulated_boots": "No longer new. Jeff misses the price tag, a bit.",
+	&"locking_carabiner": "Click, twist, click. Margaret the ice axe approves.",
+	&"grit": "\"No, no, I meant to do that.\"",
+	&"ice_in_the_veins": "The fewer fingers you can feel, the better you climb. Don't ask Jeff how.",
+	&"mirror_move": "Watch June's old chalk marks. Do what she did.",
+	&"patient_line": "\"The mountain lets you have this one.\"",
+	&"pitch_by_pitch": "Keep your own tally. It never matches the mountain's.",
 }
 
 ## What Mags says after a fall in act [param act] (0 to 2), picked by [param seed].
@@ -171,3 +184,86 @@ static func card_flavour(card: CardDefinition) -> String:
 	if card == null:
 		return ""
 	return CARD_FLAVOUR.get(base_card_id(card.id), "")
+
+
+# ---- Story scenes (phase 2) -----------------------------------------------------------
+## A panel is {"art": picture name in assets/ui/story, "text": caption,
+## "kind": "panel" or "page", "heading": optional line above a page}.
+
+## Before the first run: June's shoebox, then the Sent-Down Inn.
+const OPENING := [
+	{"art": &"opening_1_shoebox", "text": "Nana June raised Jeff in the cottage on Juniper Lane, with Old Tally filling the kitchen window. Sixty years ago she was the first person to climb it. This winter, at ninety-two, she looked out of her window and asked what the mountain was called."},
+	{"art": &"opening_2_note", "text": "A week later a shoebox arrived from her solicitor. Inside was a note in her old handwriting: \"Jeffrey. The register's at the top. It's got me in it. Go and fetch me, would you? Mind the marmots. Love, Nana.\""},
+	{"art": &"opening_3_watch", "text": "Under the note was her Summiteer's Watch: brass, cracked glass, sixty years of weather. When Jeff wound it, it began to tick, and out of the window the mountain seemed to turn, very slightly, towards the sound."},
+	{"art": &"opening_4_inn_door", "text": "Jeff is thirty-six, works in the rates office and has never climbed anything. At the Sent-Down Inn, Mags looks at his new boots and the price tag on his jacket. \"That's June Morrow's watch,\" she says. \"Don't name anything up there. You'll get attached.\""},
+]
+
+## After a fall, before the end screen.
+const SENT_DOWN := {"art": &"sent_down_doorstep", "text": "Old Tally doesn't kill anyone. It sends them down. Jeff wakes on the doorstep of the Sent-Down Inn with an empty pack and a bruise the shape of a handhold. The mountain has moved in the night. Jeff: \"Morning, Mags.\""}
+
+## At the summit, the first time the register is opened, and every time after.
+const REGISTER_FIRST := "At the top, a tin box painted red once is chained to an iron stake. Inside is a fat old notebook in plastic. The first page says, in a hand Jeff knows better than his own: \"Old Tally. Summit register. Sign in, mind your manners, and put the lid back on.\""
+const REGISTER_AGAIN := "The red tin box, the iron stake, the old notebook. Jeff turns to the next blank page and waits. Slowly, a line of faded ink comes up through the paper."
+## At the summit when this grade's page has already been read.
+const REGISTER_NO_PAGE := "Jeff signs the register under Nana's name. No new page comes up today. The next one is a grade harder, the way she climbed it."
+## Then, at Juniper House.
+const READING := "The next afternoon, at Juniper House, Jeff reads the page to Nana June with the window open and the mountain filling it."
+
+## June's register pages, by grade (0 to 8), in her words.
+const PAGES := [
+	"1966. J. Morrow. Not bad. Next time, harder.\n\nI've been sat up here an hour and I don't want to go down. Arty will say I'm showing off. I say I'm just getting started. A raven came and sat on the box while I ate my sandwich, cheese and pickle, and we shared it, and he didn't say thank you. The sun's coming up over the whole range. Arty's at the bottom with the kettle on. Here's what the summit looks like at sunrise, in case whoever reads this ever wondered.",
+	"1968. The mountain expects more of me now. Every pitch wants a bigger tally. I've learned to keep the hum going from one move to the next, like carrying a full cup of tea up the stairs without looking at it. Don't think. Hum.",
+	"1971. Started in the cold with my hands half shut. Arty knitted me gloves so bad they stick to everything. I wore them to the top. We're getting married in the spring, at the hut under the Icefall. He's doing the stew. God help us all.",
+	"1974. Lily's a year old. Short walks between the pitches this time, hardly a rest, because the walk always feels shorter when somebody's waiting at home. I climbed this one for her, though she won't know it for years.",
+	"1977. Missed what the mountain wanted on the top pitch and slid twenty metres. Stopped on a ledge with my fingers raw. Climbed back up and finished it. A slip's not a fall. A fall is the mountain's opinion. A slip is just yours, and you can change your mind.",
+	"1984. Arty died this winter. The camps were cold, and there was nobody at the bottom keeping the kettle on. I climbed anyway, because it was the only thing that felt like him.",
+	"1987. The mountain's giving me less now: thin caches, empty tins in the scree. So I've started leaving my own, with a sprig of juniper on the lid, and fixing ropes on the worst pitches. The mountain gives you less, so give more.",
+	"1989. Lily's expecting. I've climbed through every storm the old thing could throw at me this year, hail like gravel and wind like a slammed door. I'd like to finish this before the baby's big enough to ask me to take him up.",
+	"1990. Jeffrey.\n\nYou're reading this, so I've forgotten. My mum forgot everything in the end, and I always knew I would too. So I made a deal with the old thing. It keeps everything that's ever been climbed on it: that's what the tally is. I asked it to keep mine, and when they started to go, to bring them up here and hold them till you came to fetch them. It agreed, on its usual terms. Harder every time. It's a fair old mountain. It isn't kind.\n\nI didn't climb for the summit, love. I climbed because every time I came down, somebody was waiting with the kettle on. First Arty. Then your mum. Now you. You're four days old with a face like a cross potato, and you're the reason I don't need to come up here any more.\n\nSo take me down. Put the kettle on. And then, if you want, come back up and write your own.\n\nNot bad, Jeffrey. Not bad at all.",
+]
+
+## What Nana June says when Jeff reads her each page (grade 0 to 8).
+const JUNE_REPLIES := [
+	"She smiles at the raven, and says \"Cheese and pickle\" before he reads it. Then she looks out of the window for a long time. \"That's Old Tally, isn't it. I climbed that.\" She taps the cracked glass on his watch. \"Not bad. Next time, harder.\"",
+	"She laughs out loud. \"Don't think, Jeffrey. Hum.\" It's the first time she's said his name like that in months.",
+	"She tells him about the stew for twenty minutes without stopping. The nurses come in to see what the laughing is.",
+	"That night Jeff phones his mum in Perth and reads her the page. Lily is quiet for a long time. \"She never told me she climbed it with me in mind.\"",
+	"\"A slip's not a fall,\" Nana says, before he gets there. Jeff writes it on a strip of tape and sticks it inside his helmet.",
+	"She doesn't cry. She holds his hand. \"I didn't want that one back.\" And then, after a while: \"I'm glad it's back.\"",
+	"\"Have you been leaving them?\" she asks. \"The tins.\" Jeff says he has. She nods, very satisfied, and goes back to her crossword.",
+	"\"The baby was you,\" she says. \"Did you work that out?\" Jeff had, on the summit, in a hailstorm, with the register under his jacket.",
+	"She tells him all of it, from the start: the raven, the gloves, Grandad Arthur, the slip, the caches, the storms. She talks until the light goes orange on the lower slopes. \"Did you sign it?\" she asks. \"What did you write?\" \"Mostly 'here to fetch her'.\" She sighs. \"Go back and write a proper page.\"",
+]
+
+
+## The panels before the first run.
+static func opening_panels() -> Array:
+	return OPENING.duplicate(true)
+
+
+## The panels at the summit for a run at [param grade]: the register, then
+## June's page and Juniper House when the page is [param new_page]; a short
+## note otherwise. [param first] is the first summit ever.
+static func summit_panels(grade: int, new_page: bool, first: bool) -> Array:
+	var g := clampi(grade, 0, PAGES.size() - 1)
+	if not new_page:
+		return [{"art": &"summit_register_reading", "text": REGISTER_NO_PAGE}]
+	return [
+		{"art": &"summit_register_reading", "text": REGISTER_FIRST if first else REGISTER_AGAIN},
+		page_panel(g),
+		{"art": &"juniper_house_reading", "text": READING},
+		{"art": &"juniper_house_reading", "text": JUNE_REPLIES[g]},
+	]
+
+
+## One of June's pages as a panel.
+static func page_panel(grade: int) -> Dictionary:
+	var g := clampi(grade, 0, PAGES.size() - 1)
+	return {"kind": "page", "art": StringName("june_page_%d_%d" % [g, PAGE_YEARS[g]]), "heading": page_heading(g), "text": PAGES[g]}
+
+
+## "Grade III · Short trails · 1974".
+static func page_heading(grade: int) -> String:
+	var g := clampi(grade, 0, PAGES.size() - 1)
+	var name: String = DifficultyGrades.NAMES[g]
+	return ("%s · %d" % [name, PAGE_YEARS[g]]) if g == 0 else ("Grade %d · %s · %d" % [g, name, PAGE_YEARS[g]])

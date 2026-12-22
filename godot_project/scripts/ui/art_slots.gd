@@ -10,6 +10,7 @@ extends RefCounted
 ##   kits/<kit id>                  starting kit emblems (Choose your climb)
 ##   cards/<card id>                card pictures (CardArt; NEW_CARD_ART_PROMPTS.md)
 ##   hazards/<hazard name>          hazard pictures, e.g. hazards/snagged_rope (HazardPanel)
+##   story/<picture>                story panels and June's page pictures (StoryScene)
 ##
 ## Imported files load as usual; a file Godot hasn't imported yet (just
 ## copied in, editor not reopened) is read straight from disk.

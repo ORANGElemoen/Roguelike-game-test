@@ -24,6 +24,8 @@ func _initialize() -> void:
 	GameSettings.path = "user://test_tutorial_settings.cfg"
 	TutorialProgress.path = "user://test_tutorial_progress.cfg"
 	PlayerProfile.path = "user://test_tutorial_profile.json"
+	# Stories have their own tests; elsewhere they would wait for a key.
+	StoryScene.auto_skip = true
 	PlayerProfile.delete()
 	_run.call_deferred()
 
