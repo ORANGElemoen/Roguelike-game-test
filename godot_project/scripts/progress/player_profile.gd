@@ -221,7 +221,8 @@ func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
 	for m in Unlocks.MILESTONES:
 		if not has_unlocked(m.id) and Unlocks.met(m, self):
 			unlocked.append(String(m.id))
-			news.append({"kind": "milestone", "id": m.id, "text": "%s: %s is unlocked." % [m.done, Unlocks.reward_text(m)]})
+			var gift: String = LoreText.milestone_gift(m.id)
+			news.append({"kind": "milestone", "id": m.id, "text": ("%s: %s is unlocked." % [m.done, Unlocks.reward_text(m)]) + ((" " + gift) if gift != "" else "")})
 	# A summit at the highest open grade opens the next one.
 	if r.won and int(r.grade) >= highest_grade and highest_grade < DifficultyGrades.MAX:
 		highest_grade = int(r.grade) + 1

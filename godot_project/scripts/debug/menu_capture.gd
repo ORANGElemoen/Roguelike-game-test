@@ -73,14 +73,14 @@ func _run() -> void:
 	for i in 9:
 		shell.stats.sections.append({"title": "Cracked Pillar" if i == 4 else "Section %d" % i, "act": i / 5, "kind": MapNode.Kind.CRUX if i == 6 else MapNode.Kind.CLIMB, "moves": 6 + i % 3, "score": 600 + i * 90 + (500 if i == 4 else 0), "completed": true, "peak_multiplier": 1.5 + i * 0.2, "triggers": 8 + i})
 	e.status = ExpeditionState.Status.WON
-	e.end_reason = "You reached the summit."
+	e.end_reason = LoreText.SUMMIT_REASON
 	shell._on_expedition_ended(e)
 	await _shot("10_end_success")
 	shell.end_screen.handle_key(KEY_S)
 	await _shot("11_end_success_stats")
 	shell.end_screen.close()
 	e.status = ExpeditionState.Status.LOST
-	e.end_reason = "You fell on The Old Buttress. Grip ran out on a difficult move."
+	e.end_reason = LoreText.FALL_REASON % ["The Old Buttress", "Grip ran out on a difficult move."]
 	shell.stats.sections[8]["completed"] = false
 	shell._on_expedition_ended(e)
 	shell.end_screen.handle_key(KEY_S)

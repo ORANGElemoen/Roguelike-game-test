@@ -150,7 +150,7 @@ func finish_section(node: MapNode, result: EncounterResult, run_state: RunState)
 		sections_climbed += 1
 		if node.kind == MapNode.Kind.CRUX and node.act == map.act_count() - 1:
 			status = Status.WON
-			end_reason = "You reached the summit."
+			end_reason = LoreText.SUMMIT_REASON
 		elif node.kind == MapNode.Kind.CRUX:
 			# PROPOSAL: above each act's major challenge the expedition makes
 			# camp before the next act, like a rest camp with full Stamina.
@@ -159,7 +159,7 @@ func finish_section(node: MapNode, result: EncounterResult, run_state: RunState)
 			stamina += int(last_act_camp.stamina)
 	else:
 		status = Status.LOST
-		end_reason = "You fell on %s. %s" % [node.title(), result.failure_reason]
+		end_reason = LoreText.FALL_REASON % [node.title(), result.failure_reason]
 	changed.emit()
 
 

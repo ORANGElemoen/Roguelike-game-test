@@ -108,7 +108,7 @@ func _win(e: ExpeditionState) -> void:
 	e.current_id = e.map.crux_ids[e.map.crux_ids.size() - 1]
 	e.sections_climbed = 19
 	e.status = ExpeditionState.Status.WON
-	e.end_reason = "You reached the summit."
+	e.end_reason = LoreText.SUMMIT_REASON
 
 
 func _finished(cfg: ExpeditionConfig, grade: int, acts: int, score: int) -> ExpeditionState:

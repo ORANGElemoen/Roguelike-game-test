@@ -125,7 +125,7 @@ func new_expedition(seed: int = -1) -> void:
 		deck_editor.close()
 	use_expedition(RunSetup.make(config, seed, run_grade, run_kit))
 	if not _smoke:
-		map_screen.toast("A new mountain (seed %d). Choose your first route." % seed, UIStyle.SANDSTONE_LIGHT, 2.4)
+		map_screen.toast(LoreText.NEW_MOUNTAIN % seed, UIStyle.SANDSTONE_LIGHT, 2.4)
 
 
 ## Plays [param e] from where it stands (a new or a loaded expedition).
@@ -219,7 +219,8 @@ func _climb(node: MapNode) -> void:
 		_reward_text = ""
 	if result.completed and not expedition.last_act_camp.is_empty():
 		var next_act := config.acts[node.act + 1]
-		map_screen.toast("Camp above %s: +%d Grip, Stamina refilled. %s: %s" % [node.title(), int(expedition.last_act_camp.grip), expedition.act_label(node.act + 1), next_act.display_name], UIStyle.GOLD, 3.0)
+		var intro := LoreText.act_intro(node.act + 1)
+		map_screen.toast("Camp above %s: +%d Grip, Stamina refilled. %s · %s" % [node.title(), int(expedition.last_act_camp.grip), expedition.act_label(node.act + 1), intro if intro != "" else next_act.display_name], UIStyle.GOLD, 4.0)
 
 
 ## The reward after a section (decision 31), before the map comes back:

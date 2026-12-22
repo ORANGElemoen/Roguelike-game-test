@@ -523,6 +523,9 @@ func _build_note() -> void:
 			[String(m.title).to_upper(), 24, UIStyle.INK, UIStyle.display_font(800)],
 			[String(m.goal) + ".", 15, UIStyle.INK_SOFT, UIStyle.body_bold()],
 		]
+		var gift: String = LoreText.milestone_gift(m.id)
+		if got and gift != "":
+			_note_lines.append([gift, 14, UIStyle.INK, UIStyle.body_bold()])
 		if not got and int(prog[1]) > 1:
 			_note_bar = Vector2(prog[0], prog[1])
 		_add_reward(m, got)
@@ -540,6 +543,7 @@ func _build_note() -> void:
 			[String(DifficultyGrades.NAMES[grade]).to_upper(), 24, UIStyle.INK, UIStyle.display_font(800)],
 			[DifficultyGrades.rule_text(grade, _base_config), 15, UIStyle.INK_SOFT, UIStyle.body_bold()],
 			[status, 14, UIStyle.INK, UIStyle.body_heavy()],
+			["A summit here earns %s." % LoreText.page_label(grade), 14, UIStyle.INK_SOFT, UIStyle.body_bold()],
 		]
 		if grade == Unlocks.GRADE_GOAL and not _star_milestone.is_empty():
 			var m := _star_milestone
