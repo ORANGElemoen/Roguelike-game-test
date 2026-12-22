@@ -31,7 +31,7 @@ UI fonts (in `godot_project/assets/ui/fonts/`, SIL Open Font License, licence fi
 | Files | Where it shows | Notes |
 | --- | --- | --- |
 | `<card_id>.webp` (35: every technique, equipment and active card) | every card: hand, passive row, deck editor, rewards, trader, merge dialog | 384 x 264, cropped to each card's art window; first-pass |
-| `hazard_loose_rock`, `hazard_falling_ice`, `hazard_storm_squall`, `hazard_crumbling_ledge` | "What's ahead" panel at a hazard | 512 x 352. Aliases in `CardArt.ALIASES`: Rockfall uses Loose Rock, Brittle Ice uses Falling Ice, Gusting Wind uses Storm Squall, Cornice and Wet Slab use Crumbling Ledge. **Hidden Crevasse and Rotten Snow have no painting yet** and keep the code-drawn picture |
+| `hazards/` `loose_rock`, `falling_ice`, `storm_squall`, `crumbling_ledge`, `hidden_crevasse`, `rotten_snow` | "What's ahead" panel at a hazard | 512 x 352. Aliases in `CardArt.ALIASES`: Rockfall uses Loose Rock, Brittle Ice uses Falling Ice, Gusting Wind uses Storm Squall, Cornice and Wet Slab use Crumbling Ledge. Loose Rock, Hidden Crevasse and Rotten Snow were redone on 22 Dec 2026 (second round); a hazard with no painting keeps the code-drawn picture |
 | `map_climb`, `map_rest`, `map_supply`, `map_trader`, `map_summit` | route map panel (climb and technical, rest camp, supply cache, trader, major challenge); `map_rest` and `map_climb` also in decision windows | 512 x 512 |
 | `end_summit`, `end_fall` | expedition-over panel | 512 x 290 |
 | `trader_stall` | faint backdrop of the trader screen | 1024 x 702, drawn at 20% |
