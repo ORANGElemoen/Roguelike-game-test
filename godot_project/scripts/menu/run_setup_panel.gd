@@ -507,6 +507,14 @@ func _draw_seal(id: StringName, r: Rect2, k: float) -> void:
 	_ui.draw_circle(c, rad, (UIStyle.BURNT_DEEP if sel else UIStyle.EARTH) if open else Color(0.16, 0.13, 0.12))
 	_ui.draw_arc(c, rad, 0, TAU, 40, UIStyle.GOLD if sel else (UIStyle.SANDSTONE if open else Color(UIStyle.CREAM_DIM, 0.35)), 2.0 * k, true)
 	_ui.draw_arc(c, rad * 0.78, 0, TAU, 40, Color(UIStyle.CREAM, 0.25 if open else 0.1), 1.0, true)
+	var emblem := ArtSlots.texture("kits", [id])
+	if emblem != null:
+		# A painted emblem fills the seal, dimmed when locked.
+		ArtSlots.draw_circle_texture(_ui, emblem, c, rad * 0.9, Color.WHITE if open else Color(0.35, 0.33, 0.33))
+		_ui.draw_arc(c, rad, 0, TAU, 40, UIStyle.GOLD if sel else (UIStyle.SANDSTONE if open else Color(UIStyle.CREAM_DIM, 0.35)), 2.0 * k, true)
+		if not open:
+			HudIcon.paint(_ui, HudIcon.Kind.LOCK, c, 16 * k, Color(UIStyle.CREAM, 0.8))
+		return
 	if open:
 		var name := Unlocks.kit_preset(id).display_name
 		var initial := name.substr(0, 1) if not name.begins_with("Trader") else "T"

@@ -83,6 +83,7 @@ The smoke check and `--capture` use the fixed build from the scene (so their num
 
 - [Game design doc](documentation/GDD.md): the design source of truth.
 - [Architecture](documentation/ARCHITECTURE.md): systems, event flow, assumptions, open questions.
+- [Art prompts](documentation/ART_PROMPTS.md): Forge prompts for the map event pictures and starting kit emblems, with the file name each one needs; drop a picture into `godot_project/assets/ui/` and it replaces the drawn placeholder.
 - [Runs that build on each other](documentation/PROGRESSION.md): unlocks, starting kits and difficulty grades.
 - [Route map and generated encounters](documentation/ROUTE_MAP.md): map generation, route points, encounter generation, balance.
 - [Asset pipeline](documentation/ASSET_PIPELINE.md) and [asset inventory](documentation/ASSET_INVENTORY.md).

@@ -339,7 +339,7 @@ Jeff wants to bring his grandmother’s memories back. What he needs, and what J
 
 **How he looks** (a brief for concept art; the current climber model already fits)
 
-Average build, slightly soft at the start. Too-new technical jacket in a sensible colour, rolled-up sleeves, beanie, a bit of stubble that gets longer through a run. Kevin the chalk bag on his hip. The brass watch on his left wrist, always visible. The main menu pose, standing on the crag’s top with his arms up in a V, is exactly the moment in chapter 8 before he looked for the register.
+Average build, slightly soft at the start. Too-new orange expedition jacket, rolled-up sleeves, beanie, a bit of stubble that gets longer through a run. Kevin the chalk bag on his hip. The brass watch on his left wrist, always visible. The main menu pose, standing on the crag’s top with his arms up in a V, is exactly the moment in chapter 8 before he looked for the register.
 
 ## The mountain and its places
 
