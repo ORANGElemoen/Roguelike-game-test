@@ -158,7 +158,23 @@ def ice_preview():
     render("ice_kit.png")
 
 
-PREVIEWS = {"climber": climber_preview, "route": route_preview, "camp": camp_preview, "ice": ice_preview}
+def cliff_preview():
+    P.reset_scene()
+    setup_render(1280, 720)
+    # The old tile next to the two deep ones, and an overhang on a fourth, lit from the side so depth shows.
+    import_glb("environments/cliff_face.glb", (-6.6, 0, 0))
+    import_glb("environments/cliff_face_d.glb", (-2.2, 0, 0))
+    import_glb("environments/cliff_face_e.glb", (2.2, 0, 0))
+    import_glb("environments/cliff_face.glb", (6.6, 0, 0))
+    import_glb("environments/cliff_overhang.glb", (6.6, -0.86, 2.6))
+    ground(40, mat="sandstone_dark")
+    sun((60, 0, 62), energy=4.0)
+    sun((70, 0, -150), energy=0.8, color=(0.7, 0.8, 1.0))
+    camera((0.5, -16.0, 4.2), (0.5, 0.0, 3.0), lens=38)
+    render("cliff_deep_kit.png")
+
+
+PREVIEWS = {"cliff": cliff_preview, "climber": climber_preview, "route": route_preview, "camp": camp_preview, "ice": ice_preview}
 
 if __name__ == "__main__":
     # Optional: name the previews to render after "--", e.g.  blender -b -P render_previews.py -- camp ice

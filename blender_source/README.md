@@ -7,6 +7,7 @@ Every asset here is built by a Python script, so it can be rebuilt and tweaked r
 | `characters/build_climber_placeholder.py` | `climber_placeholder.blend` → `godot_project/assets/characters/climber_placeholder.glb` |
 | `environments/build_cliff_kit.py` | `cliff_kit.blend` → `godot_project/assets/environments/{cliff_face,ledge_small,ledge_rest,loose_rock}.glb` |
 | `environments/build_scenery_kit.py` | `scenery_kit.blend` → `godot_project/assets/environments/scenery/{pine_a,pine_b,boulder,ice_shard,far_range,ground}.glb` |
+| `environments/build_cliff_deep_kit.py` | `cliff_deep_kit.blend` → `godot_project/assets/environments/{cliff_face_d,cliff_face_e,cliff_overhang}.glb` (deep cracks and a real overhang) |
 | `environments/build_ice_kit.py` | `ice_kit.blend` → `godot_project/assets/environments/scenery/{ice_icicles,ice_icicles_small,ice_seep,crest_cornice}.glb` |
 | `props/build_camp_kit.py` | `camp_kit.blend` → `godot_project/assets/props/{camp_lantern,camp_tent,camp_stove,rope_coil}.glb` |
 | `environments/build_menu_backdrop.py` | renders the main menu layers → `godot_project/assets/ui/menu/{sky,massif,forest,crag}.webp` (`--quick` for a small layout preview) |
@@ -20,10 +21,11 @@ Run from this folder with desktop Blender:
 blender --background --python characters/build_climber_placeholder.py
 blender --background --python environments/build_cliff_kit.py
 blender --background --python environments/build_scenery_kit.py
+blender --background --python environments/build_cliff_deep_kit.py
 blender --background --python environments/build_ice_kit.py
 blender --background --python props/build_camp_kit.py
 blender --background --python environments/build_menu_backdrop.py   # after the climber
-blender --background --python render_previews.py             # or: ... render_previews.py -- camp ice
+blender --background --python render_previews.py             # or: ... render_previews.py -- camp ice cliff
 ```
 
 or with Blender's Python module (`pip install bpy`, Python 3.13): `python characters/build_climber_placeholder.py`, and so on.

@@ -58,17 +58,17 @@ def band_index(z, x, seed, band=0.62):
     return int(math.floor(_band_coord(z, x, seed, band)))
 
 
-def cracks(x, z, seed, xs):
+def cracks(x, z, seed, xs, width=0.07):
     """Vertical cracks at the given x positions, wobbling with height."""
     d = 0.0
     for i, cx in enumerate(xs):
         wx = cx + 0.12 * noise.noise(Vector((z * 0.5, seed + i, 1.0)))
-        d = max(d, math.exp(-((x - wx) / 0.07) ** 2))
+        d = max(d, math.exp(-((x - wx) / width) ** 2))
     return d
 
 
 def relief_wall(name, width, height, front_y, back_y, seed, res=0.11, crack_xs=(), amp=0.22,
-                band=0.62, lip=0.16, top_jag=0.28):
+                band=0.62, lip=0.16, top_jag=0.28, crack_depth=0.22, crack_width=0.07):
     """A wall slab: a displaced heightfield front (towards -Y) closed at the back.
 
     The front sits around y = front_y; the back is flat at y = back_y. The
@@ -88,7 +88,7 @@ def relief_wall(name, width, height, front_y, back_y, seed, res=0.11, crack_xs=(
             if j == nz:
                 z += top_jag * (fbm(Vector((x * 0.6, seed, 3.0)), 2))
             p = Vector((x * 0.45, z * 0.45, seed))
-            off = amp * fbm(p, 3) + strata_offset(z, x, seed, band, lip) - 0.22 * cracks(x, z, seed, crack_xs)
+            off = amp * fbm(p, 3) + strata_offset(z, x, seed, band, lip) - crack_depth * cracks(x, z, seed, crack_xs, crack_width)
             # Ease the relief out at the very bottom and sides so pieces sit
             # and butt together.
             edge = smoothstep(0.0, 0.08, u) * smoothstep(0.0, 0.08, 1.0 - u)

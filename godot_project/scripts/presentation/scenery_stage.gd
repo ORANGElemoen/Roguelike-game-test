@@ -21,6 +21,7 @@ const ICE_SHARD := "res://assets/environments/scenery/ice_shard.glb"
 const ICE_SEEP := "res://assets/environments/scenery/ice_seep.glb"
 const ICE_ICICLES := "res://assets/environments/scenery/ice_icicles.glb"
 const ICE_ICICLES_SMALL := "res://assets/environments/scenery/ice_icicles_small.glb"
+const CLIFF_OVERHANG := "res://assets/environments/cliff_overhang.glb"
 const CREST_CORNICE := "res://assets/environments/scenery/crest_cornice.glb"
 
 ## Act I's moss and ground when there is no act (the authored set).
@@ -68,6 +69,8 @@ static func dress(scene: Node3D, act: ActDefinition) -> void:
 	for k in 4:
 		_place(root, FAR_RANGE, Vector3.ZERO, PI + k * PI * 0.5)
 
+	_overhangs(root, scene, rng, half_w, crest)
+
 	match id:
 		&"glacier":
 			_scatter(root, rng, faces, [ICE_SHARD], 12, half_w, 0.7, 1.5)
@@ -98,6 +101,31 @@ static func dress(scene: Node3D, act: ActDefinition) -> void:
 	# surfaces, weather and lights (EffectsRig).
 	FoliageKit.decorate(root, scene, id, rng, faces, half_w, crest)
 	EffectsRig.install(scene, act, faces, half_w, crest)
+
+
+## Rock roofs that stick out of the wall (Blender job 2), kept well clear of
+## the climb line in x so they never hide the climber.
+static func _overhangs(root: Node3D, scene: Node3D, rng: RandomNumberGenerator, half_w: float, crest: float) -> void:
+	var xs: Array[float] = []
+	var path: Path3D = scene.get_node_or_null("ClimbPath")
+	if path and path.curve:
+		for i in path.curve.point_count:
+			xs.append(path.curve.get_point_position(i).x)
+	var placed := 0
+	var tries := 0
+	while placed < 4 and tries < 80:
+		tries += 1
+		var x := rng.randf_range(-half_w + 1.5, half_w - 1.5)
+		var clear := true
+		for px in xs:
+			if absf(px - x) < 2.6:
+				clear = false
+				break
+		if not clear:
+			continue
+		var y := rng.randf_range(2.0, maxf(2.5, crest - 2.2))
+		_place(root, CLIFF_OVERHANG, Vector3(x, y, WALL_Z + 0.05), rng.randf_range(-0.06, 0.06), rng.randf_range(0.8, 1.1))
+		placed += 1
 
 
 ## Act II: frozen seeps running down the face and rows of icicles hanging
