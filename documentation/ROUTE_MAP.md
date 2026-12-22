@@ -114,7 +114,7 @@ Rewards and traders now offer cards you already have, and the autopilots merge t
 
 ### Major challenges (22 December 2026)
 
-Each act's crux now has two special rules, harder hazards, a test climb that assumes you answer its hazards, and a better reward (details in DESIGN_DECISIONS.md, "Major challenges"). Same 200 seeds: careful + best card summits 47% (was 54%), careful + first card 49% (49%), careful + random card 47% (48%), sloppy + random card 21% (29%), careful without rewards 42% (45%). Falls on a major challenge: careful 2 to 8 runs in 200 (was 0), sloppy 28 (was 3).
+Each act's crux now has two special rules, harder hazards, a test climb that assumes you answer its hazards, and a better reward (details in DESIGN_DECISIONS.md, "Major challenges"). Same 200 seeds (main with map events): careful + best card summits 48% (was 57%), careful + first card 49% (51%), careful + random card 53% (54%), sloppy + random card 23% (34%), careful without rewards 43% (48%). Falls on a major challenge: careful 5 to 10 runs in 200 (was 0), sloppy 24 (was 6).
 
 ### Next steps (not built)
 

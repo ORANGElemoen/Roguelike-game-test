@@ -278,15 +278,15 @@ Screenshots: `documentation/previews/act_cruxes` (remake with `scripts/debug/cru
 
 **How it's built:** a rule is a `CruxRule` resource (`resources/expedition/crux_rules/*.tres`), listed in each act's `crux_rules`. Rules that are built into the moves (Grip ramp, Stamina and rest factors, the final pitch) change the generated moves; the rest (no safer route, hazard escalation) are applied by `EncounterRunner` during the climb, through `RunState.hazard_bonus`. A new rule is a new resource plus, for a new kind of effect, a field on `CruxRule`.
 
-**Balance** (`balance_report.gd`, the same 200 expeditions, before → after):
+**Balance** (`balance_report.gd`, the same 200 expeditions on main with map events, before → after):
 
 | Autopilot | Summit | Falls on a major challenge |
 | --- | --- | --- |
-| Careful, best card | 54% → 47% | 0 → 8 |
-| Careful, first card | 49% → 49% | 0 → 2 |
-| Careful, random card | 48% → 47% | 0 → 3 |
-| Sloppy, random card | 29% → 21% | 3 → 28 |
-| Careful, no rewards | 45% → 42% | 0 → 8 |
-| Passive | 0% → 0% | 22 → 31 (all Act I) |
+| Careful, best card | 57% → 48% | 0 → 10 |
+| Careful, first card | 51% → 49% | 0 → 5 |
+| Careful, random card | 54% → 53% | 0 → 5 |
+| Sloppy, random card | 34% → 23% | 6 → 24 |
+| Careful, no rewards | 48% → 43% | 0 → 10 |
+| Passive | 0% → 0% | 25 → 37 (almost all Act I) |
 
-What it means: a climber who answers hazards still gets through almost every major challenge, and a sloppy one now falls on one in about one run in seven. The Summit is the hardest (most careful falls there), the Icefall punishes hazards you ignore, and the Old Buttress stays gentle enough for a first expedition. `scripts/tools/crux_report.gd` prints each act's crux from full Grip with no cards: Act I survives with hazards ignored, Acts II and III almost never do (2% and 4%), and with hazards answered they end on about 67, 36 and 24 Grip. Tried and set aside: Thin Air at x1.5 Stamina made the Summit fail its test climb even from full Grip.
+What it means: a climber who answers hazards still gets through almost every major challenge (2 to 5% of runs end on one), and a sloppy one now falls on one in about one run in eight. The Summit is the hardest (most careful falls there), the Icefall punishes hazards you ignore, and the Old Buttress stays gentle enough for a first expedition. `scripts/tools/crux_report.gd` prints each act's crux from full Grip with no cards: Act I survives with hazards ignored, Acts II and III almost never do (2% and 4%), and with hazards answered they end on about 67, 36 and 24 Grip. Tried and set aside: Thin Air at x1.5 Stamina made the Summit fail its test climb even from full Grip.
