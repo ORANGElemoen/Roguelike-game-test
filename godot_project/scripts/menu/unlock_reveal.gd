@@ -43,9 +43,16 @@ func set_items(unlocked: Array) -> void:
 		if m.is_empty():
 			continue
 		if m.kind == Unlocks.Kind.CARD:
-			var c := pool.get_card(m.reward)
-			if c != null:
-				items.append(["card", [c], c.display_name, String(m.title), 0])
+			var cs: Array = []
+			var names: PackedStringArray = []
+			for id in Unlocks.cards_of(m):
+				var c := pool.get_card(id)
+				if c != null:
+					cs.append(c)
+					names.append(c.display_name)
+			if not cs.is_empty():
+				# Two or more cards fan out like a kit; the name would run long.
+				items.append(["card", cs, names[0] if names.size() == 1 else "%d new cards" % names.size(), String(m.title), 0])
 		else:
 			var preset := Unlocks.kit_preset(m.reward)
 			var cs: Array = []

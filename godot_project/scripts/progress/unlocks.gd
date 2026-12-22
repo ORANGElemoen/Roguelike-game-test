@@ -11,7 +11,9 @@ extends RefCounted
 ## unless they're listed here.
 ##
 ## Each milestone: id, what to do (text), the reward (kind, id, text) and
-## its check on the PlayerProfile's totals (met()).
+## its check on the PlayerProfile's totals (met()). A milestone can also
+## open more cards ("also": card ids, opened with the main reward; card
+## batch 3 uses it so the trail on the Progress screen keeps its flags).
 
 enum Kind { CARD, KIT }
 
@@ -35,13 +37,13 @@ const GRADE_GOAL := 3
 ## In the order the Progress screen lists them (roughly how soon they come).
 const MILESTONES := [
 	{"id": &"clear_act_1", "title": "Clear Act I", "done": "You cleared Act I", "goal": "Clear Act I: climb the Lower Slopes' major challenge", "kind": Kind.KIT, "reward": &"alpinist"},
-	{"id": &"finish_3_runs", "title": "Three runs", "done": "You finished %d runs" % RUNS_GOAL, "goal": "Finish %d runs, at the summit or in a fall" % RUNS_GOAL, "kind": Kind.CARD, "reward": &"guide_rope"},
+	{"id": &"finish_3_runs", "title": "Three runs", "done": "You finished %d runs" % RUNS_GOAL, "goal": "Finish %d runs, at the summit or in a fall" % RUNS_GOAL, "kind": Kind.CARD, "reward": &"guide_rope", "also": [&"patient_line"]},
 	{"id": &"visit_5_traders", "title": "Friend of traders", "done": "You've visited %d traders" % TRADERS_GOAL, "goal": "Visit %d traders, over any number of runs" % TRADERS_GOAL, "kind": Kind.KIT, "reward": &"traders_purse"},
 	{"id": &"upgrade_a_card", "title": "Sharpened", "done": "You finished a run with a \"+\" card", "goal": "Finish a run with a \"+\" card in your deck", "kind": Kind.CARD, "reward": &"crimp_focus"},
-	{"id": &"clear_act_2", "title": "Clear Act II", "done": "You cleared Act II", "goal": "Clear Act II: climb the Glacier's major challenge", "kind": Kind.CARD, "reward": &"precision_crampons"},
+	{"id": &"clear_act_2", "title": "Clear Act II", "done": "You cleared Act II", "goal": "Clear Act II: climb the Glacier's major challenge", "kind": Kind.CARD, "reward": &"precision_crampons", "also": [&"ice_in_the_veins"]},
 	{"id": &"climb_25_sections", "title": "Seasoned climber", "done": "You've climbed %d sections" % SECTIONS_GOAL, "goal": "Climb %d sections, over any number of runs" % SECTIONS_GOAL, "kind": Kind.KIT, "reward": &"big_wall"},
-	{"id": &"score_goal", "title": "High score", "done": "You scored 30,000 in one run", "goal": "Score %s points in one run" % "30,000", "kind": Kind.CARD, "reward": &"all_in"},
-	{"id": &"summit", "title": "The summit", "done": "You reached the summit", "goal": "Reach the summit (this also opens Grade 1)", "kind": Kind.CARD, "reward": &"unstoppable_pace"},
+	{"id": &"score_goal", "title": "High score", "done": "You scored 30,000 in one run", "goal": "Score %s points in one run" % "30,000", "kind": Kind.CARD, "reward": &"all_in", "also": [&"send_it"]},
+	{"id": &"summit", "title": "The summit", "done": "You reached the summit", "goal": "Reach the summit (this also opens Grade 1)", "kind": Kind.CARD, "reward": &"unstoppable_pace", "also": [&"mirror_move"]},
 	{"id": &"summit_grade_3", "title": "Grade III summit", "done": "You reached the summit at Grade %d" % GRADE_GOAL, "goal": "Reach the summit at Grade %d or higher" % GRADE_GOAL, "kind": Kind.CARD, "reward": &"crux_master"},
 ]
 
@@ -111,9 +113,20 @@ static func milestone(id: StringName) -> Dictionary:
 ## The milestone that opens card [param card_id] ({} if it's open from the start).
 static func milestone_for_card(card_id: StringName) -> Dictionary:
 	for m in MILESTONES:
-		if m.kind == Kind.CARD and m.reward == card_id:
+		if cards_of(m).has(card_id):
 			return m
 	return {}
+
+
+## Every card [param m] opens: its main reward (for a card milestone) and
+## its "also" cards.
+static func cards_of(m: Dictionary) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if m.kind == Kind.CARD:
+		out.append(StringName(m.reward))
+	for id in m.get("also", []):
+		out.append(StringName(id))
+	return out
 
 
 ## The milestone that opens kit [param kit_id] ({} for the starter).
@@ -128,8 +141,7 @@ static func milestone_for_kit(kit_id: StringName) -> Dictionary:
 static func lockable_cards() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for m in MILESTONES:
-		if m.kind == Kind.CARD:
-			out.append(StringName(m.reward))
+		out.append_array(cards_of(m))
 	return out
 
 
@@ -137,8 +149,8 @@ static func lockable_cards() -> Array[StringName]:
 static func locked_cards(profile: PlayerProfile) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for m in MILESTONES:
-		if m.kind == Kind.CARD and not profile.has_unlocked(m.id):
-			out.append(StringName(m.reward))
+		if not profile.has_unlocked(m.id):
+			out.append_array(cards_of(m))
 	return out
 
 
@@ -170,8 +182,13 @@ static func reward_text(m: Dictionary) -> String:
 	if m.kind == Kind.KIT:
 		var p := kit_preset(m.reward)
 		return "the %s starting kit" % p.display_name
-	var card := _full_pool().get_card(m.reward)
-	return ("the %s card" % card.display_name) if card != null else String(m.reward)
+	var names: PackedStringArray = []
+	for id in cards_of(m):
+		var card := _full_pool().get_card(id)
+		names.append(card.display_name if card != null else String(id))
+	if names.size() == 1:
+		return "the %s card" % names[0]
+	return "the %s and %s cards" % [", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1]]
 
 
 static var _pool: CardPool = null
