@@ -18,6 +18,9 @@ static var auto_skip: bool = false
 
 const ART_FOLDER := "story"
 const FADE := 0.22
+## June's painted vignette on a page: distance from the paper's top, and size (both times the scale).
+const PAGE_VIGNETTE_TOP := 18.0
+const PAGE_VIGNETTE_SIZE := Vector2(190, 106)
 
 var panels: Array = []
 var index: int = 0
@@ -104,6 +107,11 @@ func _finish() -> void:
 	finished.emit()
 
 
+## True when the current page has June's painted vignette (not the sprig).
+func _page_has_painting() -> bool:
+	return ArtSlots.texture(ART_FOLDER, [StringName(current().get("art", &""))]) != null
+
+
 func _is_page() -> bool:
 	return String(current().get("kind", "panel")) == "page"
 
@@ -141,15 +149,22 @@ func _layout() -> void:
 		var ph := minf(size.y - 90.0 * k, 600.0 * k)
 		_picture.position = Vector2((size.x - pw) * 0.5, (size.y - ph) * 0.5 - 14.0 * k)
 		_picture.size = Vector2(pw, ph)
+		# A painted vignette sits in the top right corner (see _draw_paper):
+		# the heading stops short of it and the text starts below it.
+		var top := 74.0 * k
+		var heading_w := pw - 96 * k
+		if _page_has_painting():
+			top = (PAGE_VIGNETTE_TOP + PAGE_VIGNETTE_SIZE.y + 14.0) * k
+			heading_w = pw - (48.0 + PAGE_VIGNETTE_SIZE.x + 80.0) * k
 		_page_heading.position = _picture.position + Vector2(48, 40) * k
-		_page_heading.size = Vector2(pw - 96 * k, 20 * k)
+		_page_heading.size = Vector2(heading_w, 20 * k)
 		_page_heading.add_theme_font_size_override("font_size", int(15 * k))
-		_page_text.position = _picture.position + Vector2(48, 74) * k
-		_page_text.size = Vector2(pw - 96 * k, ph - 110 * k)
+		_page_text.position = _picture.position + Vector2(48 * k, top)
+		_page_text.size = Vector2(pw - 96 * k, ph - top - 36 * k)
 		_page_text.custom_minimum_size.x = pw - 96 * k
 		var fs := 16
 		var w := pw - 96 * k
-		while fs > 11 and UIStyle.text_height(_page_text.text, UIStyle.body_bold(), int(fs * k), w) > ph - 120 * k:
+		while fs > 11 and UIStyle.text_height(_page_text.text, UIStyle.body_bold(), int(fs * k), w) > ph - top - 46 * k:
 			fs -= 1
 		_page_text.add_theme_font_size_override("font_size", int(fs * k))
 	else:
@@ -205,9 +220,9 @@ func _draw_paper(r: Rect2, art: StringName) -> void:
 	_picture.draw_circle(r.position + r.size * Vector2(0.82, 0.78), 90.0 * k, Color("d9c49b", 0.35))
 	# June's painted vignette, or her juniper sprig.
 	var tex := ArtSlots.texture(ART_FOLDER, [art])
-	var corner := Vector2(r.end.x - 150 * k, r.position.y + 18 * k)
+	var corner := Vector2(r.end.x - 150 * k, r.position.y + PAGE_VIGNETTE_TOP * k)
 	if tex != null:
-		ArtSlots.draw_cover(_picture, tex, Rect2(corner + Vector2(-60 * k, 0), Vector2(190, 106) * k), Color(1, 1, 1, 0.85))
+		ArtSlots.draw_cover(_picture, tex, Rect2(corner + Vector2(-60 * k, 0), PAGE_VIGNETTE_SIZE * k), Color(1, 1, 1, 0.85))
 	else:
 		StoryArt.draw_juniper(_picture, corner + Vector2(90, 30) * k, 22.0 * k, Color(UIStyle.INK_SOFT, 0.75))
 
