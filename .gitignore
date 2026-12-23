@@ -2,3 +2,6 @@
 *.blend1
 *.blend2
 __pycache__/
+
+# Exported game builds (Godot export output)
+/builds/

@@ -86,6 +86,18 @@ Current previews: [documentation/previews/encounter_ui](documentation/previews/e
 
 The smoke check and `--capture` use the fixed build from the scene (so their numbers stay comparable); add `--deck` to smoke-test with the starter deck.
 
+## Windows build
+
+The project has a **Windows Desktop** export preset (`godot_project/export_presets.cfg`): one `SummitTally.exe` with the game packed inside it, the Summit Tally icon and version info. To export it from the editor:
+
+1. Install the export templates once: **Editor → Manage Export Templates → Download and Install** (they must match Godot 4.8).
+2. **Project → Export…**, pick **Windows Desktop**, then **Export Project…**, untick **Export With Debug**, and save as `SummitTally.exe` (the default path is `builds/windows/`, beside `godot_project/`, which git ignores).
+3. Zip the `.exe` and send it. It needs nothing else installed.
+
+Headless: `godot --headless --export-release "Windows Desktop" ../builds/windows/SummitTally.exe` (from `godot_project/`).
+
+The icon is `godot_project/assets/ui/icon/` (`summit_tally.ico` for the .exe, the PNG for the window and the boot screen); its master, a size sheet and the script that draws it are in `concept_art/icon/`.
+
 ## Docs
 
 - [Game design doc](documentation/GDD.md): the design source of truth.
