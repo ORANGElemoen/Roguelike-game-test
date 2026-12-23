@@ -87,7 +87,6 @@ Cloud-made sounds are saved as `.ogg`. The game looks for `.mp3` first, then `.o
 
 | Idea | What it needs | Maker |
 | --- | --- | --- |
-| Story panel "The end of the beginning" (`story/ending_jeff_page`, prompt 35 in LORE_INTEGRATION.md) | A story moment that shows it, such as after the final summit at Grade 8 | Forge, then code |
 | A Mags portrait | A portrait slot where she speaks; could be cut from `concept_art/characters/mags_turnaround.png` | Cloud, then code |
 | Per-act versions of the supply, trader and summit map stops | `CardArt.act_art` to cover them, like moves and rests | Forge, then code |
 | More guided-climb tip paintings (21 tips have none) | A picture name on each tip in `TutorialPages` | Forge, then code |
