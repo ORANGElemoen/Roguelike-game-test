@@ -1,0 +1,217 @@
+{
+  "maker": "Orange (Suno, Udio, Stable Audio, ElevenLabs, or your own recordings)",
+  "how": "Save as .mp3, .ogg or .wav under the key's name in godot_project/assets/audio/. A real file replaces the code-made stand-in, and a file you add later replaces any cloud-made one too.",
+  "music": [
+    {
+      "key": "music/menu_theme",
+      "files": [
+        "godot_project/assets/audio/music/menu_theme.mp3"
+      ],
+      "length": "2:00",
+      "loops": "Yes",
+      "prompt": "Calm, wide, hopeful fantasy folk theme for a mountain-climbing game's title screen. Fingerpicked nylon guitar, hammered dulcimer, soft wooden flute melody, warm cello drone, distant wordless choir pad. 72 BPM, D major, slow build, feels like dawn over a valley. Instrumental, seamless loop."
+    },
+    {
+      "key": "music/map_act1_lower_slopes",
+      "files": [
+        "godot_project/assets/audio/music/map_act1_lower_slopes.mp3"
+      ],
+      "length": "1:45",
+      "loops": "Yes",
+      "prompt": "Quiet planning music for studying a trail map in green foothills. Light fingerpicked guitar, gentle dulcimer, soft shaker, airy flute phrases with space between them. 84 BPM, D major, curious and unhurried, never busy. Instrumental, seamless loop."
+    },
+    {
+      "key": "music/map_act2_glacier",
+      "files": [
+        "godot_project/assets/audio/music/map_act2_glacier.mp3"
+      ],
+      "length": "1:45",
+      "loops": "Yes",
+      "prompt": "Quiet planning music on a glacier. Sparse celesta and glass harmonica over sustained cello and bowed bass, soft breathy flute, faint chimes like ice. 76 BPM, D dorian, cool, careful, a little lonely. Instrumental, seamless loop."
+    },
+    {
+      "key": "music/map_act3_summit_ridge",
+      "files": [
+        "godot_project/assets/audio/music/map_act3_summit_ridge.mp3"
+      ],
+      "length": "1:45",
+      "loops": "Yes",
+      "prompt": "Quiet planning music high on a summit ridge. Low string drone, slow solo cello, distant horn call, soft timpani swells, thin wind-like flute. 70 BPM, D minor, solemn and focused, the air feels thin. Instrumental, seamless loop."
+    },
+    {
+      "key": "music/climb_act1",
+      "files": [
+        "godot_project/assets/audio/music/climb_act1.mp3"
+      ],
+      "length": "2:00",
+      "loops": "Yes",
+      "prompt": "Steady rhythmic climbing music for a card game in forested foothills. Driving strummed acoustic guitar, frame drum and hand percussion groove, dulcimer riff, flute melody on top. 96 BPM, D major, determined and upbeat, room to build. Instrumental, seamless loop."
+    },
+    {
+      "key": "music/climb_act2",
+      "files": [
+        "godot_project/assets/audio/music/climb_act2.mp3"
+      ],
+      "length": "2:00",
+      "loops": "Yes",
+      "prompt": "Steady rhythmic climbing music on a glacier. Plucked strings and pizzicato cello ostinato, muted frame drum, crystalline mallet percussion, airy flute line. 100 BPM, D dorian, cold, focused, forward momentum. Instrumental, seamless loop."
+    },
+    {
+      "key": "music/climb_act3",
+      "files": [
+        "godot_project/assets/audio/music/climb_act3.mp3"
+      ],
+      "length": "2:00",
+      "loops": "Yes",
+      "prompt": "Steady rhythmic climbing music on a windswept summit ridge. Low tom and frame drum pulse, staccato low strings, solo cello melody, horn swells. 104 BPM, D minor, tense, heroic, high stakes. Instrumental, seamless loop."
+    },
+    {
+      "key": "music/climb_act1_layer",
+      "files": [
+        "godot_project/assets/audio/music/climb_act1_layer.mp3"
+      ],
+      "length": "same as climb_act1",
+      "loops": "Yes",
+      "prompt": "(Optional) Percussion-only layer for the act 1 climbing track: frame drums, shakers, hand claps. Exactly 96 BPM, same length as climb_act1. The game fades it in as Momentum rises. Easiest made by splitting the drums out of climb_act1 in your tool."
+    },
+    {
+      "key": "music/climb_act2_layer",
+      "files": [
+        "godot_project/assets/audio/music/climb_act2_layer.mp3"
+      ],
+      "length": "same as climb_act2",
+      "loops": "Yes",
+      "prompt": "(Optional) Percussion-only layer for the act 2 climbing track: muted toms, mallet percussion, ticking shaker. Exactly 100 BPM, same length as climb_act2."
+    },
+    {
+      "key": "music/climb_act3_layer",
+      "files": [
+        "godot_project/assets/audio/music/climb_act3_layer.mp3"
+      ],
+      "length": "same as climb_act3",
+      "loops": "Yes",
+      "prompt": "(Optional) Percussion-only layer for the act 3 climbing track: big toms, taiko hits, driving snare rolls. Exactly 104 BPM, same length as climb_act3."
+    },
+    {
+      "key": "music/challenge_act1",
+      "files": [
+        "godot_project/assets/audio/music/challenge_act1.mp3"
+      ],
+      "length": "1:30",
+      "loops": "Yes",
+      "prompt": "Tense major-challenge music for the hardest climb in the foothills. Fast strummed guitar, urgent frame drums, low string ostinato, flute and fiddle trading short phrases. 112 BPM, D minor, nervous energy, a big rock face ahead. Instrumental, seamless loop."
+    },
+    {
+      "key": "music/challenge_act2",
+      "files": [
+        "godot_project/assets/audio/music/challenge_act2.mp3"
+      ],
+      "length": "1:30",
+      "loops": "Yes",
+      "prompt": "Tense major-challenge music for an ice wall. Fast pizzicato strings, metallic mallets, deep taiko hits, sustained dissonant cello. 116 BPM, D minor, sharp and cold, danger in every move. Instrumental, seamless loop."
+    },
+    {
+      "key": "music/challenge_act3",
+      "files": [
+        "godot_project/assets/audio/music/challenge_act3.mp3"
+      ],
+      "length": "1:30",
+      "loops": "Yes",
+      "prompt": "Tense major-challenge music for the final summit push. Pounding taiko and low toms, aggressive staccato strings, brass swells, wordless choir. 120 BPM, D minor, epic and desperate, last stretch to the top. Instrumental, seamless loop."
+    },
+    {
+      "key": "music/summit_reached",
+      "files": [
+        "godot_project/assets/audio/music/summit_reached.mp3"
+      ],
+      "length": "0:06",
+      "loops": "No",
+      "prompt": "Short triumphant victory sting for reaching a mountain summit. Rising strings and horn fanfare, cymbal swell, bright dulcimer flourish, resolving on a warm D major chord with a long ring-out. Instrumental."
+    },
+    {
+      "key": "music/run_failed",
+      "files": [
+        "godot_project/assets/audio/music/run_failed.mp3"
+      ],
+      "length": "0:06",
+      "loops": "No",
+      "prompt": "Short somber sting for a failed climb. Falling solo cello line, soft low drum hit, fading wind, ending on a quiet unresolved D minor chord. Gentle, not harsh. Instrumental."
+    },
+    {
+      "key": "music/rest_camp",
+      "files": [
+        "godot_project/assets/audio/music/rest_camp.mp3"
+      ],
+      "length": "1:45",
+      "loops": "Yes",
+      "prompt": "Warm, cosy campfire music for resting at a mountain camp. Soft fingerpicked guitar, gentle accordion or harmonium, low hummed choir, slow and close. 66 BPM, D major, safe, quiet, a cup of something hot. Instrumental, seamless loop."
+    },
+    {
+      "key": "music/story_juniper_house",
+      "files": [
+        "godot_project/assets/audio/music/story_juniper_house.mp3"
+      ],
+      "length": "1:30 to 1:45",
+      "loops": "Yes",
+      "prompt": "Tender theme for Nana June's story scenes and register pages. Full prompt in AUDIO_PROMPTS.md once the voice and music update lands.",
+      "note": "Slot added by the voice and music update (branch claude/polish-music), not on main yet"
+    },
+    {
+      "key": "music/sent_down_inn",
+      "files": [
+        "godot_project/assets/audio/music/sent_down_inn.mp3"
+      ],
+      "length": "1:30 to 1:45",
+      "loops": "Yes",
+      "prompt": "Cosy, rueful tavern music for the Sent-Down Inn doorstep and the end screen. Full prompt in AUDIO_PROMPTS.md once the voice and music update lands.",
+      "note": "Slot added by the voice and music update (branch claude/polish-music), not on main yet"
+    },
+    {
+      "key": "music/trader_prue",
+      "files": [
+        "godot_project/assets/audio/music/trader_prue.mp3"
+      ],
+      "length": "1:30 to 1:45",
+      "loops": "Yes",
+      "prompt": "Bouncy market-stall music for Prue and Biscuit. Full prompt in AUDIO_PROMPTS.md once the voice and music update lands.",
+      "note": "Slot added by the voice and music update (branch claude/polish-music), not on main yet"
+    }
+  ],
+  "sounds": [
+    {
+      "key": "sfx/pullup_grunt",
+      "files": [
+        "godot_project/assets/audio/sfx/pullup_grunt_01.mp3",
+        "godot_project/assets/audio/sfx/pullup_grunt_02.mp3",
+        "godot_project/assets/audio/sfx/pullup_grunt_03.mp3"
+      ],
+      "length": "0.6 s",
+      "loops": "No",
+      "prompt": "A short effortful grunt of a climber pulling up onto a ledge, breathy, neutral voice, no words, with a soft body scrape on rock.",
+      "note": "a real breathy grunt (your own voice is best)",
+      "who": "orange"
+    },
+    {
+      "key": "sfx/biscuit_bray",
+      "files": [
+        "godot_project/assets/audio/sfx/biscuit_bray.mp3"
+      ],
+      "length": "1.4 s",
+      "loops": "No",
+      "prompt": "A short good-natured donkey or mule bray, not too loud, slightly comic.",
+      "note": "a real mule or donkey bray (a sound library or tool)",
+      "who": "orange"
+    },
+    {
+      "key": "sfx/speech_blip",
+      "files": [
+        "godot_project/assets/audio/sfx/speech_blip.mp3"
+      ],
+      "length": "0.3 s",
+      "loops": "No",
+      "prompt": "A few soft quick mumbled syllables in a friendly male voice, no real words, like a character starting to speak in a cartoon. Used until real voice lines exist.",
+      "note": "only needed until the voice lines are in",
+      "who": "orange"
+    }
+  ]
+}

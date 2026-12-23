@@ -1,0 +1,32 @@
+{
+  "maker": "Cloud Blender (bpy 5.3 in the cloud), built by script like the other kits",
+  "items": [
+    {
+      "id": "BL1",
+      "model": "map_flag",
+      "file": "godot_project/assets/props/map_flag.glb",
+      "source": "blender_source/props/build_map_flag.py",
+      "replaces": "MountainView._flag: a code-drawn cylinder pole and flat box cloth on every climbed point of the route map",
+      "brief": "A short wooden pole with a hand-sewn burnt-orange pennant that has a cream chalk tally stripe, lashed with cord, standing in a tiny cairn of three stones. About 0.9 units tall at map scale, origin at the base.",
+      "priority": "medium"
+    }
+  ],
+  "not_now": [
+    {
+      "model": "Prue and Biscuit beside trader points on the map",
+      "why": "Orange chose not to build it for now (22 Dec 2026)"
+    },
+    {
+      "model": "Hennie's hut near the Great Icefall on the map",
+      "why": "Orange chose not to build it for now (22 Dec 2026)"
+    },
+    {
+      "model": "June's juniper tin on resting ledges",
+      "why": "Orange chose not to build it for now (22 Dec 2026); too small to read in 3D"
+    },
+    {
+      "model": "A rig for Jeff",
+      "why": "Limbs are separate meshes moved by code (ClimberAnimator); it works, a rig is only worth it for new animations"
+    }
+  ]
+}
