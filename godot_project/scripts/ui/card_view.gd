@@ -93,6 +93,12 @@ func set_state(p_playable: bool, p_reason: String, p_used: bool = false) -> void
 	reason = p_reason
 	used = p_used
 	_reason.text = ("USED THIS SECTION" if used else reason)
+	# One line on the slim tag: shrink a long reason before it would be cut.
+	var base := 11 if layout == Layout.FULL else 9
+	var fs := base
+	while fs > 7 and UIStyle.body_heavy().get_string_size(_reason.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > _reason.size.x:
+		fs -= 1
+	_reason.add_theme_font_size_override("font_size", fs)
 	_reason.visible = not playable
 	_reason_bg.visible = not playable
 	_apply_dim()
@@ -107,7 +113,7 @@ func _apply_dim() -> void:
 	elif selected:
 		modulate = Color(0.88, 0.84, 0.8)
 	else:
-		modulate = Color(0.62, 0.58, 0.55)
+		modulate = Color(0.66, 0.65, 0.64)
 
 
 func is_hovered() -> bool:
@@ -193,16 +199,24 @@ func _build() -> void:
 	_reason_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reason_bg.visible = false
 	add_child(_reason_bg)
-	_reason = UIStyle.label(self, "", 12 if full else 10, UIStyle.CREAM, UIStyle.body_heavy(), 0, (w - 16) if full else (w - 12))
+	# Why it can't be played: a slim dark tag with a padlock along the bottom
+	# of the art (polish item 3), so the picture still shows and a hand that
+	# starts mostly locked reads calm instead of a wall of red.
+	_reason = UIStyle.label(self, "", 11 if full else 9, UIStyle.CREAM, UIStyle.body_heavy(), 0, 0)
 	_reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_reason.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_reason.position = Vector2(8, 62) if full else Vector2(6, 44)
-	_reason.size = Vector2(w - 16, 44) if full else Vector2(w - 12, 34)
+	_reason.clip_text = true
+	_reason.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_reason.position = Vector2(30, 104) if full else Vector2(22, 74)
+	_reason.size = Vector2(w - 42, 20) if full else Vector2(w - 30, 16)
 	_reason.visible = false
-	_reason_bg.position = _reason.position - Vector2(4, 0)
-	_reason_bg.size = _reason.size + Vector2(8, 0)
+	_reason_bg.position = Vector2(12, 104) if full else Vector2(9, 74)
+	_reason_bg.size = Vector2(w - 24, 20) if full else Vector2(w - 18, 16)
 	_reason_bg.draw.connect(func() -> void:
-		UIStyle.draw_ribbon(_reason_bg, Rect2(Vector2.ZERO, _reason_bg.size), Color(UIStyle.BAD.darkened(0.45), 0.96), 7.0))
+		var rb := Rect2(Vector2.ZERO, _reason_bg.size)
+		_reason_bg.draw_rect(rb, Color(0.1, 0.08, 0.07, 0.86))
+		_reason_bg.draw_rect(Rect2(rb.position, Vector2(rb.size.x, 1)), Color(1, 1, 1, 0.12))
+		_draw_padlock(_reason_bg, Vector2(10 if full else 8, rb.size.y * 0.5 + 1), 4.0 if full else 3.2, UIStyle.CREAM_DIM))
 
 	if not mouse_entered.is_connected(_on_hover):
 		mouse_entered.connect(_on_hover.bind(true))
@@ -213,6 +227,12 @@ static func _line_count(text: String, width: float, font_size: int) -> int:
 	var f := UIStyle.body_bold()
 	var one := f.get_height(font_size)
 	return maxi(1, roundi(f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size).y / maxf(one, 1.0)))
+
+
+## A small padlock: shackle arc over a body, centred at [param c].
+static func _draw_padlock(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
+	ci.draw_arc(c + Vector2(0, -r * 0.55), r * 0.62, PI, TAU, 10, col, maxf(1.2, r * 0.32), true)
+	ci.draw_rect(Rect2(c + Vector2(-r, -r * 0.45), Vector2(r * 2.0, r * 1.5)), col)
 
 
 ## Where an active card can be played, in words.
@@ -299,7 +319,7 @@ func _draw() -> void:
 	draw_string(tf, Vector2(_title_rect.position.x + (_title_rect.size.x - tw) * 0.5, _title_rect.get_center().y + _title_size * 0.36), _title, HORIZONTAL_ALIGNMENT_LEFT, -1, _title_size, UIStyle.INK)
 	# Not playable: dark wash (the reason ribbon is a child above the art).
 	if not playable:
-		draw_style_box(UIStyle.box(Color(0.08, 0.05, 0.04, 0.45), 9), r.grow(-3))
+		draw_style_box(UIStyle.box(Color(0.08, 0.06, 0.05, 0.28), 9), r.grow(-3))
 	if flash_amount > 0.0:
 		draw_style_box(UIStyle.box(Color(1, 0.95, 0.8, 0.35 * flash_amount), 11), r)
 		draw_style_box(UIStyle.box(Color(0, 0, 0, 0), 14, Color(acc.lightened(0.4), flash_amount), 4), r.grow(4))
