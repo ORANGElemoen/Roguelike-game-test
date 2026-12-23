@@ -86,6 +86,10 @@ func _ready() -> void:
 	director = script.new()
 	director.name = "AudioDirector"
 	add_child(director)
+	# Spoken lines (polish item 9).
+	var voice: Node = (load("res://scripts/audio/voice_director.gd") as Script).new()
+	voice.name = "VoiceDirector"
+	add_child(voice)
 
 
 ## Adds the Music, SFX and Ambience buses when the layout lacks them.

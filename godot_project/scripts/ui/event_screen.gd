@@ -36,6 +36,8 @@ var _art: EventArt
 var portrait: LorePortrait
 var _kicker: Label
 var _title: Label
+## The met character's greeting under the story ("" if none).
+var greeting: String = ""
 var _story: Label
 var _result: Label
 var _changes: RichTextLabel
@@ -127,7 +129,12 @@ func _build() -> void:
 	_kicker = UIStyle.label(self, "EVENT  ·  %s" % where, 14, UIStyle.SANDSTONE_LIGHT, UIStyle.body_heavy(), 3)
 	_title = UIStyle.label(self, visit.event.title.to_upper() if visit.event != null else "EVENT", 30, UIStyle.CREAM, UIStyle.display_font(900), 6)
 	var right_w := FRAME.x - RIGHT_X - 30
-	_story = UIStyle.label(self, visit.event.story if visit.event != null else "", 17, UIStyle.CREAM, UIStyle.body_bold(), 0, right_w)
+	var story := visit.event.story if visit.event != null else ""
+	# The character you meet says hello (polish item 9; VoiceDirector speaks it).
+	greeting = LoreText.event_greeting(LoreText.event_character(visit.event.id), visit.seed) if visit.event != null else ""
+	if greeting != "":
+		story += "\n\n" + greeting
+	_story = UIStyle.label(self, story, 17, UIStyle.CREAM, UIStyle.body_bold(), 0, right_w)
 	for i in visit.choice_count():
 		var row := EventChoiceRow.new()
 		row.index = i

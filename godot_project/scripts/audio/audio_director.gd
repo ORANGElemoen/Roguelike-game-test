@@ -141,7 +141,7 @@ func _on_node_added(n: Node) -> void:
 				n.set_meta(&"audio_open", n.visible))
 			return
 		"JeffBark":
-			_hook(n, "spoke", func(_line: String) -> void: _on_jeff_spoke())
+			_hook(n, "spoke", func(line: String) -> void: _on_jeff_spoke(line))
 			return
 		"EffectsRig":
 			_hook(n, "gusted", func() -> void: audio.sfx("sfx/gust_soft", 1.0, -10.0, 1.0))
@@ -485,8 +485,8 @@ static func _event_character(screen: Node) -> StringName:
 
 ## Jeff's speech bubble: a soft mumble until his recorded voice exists
 ## (VoiceDirector plays the real line instead when there is one).
-func _on_jeff_spoke() -> void:
+func _on_jeff_spoke(line: String) -> void:
 	var voice: Node = audio.get_node_or_null("VoiceDirector")
-	if voice != null and voice.has_method("is_speaking") and voice.call("is_speaking"):
+	if voice != null and voice.has_method("will_voice") and voice.call("will_voice", line):
 		return
 	audio.sfx("sfx/speech_blip", 1.0, -6.0, 0.3)
