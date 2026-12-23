@@ -74,6 +74,9 @@ var expedition_mode: bool = false
 var start_state: RunState = null
 ## The act, for a generated route's set and colours.
 var act: ActDefinition = null
+## The expedition's last climb (the Act III major challenge): the summit
+## register stands at the top (SceneryStage).
+var summit_climb: bool = false
 ## Points target rule: the section's points target and the Grip a miss costs
 ## (0 = no target, as for The Broken Ridge on its own).
 var target_points: int = 0
@@ -146,7 +149,7 @@ func _ready() -> void:
 		RouteStage.fit_authored(self)
 		if act != null:
 			RouteStage.apply_look(self, act)
-	SceneryStage.dress(self, act)
+	SceneryStage.dress(self, act, summit_climb)
 	# Hands and feet hold the rock's real surface.
 	var walls := RouteStage.wall_tiles($Terrain, presenter.path, true)
 	var path_xf := presenter.path.global_transform

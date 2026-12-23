@@ -21,7 +21,9 @@ var _target_focus: float = 4.0
 var _mountain: MeshInstance3D
 var _trails: MultiMeshInstance3D
 var _climber: Node3D
-var _base_tent: Node3D
+## The Sent-Down Inn at base camp (Blender model plan, 22 Dec 2026): the
+## lore makes the inn base camp, so it stands where a drawn tent used to.
+var _inn: Node3D
 var _flags: Node3D
 var _time: float = 0.0
 ## Node id -> world position (badge anchor).
@@ -59,6 +61,16 @@ const TRUNK_RADIUS := 0.35
 ## Scale of the rock perch under the climber and under each flag.
 const CLIMBER_PERCH := 0.62
 const FLAG_PERCH := 0.4
+## The Sent-Down Inn (blender_source/props/build_lore_kit.py), about 9 m
+## across, shrunk to the map's scale. It stands on the plain left of the
+## base camp badge, clear of the climber, the badge and the first trails.
+const INN := "res://assets/props/sent_down_inn.glb"
+const INN_SCALE := 0.17
+const INN_OFFSET := Vector3(-2.3, 0.0, -0.2)
+## Turned a little so its left gable shows as well as the front.
+const INN_YAW := 0.35
+## Room the inn needs on the plain (its outline's half-diagonal at map scale).
+const INN_RADIUS := 1.0
 
 
 func _ready() -> void:
@@ -111,10 +123,9 @@ func _ready() -> void:
 		add_child(far)
 		SceneryStage.recolour(far, null, Color.WHITE, Color.WHITE, ActMood.for_act(null)["far_rock"])
 
-	var tent_scene := _tent_mesh()
-	_base_tent = tent_scene
-	add_child(_base_tent)
-	Grounding.mark(_base_tent, 0.02)
+	_inn = _inn_model()
+	add_child(_inn)
+	Grounding.mark(_inn, 0.01)
 	var climber_scene: PackedScene = load("res://assets/characters/climber_placeholder.glb")
 	_climber = climber_scene.instantiate()
 	_climber.scale = Vector3.ONE * 0.55
@@ -158,7 +169,8 @@ func setup(p_expedition: ExpeditionState) -> void:
 	for n in map.nodes:
 		_positions[n.id] = shape.node_position(n.x, shape.row_y(map.global_row(n)))
 	_positions[-1] = shape.node_position(0.5, shape.row_y(0) - MountainShape.ROW_H * 1.1)
-	_base_tent.position = _on_plain(_positions[-1] + Vector3(-0.9, 0.0, 0.2), 0.6)
+	_inn.position = _on_plain(_positions[-1] + INN_OFFSET, INN_RADIUS)
+	_inn.rotation.y = INN_YAW
 	_build_scenery(bands)
 	refresh()
 	focus_on_current(false)
@@ -406,6 +418,21 @@ func _perch(near: Vector3, s: float, act: ActDefinition, parent: Node3D = null) 
 	return {"node": ledge, "top": top, "yaw": th}
 
 
+## The inn's model, or a drawn tent if the file is missing.
+static func _inn_model() -> Node3D:
+	if ResourceLoader.exists(INN):
+		var inn: Node3D = (load(INN) as PackedScene).instantiate()
+		inn.name = "SentDownInn"
+		inn.scale = Vector3.ONE * INN_SCALE
+		return inn
+	return _tent_mesh()
+
+
+## The inn as it stands (null before setup), for checks and captures.
+func inn() -> Node3D:
+	return _inn
+
+
 static func _tent_mesh() -> Node3D:
 	var root := Node3D.new()
 	var tent := MeshInstance3D.new()
@@ -470,6 +497,8 @@ func _build_scenery(bands: Array) -> void:
 		var p := Vector3(sin(a) * r, PLAIN_Y, cos(a) * r)
 		if _near_route(p, segments) or p.distance_to(_positions[-1]) < 2.5:
 			continue
+		if Vector2(p.x - _inn.position.x, p.z - _inn.position.z).length() < INN_RADIUS + 0.7:
+			continue  # keep the trees out of the inn
 		var basis := Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3.ONE * MAP_PROP_SCALE * rng.randf_range(0.9, 1.6))
 		pines.append(Transform3D(basis, p))
 	var acts := expedition.map
