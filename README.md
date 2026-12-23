@@ -93,4 +93,4 @@ The smoke check and `--capture` use the fixed build from the scene (so their num
 - [Runs that build on each other](documentation/PROGRESSION.md): unlocks, starting kits and difficulty grades.
 - [New card and hazard art prompts](documentation/NEW_CARD_ART_PROMPTS.md): Forge prompts for card batch 3 and the new hazards, and where the pictures go.
 - [Route map and generated encounters](documentation/ROUTE_MAP.md): map generation, route points, encounter generation, balance.
-- [Asset pipeline](documentation/ASSET_PIPELINE.md) and [asset inventory](documentation/ASSET_INVENTORY.md).
+- [Asset pipeline](documentation/ASSET_PIPELINE.md), [asset inventory](documentation/ASSET_INVENTORY.md) and [asset audit](documentation/ASSET_AUDIT.md) (what is still missing and who makes it, with lists per maker in `documentation/asset_queue/`).
