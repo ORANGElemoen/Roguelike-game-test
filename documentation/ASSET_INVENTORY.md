@@ -48,3 +48,7 @@ Previews: `documentation/previews/climber_placeholder.png`, `documentation/previ
 Blender jobs pass (22 Dec 2026) adds `mat_tent_fabric`, `mat_tent_dark`, `mat_lantern_glass`, `mat_stove_steel`, `mat_gas_can`. Previews: `documentation/previews/camp_kit.png`, `ice_kit.png`, `cliff_deep_kit.png`, `tree_kit.png`.
 
 Lore kit (Blender model plan, 22 Dec 2026) adds `mat_tin_red`, `mat_tin_rust`, `mat_iron`, `mat_register_label`, `mat_cairn_stone`, `mat_inn_stone`, `mat_inn_plaster`, `mat_inn_timber`, `mat_inn_roof`, `mat_inn_door`, `mat_window_glow`, `mat_sign_board`, `mat_chalk`, `mat_apex_teal`, `mat_apex_white`, `mat_apex_dark`. Previews: `documentation/previews/lore_kit.png`, `sent_down_inn.png`, `documentation/previews/lore_props/`.
+
+## Painted story, event, kit and portrait pictures (23 Dec 2026)
+
+Painted pictures from Forge, all under `godot_project/assets/ui/` and loaded through ArtSlots: `story/` (opening, doorstep, register, Juniper house reading, June pages 0 to 8), `events/` (12 `event_*` pictures), `kits/` (starter, alpinist, traders_purse, big_wall emblems) and `portraits/` (prue, dez, hennie, gerald, kasia, june crest). Full-size masters and prompts stay in the artist's Forge folder; the reference turnarounds are kept out of the repo.
