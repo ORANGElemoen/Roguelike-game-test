@@ -27,6 +27,9 @@ func _shot(name: String, frames: int = 8) -> void:
 
 
 func _run() -> void:
+	# The story scenes have their own capture (--capture-story); skip them here
+	# so key presses reach the end screen and the menu.
+	StoryScene.auto_skip = true
 	# Profiles, saves and tips in a capture folder, never the player's own.
 	SaveProfiles.root = "user://capture_progress_profiles"
 	SaveProfiles.legacy_dir = "user://capture_progress_legacy/"
