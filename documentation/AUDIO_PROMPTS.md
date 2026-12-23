@@ -11,6 +11,7 @@ Generate each sound from its prompt, save it as an MP3 under the exact file name
 - **Variants:** names ending `_01`, `_02`, `_03` are alternates of one sound. The game picks one at random and avoids playing the same one twice in a row. You can supply just `_01` and add more later.
 - **Loops:** the game loops music and ambience itself. Trim silence from both ends and ask the tool for a seamless loop, so the end flows into the start.
 - **Placeholders:** until a file is there, the game makes a simple beep, hum or noise for it in code, so there is nothing to delete when the real file arrives. A missing file never stops the game.
+- **Cloud-made sounds (23 Dec 2026):** every sound and ambience loop below has a cloud-made `.ogg` already, except the pull-up grunts, Biscuit's bray and the speech blip (scripts and notes in `audio_source/`). An `.mp3` saved under the same name wins over the `.ogg`, so a better sound needs nothing deleted. Music has no files yet.
 
 **Sound direction for every prompt:** warm, earthy, hand-made fantasy mountain. Acoustic instruments (nylon and steel guitar, hammered dulcimer, wooden flutes, frame drums, cello, low strings, soft wordless choir), no vocals with words, no EDM or modern synth leads. All music sits around D (D major, D dorian, D minor) so tracks crossfade cleanly.
 
