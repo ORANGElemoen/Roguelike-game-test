@@ -164,7 +164,8 @@ func test_an_unrecorded_line_never_borrows_the_computers_voice() -> void:
 	assert_true(VoiceDirector.speaker_recorded("mags_morning_first"), "Mags has her own voice")
 	assert_true(VoiceDirector.speaker_recorded("jeff_morning_page_0"), "so does Jeff")
 	assert_true(VoiceDirector.has_recording("mags_morning_first"), "Mags's morning lines are recorded (af_nicole, like her others)")
-	assert_false(VoiceDirector.has_recording("jeff_morning_page_0"), "Jeff's replies aren't yet, so they stay silent")
+	for g in LoreText.MORNING_PAGE_REPLIES.size():
+		assert_true(VoiceDirector.has_recording("jeff_morning_page_%d" % g), "Jeff's reply after page %d is recorded" % g)
 
 
 func test_jeffs_voice_and_bubbles_turn_off_separately() -> void:
