@@ -138,6 +138,19 @@ const EMBLEMS := {
 }
 
 
+## The picture id for [param base] ("map_climb" or "map_rest") in act
+## [param act] (0 to 2). Act I keeps [param base] itself; Acts II and III use
+## "<base>_act2" / "<base>_act3": a painting saved as
+## panels/map_climb_act2 (or map_rest_act3 and so on) drops in, and with
+## none a move shows that act's backdrop (screens/act2_backdrop) and a rest
+## keeps the plain picture, so the glacier never shows the canyon.
+static func act_art(base: StringName, act: int) -> StringName:
+	if act <= 0:
+		return base
+	var id := StringName("%s_act%d" % [base, act + 1])
+	return id if image_for(id) != null else base
+
+
 ## Orange's painted picture for [param id], if one is saved (null
 ## otherwise): assets/ui/cards/<id>, or assets/ui/hazards/<name> for an id
 ## "hazard_<name>".
@@ -148,7 +161,11 @@ static func image_for(id: StringName) -> Texture2D:
 		return null
 	# Map stop, end-of-run and trader pictures: assets/ui/panels/<id>.
 	if s.begins_with("map_") or s.begins_with("end_") or s == "trader_stall":
-		return ArtSlots.texture("panels", [s])
+		var panel := ArtSlots.texture("panels", [s])
+		# A move in Act II or III with no painting of its own: the act's backdrop.
+		if panel == null and s.begins_with("map_climb_act"):
+			return ScreenArt.act_backdrop(int(s.trim_prefix("map_climb_act")) - 1)
+		return panel
 	if s.begins_with("hazard_"):
 		var haz := ArtSlots.texture("hazards", [s.trim_prefix("hazard_"), s])
 		if haz != null:

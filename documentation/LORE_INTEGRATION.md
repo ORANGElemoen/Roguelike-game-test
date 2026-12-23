@@ -241,6 +241,14 @@ Story panel: Jeff kneeling on a tiny snowy summit, the red tin box open beside h
 Story panel: in a warm care home room, Jeff sits beside his 92-year-old grandmother's armchair reading aloud from a notebook; she has her eyes closed and is smiling, one hand resting on his wrist over the old brass watch; the mountain fills the open window behind them in golden light.
 ```
 
+**25b. Nana June's reply** · `juniper_house_reply.png` (added 23 Dec 2026)
+
+The last panel at the summit, and the second panel when a page is read again from June's pages. It shows her answer to the page, so it should read as a different moment from Reading to Nana: she is awake and talking. Until it is saved the panel borrows `juniper_house_reading`.
+
+```text
+Story panel: the same warm care home room a moment later, Nana June awake and laughing in her armchair, turned towards the open window where the mountain glows in late afternoon light, one finger tapping the cracked glass of the old brass watch on Jeff's wrist while he listens beside her with the open notebook on his knee.
+```
+
 **26 to 34. June’s pages, one per grade** · `june_page_0_1966.png` to `june_page_8_1990.png`
 
 These show as small faded pictures on the register’s pages. Use one prompt per page, each starting with this line:
