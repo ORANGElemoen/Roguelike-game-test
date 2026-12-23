@@ -82,6 +82,8 @@ var loading: LoadingScreen
 var _starting: bool = false
 ## Runs started this session, to take the loading pictures in turn.
 var _runs_started: int = 0
+## The beat when the game launches (LaunchBeat), while it shows.
+var launch_beat: LaunchBeat
 
 
 func _ready() -> void:
@@ -178,6 +180,13 @@ func _ready() -> void:
 	add_child(loading)
 	get_viewport().size_changed.connect(_place_plaque)
 	show_menu()
+	# When the game launches: the watch ticks and the title chalks itself in.
+	if LaunchBeat.wanted():
+		launch_beat = LaunchBeat.new()
+		overlay.add_child(launch_beat)
+		menu.accepting_input = false
+		await launch_beat.play()
+		menu.accepting_input = true
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--capture-menu="):
 			var cap: Node = load("res://scripts/debug/menu_capture.gd").new()
@@ -195,6 +204,10 @@ func _ready() -> void:
 			var prcap: Node = load("res://scripts/debug/progress_capture.gd").new()
 			prcap.set("out_dir", a.trim_prefix("--capture-progress="))
 			add_child(prcap)
+		elif a.begins_with("--capture-opening="):
+			var ocap: Node = load("res://scripts/debug/opening_capture.gd").new()
+			ocap.set("out_dir", a.trim_prefix("--capture-opening="))
+			add_child(ocap)
 		elif a.begins_with("--capture-story="):
 			var scap: Node = load("res://scripts/debug/story_capture.gd").new()
 			scap.set("out_dir", a.trim_prefix("--capture-story="))
@@ -293,7 +306,7 @@ func _start_in_active_slot() -> void:
 ## Starts a run on a new mountain (seed -1 = random), at [param grade]
 ## with starting kit [param kit]. Await it: the loading screen comes first.
 func start_new_run(seed: int = -1, grade: int = 0, kit: StringName = Unlocks.STARTER_KIT) -> void:
-	await _begin_game(null, null, seed, grade, kit)
+	await _begin_game(null, null, seed, grade, kit, true)
 
 
 ## The run setup: pick a grade and a starting kit, then the run starts.
@@ -576,7 +589,10 @@ func load_saved_run(slot: int = 0) -> bool:
 	return true
 
 
-func _begin_game(state: ExpeditionState, p_stats: RunStats, seed: int = -1, grade: int = 0, kit: StringName = Unlocks.STARTER_KIT) -> void:
+## [param morning]: a new run from Start run, so the morning at the inn
+## plays (RunOpening) as the loading screen fades, then the map camera glides
+## from the inn to base camp.
+func _begin_game(state: ExpeditionState, p_stats: RunStats, seed: int = -1, grade: int = 0, kit: StringName = Unlocks.STARTER_KIT, morning: bool = false) -> void:
 	if _starting:
 		return
 	_starting = true
@@ -593,8 +609,50 @@ func _begin_game(state: ExpeditionState, p_stats: RunStats, seed: int = -1, grad
 	_hide_menu()
 	await loading.run_step("Building the mountain", _make_game.bind(packed, state, p_stats, seed, grade, kit))
 	await loading.frame_step("Drawing the mountain")
+	var panels: Array = []
+	if morning and game != null:
+		panels = _morning_panels(grade, kit)
+		if not panels.is_empty():
+			# Under the loading screen, so it fades straight into the inn.
+			game.map_screen.accepting_input = false
+			story.play(panels)
 	await loading.finish()
 	_starting = false
+	if morning:
+		await _after_morning(panels)
+
+
+## The morning's panels for a new run, and the run counted on the board.
+func _morning_panels(grade: int, kit: StringName) -> Array:
+	var where := ""
+	var e := game.expedition
+	if e != null and e.map != null and not e.map.weathers.is_empty() and not config.acts.is_empty():
+		var w: WeatherDefinition = e.map.weathers[0]
+		where = LoreText.MORNING_WEATHER % [config.acts[0].display_name, w.display_name if w != null else "fair"]
+	var grade_line := ""
+	if grade > 0:
+		grade_line = "%s: %s" % [DifficultyGrades.label(grade), DifficultyGrades.rule_text(grade, config)]
+	var panels := RunOpening.panels(profile, grade, kit, GameSettings.run_opening, where, grade_line)
+	if panels.is_empty():
+		profile.start_run()
+	else:
+		profile.start_run(String(panels[0].get("line_id", "")), bool(panels[0].get("once", false)))
+	return panels
+
+
+## After the morning: the camera glides from the inn to base camp, then the
+## map takes input.
+func _after_morning(panels: Array) -> void:
+	if story.is_open():
+		await story.finished
+	if game == null:
+		return
+	if not panels.is_empty() and not StoryScene.auto_skip:
+		await game.map_screen.view.glide_from_inn()
+		if game == null:
+			return
+		game.map_screen.toast(LoreText.NEW_MOUNTAIN % game.expedition.seed, UIStyle.SANDSTONE_LIGHT, 2.4)
+	game.map_screen.accepting_input = true
 
 
 ## The loading screen for a run: a loading picture (or the key art), where
@@ -673,6 +731,8 @@ func _on_expedition_ended(e: ExpeditionState) -> void:
 	if e.status == ExpeditionState.Status.WON:
 		var first := profile.pages_read.is_empty()
 		var new_page := profile.read_page(e.grade)
+		if new_page:
+			profile.mark_last_run_new_page()
 		await story.play(LoreText.summit_panels(e.grade, new_page, first))
 	else:
 		await story.play([LoreText.SENT_DOWN])

@@ -19,6 +19,8 @@ var music: SettingSlider
 var sfx: SettingSlider
 var ambience: SettingSlider
 var voices: SettingSlider
+## The morning at the inn before each run (RunOpening).
+var run_opening: SettingSlider
 var voice_mode: SettingSlider
 var text_size: SettingSlider
 var shake: SettingSlider
@@ -44,7 +46,7 @@ func _build() -> void:
 	kicker = "OPTIONS"
 	title = "SETTINGS"
 	panel_size = Vector2(1120, 690)
-	for t in ["SOUND", "COMFORT", "PICTURE"]:
+	for t in ["SOUND", "COMFORT", "PICTURE", "STORY"]:
 		_headings.append(UIStyle.label(body, t, 13, UIStyle.GOLD, UIStyle.body_heavy(), 0))
 	master = _slider("Master volume", UIStyle.SANDSTONE)
 	master.value_changed.connect(func(v: float) -> void: GameSettings.set_master(v))
@@ -69,6 +71,8 @@ func _build() -> void:
 	flashes.value_changed.connect(func(v: float) -> void: GameSettings.set_reduce_flashes(roundi(v) == 1))
 	tips = _picker("Card tooltips", 2, func(v: float) -> String: return "On" if roundi(v) == 1 else "Off")
 	tips.value_changed.connect(func(v: float) -> void: GameSettings.set_card_tips(roundi(v) == 1))
+	run_opening = _picker("Run opening", RunOpening.MODE_NAMES.size(), func(v: float) -> String: return RunOpening.MODE_NAMES[clampi(roundi(v), 0, RunOpening.MODE_NAMES.size() - 1)])
+	run_opening.value_changed.connect(func(v: float) -> void: GameSettings.set_run_opening(roundi(v)))
 	brightness = _slider("Brightness", UIStyle.GOLD)
 	brightness.min_value = GameSettings.BRIGHTNESS_MIN
 	brightness.max_value = GameSettings.BRIGHTNESS_MAX
@@ -96,7 +100,7 @@ func _build() -> void:
 	back_button.primary = true
 	back_button.pressed.connect(close)
 	body.add_child(back_button)
-	_rows = [master, music, sfx, ambience, voices, voice_mode, text_size, shake, flashes, tips, brightness, graphics, display, resolution, reset_button, back_button]
+	_rows = [master, music, sfx, ambience, voices, voice_mode, text_size, shake, flashes, tips, brightness, graphics, display, resolution, run_opening, reset_button, back_button]
 	for i in _rows.size():
 		var idx := i
 		_rows[i].hovered.connect(func() -> void: _set_focus(idx))
@@ -153,6 +157,10 @@ func _layout_body() -> void:
 	for s in [graphics, display, resolution]:
 		_place(s, rx, y)
 		y += ROW_STEP
+	y += 6.0
+	_headings[3].position = Vector2(rx, y)
+	y += 24.0
+	_place(run_opening, rx, y)
 	var by := panel_size.y - 74.0
 	reset_button.size = Vector2(220, 50)
 	back_button.size = Vector2(220, 50)
@@ -191,6 +199,7 @@ func _read_values() -> void:
 	ambience.value = GameSettings.ambience_volume
 	voices.value = GameSettings.voice_volume
 	voice_mode.value = GameSettings.voices
+	run_opening.value = GameSettings.run_opening
 	text_size.value = GameSettings.text_size
 	shake.value = 1.0 if GameSettings.screen_shake else 0.0
 	flashes.value = 1.0 if GameSettings.reduce_flashes else 0.0

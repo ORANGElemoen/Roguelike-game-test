@@ -53,6 +53,9 @@ static var reduce_flashes: bool = false
 ## the computer's own voice for lines not recorded yet.
 static var voices: int = 2
 const VOICES_NAMES: Array[String] = ["Off", "Recorded only", "With placeholders"]
+## The morning at the inn before each run (RunOpening.Mode): Auto (in full
+## on the first runs and special mornings, short otherwise), Full, Short, Off.
+static var run_opening: int = 0
 static var brightness: float = 1.0
 ## GraphicsQuality.Level: Low, Medium or High.
 static var graphics: int = GraphicsQuality.DEFAULT
@@ -84,6 +87,7 @@ static func load_settings() -> void:
 	screen_shake = bool(cfg.get_value("ui", "screen_shake", screen_shake))
 	reduce_flashes = bool(cfg.get_value("ui", "reduce_flashes", reduce_flashes))
 	voices = clampi(int(cfg.get_value("audio", "voices", voices)), 0, VOICES_NAMES.size() - 1)
+	run_opening = clampi(int(cfg.get_value("ui", "run_opening", run_opening)), 0, RunOpening.MODE_NAMES.size() - 1)
 	brightness = clampf(float(cfg.get_value("video", "brightness", brightness)), BRIGHTNESS_MIN, BRIGHTNESS_MAX)
 	graphics = clampi(int(cfg.get_value("video", "graphics", graphics)), 0, GraphicsQuality.NAMES.size() - 1)
 	display = clampi(int(cfg.get_value("video", "display", display)), 0, DISPLAY_NAMES.size() - 1)
@@ -109,6 +113,7 @@ static func save_settings() -> void:
 	cfg.set_value("ui", "screen_shake", screen_shake)
 	cfg.set_value("ui", "reduce_flashes", reduce_flashes)
 	cfg.set_value("audio", "voices", voices)
+	cfg.set_value("ui", "run_opening", run_opening)
 	cfg.set_value("video", "brightness", brightness)
 	cfg.set_value("video", "graphics", graphics)
 	cfg.set_value("video", "display", display)
@@ -128,6 +133,7 @@ static func reset_to_defaults() -> void:
 	screen_shake = true
 	reduce_flashes = false
 	voices = 2
+	run_opening = 0
 	brightness = 1.0
 	graphics = GraphicsQuality.DEFAULT
 	display = Display.WINDOWED
@@ -170,6 +176,10 @@ static func set_text_size(i: int) -> void:
 static func set_screen_shake(on: bool) -> void:
 	screen_shake = on
 	apply()
+
+
+static func set_run_opening(mode: int) -> void:
+	run_opening = clampi(mode, 0, RunOpening.MODE_NAMES.size() - 1)
 
 
 static func set_voices(mode: int) -> void:

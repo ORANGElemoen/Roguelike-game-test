@@ -34,6 +34,7 @@ Every screen in the game today gets a part of the story; the phase column says w
 | --- | --- | --- | --- |
 | Main menu | Working title, “A climbing roguelike” | Working title kept until you choose; tagline “A mountain that keeps score”. Later, the inn and its tally board behind the painting | 1, then 4 |
 | First Start run | Straight to the map | The opening: June’s shoebox note and the watch (four short panels), then Mags at the inn. Shown once; replayable from Progress | 2 |
+| Every Start run | Straight to the map | The morning at the Sent-Down Inn: Mags at the tally board with a line about the last run, the watch, then the camera glides from the inn to base camp ([RUN_OPENING.md](RUN_OPENING.md), 24 Dec 2026) | 2 |
 | Guided climb | Coach tips | Mags talks Jeff through his first morning: “Don’t name anything. You’ll get attached.” | 1 |
 | Run setup (Choose your climb) | Grade and kit | Each grade shows the page it earns (“June’s page, 1968”); kits say who gave them (Dez’s rack, Prue’s credit, the Apex lot’s big-wall kit) | 1 |
 | Map | Act names, weather | Act intro line in Jeff’s or Mags’s words, the weather as the mountain’s mood (“Old Tally’s in a temper”) | 1 |

@@ -9,9 +9,9 @@ Every line a character says, with the file name the game looks for. Written by `
 3. Save it under the exact name in the File column, inside `godot_project/assets/audio/voice/`. `.ogg` is best; `.wav` and `.mp3` work too.
 4. Press F5. The game plays your file in place of the placeholder voice. Lines you haven't recorded keep the placeholder (Settings > Spoken lines: With placeholders), or stay silent (Recorded only).
 
-The words are always on screen as well, so a missing file never breaks anything. Total: 98 lines.
+The words are always on screen as well, so a missing file never breaks anything. Total: 147 lines.
 
-## Jeff (31 lines)
+## Jeff (40 lines)
 
 Jeff Morrow, 36, a rates-office clerk on his first mountain. Polite to a fault, nervous, funny; apologises to rocks. Talks to Kevin, his chalk bag.
 
@@ -48,6 +48,15 @@ Jeff Morrow, 36, a rates-office clerk on his first mountain. Polite to a fault, 
 | `jeff/jeff_reads_page_8.ogg` | Summit: Jeff reads the opening line of June's page before her voice takes over | 1990. Jeffrey. |
 | `jeff/jeff_reply_8.ogg` | Juniper House, after Jeff reads her grade 8 page | Mostly 'here to fetch her'. |
 | `jeff/jeff_fall_act2_01.ogg` | End screen after a fall in Act 2 | Seracs. |
+| `jeff/jeff_morning_page_0.ogg` | Morning at the inn: Jeff answers Mags after reading the grade 0 page | She remembered the sandwich. Cheese and pickle. |
+| `jeff/jeff_morning_page_1.ogg` | Morning at the inn: Jeff answers Mags after reading the grade 1 page | She told me not to think. Just hum. |
+| `jeff/jeff_morning_page_2.ogg` | Morning at the inn: Jeff answers Mags after reading the grade 2 page | Twenty minutes on Grandad's stew. The nurses came in to see. |
+| `jeff/jeff_morning_page_3.ogg` | Morning at the inn: Jeff answers Mags after reading the grade 3 page | I rang Mum. She's going to ring Nana on Sunday. |
+| `jeff/jeff_morning_page_4.ogg` | Morning at the inn: Jeff answers Mags after reading the grade 4 page | She tapped the watch and said a slip's not a fall. |
+| `jeff/jeff_morning_page_5.ogg` | Morning at the inn: Jeff answers Mags after reading the grade 5 page | She said she's glad it's back. |
+| `jeff/jeff_morning_page_6.ogg` | Morning at the inn: Jeff answers Mags after reading the grade 6 page | She asked if I'd been leaving tins. I have now. |
+| `jeff/jeff_morning_page_7.ogg` | Morning at the inn: Jeff answers Mags after reading the grade 7 page | The baby in the page was me, Mags. |
+| `jeff/jeff_morning_page_8.ogg` | Morning at the inn: Jeff answers Mags after reading the grade 8 page | She told me all of it. Then she said to go and write my own. |
 
 ## June (17 lines)
 
@@ -81,7 +90,7 @@ Lily Morrow, Jeff's mum, in her fifties; grew up in Tallyford, now runs a dive s
 | --- | --- | --- |
 | `lily/lily_reply_3.ogg` | Juniper House, after Jeff reads her grade 3 page | She never told me she climbed it with me in mind. |
 
-## Mags (9 lines)
+## Mags (49 lines)
 
 Mags, landlady of the Sent-Down Inn. Dry, warm, unflappable; tea solves everything. Sent down 212 times herself.
 
@@ -96,6 +105,46 @@ Mags, landlady of the Sent-Down Inn. Dry, warm, unflappable; tea solves everythi
 | `mags/mags_fall_act3_01.ogg` | End screen after a fall in Act 3 | So close you could see the register. Get some sleep. |
 | `mags/mags_fall_act3_02.ogg` | End screen after a fall in Act 3 | The ridge throws everyone off once. June too, if you can believe it. |
 | `mags/mags_fall_act3_03.ogg` | End screen after a fall in Act 3 | Thin air does that. You'll get there. |
+| `mags/mags_morning_first.ogg` | Morning at the inn: the first run on a profile | Your name's on the board now, love. Let's see how long it stays short. |
+| `mags/mags_morning_grade_1.ogg` | Morning at the inn: the first run at Grade 1 | Grade one. The mountain wants a bigger tally now. Don't think. Hum. |
+| `mags/mags_morning_grade_2.ogg` | Morning at the inn: the first run at Grade 2 | Grade two. Cold hands. June wore Arthur's awful gloves for this one. |
+| `mags/mags_morning_grade_3.ogg` | Morning at the inn: the first run at Grade 3 | Grade three. June did this one with a baby waiting at home. Short walks, love. |
+| `mags/mags_morning_grade_4.ogg` | Morning at the inn: the first run at Grade 4 | Grade four. Slips cost more now. A slip's not a fall, mind. |
+| `mags/mags_morning_grade_5.ogg` | Morning at the inn: the first run at Grade 5 | Grade five. The camps are cold up there. Take the good flask. |
+| `mags/mags_morning_grade_6.ogg` | Morning at the inn: the first run at Grade 6 | Grade six. The tins run thin. Leave something for whoever's next. |
+| `mags/mags_morning_grade_7.ogg` | Morning at the inn: the first run at Grade 7 | Grade seven. Storm season. She climbed through every one of them, for you. |
+| `mags/mags_morning_grade_8.ogg` | Morning at the inn: the first run at Grade 8 | Grade eight. Heavy packs. Nobody but June has ever finished this one. Yet. |
+| `mags/mags_morning_how_was_she.ogg` | Morning at the inn: after a summit that brought a new page | How was she? |
+| `mags/mags_morning_run_10.ogg` | Morning at the inn: run 10 | Ten lines on the board. June had ten by her second summer. |
+| `mags/mags_morning_run_25.ogg` | Morning at the inn: run 25 | Twenty-five. You're taking up half my board, love. |
+| `mags/mags_morning_run_50.ogg` | Morning at the inn: run 50 | Fifty. I'm going to need a bigger ladder. |
+| `mags/mags_morning_run_100.ogg` | Morning at the inn: run 100 | A hundred mornings. June would have liked you on that board. |
+| `mags/mags_morning_cushion.ogg` | Morning at the inn: after the tenth fall | I've put a cushion out on the doorstep. Don't make me regret it. |
+| `mags/mags_morning_kit_alpinist.ogg` | Morning at the inn: the first run with the alpinist kit | That's Dez's old rack. They'll want it back, eventually. |
+| `mags/mags_morning_kit_traders_purse.ogg` | Morning at the inn: the first run with the traders_purse kit | Prue's put you on credit. Never seen her do that for anyone. |
+| `mags/mags_morning_kit_big_wall.ogg` | Morning at the inn: the first run with the big_wall kit | The Apex lot's kit. Don't let them film you in it. |
+| `mags/mags_morning_fall_act1_01.ogg` | Morning at the inn: after a fall in Act 1 | Buttress again? Answer the rock before it lands. |
+| `mags/mags_morning_fall_act1_02.ogg` | Morning at the inn: after a fall in Act 1 | That bruise is coming along nicely. Off you go. |
+| `mags/mags_morning_fall_act1_03.ogg` | Morning at the inn: after a fall in Act 1 | Kevin's been dusted off. Try the Buttress again. |
+| `mags/mags_morning_fall_act2_01.ogg` | Morning at the inn: after a fall in Act 2 | Mind the snow bridges. They lied, and you believed them. |
+| `mags/mags_morning_fall_act2_02.ogg` | Morning at the inn: after a fall in Act 2 | The Icefall's still there. Calm, love. Point by point. |
+| `mags/mags_morning_fall_act2_03.ogg` | Morning at the inn: after a fall in Act 2 | Hennie says the stew's on, if you get that far. |
+| `mags/mags_morning_fall_act3_01.ogg` | Morning at the inn: after a fall in Act 3 | So close. The ridge will still be there today. |
+| `mags/mags_morning_fall_act3_02.ogg` | Morning at the inn: after a fall in Act 3 | Thin air yesterday. Breathe slower today. |
+| `mags/mags_morning_fall_act3_03.ogg` | Morning at the inn: after a fall in Act 3 | June came off that ridge once too. Up you get. |
+| `mags/mags_morning_no_page_01.ogg` | Morning at the inn: after a summit with no new page | Same page as last time? The mountain wants harder. |
+| `mags/mags_morning_no_page_02.ogg` | Morning at the inn: after a summit with no new page | Signed the book and no new page. Go a grade up, love. |
+| `mags/mags_morning_no_page_03.ogg` | Morning at the inn: after a summit with no new page | Top of the mountain, and still no new page. Harder, she'd say. |
+| `mags/mags_morning_any_01.ogg` | Morning at the inn: any other morning | Tea first. Then the mountain. |
+| `mags/mags_morning_any_02.ogg` | Morning at the inn: any other morning | Got Kevin? Good. Off you go. |
+| `mags/mags_morning_any_03.ogg` | Morning at the inn: any other morning | The mountain's moved again. It always does. |
+| `mags/mags_morning_any_04.ogg` | Morning at the inn: any other morning | Mind the marmot. He's been at the bins. |
+| `mags/mags_morning_any_05.ogg` | Morning at the inn: any other morning | Fresh line on the board. Go and earn a number for it. |
+| `mags/mags_morning_any_06.ogg` | Morning at the inn: any other morning | Back before dark, or back on my doorstep. Tea either way. |
+| `mags/mags_morning_any_07.ogg` | Morning at the inn: any other morning | The board's watching, love. So's the mountain. |
+| `mags/mags_morning_any_08.ogg` | Morning at the inn: any other morning | Watch wound? Good. She'd want it ticking. |
+| `mags/mags_morning_any_09.ogg` | Morning at the inn: any other morning | Prue's on the glacier this week. Take some beans to trade. |
+| `mags/mags_morning_any_10.ogg` | Morning at the inn: any other morning | Pack's lighter than you think. So's the mountain, some days. |
 
 ## Prue (21 lines)
 

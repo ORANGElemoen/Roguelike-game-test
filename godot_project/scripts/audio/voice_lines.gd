@@ -167,6 +167,9 @@ static func _build() -> void:
 		var lines: Array = LoreText.EVENT_GREETINGS[who]
 		for i in lines.size():
 			_add("%s_greet_%s" % [who, _n(i)], String(who), quoted(lines[i]), lines[i], "Greeting at their event")
+	# The morning at the inn (RunOpening): Mags, and Jeff's answer after a page.
+	for l in LoreText.morning_lines():
+		_add(String(l.id), String(l.speaker), String(l.text), "", String(l.when))
 	# The narrator (optional).
 	for i in LoreText.OPENING.size():
 		_add("narr_opening_%d" % (i + 1), "narrator", LoreText.OPENING[i].text, "", "The opening, panel %d" % (i + 1))
@@ -192,6 +195,9 @@ static func jeff_starts_page(grade: int) -> bool:
 ## June reading from her book; in the summit scene Jeff reads its opening
 ## line first when it has one (jeff_starts_page).
 static func ids_for_panel(panel: Dictionary, count: int) -> Array:
+	# A panel that names its own lines (the morning at the inn) says those.
+	if panel.has("voices"):
+		return (panel.voices as Array).duplicate()
 	var art := String(panel.get("art", ""))
 	var text := String(panel.get("text", ""))
 	if String(panel.get("kind", "")) == "page":
