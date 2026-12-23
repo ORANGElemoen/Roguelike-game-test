@@ -4,7 +4,8 @@ files (so the previews show exactly what Godot receives).
 Run after the build scripts:
   blender --background --python render_previews.py      (or: python render_previews.py)
 
-Writes documentation/previews/climber_placeholder.png, route_kit.png, camp_kit.png and ice_kit.png
+Writes documentation/previews/climber_placeholder.png, route_kit.png, camp_kit.png, ice_kit.png,
+lore_kit.png and sent_down_inn.png
 """
 import math
 import os
@@ -194,7 +195,31 @@ def tree_preview():
     render("tree_kit.png")
 
 
-PREVIEWS = {"tree": tree_preview, "cliff": cliff_preview, "climber": climber_preview, "route": route_preview, "camp": camp_preview, "ice": ice_preview}
+def lore_preview():
+    """The lore kit: the summit register beside the climber (for scale), an
+    Apex tent, and the Sent-Down Inn on its own."""
+    P.reset_scene()
+    setup_render(1280, 720)
+    import_glb("characters/climber_placeholder.glb", (-0.9, 0.2, 0), math.radians(-20))
+    import_glb("props/summit_register.glb", (0.1, -0.2, 0), math.radians(-25))
+    import_glb("props/apex_tent.glb", (2.5, 1.6, 0), math.radians(-30))
+    ground(30, mat="snow")
+    sun((50, 10, 35), energy=3.2)
+    sun((65, 0, -140), energy=1.0, color=(0.7, 0.8, 1.0))
+    camera((1.4, -5.6, 1.9), (0.7, 0.6, 0.6), lens=38)
+    render("lore_kit.png")
+    P.reset_scene()
+    setup_render(1280, 720)
+    import_glb("props/sent_down_inn.glb", (0, 0, 0), math.radians(-22))
+    import_glb("characters/climber_placeholder.glb", (-2.6, -4.6, 0), math.radians(-10))
+    ground(80, mat="sandstone_dark")
+    sun((55, 10, 35), energy=2.2, color=(1.0, 0.78, 0.6))
+    sun((65, 0, -140), energy=0.8, color=(0.6, 0.7, 1.0))
+    camera((7.0, -22.0, 7.5), (0.0, 0.0, 4.2), lens=40)
+    render("sent_down_inn.png")
+
+
+PREVIEWS = {"lore": lore_preview, "tree": tree_preview, "cliff": cliff_preview, "climber": climber_preview, "route": route_preview, "camp": camp_preview, "ice": ice_preview}
 
 if __name__ == "__main__":
     # Optional: name the previews to render after "--", e.g.  blender -b -P render_previews.py -- camp ice

@@ -49,13 +49,32 @@ PALETTE = {
     "lantern_glass": (1.0, 0.80, 0.45),
     "stove_steel": (0.50, 0.50, 0.52),
     "gas_can": (0.08, 0.30, 0.22),
+    # Lore props (Blender model plan, 22 Dec 2026): the summit register,
+    # the Sent-Down Inn and the Apex expedition's tents.
+    "tin_red": (0.48, 0.05, 0.03),
+    "tin_rust": (0.22, 0.07, 0.03),
+    "iron": (0.09, 0.085, 0.08),
+    "register_label": (0.78, 0.70, 0.52),
+    "cairn_stone": (0.20, 0.18, 0.17),
+    "inn_stone": (0.30, 0.25, 0.20),
+    "inn_plaster": (0.72, 0.64, 0.50),
+    "inn_timber": (0.07, 0.04, 0.025),
+    "inn_roof": (0.07, 0.075, 0.09),
+    "inn_door": (0.16, 0.06, 0.03),
+    "window_glow": (1.0, 0.62, 0.25),
+    "sign_board": (0.03, 0.05, 0.04),
+    "chalk": (0.88, 0.88, 0.84),
+    "apex_teal": (0.0, 0.33, 0.36),
+    "apex_white": (0.80, 0.84, 0.84),
+    "apex_dark": (0.03, 0.05, 0.06),
 }
 
-EMISSION = {"lamp_glow": 3.0, "lantern_glass": 4.0}
+EMISSION = {"lamp_glow": 3.0, "lantern_glass": 4.0, "window_glow": 2.5}
 
 ROUGHNESS = {"snow": 0.55, "metal": 0.35, "helmet_white": 0.4, "ice_blue": 0.3,
-             "stove_steel": 0.4, "lantern_glass": 0.2}
-METALLIC = {"metal": 1.0, "stove_steel": 0.9}
+             "stove_steel": 0.4, "lantern_glass": 0.2, "tin_red": 0.55, "iron": 0.6,
+             "apex_teal": 0.6, "apex_white": 0.6}
+METALLIC = {"metal": 1.0, "stove_steel": 0.9, "tin_red": 0.3, "iron": 0.7}
 
 
 def material(name: str) -> bpy.types.Material:

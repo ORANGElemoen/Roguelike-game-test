@@ -615,21 +615,26 @@ func every_act_gets_its_effects_and_graphics_rebuilds_them() -> void:
 ## well below, the foot lantern and camp stand on the start ledge, nothing
 ## scattered floats over the drop, and the camera looks down the face.
 func every_climb_hangs_high_on_the_mountain() -> void:
-	for act in 4:
+	# Acts I to III, the Broken Ridge, then the summit (the last major challenge).
+	for act in 5:
 		var enc: Node = load("res://scenes/climbing/climbing_encounter.tscn").instantiate()
-		var label := "Broken Ridge" if act == 3 else "act %d" % (act + 1)
-		if act < 3:
+		var label: String = ["act 1", "act 2", "act 3", "Broken Ridge", "summit"][act]
+		if act != 3:
 			var node: MapNode = null
-			for n in game.expedition.map.nodes:
-				if n.act == act and n.kind == MapNode.Kind.CLIMB and not n.is_set_piece and n.route != null:
-					node = n
-					break
+			if act == 4:
+				node = game.expedition.map.summit()
+			else:
+				for n in game.expedition.map.nodes:
+					if n.act == act and n.kind == MapNode.Kind.CLIMB and not n.is_set_piece and n.route != null:
+						node = n
+						break
 			enc.route = node.route
 			enc.deck = game.expedition.deck
 			enc.expedition_mode = true
 			enc.standalone_rewards = false
 			enc.start_state = game.expedition.make_run_state()
-			enc.act = game.config.acts[act]
+			enc.act = game.config.acts[node.act]
+			enc.summit_climb = act == 4
 		root.add_child(enc)
 		await _frames(3)
 		var backdrop: Node3D = enc.get_node_or_null("Terrain/Scenery/MountainBackdrop")
@@ -687,21 +692,26 @@ func every_climb_hangs_high_on_the_mountain() -> void:
 ## in front of the wall. On the map, the base camp tent, the climber and
 ## the flags stand on the plain or on rock.
 func every_prop_stands_on_the_ground() -> void:
-	for act in 4:
+	# Acts I to III, the Broken Ridge, then the summit (the last major challenge).
+	for act in 5:
 		var enc: Node = load("res://scenes/climbing/climbing_encounter.tscn").instantiate()
-		var label := "Broken Ridge" if act == 3 else "act %d" % (act + 1)
-		if act < 3:
+		var label: String = ["act 1", "act 2", "act 3", "Broken Ridge", "summit"][act]
+		if act != 3:
 			var node: MapNode = null
-			for n in game.expedition.map.nodes:
-				if n.act == act and n.kind == MapNode.Kind.CLIMB and not n.is_set_piece and n.route != null:
-					node = n
-					break
+			if act == 4:
+				node = game.expedition.map.summit()
+			else:
+				for n in game.expedition.map.nodes:
+					if n.act == act and n.kind == MapNode.Kind.CLIMB and not n.is_set_piece and n.route != null:
+						node = n
+						break
 			enc.route = node.route
 			enc.deck = game.expedition.deck
 			enc.expedition_mode = true
 			enc.standalone_rewards = false
 			enc.start_state = game.expedition.make_run_state()
-			enc.act = game.config.acts[act]
+			enc.act = game.config.acts[node.act]
+			enc.summit_climb = act == 4
 		root.add_child(enc)
 		await _frames(3)
 		var terrain: Node3D = enc.get_node("Terrain")
@@ -728,6 +738,7 @@ func every_prop_stands_on_the_ground() -> void:
 			var box := GroundProbe.world_aabb(tent)
 			var wall := Grounding.wall_front(terrain, box.position.x, box.end.x, box.position.y + 0.1, box.end.y)
 			_check(box.position.z > wall, "%s: the tent stands in front of the wall (back %.2f, wall %.2f)" % [label, box.position.z, wall])
+		_check_lore_props(enc, terrain, rows, label, act == 4, act == 2)
 		enc.queue_free()
 		await _frames(3)
 	# The route map: base camp, then a climb point in each later act.
@@ -747,6 +758,70 @@ func every_prop_stands_on_the_ground() -> void:
 			var gap: float = r["gap"]
 			_check(not is_nan(gap) and absf(gap) <= Grounding.FLOAT_TOLERANCE,
 					"map act %d: %s stands on the ground (gap %s)" % [act + 1, r["name"], str(gap)])
+		if act == 0:
+			# The Sent-Down Inn at base camp, clear of the climber and the badge.
+			var inn := view.inn()
+			_check(inn != null and inn.scene_file_path.contains("sent_down_inn"), "map: the Sent-Down Inn stands at base camp")
+			if inn:
+				var ib := GroundProbe.world_aabb(inn)
+				var cb := GroundProbe.world_aabb(view._climber)
+				_check(not _flat_overlap(ib, cb), "map: the climber at base camp is clear of the inn")
+				var rect := Rect2()
+				for k in 8:
+					var sp := view.camera.unproject_position(ib.get_endpoint(k))
+					rect = Rect2(sp, Vector2.ZERO) if k == 0 else rect.expand(sp)
+				_check(not rect.has_point(view.screen_pos(-1)), "map: the inn doesn't hide the base camp badge")
+
+
+## Lore props (Blender model plan): the summit register at the top of the
+## final climb, the Apex tents above the other Act III climbs. They stand
+## on the ground (checked with every marked prop) and clip nothing.
+func _check_lore_props(enc: Node, terrain: Node3D, rows: Array[Dictionary], label: String, summit: bool, apex: bool) -> void:
+	var path := (enc.get_node("ClimbPath") as Path3D).curve
+	var top := path.get_point_position(path.point_count - 1)
+	var lore: Array[Node3D] = []
+	for r in rows:
+		var n: Node3D = r["node"]
+		if n.name == "SummitRegister" or String(n.name).begins_with("ApexTent"):
+			lore.append(n)
+	var registers := lore.filter(func(n: Node3D) -> bool: return n.name == "SummitRegister")
+	var tents := lore.filter(func(n: Node3D) -> bool: return String(n.name).begins_with("ApexTent"))
+	if summit:
+		_check(registers.size() == 1, "%s: the summit register stands at the top" % label)
+		_check(tents.is_empty(), "%s: no Apex tents on the summit" % label)
+	else:
+		_check(registers.is_empty(), "%s: no summit register below the summit" % label)
+	if apex:
+		_check(tents.size() >= 2, "%s: the Apex camp has its tents (%d)" % [label, tents.size()])
+	elif not summit:
+		_check(tents.is_empty(), "%s: Apex tents only in Act III" % label)
+	for n in lore:
+		var box := GroundProbe.world_aabb(n)
+		var room := Vector2(n.global_position.x - top.x, n.global_position.z - top.z).length()
+		_check(room >= (0.85 if n.name == "SummitRegister" else 3.0), "%s: %s leaves Jeff room at the top (%.2f m)" % [label, n.name, room])
+		for r in rows:
+			var other: Node3D = r["node"]
+			if other == n:
+				continue
+			_check(not GroundProbe.world_aabb(other).intersects(box), "%s: %s clips %s" % [label, n.name, r["name"]])
+		# Nothing else in the set (cornices, rocks, the wall) pokes into it.
+		var stack: Array[Node] = [terrain.get_node("Scenery")]
+		while not stack.is_empty():
+			var c: Node = stack.pop_back()
+			if c == n:
+				continue
+			stack.append_array(c.get_children())
+			if c is Node3D and (c as Node3D).scene_file_path.contains("crest_cornice"):
+				var cb := GroundProbe.world_aabb(c)
+				_check(not cb.intersects(box), "%s: %s clips a cornice" % [label, n.name])
+				if n.name == "SummitRegister":
+					# The game's camera at the top sees the register, not a wall of snow.
+					var eye := top + (enc.camera as FollowCamera).offset
+					_check(cb.intersects_segment(eye, box.get_center()) == null, "%s: a cornice hides the register from the camera" % label)
+
+
+static func _flat_overlap(a: AABB, b: AABB) -> bool:
+	return a.position.x < b.end.x and b.position.x < a.end.x and a.position.z < b.end.z and b.position.z < a.end.z
 
 
 func _start_game(seed: int) -> void:

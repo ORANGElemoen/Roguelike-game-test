@@ -9,7 +9,7 @@ The live, editable copy is the Claude Doc "Blender model plan for Summit Tally".
 - **Only two places are live 3D:** the climbing view and the route map. The main menu is a Blender render saved as four flat pictures. Every other screen is 2D: paintings, portraits and panels.
 - **One character must be modelled: Jeff.** He is the climber in every climb, on the map and in the menu render.
 - **Every other character is 2D only today.** Mags, June, Dez, Hennie, Prue, Biscuit, Gerald, Kasia and the Apex lot appear only on story panels, event and trader screens and portraits. Their Forge sheets become portraits, not models, unless Orange picks one of the new 3D moments below.
-- **Two props have a real 3D home:** the summit register box (at the top of the final climb) and the Sent-Down Inn (at base camp on the map, and in the menu render). Both are proposals for where they stand.
+- **Two props have a real 3D home:** the summit register box (at the top of the final climb) and the Sent-Down Inn (at base camp on the map, and in the menu render). Orange picked both on 22 December 2026 (see Decisions).
 
 ## Step 1: every scene and screen today
 
@@ -114,9 +114,30 @@ The turnaround sheets are on Orange's PC from the Stable Diffusion Forge session
 
 The map's base camp tent and flags are code-drawn shapes. The Blender camp tent (`camp_tent.glb`) could replace the map tent today if the inn isn't wanted there. That's a code change, so it isn't part of this plan.
 
-## Decisions for Orange
+## Decisions (Orange, 22 December 2026: "Go with your picks")
 
-1. **Register box at the summit:** put it on the crest of the final climb? I suggest yes.
-2. **The inn:** at base camp on the route map, re-rendered into the menu, both, or neither? I suggest the map at least, since the lore makes the inn base camp.
-3. **Cameos:** which of Gerald at the Act I base camp, Prue and Biscuit on the map, the Apex tents, Hennie's hut and June's tin? I suggest Gerald and the Apex tents first.
-4. **Jeff's head in climbs:** helmet and headlamp (as now) or the lore's beanie? I suggest the helmet in climbs, since its headlamp lights the rock in front of him in every climb.
+1. **Register box at the summit:** yes. It stands on the shoulder beside where Jeff tops out on the final climb (the Act III major challenge).
+2. **The inn:** on the route map at base camp, in place of the drawn tent. The menu render stays as it is.
+3. **Cameos:** Gerald by the Act I base camp tent and the Apex tents come first. Prue and Biscuit, Hennie's hut and June's tin are not being built for now.
+4. **Jeff's head in climbs:** he keeps the helmet and headlamp.
+
+## Built so far
+
+Built 22 December 2026 by `blender_source/props/build_lore_kit.py` from the lore descriptions (no Forge art needed). Previews: `documentation/previews/lore_kit.png`, `sent_down_inn.png`, and the in-game before and after pictures in `documentation/previews/lore_props/`.
+
+| Model | File | Where it is wired in | Notes |
+| --- | --- | --- | --- |
+| Summit register | `assets/props/summit_register.glb` | `SceneryStage._summit_register`, only on the last climb (`climbing_encounter.summit_climb`, set by `ExpeditionGame` for `map.summit()`) | A red tin box with a lid, hinges, a hasp and a paper label, chained to an iron stake, on a cairn of four flat stones. Stands about 1 m to Jeff's right and a step back from the lip, so the camera sees it beside him. On the summit climb the cornices keep 4.8 m clear of the top (2.6 m elsewhere), so the camera sees the register beside Jeff. Any rock or shrub that would poke into it is cleared |
+| Sent-Down Inn | `assets/props/sent_down_inn.glb` | `MountainView` (`INN`, `INN_SCALE` 0.17, `INN_OFFSET`, `INN_YAW`), at base camp | Stone ground floor, half-timbered upper storey, slate roof, chimney, lit windows, porch, a bench by the door and the hanging sign with a chalk tally. The map's pines keep clear of it. The drawn tent is only a fallback if the file is missing |
+| Apex tents | `assets/props/apex_tent.glb` | `SceneryStage._apex_camp`, every Act III climb except the summit climb | Teal domes with a white band, crossing poles, a vestibule and short guy lines. Two or three on the shoulder behind the crest, at least 3.6 m to the side of where Jeff tops out, with room between them |
+
+Checked by the flow test `every_prop_stands_on_the_ground` (the register on the summit climb, the tents in Act III, nothing clipping them, the inn clear of the climber and the base camp badge) and by `scripts/debug/lore_capture.gd`.
+
+## Still to come: Jeff and Gerald
+
+Both need Forge turnaround sheets in the repo before modelling. Save them in `concept_art/characters/` (front, side and back views in one sheet is fine):
+
+- `concept_art/characters/jeff_turnaround_31.png` (the picked Jeff sheet)
+- `concept_art/characters/gerald_turnaround.png` (once the rerun is picked)
+
+Jeff will replace `climber_placeholder.glb` with the same file name and node names, so the animations keep working.

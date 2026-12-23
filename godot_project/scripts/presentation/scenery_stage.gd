@@ -31,6 +31,15 @@ const ICE_ICICLES := "res://assets/environments/scenery/ice_icicles.glb"
 const ICE_ICICLES_SMALL := "res://assets/environments/scenery/ice_icicles_small.glb"
 const CLIFF_OVERHANG := "res://assets/environments/cliff_overhang.glb"
 const CREST_CORNICE := "res://assets/environments/scenery/crest_cornice.glb"
+## Lore props (Blender model plan, 22 Dec 2026; blender_source/props/build_lore_kit.py).
+const SUMMIT_REGISTER := "res://assets/props/summit_register.glb"
+const APEX_TENT := "res://assets/props/apex_tent.glb"
+## Where the register stands from the spot where Jeff tops out: to his right
+## (the camera's side, so it shows beside him, not behind him) and a step
+## back from the lip. Tried in turn until one has ground under it.
+const REGISTER_SPOTS: Array[Vector2] = [Vector2(1.05, -0.6), Vector2(1.2, -0.9), Vector2(0.95, -1.2),
+		Vector2(1.45, -0.6), Vector2(1.1, -1.6), Vector2(1.5, -1.5), Vector2(-1.1, -0.9), Vector2(-1.3, -1.4),
+		Vector2(1.2, -2.1), Vector2(-1.2, -2.1)]
 
 ## Act I's moss and ground when there is no act (the authored set).
 ## Where the front of the wall sits (the face has relief of a few cm to 0.2 m).
@@ -46,7 +55,9 @@ const MAX_SPREAD := 0.35
 const TREES := [PINE_A, PINE_B, PINE_A_CARDS, PINE_B_CARDS, BROADLEAF_A, BROADLEAF_B]
 
 
-static func dress(scene: Node3D, act: ActDefinition) -> void:
+## [param summit]: this is the expedition's last climb (the Act III major
+## challenge), so the summit register stands at the top.
+static func dress(scene: Node3D, act: ActDefinition, summit: bool = false) -> void:
 	var mood := ActMood.for_act(act)
 	var id: StringName = act.id if act != null else &"lower_slopes"
 	var env_node: WorldEnvironment = scene.get_node_or_null("WorldEnvironment")
@@ -100,7 +111,9 @@ static func dress(scene: Node3D, act: ActDefinition) -> void:
 			_scatter(root, rng, probe, faces, [BOULDER], 12, half_w, 0.6, 1.5)
 			_scatter(root, rng, probe, faces, [ICE_SHARD], 6, half_w, 0.6, 1.2)
 			_scatter(root, rng, probe, faces, [SHRUB_DEAD], 6, half_w, 0.8, 1.3)
-			_cornices(root, scene, half_w, crest)
+			# On the summit climb the crest stays clear round the top, so the
+			# register beside Jeff is in plain view.
+			_cornices(root, scene, half_w, crest, 4.8 if summit else 2.6)
 		_:
 			# Pines with needle cards, hand-modelled broadleaf trees and shrubs
 			# (Blender job 4, 22 Dec 2026) beside the code-grown trees.
@@ -146,6 +159,93 @@ static func dress(scene: Node3D, act: ActDefinition) -> void:
 	# Every standing prop (the trees and rocks here, the foot boulder, the
 	# base camp and lanterns) on the surface under it.
 	Grounding.settle_all(terrain, probe)
+	# The story's props, placed last on settled ground: the summit register
+	# beside where Jeff tops out on the final climb, the Apex lot's camp on
+	# the shoulder above every other Act III climb (the lore has them camp
+	# on the ridge). See documentation/BLENDER_MODEL_PLAN.md.
+	if summit:
+		_summit_register(root, scene, probe)
+	elif id == &"summit_ridge":
+		_apex_camp(root, scene, probe)
+
+
+## The summit register (LORE.md: "a tin box, painted red once, chained to an
+## iron stake in the rock") on the shoulder beside the top of the climb.
+static func _summit_register(root: Node3D, scene: Node3D, probe: GroundProbe) -> Node3D:
+	var top := _end_point(scene)
+	# The cornices along the crest stand where they are: keep out of them.
+	var cornices: Array[AABB] = []
+	for c in root.get_children():
+		if (c as Node).scene_file_path.contains("crest_cornice"):
+			cornices.append(GroundProbe.world_aabb(c))
+	var model := Grounding.model_box(SUMMIT_REGISTER)
+	for o: Vector2 in REGISTER_SPOTS:
+		var x := top.x + o.x
+		var z := top.z + o.y
+		var yaw := -0.35 if o.x > 0.0 else 0.35  # the box's front turned towards Jeff and the camera
+		var y := Grounding.spot(probe, model, x, z, yaw, 1.0, MAX_SPREAD, top.y + 1.0)
+		if is_nan(y):
+			continue
+		var box := Transform3D(Basis(Vector3.UP, yaw), Vector3(x, y, z)) * model
+		if cornices.any(func(b: AABB) -> bool: return b.intersects(box)):
+			continue
+		var reg := _place(root, SUMMIT_REGISTER, Vector3(x, y - 0.03, z), yaw)
+		reg.name = "SummitRegister"
+		Grounding.mark(reg, 0.03)
+		_clear_round(root, reg)
+		return reg
+	return null
+
+
+## Two or three teal Apex tents on the shoulder behind the crest, off to the
+## sides of where the climber tops out so they never stand over him.
+static func _apex_camp(root: Node3D, scene: Node3D, probe: GroundProbe) -> void:
+	var top := _end_point(scene)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str("apex", top))
+	var placed: Array[AABB] = []
+	var model := Grounding.model_box(APEX_TENT)
+	var want := 2 + rng.randi() % 2
+	var tries := 0
+	while placed.size() < want and tries < 120:
+		tries += 1
+		var side := -1.0 if (tries + placed.size()) % 2 == 0 else 1.0
+		var x := top.x + side * rng.randf_range(3.6, 8.5)
+		var z := rng.randf_range(-7.0, -2.8)
+		var yaw := rng.randf_range(-0.6, 0.6)
+		var y := Grounding.spot(probe, model, x, z, yaw, 1.0, MAX_SPREAD, top.y + 1.5)
+		if is_nan(y):
+			continue
+		# Room between tents: their outlines (with the guy lines) never touch.
+		var box := (Transform3D(Basis(Vector3.UP, yaw), Vector3(x, y, z)) * model).grow(0.4)
+		if placed.any(func(b: AABB) -> bool: return b.intersects(box)):
+			continue
+		var tent := _place(root, APEX_TENT, Vector3(x, y - 0.02, z), yaw)
+		tent.name = "ApexTent%d" % placed.size()
+		Grounding.mark(tent, 0.02)
+		Grounding.tilt_to_ground(tent, probe)
+		_clear_round(root, tent)
+		placed.append(box)
+
+
+## Removes scattered scenery (rocks, shrubs, trees, ferns) that would poke
+## into [param keep], so the lore props never clip through anything.
+static func _clear_round(root: Node3D, keep: Node3D) -> void:
+	var box := GroundProbe.world_aabb(keep).grow(0.05)
+	for n in Grounding.marked_props(root):
+		if n == keep or n.name.begins_with("ApexTent") or n.name == "SummitRegister":
+			continue
+		var b := GroundProbe.world_aabb(n)
+		if b.size != Vector3.ZERO and b.intersects(box):
+			n.free()
+
+
+## Where the climb ends: the top of the climbing path.
+static func _end_point(scene: Node3D) -> Vector3:
+	var path: Path3D = scene.get_node_or_null("ClimbPath")
+	if path and path.curve and path.curve.point_count > 0:
+		return path.curve.get_point_position(path.curve.point_count - 1)
+	return Vector3(0, 6.0, 0)
 
 
 ## Rock roofs that stick out of the wall (Blender job 2), kept well clear of
@@ -195,13 +295,13 @@ static func _ice_on_wall(root: Node3D, scene: Node3D, rng: RandomNumberGenerator
 
 
 ## Act III: snow cornices along the crest. The wall is 4.4 m a section; the
-## last pieces keep clear of where the climber tops out.
-static func _cornices(root: Node3D, scene: Node3D, half_w: float, crest: float) -> void:
+## last pieces keep clear of where the climber tops out (by [param clear] m).
+static func _cornices(root: Node3D, scene: Node3D, half_w: float, crest: float, clear: float = 2.6) -> void:
 	var end_x := _end_x(scene)
 	var x := -half_w + 2.2
 	var k := 0
 	while x < half_w - 1.0:
-		if absf(x - end_x) > 2.6:
+		if absf(x - end_x) > clear:
 			var c := _place(root, CREST_CORNICE, Vector3(x, crest - 0.2, WALL_Z - 0.2), 0.0, 1.0)
 			c.scale.x = 1.0 + 0.1 * (k % 2)
 		x += 4.2

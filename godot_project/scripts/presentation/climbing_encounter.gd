@@ -74,6 +74,9 @@ var expedition_mode: bool = false
 var start_state: RunState = null
 ## The act, for a generated route's set and colours.
 var act: ActDefinition = null
+## The expedition's last climb (the Act III major challenge): the summit
+## register stands at the top (SceneryStage).
+var summit_climb: bool = false
 ## Points target rule: the section's points target and the Grip a miss costs
 ## (0 = no target, as for The Broken Ridge on its own).
 var target_points: int = 0
@@ -142,7 +145,7 @@ func _ready() -> void:
 		presenter.beat_end_points = RouteStage.build(self, route, act)
 	elif act != null:
 		RouteStage.apply_look(self, act)
-	SceneryStage.dress(self, act)
+	SceneryStage.dress(self, act, summit_climb)
 	if not _smoke:
 		_speed_index = clampi(remembered_speed_index, 0, SPEEDS.size() - 1)
 		presenter.playback_speed = SPEEDS[_speed_index]
