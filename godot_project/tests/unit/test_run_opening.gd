@@ -159,11 +159,12 @@ func test_a_panel_with_its_own_lines_says_those() -> void:
 
 
 func test_an_unrecorded_line_never_borrows_the_computers_voice() -> void:
-	# Mags and Jeff have recorded lines, so their new morning lines stay
+	# Mags and Jeff have recorded lines, so a new line of theirs stays
 	# silent until recorded rather than sounding like someone else.
 	assert_true(VoiceDirector.speaker_recorded("mags_morning_first"), "Mags has her own voice")
 	assert_true(VoiceDirector.speaker_recorded("jeff_morning_page_0"), "so does Jeff")
-	assert_false(VoiceDirector.has_recording("mags_morning_first"), "the morning line isn't recorded yet")
+	assert_true(VoiceDirector.has_recording("mags_morning_first"), "Mags's morning lines are recorded (af_nicole, like her others)")
+	assert_false(VoiceDirector.has_recording("jeff_morning_page_0"), "Jeff's replies aren't yet, so they stay silent")
 
 
 func test_jeffs_voice_and_bubbles_turn_off_separately() -> void:
