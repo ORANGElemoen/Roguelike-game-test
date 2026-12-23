@@ -194,11 +194,45 @@ func _draw() -> void:
 			continue
 		if kind >= 0:
 			HudIcon.paint(self, kind, Vector2(26, cy), 16, _icon_color(kind, value_col))
-		var vt: String = row[2]
-		var vw := UIStyle.body_heavy().get_string_size(vt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		var lx := 42.0 if kind >= 0 else 20.0
-		draw_string(UIStyle.body_bold(), Vector2(lx, cy + 5), row[1], HORIZONTAL_ALIGNMENT_LEFT, maxf(40.0, W - 24 - vw - lx), 15, UIStyle.CREAM)
-		draw_string(UIStyle.body_heavy(), Vector2(W - 16 - vw, cy + 5), vt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, value_col)
+		var fit := fit_row(String(row[1]), String(row[2]), W - 24.0 - lx)
+		var vw: float = fit.value_w
+		draw_string(UIStyle.body_bold(), Vector2(lx, cy + 5), fit.label, HORIZONTAL_ALIGNMENT_LEFT, -1, fit.label_size, UIStyle.CREAM)
+		draw_string(UIStyle.body_heavy(), Vector2(W - 16 - vw, cy + 5), fit.value, HORIZONTAL_ALIGNMENT_LEFT, -1, fit.value_size, value_col)
+
+
+## Fits a row's label and value into [param room] pixels (label, gap, value)
+## so neither is cut off mid-word: first the value's type shrinks, then the
+## label's, down to 11 px; a label that still doesn't fit ends in "…".
+## Returns {label, label_size, value, value_size, value_w}.
+static func fit_row(label: String, value: String, room: float) -> Dictionary:
+	var lf := UIStyle.body_bold()
+	var vf := UIStyle.body_heavy()
+	var ls := 15
+	var vs := 15
+	var gap := 8.0
+	var lw := lf.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, ls).x
+	var vw := vf.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, vs).x
+	while lw + gap + vw > room and vs > 11:
+		vs -= 1
+		vw = vf.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, vs).x
+	while lw + gap + vw > room and ls > 11:
+		ls -= 1
+		lw = lf.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, ls).x
+	var room_for_label := room - gap - vw
+	if lw > room_for_label:
+		label = ellipsize(label, lf, ls, maxf(30.0, room_for_label))
+	return {"label": label, "label_size": ls, "value": value, "value_size": vs, "value_w": vw}
+
+
+## [param text] cut at a whole character with "…" so it fits [param width].
+static func ellipsize(text: String, font: Font, font_size: int, width: float) -> String:
+	if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x <= width:
+		return text
+	var t := text
+	while t.length() > 1 and font.get_string_size(t.strip_edges() + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+		t = t.left(t.length() - 1)
+	return t.strip_edges() + "…"
 
 
 static func _icon_color(kind: int, fallback: Color) -> Color:
