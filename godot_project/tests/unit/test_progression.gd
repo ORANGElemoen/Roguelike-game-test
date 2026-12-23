@@ -284,3 +284,14 @@ func test_a_saved_run_keeps_its_grade_and_kit() -> void:
 	assert_true(RunSave.describe(l).begins_with("Grade 3"), "the menu line names the grade")
 	RunSave.delete()
 	RunSave.path = RunSave.PATH
+
+
+func test_grade_8_builds_a_gentler_old_buttress() -> void:
+	# Full playtest, 23 Dec 2026: the Summit should stay the hardest climb.
+	var base: ExpeditionConfig = load("res://resources/expedition/expedition_config.tres")
+	var g7 := DifficultyGrades.apply(base, 7)
+	var g8 := DifficultyGrades.apply(base, 8)
+	assert_eq(g7.acts[0].crux_test_bonus, base.acts[0].crux_test_bonus, "Grade 7 leaves the Buttress alone")
+	assert_eq(g8.acts[0].crux_test_bonus, DifficultyGrades.BUTTRESS_TEST_BONUS, "Grade 8 tests the Buttress with less")
+	assert_eq(g8.acts[2].crux_test_bonus, base.acts[2].crux_test_bonus, "the Summit is unchanged")
+	assert_eq(base.acts[0].crux_test_bonus, -100, "the base config is not changed")

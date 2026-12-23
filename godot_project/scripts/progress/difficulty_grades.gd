@@ -48,6 +48,12 @@ const HAZARD_ADD := 4
 const STORM_TEST_GRIP := 15
 ## Grade 8: every movement's Stamina and Grip costs ×1.1.
 const COST_SCALE := 1.1
+## Grade 8: the Old Buttress's test climb gets no extra Grip and Stamina
+## (ActDefinition.crux_test_bonus), so the generator builds a gentler
+## Buttress. With the full bonus it ended about one careful run in five, more
+## than the Summit did per attempt; with this the Summit stays the hardest
+## climb (Orange, full playtest, 23 Dec 2026).
+const BUTTRESS_TEST_BONUS := 0
 
 
 static func clamp_grade(grade: int) -> int:
@@ -120,6 +126,8 @@ static func apply(base: ExpeditionConfig, grade: int) -> ExpeditionConfig:
 			act.test_start_grip += STORM_TEST_GRIP
 		if grade >= 8:
 			act.cost_scale *= COST_SCALE
+			if act == c.acts[0]:
+				act.crux_test_bonus = BUTTRESS_TEST_BONUS
 	if grade >= 2:
 		c.start_grip = base.start_grip - GRIP_LOSS
 	if grade >= 3:

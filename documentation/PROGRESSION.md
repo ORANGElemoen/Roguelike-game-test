@@ -134,3 +134,7 @@ godot --resolution 1280x720 -- --capture-progress=/tmp/progress  # the screens (
 - The milestone list and which cards start locked.
 - Whether Grade 0 at 50% for careful play and Grade 8 at 5% is the right range. Grades VI and VII measure about the same now.
 - Cosmetics (decision 42) aren't in yet.
+
+## Grade 8 and the Old Buttress (23 Dec 2026)
+
+At Grade 8 the Old Buttress ended about one careful run in five (22% of the runs that reached it, autopilot, 200 runs), more than the Summit per attempt, though the story calls the Summit the hardest climb. Orange asked for a gentler Buttress there. At Grade 8 the Buttress's test climb now gets no extra Grip and Stamina (`ActDefinition.crux_test_bonus`, `DifficultyGrades.BUTTRESS_TEST_BONUS`), so the generator builds a gentler one. Same 200 runs, careful play: the Buttress ends 8% (best card) and 6% (random card) of the runs that reach it, the Icefall 21% and 9%, the Summit 15% and 15%; summits 11 of 200 in both (was 8 and 9). Grades 0 to 7 are unchanged.
