@@ -12,6 +12,8 @@ extends Control
 ## before, Esc to skip the rest. [method play] returns when it's over.
 
 signal finished
+## A panel came up (AudioDirector: page turns, the tin lid, the inn door).
+signal panel_shown(index: int, panel: Dictionary)
 
 ## Tests and captures that don't want to wait on a story set this.
 static var auto_skip: bool = false
@@ -124,6 +126,7 @@ func _is_page() -> bool:
 
 func _show_panel() -> void:
 	var p := current()
+	panel_shown.emit(index, p)
 	var page := _is_page()
 	_caption.visible = not page
 	_page_heading.visible = page

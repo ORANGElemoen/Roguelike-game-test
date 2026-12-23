@@ -17,6 +17,7 @@ const VARIANTS := {
 	"sfx/grab_rock": 3, "sfx/ice_axe": 3, "sfx/crampon_step": 3, "sfx/rope_clip": 2,
 	"sfx/pullup_grunt": 3, "sfx/rockfall": 2, "sfx/ice_crack": 2, "sfx/slip_scrape": 2,
 	"sfx/wind_gust": 2, "sfx/coins": 2,
+	"sfx/page_turn": 2, "sfx/gerald_squeak": 2,
 }
 
 ## key -> [root midi note, mode, bpm, style]. Modes: maj, dor, min.
@@ -177,6 +178,80 @@ static func make(key: String, variant: int = 0) -> AudioStream:
 		"sfx/ui_save":
 			_tone(b, 0.0, 0.2, 140.0, 0.5, 80.0)
 			_tone(b, 0.2, 0.05, 2200.0, 0.25)
+		# Polish item 5 (23 Dec 2026).
+		"sfx/page_turn":
+			_noise(b, rng, 0.0, 0.32, 0.35, 0.55 * p, "swell")
+		"sfx/tin_lid_open":
+			_tone(b, 0.0, 0.12, 1900.0, 0.25, 1500.0)
+			_noise(b, rng, 0.0, 0.15, 0.3, 0.7, "decay")
+			_tone(b, 0.1, 0.3, 620.0, 0.2)
+		"sfx/ink_reveal":
+			_noise(b, rng, 0.0, 1.0, 0.12, 0.08, "swell")
+			for i in 3:
+				_tone(b, 0.2 + i * 0.22, 0.6, [587.0, 740.0, 880.0][i], 0.12)
+		"sfx/watch_tick":
+			for i in 4:
+				_tone(b, i * 0.5, 0.03, 3200.0, 0.3)
+				_tone(b, i * 0.5 + 0.25, 0.03, 2600.0, 0.22)
+		"sfx/inn_door":
+			_tone(b, 0.0, 0.5, 260.0, 0.25, 180.0)
+			_tone(b, 0.5, 0.15, 90.0, 0.6, 50.0)
+			_tone(b, 0.6, 0.5, 1568.0, 0.18)
+		"sfx/event_open":
+			_noise(b, rng, 0.0, 0.25, 0.25, 0.4, "decay")
+			_tone(b, 0.05, 0.6, 440.0, 0.2)
+			_tone(b, 0.12, 0.6, 659.0, 0.18)
+		"sfx/gamble_win":
+			for i in 3:
+				_tone(b, i * 0.09, 0.45, [659.0, 880.0, 1318.0][i], 0.3)
+		"sfx/gamble_lose":
+			_tone(b, 0.0, 0.3, 330.0, 0.35, 300.0)
+			_tone(b, 0.25, 0.5, 247.0, 0.35, 220.0)
+			_tone(b, 0.25, 0.2, 80.0, 0.4, 50.0)
+		"sfx/card_upgrade":
+			_tone(b, 0.0, 0.12, 220.0, 0.6, 110.0)
+			_tone(b, 0.0, 0.6, 1760.0, 0.25)
+			for i in 3:
+				_tone(b, 0.15 + i * 0.08, 0.5, [880.0, 1108.0, 1318.0][i], 0.22)
+		"sfx/unlock_reveal":
+			_noise(b, rng, 0.0, 0.6, 0.15, 0.1, "swell")
+			for i in 4:
+				_tone(b, 0.2 + i * 0.1, 0.9, [587.0, 740.0, 880.0, 1175.0][i], 0.22)
+		"sfx/hazard_warded":
+			_tone(b, 0.0, 0.08, 160.0, 0.6, 90.0)
+			_tone(b, 0.04, 0.5, 1318.0, 0.28)
+			_tone(b, 0.04, 0.5, 1976.0, 0.14)
+		"sfx/crux_reveal":
+			_tone(b, 0.0, 0.8, 73.0, 0.7, 55.0)
+			_noise(b, rng, 0.0, 0.6, 0.2, 0.05, "decay")
+			_tone(b, 0.2, 1.0, 147.0, 0.25, -1.0, "swell")
+		"sfx/top_out":
+			_noise(b, rng, 0.0, 0.2, 0.3, 0.3, "decay")
+			_tone(b, 0.05, 0.4, 587.0, 0.3)
+			_tone(b, 0.15, 0.5, 880.0, 0.3)
+		"sfx/sale_stamp":
+			_tone(b, 0.0, 0.12, 110.0, 0.6, 60.0)
+			_noise(b, rng, 0.0, 0.1, 0.35, 0.5, "decay")
+		"sfx/biscuit_bell":
+			_tone(b, 0.0, 0.9, 1046.0, 0.3)
+			_tone(b, 0.0, 0.9, 2093.0, 0.1)
+			_tone(b, 0.22, 0.8, 1046.0, 0.2)
+		"sfx/biscuit_bray":
+			_tone(b, 0.0, 0.4, 520.0, 0.3, 380.0)
+			_tone(b, 0.4, 0.5, 300.0, 0.3, 240.0)
+			_tone(b, 0.9, 0.4, 500.0, 0.25, 360.0)
+		"sfx/gerald_squeak":
+			_tone(b, 0.0, 0.12, 2300.0 * p, 0.25, 2800.0 * p)
+			_tone(b, 0.15, 0.1, 2500.0 * p, 0.2, 2100.0 * p)
+		"sfx/pause_in":
+			_tone(b, 0.0, 0.2, 520.0, 0.25, 390.0)
+		"sfx/pause_out":
+			_tone(b, 0.0, 0.2, 390.0, 0.25, 520.0)
+		"sfx/gust_soft":
+			_noise(b, rng, 0.0, 1.6, 0.3, 0.035, "swell")
+		"sfx/speech_blip":
+			for i in 4:
+				_tone(b, i * 0.07, 0.06, rng.randf_range(220.0, 330.0), 0.18)
 		_:
 			return null
 	return _to_wav(b, loop)

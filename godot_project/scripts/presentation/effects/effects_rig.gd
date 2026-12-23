@@ -154,9 +154,14 @@ func gusting() -> bool:
 	return _gust_t >= 0.0
 
 
+## A gust started (AudioDirector plays a soft whoosh with it).
+signal gusted
+
+
 ## Starts a gust now.
 func gust() -> void:
 	_gust_t = 0.0
+	gusted.emit()
 	if streaks:
 		streaks.restart()
 		streaks.emitting = true
