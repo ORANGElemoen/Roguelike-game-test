@@ -43,6 +43,9 @@ var _seen_node := -1
 var _seen_status := 0
 var _seen_supplies := -1
 var _ended_sting := false
+## While set, this music plays instead of the scene's own (polish item 10):
+## Juniper House under the story, the inn after a fall, Prue's stall.
+var _override_music := ""
 
 
 func _ready() -> void:
@@ -97,7 +100,10 @@ func _on_node_added(n: Node) -> void:
 			return
 		"TraderScreen":
 			_hook(n, "visibility_changed", func() -> void:
+				if not n.visible and _override_music == "music/trader_prue":
+					_override_music = ""
 				if n.visible:
+					_override_music = "music/trader_prue"
 					audio.sfx("sfx/biscuit_bell", 1.0, -3.0)
 					audio.sfx_later(0.45, "sfx/sale_stamp", 1.0, -4.0)
 					if randf() < 0.35:
@@ -113,6 +119,14 @@ func _on_node_added(n: Node) -> void:
 		# Polish item 5 (23 Dec 2026): moments that only clicked before.
 		"StoryScene":
 			_hook(n, "panel_shown", _on_story_panel)
+			_hook(n, "finished", func() -> void: _override_music = "")
+			return
+		"RunEndScreen":
+			_hook(n, "visibility_changed", func() -> void:
+				if n.visible and not bool(n.get("won")):
+					_override_music = "music/sent_down_inn"
+				elif not n.visible and _override_music == "music/sent_down_inn":
+					_override_music = "")
 			return
 		"EventScreen":
 			_hook(n, "visibility_changed", func() -> void:
@@ -189,6 +203,10 @@ static func _button_sound(n: Node) -> String:
 # ---- Where the player is ------------------------------------------------------------------
 
 func _process(_delta: float) -> void:
+	if _override_music != "":
+		audio.sfx_loop("sfx/stamina_low_breath", false)
+		audio.play_music(_override_music)
+		return
 	if _encounter != null and not is_instance_valid(_encounter):
 		_encounter = null
 	if _encounter != null and _encounter.is_inside_tree():
@@ -452,6 +470,7 @@ func _on_encounter_ended(result: Object) -> void:
 
 ## Each story panel turns a page; some panels add their own sound.
 func _on_story_panel(i: int, p: Dictionary) -> void:
+	_override_music = "music/sent_down_inn" if String(p.get("art", "")) == "sent_down_doorstep" else "music/story_juniper_house"
 	if i > 0:
 		audio.sfx("sfx/page_turn", 1.0, -3.0)
 	var art := String(p.get("art", ""))

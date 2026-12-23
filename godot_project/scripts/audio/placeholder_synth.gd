@@ -33,6 +33,10 @@ const MUSIC := {
 	"music/challenge_act2": [50, "min", 116, "tense"],
 	"music/challenge_act3": [50, "min", 120, "tense"],
 	"music/rest_camp": [50, "maj", 66, "pad"],
+	# Polish item 10 (23 Dec 2026): slots for Orange's soundtrack.
+	"music/story_juniper_house": [50, "maj", 60, "pad"],
+	"music/sent_down_inn": [50, "dor", 68, "pad"],
+	"music/trader_prue": [50, "maj", 92, "pulse"],
 }
 
 
