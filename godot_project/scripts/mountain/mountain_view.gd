@@ -45,6 +45,12 @@ var _mood_act: int = -2
 var _plain_probe: GroundProbe
 var _climber_yaw: float = 0.0
 var _climber_perch: Node3D
+## The camera's glide from the Sent-Down Inn up to base camp at the start
+## of a run (glide_from_inn): 0 close on the inn, 1 the usual view.
+var _glide: float = 1.0
+var _glide_tween: Tween
+## The glide ended (it ran its course or a key skipped it).
+signal glide_finished
 
 const PINE_A := "res://assets/environments/scenery/pine_a.glb"
 const PINE_B := "res://assets/environments/scenery/pine_b.glb"
@@ -73,6 +79,11 @@ const INN_OFFSET := Vector3(-2.3, 0.0, -0.2)
 const INN_YAW := 0.35
 ## Room the inn needs on the plain (its outline's half-diagonal at map scale).
 const INN_RADIUS := 1.0
+## The glide from the inn: how long, how close it starts (times the usual
+## view's size) and where on the inn it starts aimed.
+const GLIDE_TIME := 2.6
+const GLIDE_START_ZOOM := 0.3
+const GLIDE_INN_AIM := Vector3(0.0, 0.7, 0.0)
 
 
 func _ready() -> void:
@@ -251,8 +262,54 @@ func _place_camera() -> void:
 	# route points at that height sit in the middle of the screen.
 	var face_z := shape.base_radius(focus_y) * 0.9 if shape else 0.0
 	var target := Vector3(CAMERA_X, focus_y, face_z)
+	var cam_size := CAMERA_SIZE
+	if _glide < 1.0 and _inn != null:
+		# Start close on the inn's door and ease out to the usual view.
+		var e := _glide * _glide * (3.0 - 2.0 * _glide)
+		target = (_inn.position + GLIDE_INN_AIM).lerp(target, e)
+		cam_size = lerpf(CAMERA_SIZE * GLIDE_START_ZOOM, CAMERA_SIZE, e)
+	camera.size = cam_size
 	camera.position = target + Vector3(0, sin(CAMERA_PITCH), cos(CAMERA_PITCH)) * 80.0
 	camera.look_at(target, Vector3.UP)
+
+
+## The start of a run (the morning at the inn, RunOpening): the camera
+## starts close on the Sent-Down Inn and glides out and up to base camp
+## over [param seconds]. Any key or click finishes it at once. Await it.
+func glide_from_inn(seconds: float = GLIDE_TIME) -> void:
+	if _inn == null or not is_inside_tree():
+		return
+	_glide = 0.0
+	_place_camera()
+	_glide_tween = create_tween()
+	_glide_tween.tween_property(self, "_glide", 1.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_glide_tween.tween_callback(_end_glide)
+	await glide_finished
+
+
+func is_gliding() -> bool:
+	return _glide < 1.0
+
+
+func skip_glide() -> void:
+	if _glide < 1.0:
+		_end_glide()
+
+
+func _end_glide() -> void:
+	if _glide_tween != null and _glide_tween.is_valid():
+		_glide_tween.kill()
+	_glide = 1.0
+	_place_camera()
+	glide_finished.emit()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _glide >= 1.0:
+		return
+	if (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed):
+		skip_glide()
+		get_viewport().set_input_as_handled()
 
 
 # ---- Trails -----------------------------------------------------------------------

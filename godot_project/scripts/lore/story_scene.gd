@@ -8,8 +8,15 @@ extends Control
 ## (assets/ui/story/<name>, see ArtSlots); until then a code-drawn
 ## placeholder in the scene's colours stands in.
 ##
-## Keys: Enter, Space, → or a click for the next panel, ← for the one
-## before, Esc to skip the rest. [method play] returns when it's over.
+## Keys: Enter, Space, → or a click for the next panel (the first press
+## finishes the line being written), ← for the one before, Esc to skip the
+## rest, or hold Enter, Space or the mouse button to skip it all (a ring
+## fills). [method play] returns when it's over.
+##
+## Captions write themselves in and the painting slowly pushes in (the
+## prologue polish, 24 Dec 2026). A "board" panel is the morning at the inn
+## (RunOpening): the painting with the tally board chalked over it. A panel
+## with "auto" turns by itself once its line has been read.
 
 signal finished
 ## A panel came up (AudioDirector: page turns, the tin lid, the inn door).
@@ -20,6 +27,16 @@ static var auto_skip: bool = false
 
 const ART_FOLDER := "story"
 const FADE := 0.22
+## Captions write in at this many characters a second; June's ink a little slower.
+const REVEAL_CPS := 60.0
+const INK_CPS := 45.0
+## How far a painting pushes in over PUSH_TIME seconds.
+const PUSH_IN := 0.06
+const PUSH_TIME := 12.0
+## Holding Enter, Space or the mouse this long skips the whole scene.
+const HOLD_TO_SKIP := 0.8
+## An "auto" panel waits this long after its line is written (at least).
+const AUTO_WAIT := 2.6
 ## June's painted vignette on a page: distance from the paper's top, and size (both times the scale).
 const PAGE_VIGNETTE_TOP := 18.0
 const PAGE_VIGNETTE_SIZE := Vector2(190, 106)
@@ -33,6 +50,12 @@ var _page_heading: Label
 var _page_text: Label
 var _hint: Label
 var _time: float = 0.0
+## Seconds since this panel came up, and how much of its words are written (0 to 1).
+var _panel_time: float = 0.0
+var _reveal: float = 1.0
+## Held to skip: the key (or -1 for the mouse) and for how long.
+var _hold_key: int = 0
+var _hold_time: float = 0.0
 
 
 func _ready() -> void:
@@ -79,6 +102,10 @@ func current() -> Dictionary:
 func next() -> void:
 	if not _open:
 		return
+	# The first press finishes the line being written.
+	if _reveal < 1.0:
+		_set_reveal(1.0)
+		return
 	if index >= panels.size() - 1:
 		_finish()
 		return
@@ -104,6 +131,8 @@ func skip() -> void:
 
 func _finish() -> void:
 	_open = false
+	_hold_key = 0
+	_hold_time = 0.0
 	visible = false
 	panels = []
 	finished.emit()
@@ -137,7 +166,9 @@ func _show_panel() -> void:
 	else:
 		_caption.text = String(p.get("text", ""))
 	var last := index >= panels.size() - 1
-	_hint.text = "%d of %d   ·   Enter %s   ·   ← back   ·   Esc skip" % [index + 1, panels.size(), "continue" if last else "next"]
+	_hint.text = "%d of %d   ·   Enter %s   ·   ← back   ·   hold Enter or Esc to skip" % [index + 1, panels.size(), "continue" if last else "next"]
+	_panel_time = 0.0
+	_set_reveal(0.0)
 	for c in [_picture, _caption, _page_heading, _page_text]:
 		c.modulate.a = 0.0
 		create_tween().tween_property(c, "modulate:a", 1.0, FADE)
@@ -194,12 +225,61 @@ func _layout() -> void:
 
 
 func _process(delta: float) -> void:
-	if _open:
-		_time += delta
+	if not _open:
+		return
+	_time += delta
+	_panel_time += delta
+	# The words write themselves in, after the fade.
+	if _reveal < 1.0:
+		var n := maxf(1.0, _words().length())
+		var cps := INK_CPS if _is_page() else REVEAL_CPS
+		_set_reveal(clampf((_panel_time - FADE) * cps / n, 0.0, 1.0))
+	if _hold_key != 0:
+		_hold_time += delta
+		if _hold_time >= HOLD_TO_SKIP:
+			skip()
+			return
+		queue_redraw()
+	# A panel that turns by itself, once its line has had time to be read.
+	if bool(current().get("auto", false)) and _reveal >= 1.0 and _hold_key == 0:
+		if _panel_time >= _written_time() + maxf(AUTO_WAIT, _words().length() / 16.0):
+			next()
+			return
+	_picture.queue_redraw()
+
+
+## The words this panel writes in.
+func _words() -> String:
+	return String(current().get("text", ""))
+
+
+## When the words finish writing, in seconds after the panel came up.
+func _written_time() -> float:
+	return FADE + _words().length() / (INK_CPS if _is_page() else REVEAL_CPS)
+
+
+func _set_reveal(v: float) -> void:
+	_reveal = v
+	if _caption != null:
+		_caption.visible_ratio = v
+		_page_text.visible_ratio = v
+
+
+## Seconds the current hold has lasted (0 when nothing is held).
+func hold_time() -> float:
+	return _hold_time if _hold_key != 0 else 0.0
 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.03, 0.96))
+	# Holding to skip: a ring fills in the bottom right.
+	if _hold_key != 0 and _hold_time > 0.05:
+		var k := _k()
+		var c := Vector2(size.x - 60.0 * k, size.y - 60.0 * k)
+		var r := 20.0 * k
+		draw_arc(c, r, 0.0, TAU, 40, Color(UIStyle.CREAM, 0.18), 4.0 * k, true)
+		draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * clampf(_hold_time / HOLD_TO_SKIP, 0.0, 1.0), 40, UIStyle.GOLD, 4.0 * k, true)
+		UIStyle.draw_text_centered(self, UIStyle.body_heavy(), c + Vector2(0, r + 18.0 * k), "SKIP", int(12 * k), UIStyle.CREAM_DIM)
 
 
 func _draw_picture() -> void:
@@ -211,10 +291,26 @@ func _draw_picture() -> void:
 		return
 	var tex := ArtSlots.texture(ART_FOLDER, art_names(p))
 	if tex != null:
-		ArtSlots.draw_cover(_picture, tex, r)
+		# A slow push in, like a camera easing towards the painting.
+		var t := clampf(_panel_time / PUSH_TIME, 0.0, 1.0)
+		_draw_cover_zoom(_picture, tex, r, 1.0 + PUSH_IN * (t * t * (3.0 - 2.0 * t)))
 	else:
 		StoryArt.draw_placeholder(_picture, r, art)
+	if String(p.get("kind", "")) == "board":
+		var k := _k()
+		var mark := clampf((_panel_time - 0.5) / 0.45, 0.0, 1.0)
+		StoryArt.draw_tally_board(_picture, Rect2(r.position + r.size * Vector2(0.025, 0.045), r.size * Vector2(0.37, 0.6)), k, p.get("board", {}), mark)
 	_picture.draw_rect(r, Color(UIStyle.GOLD, 0.55), false, 2.0)
+
+
+## Like ArtSlots.draw_cover, but showing the middle 1 / [param zoom] of it.
+static func _draw_cover_zoom(ci: CanvasItem, tex: Texture2D, rect: Rect2, zoom: float) -> void:
+	var ts := tex.get_size()
+	if ts.x <= 0.0 or ts.y <= 0.0:
+		return
+	var k := maxf(rect.size.x / ts.x, rect.size.y / ts.y) * maxf(zoom, 1.0)
+	var src_size := rect.size / k
+	ci.draw_texture_rect_region(tex, rect, Rect2((ts - src_size) * 0.5, src_size))
 
 
 func _draw_paper(r: Rect2, art: StringName) -> void:
@@ -238,10 +334,14 @@ func _draw_paper(r: Rect2, art: StringName) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
+	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
-			next()
-		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			if event.pressed:
+				next()
+				hold_start(-1)
+			else:
+				hold_end(-1)
+		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 			back()
 		accept_event()
 
@@ -249,9 +349,29 @@ func _gui_input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _open or not is_visible_in_tree():
 		return
-	if event is InputEventKey and event.pressed and not event.echo:
-		handle_key(event.keycode)
+	if event is InputEventKey:
+		if event.pressed and not event.echo:
+			handle_key(event.keycode)
+			if event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+				hold_start(event.keycode)
+		elif not event.pressed:
+			hold_end(event.keycode)
 		get_viewport().set_input_as_handled()
+
+
+## A key (or the mouse, -1) went down: held long enough, it skips it all.
+func hold_start(key: int) -> void:
+	if _open:
+		_hold_key = key
+		_hold_time = 0.0
+
+
+## The held key came up before the ring filled.
+func hold_end(key: int) -> void:
+	if _hold_key == key:
+		_hold_key = 0
+		_hold_time = 0.0
+		queue_redraw()
 
 
 func handle_key(keycode: Key) -> void:

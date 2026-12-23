@@ -48,6 +48,7 @@ func _run() -> void:
 		"with_unlocks_start_run_offers_grade_and_kit",
 		"a_finished_run_is_recorded_and_the_end_screen_lists_unlocks",
 		"the_opening_plays_on_the_first_start_run",
+		"the_morning_plays_before_every_run",
 		"a_fall_is_sent_down_before_the_end_screen",
 		"junes_pages_open_from_progress",
 	]:
@@ -879,25 +880,76 @@ func the_opening_plays_on_the_first_start_run() -> void:
 	await _frames(3)
 	_check(shell.story.is_open() and shell.story.index == 0, "the opening shows")
 	_check(shell.game == null, "the run waits for it")
-	for i in LoreText.OPENING.size() - 1:
+	# The words write themselves in: the first Enter finishes the line.
+	shell.story.handle_key(KEY_ENTER)
+	_check(shell.story.index == 0 and shell.story._reveal >= 1.0, "the first Enter finishes the line")
+	shell.story.handle_key(KEY_ENTER)
+	_check(shell.story.index == 1, "the next one turns the panel")
+	for i in LoreText.OPENING.size() - 2:
+		shell.story.handle_key(KEY_ENTER)
 		shell.story.handle_key(KEY_ENTER)
 	_check(shell.story.index == LoreText.OPENING.size() - 1, "Enter turns the panels")
 	shell.story.handle_key(KEY_LEFT)
 	_check(shell.story.index == LoreText.OPENING.size() - 2, "← goes back one")
-	shell.story.handle_key(KEY_ENTER)
-	shell.story.handle_key(KEY_ENTER)
-	await _frames(3)
-	_check(not shell.story.is_open(), "the last Enter closes it")
+	for i in 4:
+		shell.story.handle_key(KEY_ENTER)
+	_check(not shell.story.is_open() or String(shell.story.current().get("kind", "")) == "board", "the last Enter closes it")
+	await _settle_loading()
 	_check(shell.game != null, "then the run starts")
 	_check(shell.profile.opening_seen, "it's marked as seen")
+	# Then the morning at the inn: the tally board and Mags.
+	await _play_until(func() -> bool: return shell.story.is_open())
+	_check(shell.story.is_open() and String(shell.story.current().get("kind", "")) == "board", "the morning at the inn follows")
+	_check(String(shell.story.current().get("line_id", "")) == "first", "Mags puts his name on the board")
+	_check(not shell.game.map_screen.accepting_input, "the map waits")
+	# Holding Enter skips it all.
+	shell.story.hold_start(KEY_ENTER)
+	await _play_until(func() -> bool: return not shell.story.is_open())
+	_check(not shell.story.is_open(), "holding Enter skips the morning")
+	await _play_until(func() -> bool: return not shell.game.map_screen.view.is_gliding())
+	await _frames(2)
+	_check(shell.game.map_screen.accepting_input, "after the glide the map takes input")
+	_check(shell.profile.runs_started == 1 and shell.profile.morning_seen.has("first"), "the board has his first mark")
+
+
+## Every Start run opens on the morning at the inn; Esc skips it, the camera
+## glides from the inn and a key skips the glide too. Off in Settings, none.
+func the_morning_plays_before_every_run() -> void:
+	shell.profile.opening_seen = true
+	shell.profile.runs_started = 5
+	shell.profile.morning_seen.append("first")
+	StoryScene.auto_skip = false
+	shell.menu.handle_key(KEY_ENTER)
+	await _play_until(func() -> bool: return shell.story.is_open())
+	_check(String(shell.story.current().get("kind", "")) == "board", "the board shows")
+	_check(shell.story.panels.size() == 1, "after a few runs, the short morning")
+	_check(int((shell.story.current().board as Dictionary).runs) == 6, "six marks on the board")
+	shell.story.handle_key(KEY_ESCAPE)
+	await _frames(2)
+	_check(shell.game.map_screen.view.is_gliding(), "the camera glides from the inn")
+	_check(not shell.game.map_screen.accepting_input, "the map waits for it")
+	shell.game.map_screen.view.skip_glide()
+	await _frames(2)
+	_check(shell.game.map_screen.accepting_input, "a key skips the glide")
+	shell.back_to_menu()
+	await _frames(3)
+	GameSettings.run_opening = RunOpening.Mode.OFF
+	shell.menu._set_focus(0)
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(5)
+	_check(shell.game != null and not shell.story.is_open(), "off: straight to the map")
+	_check(shell.profile.runs_started == 7, "still a mark on the board")
+	GameSettings.run_opening = RunOpening.Mode.AUTO
 
 
 ## A fall shows Jeff waking at the Sent-Down Inn, then the end screen.
 func a_fall_is_sent_down_before_the_end_screen() -> void:
 	shell.profile.opening_seen = true
+	GameSettings.run_opening = RunOpening.Mode.OFF
 	StoryScene.auto_skip = false
 	shell.menu.handle_key(KEY_ENTER)
 	await _frames(3)
+	GameSettings.run_opening = RunOpening.Mode.AUTO
 	if shell.game == null:
 		_check(false, "the run starts")
 		return

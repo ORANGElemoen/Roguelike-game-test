@@ -225,6 +225,11 @@ func _process(_delta: float) -> void:
 		_map_frame()
 		return
 	var scene := get_tree().current_scene
+	if LaunchBeat.showing:
+		# The launch beat: mountain wind and no music yet.
+		audio.play_music("", 0.5)
+		audio.play_ambience(ACT_AMBIENCE[2], 0.8)
+		return
 	if scene != null and "menu" in scene.scene_file_path.to_lower():
 		audio.play_music("music/menu_theme")
 		audio.play_ambience("")
@@ -477,6 +482,15 @@ func _on_encounter_ended(result: Object) -> void:
 ## Each story panel turns a page; some panels add their own sound.
 func _on_story_panel(i: int, p: Dictionary) -> void:
 	_override_music = "music/sent_down_inn" if String(p.get("art", "")) == "sent_down_doorstep" else "music/story_juniper_house"
+	# The morning at the inn (RunOpening) names its own music.
+	if p.has("music"):
+		_override_music = String(p.music)
+	if String(p.get("kind", "")) == "board":
+		# A new mark chalked on the tally board.
+		audio.sfx_later(0.55, "sfx/slip_scrape", 1.9, -11.0)
+	elif p.has("music") and String(p.get("art", "")) == "opening_3_watch":
+		# The mountain shifts in the night.
+		audio.sfx_later(0.9, "sfx/rockfall", 0.45, -15.0)
 	if i > 0:
 		audio.sfx("sfx/page_turn", 1.0, -3.0)
 	var art := String(p.get("art", ""))

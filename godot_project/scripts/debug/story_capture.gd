@@ -19,6 +19,9 @@ func _ready() -> void:
 func _shot(name: String, frames: int = 14) -> void:
 	for i in frames:
 		await get_tree().process_frame
+	# The words write themselves in: show them whole.
+	shell.story._set_reveal(1.0)
+	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out_dir.path_join(name + ".png"))
 	print("saved %s" % name)
@@ -35,11 +38,11 @@ func _run() -> void:
 	story.play(LoreText.opening_panels())
 	for i in LoreText.OPENING.size():
 		await _shot("0%d_opening_%d" % [i + 1, i + 1])
-		story.next()
+		story.next()  # the line is whole, so this turns the panel
 	story.play(LoreText.summit_panels(0, true, true))
 	for i in 4:
 		await _shot("1%d_summit_%d" % [i + 1, i + 1])
-		story.next()
+		story.next()  # the line is whole, so this turns the panel
 	story.play([LoreText.page_panel(8)])
 	await _shot("20_page_grade_8")
 	story.skip()

@@ -17,6 +17,8 @@ const VERSION := 1
 
 ## Where to save; tests point this somewhere else ("" = the active profile).
 static var path: String = PATH
+## How many pool lines of the morning a profile remembers, so none repeats soon.
+const MORNING_RECENT_MAX := 3
 static var _current: PlayerProfile = null
 
 var runs_finished: int = 0
@@ -48,6 +50,12 @@ const RECENT_MAX := 8
 ## The story (LoreText): the opening has played, and which of June's
 ## register pages (by grade) a summit has brought back.
 var opening_seen: bool = false
+## The morning at the inn (RunOpening): runs started (the marks on the tally
+## board), the lines that play once and have played, and the last few lines
+## from the pools, so a morning doesn't repeat them.
+var runs_started: int = 0
+var morning_seen: Array[String] = []
+var morning_recent: Array[String] = []
 var pages_read: Array[int] = []
 ## How the profile shows on the menus (ProfileEditPanel): a name ("" =
 ## "Profile N"), a colour (ProfileLook.COLORS) and a picture
@@ -140,6 +148,9 @@ func to_dict() -> Dictionary:
 		"last_kit": last_kit,
 		"recent": recent,
 		"opening_seen": opening_seen,
+		"runs_started": runs_started,
+		"morning_seen": Array(morning_seen),
+		"morning_recent": Array(morning_recent),
 		"pages_read": Array(pages_read),
 		"display_name": display_name,
 		"color_index": color_index,
@@ -170,6 +181,14 @@ func from_dict(d: Dictionary) -> void:
 	last_grade = int(d.get("last_grade", 0))
 	last_kit = String(d.get("last_kit", "starter"))
 	opening_seen = bool(d.get("opening_seen", false))
+	# Profiles from before the morning count their finished runs as started.
+	runs_started = maxi(int(d.get("runs_started", 0)), runs_finished)
+	morning_seen.clear()
+	for id in d.get("morning_seen", []):
+		morning_seen.append(String(id))
+	morning_recent.clear()
+	for id in d.get("morning_recent", []):
+		morning_recent.append(String(id))
 	display_name = ProfileLook.clean_name(String(d.get("display_name", "")))
 	color_index = clampi(int(d.get("color_index", -1)), -1, ProfileLook.COLORS.size() - 1)
 	avatar_id = String(d.get("avatar_id", ""))
@@ -184,7 +203,7 @@ func from_dict(d: Dictionary) -> void:
 	if r is Array:
 		for run in r:
 			if run is Dictionary:
-				recent.append({"result": String(run.get("result", "")), "grade": int(run.get("grade", 0)), "kit": String(run.get("kit", "starter")), "score": int(run.get("score", 0)), "sections": int(run.get("sections", 0)), "seed": int(run.get("seed", 0))})
+				recent.append({"result": String(run.get("result", "")), "grade": int(run.get("grade", 0)), "kit": String(run.get("kit", "starter")), "score": int(run.get("score", 0)), "sections": int(run.get("sections", 0)), "seed": int(run.get("seed", 0)), "acts": int(run.get("acts", 0)), "new_page": bool(run.get("new_page", false))})
 
 
 ## The name shown for this profile in slot [param n]: its own, or "Profile N".
@@ -224,6 +243,30 @@ func read_page(grade: int) -> bool:
 	pages_read.sort()
 	save()
 	return true
+
+
+## The last finished run brought back a new page of June's (the morning
+## after asks how she was). Saves.
+func mark_last_run_new_page() -> void:
+	if not recent.is_empty():
+		recent[0]["new_page"] = true
+		save()
+
+
+## A run starts: one more mark on the tally board, and the morning's line
+## [param line_id] remembered ([param once]: it never plays again; else it's
+## kept with the last few so the pools don't repeat). Saves.
+func start_run(line_id: String = "", once: bool = false) -> void:
+	runs_started += 1
+	if line_id != "":
+		if once:
+			if not morning_seen.has(line_id):
+				morning_seen.append(line_id)
+		else:
+			morning_recent.push_front(line_id)
+			if morning_recent.size() > MORNING_RECENT_MAX:
+				morning_recent.resize(MORNING_RECENT_MAX)
+	save()
 
 
 ## The opening has played; saves.
@@ -290,6 +333,8 @@ func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
 	if r.is_empty():
 		return []
 	runs_finished += 1
+	# A run started some other way (a test, an old save) still has its mark.
+	runs_started = maxi(runs_started, runs_finished)
 	if r.won:
 		summits += 1
 		var key := str(int(r.grade))
@@ -304,7 +349,7 @@ func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
 	traders_visited += int(r.traders)
 	if r.upgraded:
 		upgraded_runs += 1
-	recent.push_front({"result": "summit" if r.won else "fall", "grade": int(r.grade), "kit": r.kit, "score": int(r.score), "sections": int(r.sections), "seed": int(r.seed)})
+	recent.push_front({"result": "summit" if r.won else "fall", "grade": int(r.grade), "kit": r.kit, "score": int(r.score), "sections": int(r.sections), "seed": int(r.seed), "acts": int(r.acts_cleared), "new_page": false})
 	if recent.size() > RECENT_MAX:
 		recent.resize(RECENT_MAX)
 	var news := []

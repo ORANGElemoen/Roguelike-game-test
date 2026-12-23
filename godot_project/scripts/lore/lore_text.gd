@@ -449,3 +449,127 @@ const EVENT_CHARACTERS := {
 
 static func event_character(event_id: StringName) -> StringName:
 	return EVENT_CHARACTERS.get(event_id, &"")
+
+
+# ---- The morning at the inn (RunOpening, 24 Dec 2026) --------------------------------
+## Before every run, Mags at the tally board says one line picked from what
+## happened last time (documentation/RUN_OPENING.md). Each line has a voice
+## id: voice/<speaker>/<id> (VoiceLines, VOICE_SCRIPT.md).
+
+## The first run on a profile, after the prologue.
+const MORNING_FIRST := "Your name's on the board now, love. Let's see how long it stays short."
+
+## The first run at each grade (1 to 8), tied to June's page for it.
+const MORNING_GRADE := [
+	"",
+	"Grade one. The mountain wants a bigger tally now. Don't think. Hum.",
+	"Grade two. Cold hands. June wore Arthur's awful gloves for this one.",
+	"Grade three. June did this one with a baby waiting at home. Short walks, love.",
+	"Grade four. Slips cost more now. A slip's not a fall, mind.",
+	"Grade five. The camps are cold up there. Take the good flask.",
+	"Grade six. The tins run thin. Leave something for whoever's next.",
+	"Grade seven. Storm season. She climbed through every one of them, for you.",
+	"Grade eight. Heavy packs. Nobody but June has ever finished this one. Yet.",
+]
+
+## The morning after a summit that brought back a new page: Mags asks,
+## Jeff answers with what Nana remembered (grade 0 to 8).
+const MORNING_HOW_WAS_SHE := "How was she?"
+const MORNING_PAGE_REPLIES := [
+	"She remembered the sandwich. Cheese and pickle.",
+	"She told me not to think. Just hum.",
+	"Twenty minutes on Grandad's stew. The nurses came in to see.",
+	"I rang Mum. She's going to ring Nana on Sunday.",
+	"She tapped the watch and said a slip's not a fall.",
+	"She said she's glad it's back.",
+	"She asked if I'd been leaving tins. I have now.",
+	"The baby in the page was me, Mags.",
+	"She told me all of it. Then she said to go and write my own.",
+]
+
+## Run milestones: the run's number on the board.
+const MORNING_RUNS := {
+	10: "Ten lines on the board. June had ten by her second summer.",
+	25: "Twenty-five. You're taking up half my board, love.",
+	50: "Fifty. I'm going to need a bigger ladder.",
+	100: "A hundred mornings. June would have liked you on that board.",
+}
+## Once Jeff has been sent down ten times (the lore's running joke).
+const MORNING_CUSHION_FALLS := 10
+const MORNING_CUSHION := "I've put a cushion out on the doorstep. Don't make me regret it."
+
+## The first time a starting kit is taken out.
+const MORNING_KITS := {
+	&"alpinist": "That's Dez's old rack. They'll want it back, eventually.",
+	&"traders_purse": "Prue's put you on credit. Never seen her do that for anyone.",
+	&"big_wall": "The Apex lot's kit. Don't let them film you in it.",
+}
+
+## The morning after a fall, by the act he fell in (0 to 2).
+const MORNING_AFTER_FALL := [
+	[
+		"Buttress again? Answer the rock before it lands.",
+		"That bruise is coming along nicely. Off you go.",
+		"Kevin's been dusted off. Try the Buttress again.",
+	],
+	[
+		"Mind the snow bridges. They lied, and you believed them.",
+		"The Icefall's still there. Calm, love. Point by point.",
+		"Hennie says the stew's on, if you get that far.",
+	],
+	[
+		"So close. The ridge will still be there today.",
+		"Thin air yesterday. Breathe slower today.",
+		"June came off that ridge once too. Up you get.",
+	],
+]
+
+## The morning after a summit with no new page.
+const MORNING_NO_PAGE := [
+	"Same page as last time? The mountain wants harder.",
+	"Signed the book and no new page. Go a grade up, love.",
+	"Top of the mountain, and still no new page. Harder, she'd say.",
+]
+
+## Any other morning.
+const MORNING_ANY := [
+	"Tea first. Then the mountain.",
+	"Got Kevin? Good. Off you go.",
+	"The mountain's moved again. It always does.",
+	"Mind the marmot. He's been at the bins.",
+	"Fresh line on the board. Go and earn a number for it.",
+	"Back before dark, or back on my doorstep. Tea either way.",
+	"The board's watching, love. So's the mountain.",
+	"Watch wound? Good. She'd want it ticking.",
+	"Prue's on the glacier this week. Take some beans to trade.",
+	"Pack's lighter than you think. So's the mountain, some days.",
+]
+
+## The watch panel (the full morning): Jeff winds the watch and the
+## mountain shifts. %s is where the run starts and its weather.
+const MORNING_WATCH := "Jeff winds Nana's watch, and out of the window the mountain turns towards the tick. Old Tally moved in the night. %s"
+const MORNING_WEATHER := "On the %s today: %s."
+
+
+## Every line of the morning, for the voice script: [{id, speaker, text, when}].
+static func morning_lines() -> Array:
+	var out: Array = []
+	out.append({"id": "mags_morning_first", "speaker": "mags", "text": MORNING_FIRST, "when": "Morning at the inn: the first run on a profile"})
+	for g in range(1, MORNING_GRADE.size()):
+		out.append({"id": "mags_morning_grade_%d" % g, "speaker": "mags", "text": MORNING_GRADE[g], "when": "Morning at the inn: the first run at Grade %d" % g})
+	out.append({"id": "mags_morning_how_was_she", "speaker": "mags", "text": MORNING_HOW_WAS_SHE, "when": "Morning at the inn: after a summit that brought a new page"})
+	for g in MORNING_PAGE_REPLIES.size():
+		out.append({"id": "jeff_morning_page_%d" % g, "speaker": "jeff", "text": MORNING_PAGE_REPLIES[g], "when": "Morning at the inn: Jeff answers Mags after reading the grade %d page" % g})
+	for n in MORNING_RUNS:
+		out.append({"id": "mags_morning_run_%d" % n, "speaker": "mags", "text": MORNING_RUNS[n], "when": "Morning at the inn: run %d" % n})
+	out.append({"id": "mags_morning_cushion", "speaker": "mags", "text": MORNING_CUSHION, "when": "Morning at the inn: after the tenth fall"})
+	for k in MORNING_KITS:
+		out.append({"id": "mags_morning_kit_%s" % k, "speaker": "mags", "text": MORNING_KITS[k], "when": "Morning at the inn: the first run with the %s kit" % k})
+	for a in MORNING_AFTER_FALL.size():
+		for i in MORNING_AFTER_FALL[a].size():
+			out.append({"id": "mags_morning_fall_act%d_%02d" % [a + 1, i + 1], "speaker": "mags", "text": MORNING_AFTER_FALL[a][i], "when": "Morning at the inn: after a fall in Act %d" % (a + 1)})
+	for i in MORNING_NO_PAGE.size():
+		out.append({"id": "mags_morning_no_page_%02d" % (i + 1), "speaker": "mags", "text": MORNING_NO_PAGE[i], "when": "Morning at the inn: after a summit with no new page"})
+	for i in MORNING_ANY.size():
+		out.append({"id": "mags_morning_any_%02d" % (i + 1), "speaker": "mags", "text": MORNING_ANY[i], "when": "Morning at the inn: any other morning"})
+	return out
