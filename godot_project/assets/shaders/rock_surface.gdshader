@@ -54,6 +54,13 @@ uniform float paint_levels = 7.0;
 // (Act III's dark slate). paint_rock_mix 0 keeps the act's own colour.
 uniform vec3 paint_rock_tint : source_color = vec3(0.3, 0.32, 0.38);
 uniform float paint_rock_mix : hint_range(0.0, 1.0) = 0.0;
+// Forge's painted rock texture (SurfaceTextures), used as light and dark
+// only so each act keeps its own rock colour. detail_strength 0 = not used.
+uniform sampler2D detail_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float detail_strength : hint_range(0.0, 1.0) = 0.0;
+// The texture's own average brightness, so it adds detail, not darkness.
+uniform float detail_mean = 0.5;
+uniform float detail_scale = 1.0;
 
 #include "res://assets/shaders/painted.gdshaderinc"
 
@@ -199,6 +206,10 @@ void fragment() {
 			rock *= mix(0.9, 1.09, k);
 		}
 		rock *= stroke_k;
+		if (detail_strength > 0.0) {
+			float d = dot(texture(detail_tex, uv * detail_scale).rgb, vec3(0.299, 0.587, 0.114)) / max(detail_mean, 0.05);
+			rock *= mix(1.0, clamp(d, 0.55, 1.45), detail_strength);
+		}
 		// Darker down in the cracks and grooves (softer when painted: the
 		// paintings keep their darks for whole planes in shade).
 		rock *= mix(mix(0.42, 0.62, paint_amount), 1.0, smoothstep(0.05, 0.85, h));

@@ -23,6 +23,8 @@ signal lesson_closed(lesson: StringName)
 const SETTLE := 0.8
 const CARD_W := 460.0
 const PAD := 22.0
+## Height of a tip's painting (Forge's tutorial pictures), when it has one.
+const PICTURE_H := 150.0
 
 var shell: GameShell
 ## Seconds a moment must hold before its lesson shows (tests shorten it).
@@ -43,6 +45,9 @@ var _title: Label
 var _text: Label
 var _next: PlaqueButton
 var _off: PlaqueButton
+## The current tip's painting, or null.
+var _picture: Texture2D
+var _picture_rect: Rect2 = Rect2()
 
 
 func _ready() -> void:
@@ -225,6 +230,7 @@ func _show_tip() -> void:
 	_title.text = String(tip.title)
 	_text.text = String(tip.text)
 	_next.text = "NEXT" if tip_index + 1 < _tips.size() else "GOT IT"
+	_picture = TutorialPages.tip_picture(tip)
 	_update_focus()
 	_layout()
 
@@ -312,7 +318,8 @@ func _layout() -> void:
 		return
 	var vs := size
 	var text_h := UIStyle.text_height(_text.text, UIStyle.body_bold(), 17, CARD_W - PAD * 2) + 8
-	var h := PAD + 18 + 34 + text_h + 16 + 40 + PAD
+	var pic_h := PICTURE_H + 14.0 if _picture != null else 0.0
+	var h := PAD + pic_h + 18 + 34 + text_h + 16 + 40 + PAD
 	var w := CARD_W
 	var pos: Vector2
 	var gap := 18.0
@@ -334,6 +341,8 @@ func _layout() -> void:
 	_card = Rect2(pos.round(), Vector2(w, h))
 	var x := _card.position.x + PAD
 	var y := _card.position.y + PAD
+	_picture_rect = Rect2(_card.position + Vector2(12, 14), Vector2(w - 24, PICTURE_H)) if _picture != null else Rect2()
+	y += pic_h
 	_kicker.position = Vector2(x, y - 4)
 	_title.position = Vector2(x, y + 12)
 	_text.position = Vector2(x, y + 52)
@@ -361,6 +370,10 @@ func _draw() -> void:
 		draw_rect(full, dim)
 	UIStyle.draw_panel(self, _card, 12)
 	draw_rect(Rect2(_card.position.x + 12, _card.position.y + 5, _card.size.x - 24, 3), UIStyle.BURNT)
+	if _picture != null and _picture_rect.has_area():
+		draw_style_box(UIStyle.box(UIStyle.EARTH_DEEP, 6), _picture_rect.grow(3))
+		ArtSlots.draw_cover(self, _picture, _picture_rect)
+		draw_style_box(UIStyle.box(Color.TRANSPARENT, 5, Color(UIStyle.BURNT, 0.8), 2), _picture_rect.grow(1))
 	# A small diamond on the edge that faces the lit-up part.
 	if _focus.has_area():
 		var c := _card

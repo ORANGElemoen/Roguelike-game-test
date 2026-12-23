@@ -26,6 +26,12 @@ const CORE_DONE_LESSON := &"map_back"
 ## each mark sits (PICTURE_DIR/pictures.json, from the live UI).
 const PICTURE_DIR := "res://assets/ui/how_to_play"
 
+## The guided climb's tips can show a painting above their text (Forge's
+## tutorial pictures, ART_PROMPTS.md): assets/ui/tutorial/grip, read_the_route
+## and rope. The How to play pages keep their in-game screenshots, since
+## their numbered marks point at the real screen.
+const TIP_PICTURE_FOLDER := "tutorial"
+
 ## The numbered marks on each page's picture, in order: [mark key, what
 ## the key under the picture calls it]. The keys match the capture tool.
 const PICTURE_MARKS := {
@@ -212,14 +218,14 @@ static func lessons(config: ExpeditionConfig = null) -> Dictionary:
 	var n := _numbers(config)
 	return {
 		&"map_first": [
-			_tip("WELCOME TO THE MOUNTAIN", "This guided climb is a real run. The game pauses for a short tip the first time you meet something new. Enter for the next tip; X turns tips off.", &""),
+			_tip("WELCOME TO THE MOUNTAIN", "This guided climb is a real run. The game pauses for a short tip the first time you meet something new. Enter for the next tip; X turns tips off.", &"", &"read_the_route"),
 			_tip("THE ROUTE MAP", "You start at base camp at the bottom. Three acts lead up to the summit. Every point on the mountain is a stop: a climb, a camp, a cache, a trader, or an act's major challenge. This key says which is which.", &"map_legend"),
 			_tip("WHAT YOU CARRY", "Your Grip, Stamina, Supplies and score. Grip and Stamina carry from stop to stop, and the walk to each point gives back %d Stamina." % n.trail, &"map_top"),
 			_tip("PICK A ROUTE", "Only the glowing points are in reach. Hover one to see its climb and its points target. Click it, then click it again or press Enter to start climbing.", &""),
 		],
 		&"climb_first": [
 			_tip("THE CLIMB", "Your climber climbs this section by themselves, one move at a time. The track under the name shows the moves ahead, hazards and ledges included.", &"hud_header"),
-			_tip("GRIP IS YOUR LIFE", "Moves and hazards take Grip. At 0 you fall and the run is over. It carries into the next climb, so spend it carefully.", &"hud_grip"),
+			_tip("GRIP IS YOUR LIFE", "Moves and hazards take Grip. At 0 you fall and the run is over. It carries into the next climb, so spend it carefully.", &"hud_grip", &"grip"),
 			_tip("STAMINA PAYS FOR MOVES", "Every move costs Stamina. When you run short, the rest is paid in Grip, point for point.", &"hud_stamina"),
 			_tip("MOMENTUM", "Clean moves build Momentum, and some active cards spend it. It starts at 0 every climb.", &"hud_momentum"),
 			_tip("SCORE AND TARGET", "Clean moves score points times your multiplier. Under the score is this climb's points target: reach the top to pass, but miss the target and you slip near the top and lose Grip.", &"hud_score"),
@@ -250,7 +256,7 @@ static func lessons(config: ExpeditionConfig = null) -> Dictionary:
 		&"map_back": [
 			_tip("BACK ON THE MOUNTAIN", "Your Grip and Stamina carried over. When they're low, head for a Rest camp (+%d Grip, +%d Stamina) or a Supply cache (+%d Supplies and a smaller top-up)." % [n.camp_grip, n.camp_stamina, n.cache_supplies], &"map_top"),
 			_tip("TRADERS AND CHALLENGES", "Traders sell cards and a hot meal for Supplies, and every act has one. Each act ends in a major challenge; top it and you make camp before the next act.", &"map_legend"),
-			_tip("YOU'RE SET", "That's the core of the game. A tip still pops up the first time you meet something new. Esc pauses, and the run saves at every stop. The full guide is How to play, on the main menu and in the pause menu.", &""),
+			_tip("YOU'RE SET", "That's the core of the game. A tip still pops up the first time you meet something new. Esc pauses, and the run saves at every stop. The full guide is How to play, on the main menu and in the pause menu.", &"", &"rope"),
 		],
 		&"trader_first": [
 			_tip("A TRADER", "Spend Supplies on cards or a hot meal (+%d Grip, +%d Stamina). One card is on sale. Click a card or press its number twice to buy it, then Next to leave." % [n.meal_grip, n.meal_stamina], &""),
@@ -271,8 +277,17 @@ static func _page(id: StringName, title: String, lead: String, points: Array) ->
 	return {"id": id, "title": title, "lead": lead, "points": PackedStringArray(points)}
 
 
-static func _tip(title: String, text: String, focus: StringName) -> Dictionary:
-	return {"title": title, "text": text, "focus": focus}
+static func _tip(title: String, text: String, focus: StringName, picture: StringName = &"") -> Dictionary:
+	return {"title": title, "text": text, "focus": focus, "picture": picture}
+
+
+## A tip's painted picture (Forge's TUT1 to TUT3), from
+## assets/ui/tutorial/<picture>.webp, or null: the tip then shows text only.
+static func tip_picture(tip: Dictionary) -> Texture2D:
+	var name := StringName(tip.get("picture", &""))
+	if name == &"":
+		return null
+	return ArtSlots.texture(TIP_PICTURE_FOLDER, [name])
 
 
 ## The numbers the text quotes, from the config and the game's constants.

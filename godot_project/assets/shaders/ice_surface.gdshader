@@ -19,6 +19,12 @@ uniform float glow = 0.1;
 uniform float paint_amount : hint_range(0.0, 1.0) = 1.0;
 uniform float paint_steps = 3.0;
 uniform float paint_levels = 7.0;
+// Forge's painted ice texture (SurfaceTextures), on ice only (not snow),
+// as light and dark so the act keeps its ice colour. 0 = not used.
+uniform sampler2D detail_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float detail_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float detail_mean = 0.5;
+uniform float detail_scale = 1.0;
 
 #include "res://assets/shaders/painted.gdshaderinc"
 
@@ -47,6 +53,10 @@ void fragment() {
 	float facing = clamp(dot(n, view_w), 0.0, 1.0);
 
 	vec3 ice = base * mix(0.72, 1.18, stroke);
+	if (detail_strength > 0.0) {
+		float d = dot(texture(detail_tex, uv * detail_scale).rgb, vec3(0.299, 0.587, 0.114)) / max(detail_mean, 0.05);
+		ice *= mix(1.0, clamp(d, 0.6, 1.4), detail_strength * (1.0 - is_snow));
+	}
 	// Pale streaks where the strokes run thick, as in the painting.
 	vec3 pale = mix(base, vec3(0.88, 0.96, 1.0), 0.6);
 	ice = mix(ice, pale, smoothstep(0.6, 0.8, stroke) * 0.55);

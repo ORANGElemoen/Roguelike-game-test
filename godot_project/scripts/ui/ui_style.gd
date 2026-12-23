@@ -200,12 +200,52 @@ static func draw_panel(ci: CanvasItem, rect: Rect2, radius: int = 10, fill: Colo
 			draw_diamond(ci, p, 2.6, BURNT_DEEP.lightened(0.15))
 
 
-## A parchment surface (cards, plaques).
+## A parchment surface (cards, plaques). With Forge's parchment texture in
+## assets/ui/textures (SurfaceTextures) the paper is laid thinly over the
+## cream, in place of the code-drawn grain; without it the look is unchanged.
 static func draw_parchment(ci: CanvasItem, rect: Rect2, radius: int = 6, tint: Color = PARCHMENT) -> void:
 	ci.draw_style_box(box(tint, radius), rect)
+	var paper := SurfaceTextures.parchment()
+	if paper != null:
+		# Keep a caller's own tint: shade the paper by how far the tint is from cream.
+		var k := Color(clampf(tint.r / PARCHMENT.r, 0.0, 1.0), clampf(tint.g / PARCHMENT.g, 0.0, 1.0), clampf(tint.b / PARCHMENT.b, 0.0, 1.0), SurfaceTextures.PARCHMENT_STRENGTH * tint.a)
+		draw_rounded_texture(ci, paper, rect.grow(-1), maxf(radius - 1, 0), k, SurfaceTextures.PARCHMENT_PIXEL)
 	var top := Rect2(rect.position, Vector2(rect.size.x, rect.size.y * 0.45))
 	ci.draw_style_box(box(Color(1, 1, 1, 0.10), radius), top.grow(-1))
-	ci.draw_texture_rect(grain(), rect.grow(-2), true, Color(0.45, 0.3, 0.15, 0.10))
+	if paper == null:
+		ci.draw_texture_rect(grain(), rect.grow(-2), true, Color(0.45, 0.3, 0.15, 0.10))
+
+
+## Draws [param tex] over [param rect] with rounded corners, one texture pixel
+## to [param pixel] screen pixels from the rect's top left (shrunk to fit
+## when the rect is bigger than the texture, so it never needs to repeat).
+static func draw_rounded_texture(ci: CanvasItem, tex: Texture2D, rect: Rect2, radius: float, modulate: Color = Color.WHITE, pixel: float = 1.0) -> void:
+	var ts := tex.get_size()
+	if ts.x <= 0.0 or ts.y <= 0.0 or rect.size.x <= 0.0 or rect.size.y <= 0.0:
+		return
+	var span := ts * pixel
+	var fit := maxf(1.0, maxf(rect.size.x / span.x, rect.size.y / span.y))
+	span *= fit
+	var pts := rounded_rect_points(rect, radius)
+	var uvs := PackedVector2Array()
+	for p in pts:
+		uvs.append((p - rect.position) / span)
+	ci.draw_colored_polygon(pts, modulate, uvs, tex)
+
+
+## The outline of a rounded rectangle, clockwise from the top left.
+static func rounded_rect_points(rect: Rect2, radius: float, steps: int = 5) -> PackedVector2Array:
+	var r := minf(radius, minf(rect.size.x, rect.size.y) * 0.5)
+	var pts := PackedVector2Array()
+	if r < 0.5:
+		return PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
+	var centres := [rect.position + Vector2(r, r), Vector2(rect.end.x - r, rect.position.y + r), rect.end - Vector2(r, r), Vector2(rect.position.x + r, rect.end.y - r)]
+	for c in 4:
+		var a0 := PI + c * PI * 0.5
+		for i in steps + 1:
+			var a := a0 + PI * 0.5 * float(i) / steps
+			pts.append(centres[c] + Vector2(cos(a), sin(a)) * r)
+	return pts
 
 
 static func draw_diamond(ci: CanvasItem, center: Vector2, r: float, color: Color) -> void:

@@ -15,6 +15,10 @@ extends RefCounted
 ## steps with brush strokes (painted.gdshaderinc), and ice and snow
 ## (mat_ice*, mat_snow) get the painted ice shader. set_paint() turns the
 ## painted part off and on again, for comparing (see PaintedLook).
+##
+## Forge textures (23 Dec 2026): a painted rock or ice texture saved in
+## assets/ui/textures adds its light and dark to the rock and ice
+## (SurfaceTextures); with no file the surfaces are unchanged.
 
 const ROCK_SHADER := preload("res://assets/shaders/rock_surface.gdshader")
 const GROUND_SHADER := preload("res://assets/shaders/ground_surface.gdshader")
@@ -81,6 +85,8 @@ static func _convert(mat: StandardMaterial3D, cover: Color, snow: float, mood: D
 		sm.set_shader_parameter("use_vertex_color", 1.0 if mat.vertex_color_use_as_albedo else 0.0)
 		if name.contains("deep"):
 			sm.set_shader_parameter("glow", 0.16)
+		# Forge's painted ice, when it's in assets/ui/textures (snow skips it in the shader).
+		SurfaceTextures.apply_detail(sm, &"ice", SurfaceTextures.ICE_STRENGTH, SurfaceTextures.ICE_SCALE)
 	elif name.contains("cover"):
 		sm.shader = ROCK_SHADER
 		sm.set_shader_parameter("cover_mode", true)
@@ -104,6 +110,8 @@ static func _convert(mat: StandardMaterial3D, cover: Color, snow: float, mood: D
 			# Loose blocks: fewer beds, more fractures.
 			sm.set_shader_parameter("strata_strength", 0.25)
 			sm.set_shader_parameter("crack_width", 0.06)
+		# Forge's painted rock, when it's in assets/ui/textures.
+		SurfaceTextures.apply_detail(sm, &"rock", SurfaceTextures.ROCK_STRENGTH, SurfaceTextures.ROCK_SCALE)
 	elif name.contains("ground"):
 		sm.shader = GROUND_SHADER
 		sm.set_shader_parameter("ground_tint", mat.albedo_color)
