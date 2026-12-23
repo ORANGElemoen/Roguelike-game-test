@@ -18,7 +18,7 @@ Generate each sound from its prompt, save it as an MP3 under the exact file name
 
 ## Music
 
-Sixteen tracks cover the seven pieces, with one version per act where the act changes the mood. Every prompt is instrumental.
+Nineteen tracks cover the ten pieces, with one version per act where the act changes the mood. Every prompt is instrumental.
 
 | File | Length | Loops | Prompt |
 | --- | --- | --- | --- |
@@ -38,6 +38,9 @@ Sixteen tracks cover the seven pieces, with one version per act where the act ch
 | `music/summit_reached.mp3` | 0:06 | No | Short triumphant victory sting for reaching a mountain summit. Rising strings and horn fanfare, cymbal swell, bright dulcimer flourish, resolving on a warm D major chord with a long ring-out. Instrumental. |
 | `music/run_failed.mp3` | 0:06 | No | Short somber sting for a failed climb. Falling solo cello line, soft low drum hit, fading wind, ending on a quiet unresolved D minor chord. Gentle, not harsh. Instrumental. |
 | `music/rest_camp.mp3` | 1:45 | Yes | Warm, cosy campfire music for resting at a mountain camp. Soft fingerpicked guitar, gentle accordion or harmonium, low hummed choir, slow and close. 66 BPM, D major, safe, quiet, a cup of something hot. Instrumental, seamless loop. |
+| `music/story_juniper_house.mp3` | 1:45 | Yes | Tender, intimate theme for Nana June's story scenes and her register pages. Solo fingerpicked nylon guitar and a soft music-box or celesta melody, warm cello underneath, a hint of a kettle-warm accordion. 60 BPM, D major, nostalgic and loving, a grandmother's kitchen with the mountain in the window. Instrumental, seamless loop. |
+| `music/sent_down_inn.mp3` | 1:45 | Yes | Cosy, slightly rueful tavern music for waking on the Sent-Down Inn's doorstep after a fall and the end-of-run screen. Upright piano or harmonium, plucked double bass, brushed snare, a fiddle playing a simple tune. 68 BPM, D dorian, warm and wry, tea is on, try again tomorrow. Instrumental, seamless loop. |
+| `music/trader_prue.mp3` | 1:30 | Yes | Bouncy, cheerful market-stall music for a travelling trader and her mule. Strummed mandolin, oom-pah tuba or bass, light hand percussion, a whistled or penny-whistle tune, the clip-clop of hooves in the rhythm. 92 BPM, D major, playful, a good bargain. Instrumental, seamless loop. |
 
 If you skip the optional `_layer` files, the climbing track still plays and simply gets a little louder as Momentum rises.
 
