@@ -23,6 +23,10 @@ signal lesson_closed(lesson: StringName)
 const SETTLE := 0.8
 const CARD_W := 460.0
 const PAD := 22.0
+## Width of a tip's painting (Forge's tutorial pictures, tall), shown in a
+## column left of the text; the card widens by that much.
+const PICTURE_W := 150.0
+const PICTURE_MIN_H := 230.0
 
 var shell: GameShell
 ## Seconds a moment must hold before its lesson shows (tests shorten it).
@@ -43,6 +47,9 @@ var _title: Label
 var _text: Label
 var _next: PlaqueButton
 var _off: PlaqueButton
+## The current tip's painting, or null.
+var _picture: Texture2D
+var _picture_rect: Rect2 = Rect2()
 
 
 func _ready() -> void:
@@ -182,6 +189,11 @@ func show_lesson(id: StringName) -> void:
 	lesson_shown.emit(id)
 
 
+## True while the current tip shows its painting.
+func picture_shown() -> bool:
+	return is_showing() and _picture != null and _picture_rect.has_area()
+
+
 func current_tip() -> Dictionary:
 	return _tips[tip_index] if is_showing() and tip_index < _tips.size() else {}
 
@@ -225,6 +237,7 @@ func _show_tip() -> void:
 	_title.text = String(tip.title)
 	_text.text = String(tip.text)
 	_next.text = "NEXT" if tip_index + 1 < _tips.size() else "GOT IT"
+	_picture = TutorialPages.tip_picture(tip)
 	_update_focus()
 	_layout()
 
@@ -312,8 +325,11 @@ func _layout() -> void:
 		return
 	var vs := size
 	var text_h := UIStyle.text_height(_text.text, UIStyle.body_bold(), 17, CARD_W - PAD * 2) + 8
+	var pic_w := PICTURE_W + 16.0 if _picture != null else 0.0
 	var h := PAD + 18 + 34 + text_h + 16 + 40 + PAD
-	var w := CARD_W
+	if _picture != null:
+		h = maxf(h, PICTURE_MIN_H)
+	var w := CARD_W + pic_w
 	var pos: Vector2
 	var gap := 18.0
 	if not _focus.has_area():
@@ -332,12 +348,13 @@ func _layout() -> void:
 			else:
 				pos = Vector2(maxf(_focus.position.x - gap - w, 12), cy)
 	_card = Rect2(pos.round(), Vector2(w, h))
-	var x := _card.position.x + PAD
+	_picture_rect = Rect2(_card.position + Vector2(16, 18), Vector2(PICTURE_W, h - 34)) if _picture != null else Rect2()
+	var x := _card.position.x + PAD + pic_w
 	var y := _card.position.y + PAD
 	_kicker.position = Vector2(x, y - 4)
 	_title.position = Vector2(x, y + 12)
 	_text.position = Vector2(x, y + 52)
-	_text.size = Vector2(w - PAD * 2, text_h)
+	_text.size = Vector2(CARD_W - PAD * 2, text_h)
 	_next.position = Vector2(_card.end.x - PAD - _next.size.x, _card.end.y - PAD - _next.size.y)
 	_off.position = Vector2(x, _card.end.y - PAD - _off.size.y)
 	queue_redraw()
@@ -361,6 +378,10 @@ func _draw() -> void:
 		draw_rect(full, dim)
 	UIStyle.draw_panel(self, _card, 12)
 	draw_rect(Rect2(_card.position.x + 12, _card.position.y + 5, _card.size.x - 24, 3), UIStyle.BURNT)
+	if _picture != null and _picture_rect.has_area():
+		draw_style_box(UIStyle.box(UIStyle.EARTH_DEEP, 6), _picture_rect.grow(3))
+		ArtSlots.draw_cover(self, _picture, _picture_rect)
+		draw_style_box(UIStyle.box(Color.TRANSPARENT, 5, Color(UIStyle.BURNT, 0.8), 2), _picture_rect.grow(1))
 	# A small diamond on the edge that faces the lit-up part.
 	if _focus.has_area():
 		var c := _card
