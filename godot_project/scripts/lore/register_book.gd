@@ -28,6 +28,7 @@ func _build() -> void:
 	title = "JUNE'S PAGES"
 	accent = UIStyle.GOLD
 	panel_size = Vector2(860, 480)
+	dim = 0.88  # the Summit Log's own buttons mustn't show through
 	_rows = Control.new()
 	_rows.mouse_filter = Control.MOUSE_FILTER_STOP
 	_rows.draw.connect(_draw_rows)

@@ -275,7 +275,14 @@ func reward_step(node: MapNode, result: EncounterResult) -> void:
 	reward_screen.show_rewards(expedition.deck, result, hash([expedition.seed, node.id]), _pool)
 	if not reward_screen.is_open():
 		return
+	# The climb's result panel, build row and hints would show through the
+	# reward's dimmed backdrop; the reward says everything they did.
+	var climb_hud: Node = encounter.get("hud") if encounter != null and is_instance_valid(encounter) else null
+	if climb_hud != null:
+		climb_hud.set("visible", false)
 	var choice: Dictionary = await reward_screen.finished
+	if climb_hud != null and is_instance_valid(climb_hud):
+		climb_hud.set("visible", true)
 	_reward_text = String(choice.get("text", ""))
 
 
