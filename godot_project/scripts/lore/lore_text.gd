@@ -21,6 +21,44 @@ const PROGRESS_SUBTITLE := "The tally board and June's pages"
 ## The trader's screen.
 const TRADER_TITLE := "PRUE AND BISCUIT"
 const TRADER_GREETING := "Prue: \"Money's no use on a ledge, but a tin of beans is.\""
+## What Prue says at her stall (polish item 7, 23 Dec 2026), by moment. Each
+## line's voice file is voice/prue/prue_<moment>_<nn> (VOICE_SCRIPT.md).
+## The sale is always "a mistake", and she always makes it anyway.
+const PRUE_LINES := {
+	&"greet": [
+		"Money's no use on a ledge, but a tin of beans is.",
+		"June's boy! Grandson? Grandson. My mum sold her first crampons. Have a look.",
+		"Biscuit carried all this up from the inn. Make it worth his while.",
+		"Everything's priced fair. Except the sale. The sale's a mistake.",
+		"You look like a man who's lost a glove. I've no gloves. I've got cards.",
+		"Mind Biscuit's feet and he'll mind yours.",
+	],
+	&"sale": [
+		"That price is a mistake. Don't tell Biscuit.",
+		"Half that and I'll regret it all the way down.",
+		"Take it before I come to my senses.",
+	],
+	&"buy": [
+		"Good choice. June would have haggled, mind.",
+		"Pleasure. Biscuit says thank you. He doesn't, but he would.",
+		"Sold. Keep it dry.",
+		"That'll see you up the next pitch.",
+	],
+	&"meal": [
+		"Stew's hot, spoon's clean. Mostly.",
+		"Eat it all. The mountain won't wait, but it'll pause for stew.",
+	],
+	&"broke": [
+		"Bit short there, love. Come back with more tins.",
+		"Not enough Supplies. I'm a trader, not a charity. Mostly.",
+		"Biscuit says no credit, and I never argue with a mule.",
+	],
+	&"leave": [
+		"Mind how you go. And mind the snow bridges.",
+		"Biscuit will miss you. He won't show it.",
+		"Same time next mountain.",
+	],
+}
 const MEAL_TITLE := "PRUE'S STEW"
 
 ## End screen titles.
@@ -336,6 +374,12 @@ const JEFF_CRUX_LINES := [
 	"Answer it as it comes, calmly. Thanks, Grandad.",
 	"The register's up there. Three moves at the top. Don't look down.",
 ]
+
+
+## Prue's line for [param moment] (a PRUE_LINES key), picked by [param n].
+static func prue_line(moment: StringName, n: int) -> String:
+	var lines: Array = PRUE_LINES.get(moment, [])
+	return lines[posmod(n, lines.size())] if not lines.is_empty() else ""
 
 
 ## Jeff's line for [param moment] (a JEFF_LINES key), picked by [param n].
