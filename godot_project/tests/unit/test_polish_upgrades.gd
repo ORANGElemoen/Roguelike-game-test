@@ -125,3 +125,52 @@ func test_edge_flash_is_softer_with_reduce_flashes() -> void:
 func test_hit_stop_never_runs_headless() -> void:
 	HitStop.hit(null, 0.1)
 	assert_eq(Engine.time_scale, 1.0, "no freeze without a tree or a display")
+
+
+# ---- 9. Voice system and script --------------------------------------------------------
+
+func test_every_voice_line_has_a_unique_id_and_words() -> void:
+	var seen := {}
+	for l in VoiceLines.all():
+		assert_false(seen.has(l.id), "unique id " + l.id)
+		seen[l.id] = true
+		assert_true(String(l.text).strip_edges() != "", l.id + " has words to say")
+		assert_true(String(l.speaker) in VoiceLines.SPEAKERS, l.id + " has a known speaker")
+	assert_true(VoiceLines.all().size() >= 90, "about a hundred lines")
+
+
+func test_jeffs_bubbles_and_prues_lines_find_their_recordings() -> void:
+	for moment in LoreText.JEFF_LINES:
+		for line in LoreText.JEFF_LINES[moment]:
+			assert_false(VoiceLines.ids_for_text(line).is_empty(), "a voice id for Jeff's \"%s\"" % line)
+	assert_eq(VoiceLines.base_path("prue_greet_01"), "res://assets/audio/voice/prue/prue_greet_01", "files live in voice/<speaker>/")
+	assert_false(VoiceLines.line("prue_sale_03").is_empty(), "every Prue line has an id")
+	assert_false(VoiceLines.ids_for_text(LoreText.EVENT_GREETINGS[&"dez"][0]).is_empty(), "Dez's greeting has an id")
+
+
+func test_june_reads_her_page_and_jeff_starts_it_at_the_summit() -> void:
+	var page := LoreText.page_panel(3)
+	assert_eq(VoiceLines.ids_for_panel(page, 4), ["jeff_reads_page_3", "june_page_3_1974"], "summit: Jeff starts, June takes over")
+	assert_eq(VoiceLines.ids_for_panel(page, 1), ["june_page_3_1974"], "her book: June alone")
+	assert_eq(VoiceLines.ids_for_panel(LoreText.SENT_DOWN, 2), ["narr_sent_down", "jeff_morning_mags"], "sent down: narrator, then Jeff")
+	assert_eq(VoiceLines.ids_for_panel(LoreText.reply_panel(4), 4), ["june_reply_4"], "June's reply")
+	assert_eq(VoiceLines.line("june_reply_4").text, "A slip's not a fall,", "her reply is her own quoted words")
+
+
+func test_voice_script_and_csv_match_the_game() -> void:
+	var tool: Script = load("res://scripts/tools/write_voice_script.gd")
+	var md := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../documentation/VOICE_SCRIPT.md"))
+	assert_eq(md, tool.script_markdown(), "VOICE_SCRIPT.md is up to date (run write_voice_script.gd)")
+	assert_eq(FileAccess.get_file_as_string("res://assets/audio/voice/lines.csv"), tool.lines_csv(), "lines.csv is up to date")
+
+
+func test_voices_off_says_nothing() -> void:
+	var d := VoiceDirector.new()
+	var old := GameSettings.voices
+	GameSettings.voices = 0
+	assert_false(d.can_say("jeff_perfect_01"), "off is off")
+	GameSettings.voices = 1
+	assert_false(d.can_say("jeff_perfect_01"), "no recording yet, recorded-only stays quiet")
+	assert_false(VoiceDirector.has_recording("jeff_perfect_01"), "no file shipped yet")
+	GameSettings.voices = old
+	d.free()

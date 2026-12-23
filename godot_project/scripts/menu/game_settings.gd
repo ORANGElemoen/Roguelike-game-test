@@ -49,6 +49,10 @@ static var text_size: int = 0
 static var screen_shake: bool = true
 ## Softer flashes and glows (card flashes, combo flashes).
 static var reduce_flashes: bool = false
+## Spoken lines (VoiceDirector): 0 off, 1 recorded only, 2 recorded plus
+## the computer's own voice for lines not recorded yet.
+static var voices: int = 2
+const VOICES_NAMES: Array[String] = ["Off", "Recorded only", "With placeholders"]
 static var brightness: float = 1.0
 ## GraphicsQuality.Level: Low, Medium or High.
 static var graphics: int = GraphicsQuality.DEFAULT
@@ -79,6 +83,7 @@ static func load_settings() -> void:
 	text_size = clampi(int(cfg.get_value("ui", "text_size", text_size)), 0, TEXT_SCALES.size() - 1)
 	screen_shake = bool(cfg.get_value("ui", "screen_shake", screen_shake))
 	reduce_flashes = bool(cfg.get_value("ui", "reduce_flashes", reduce_flashes))
+	voices = clampi(int(cfg.get_value("audio", "voices", voices)), 0, VOICES_NAMES.size() - 1)
 	brightness = clampf(float(cfg.get_value("video", "brightness", brightness)), BRIGHTNESS_MIN, BRIGHTNESS_MAX)
 	graphics = clampi(int(cfg.get_value("video", "graphics", graphics)), 0, GraphicsQuality.NAMES.size() - 1)
 	display = clampi(int(cfg.get_value("video", "display", display)), 0, DISPLAY_NAMES.size() - 1)
@@ -103,6 +108,7 @@ static func save_settings() -> void:
 	cfg.set_value("ui", "text_size", text_size)
 	cfg.set_value("ui", "screen_shake", screen_shake)
 	cfg.set_value("ui", "reduce_flashes", reduce_flashes)
+	cfg.set_value("audio", "voices", voices)
 	cfg.set_value("video", "brightness", brightness)
 	cfg.set_value("video", "graphics", graphics)
 	cfg.set_value("video", "display", display)
@@ -121,6 +127,7 @@ static func reset_to_defaults() -> void:
 	text_size = 0
 	screen_shake = true
 	reduce_flashes = false
+	voices = 2
 	brightness = 1.0
 	graphics = GraphicsQuality.DEFAULT
 	display = Display.WINDOWED
@@ -162,6 +169,11 @@ static func set_text_size(i: int) -> void:
 
 static func set_screen_shake(on: bool) -> void:
 	screen_shake = on
+	apply()
+
+
+static func set_voices(mode: int) -> void:
+	voices = clampi(mode, 0, VOICES_NAMES.size() - 1)
 	apply()
 
 

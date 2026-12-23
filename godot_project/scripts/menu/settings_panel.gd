@@ -19,6 +19,7 @@ var music: SettingSlider
 var sfx: SettingSlider
 var ambience: SettingSlider
 var voices: SettingSlider
+var voice_mode: SettingSlider
 var text_size: SettingSlider
 var shake: SettingSlider
 var flashes: SettingSlider
@@ -36,7 +37,7 @@ var _rows: Array = []
 var _focus: int = 0
 
 const COL_W := 500.0
-const ROW_STEP := 48.0
+const ROW_STEP := 46.0
 
 
 func _build() -> void:
@@ -56,6 +57,8 @@ func _build() -> void:
 	ambience.value_changed.connect(func(v: float) -> void: GameSettings.set_ambience(v))
 	voices = _slider("Voices", UIStyle.GOLD)
 	voices.value_changed.connect(func(v: float) -> void: GameSettings.set_voice(v))
+	voice_mode = _picker("Spoken lines", GameSettings.VOICES_NAMES.size(), func(v: float) -> String: return GameSettings.VOICES_NAMES[clampi(roundi(v), 0, GameSettings.VOICES_NAMES.size() - 1)])
+	voice_mode.value_changed.connect(func(v: float) -> void: GameSettings.set_voices(roundi(v)))
 	text_size = _picker("Text size", GameSettings.TEXT_SIZE_NAMES.size(), func(v: float) -> String: return GameSettings.TEXT_SIZE_NAMES[clampi(roundi(v), 0, GameSettings.TEXT_SIZE_NAMES.size() - 1)])
 	text_size.value_changed.connect(func(v: float) -> void:
 		GameSettings.set_text_size(roundi(v))
@@ -93,7 +96,7 @@ func _build() -> void:
 	back_button.primary = true
 	back_button.pressed.connect(close)
 	body.add_child(back_button)
-	_rows = [master, music, sfx, ambience, voices, text_size, shake, flashes, tips, brightness, graphics, display, resolution, reset_button, back_button]
+	_rows = [master, music, sfx, ambience, voices, voice_mode, text_size, shake, flashes, tips, brightness, graphics, display, resolution, reset_button, back_button]
 	for i in _rows.size():
 		var idx := i
 		_rows[i].hovered.connect(func() -> void: _set_focus(idx))
@@ -128,7 +131,7 @@ func _layout_body() -> void:
 	var y := top
 	_headings[0].position = Vector2(lx, y)
 	y += 24.0
-	for s in [master, music, sfx, ambience, voices]:
+	for s in [master, music, sfx, ambience, voices, voice_mode]:
 		_place(s, lx, y)
 		y += ROW_STEP
 	y += 6.0
@@ -187,6 +190,7 @@ func _read_values() -> void:
 	sfx.value = GameSettings.sfx_volume
 	ambience.value = GameSettings.ambience_volume
 	voices.value = GameSettings.voice_volume
+	voice_mode.value = GameSettings.voices
 	text_size.value = GameSettings.text_size
 	shake.value = 1.0 if GameSettings.screen_shake else 0.0
 	flashes.value = 1.0 if GameSettings.reduce_flashes else 0.0

@@ -376,6 +376,34 @@ const JEFF_CRUX_LINES := [
 ]
 
 
+## A greeting from each character you meet at an event (polish item 9),
+## shown under the event's story and spoken by their voice. One per visit.
+const EVENT_GREETINGS := {
+	&"dez": [
+		"Dez: \"Oh, it's you! Don't worry, I've only been stuck here an hour. Two, tops.\"",
+		"Dez: \"June's boy! Grandson, sorry. Mind the ledge, it's got opinions.\"",
+		"Dez: \"I came up to help a lad off this ledge. He's fine. I'm not.\"",
+	],
+	&"hennie": [
+		"Hennie: \"Boots off at the door. Arthur's rule, not mine.\"",
+		"Hennie: \"You'll be June's grandson. Sit. Stew first, questions after.\"",
+		"Hennie: \"Arthur used to say the mountain's patient. Be more patient.\"",
+	],
+	&"kasia": [
+		"Kasia: \"Smile, you're on the Apex channel! No? Fine. Want some chalk?\"",
+		"Kasia: \"The accountant! We've got a bet on you. I said summit.\"",
+		"Kasia: \"Drone's down, sponsor's furious, and you look like you need a map.\"",
+	],
+}
+
+
+## The greeting for [param character] at an event, picked by [param n]
+## ("" for characters without one).
+static func event_greeting(character: StringName, n: int) -> String:
+	var lines: Array = EVENT_GREETINGS.get(character, [])
+	return lines[posmod(n, lines.size())] if not lines.is_empty() else ""
+
+
 ## Prue's line for [param moment] (a PRUE_LINES key), picked by [param n].
 static func prue_line(moment: StringName, n: int) -> String:
 	var lines: Array = PRUE_LINES.get(moment, [])
