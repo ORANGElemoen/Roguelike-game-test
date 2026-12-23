@@ -91,7 +91,7 @@ static func mode() -> int:
 func can_say(id: String) -> bool:
 	if mode() == 0 or VoiceLines.line(id).is_empty():
 		return false
-	return has_recording(id) or (mode() == 2 and _tts_available())
+	return has_recording(id) or (mode() == 2 and _tts_available() and not speaker_recorded(id))
 
 
 ## True when the bubble showing [param line] will be spoken (AudioDirector
@@ -150,10 +150,31 @@ func _next() -> void:
 				_player.play()
 				_set_speaking(true)
 				return
-		if mode() == 2 and _tts_available():
+		if mode() == 2 and _tts_available() and not speaker_recorded(id):
 			_speak_placeholder(id)
 			return
 	_set_speaking(false)
+
+
+## True when [param id]'s speaker already has recorded lines: a line of
+## theirs not recorded yet stays silent (its words still show) rather than
+## switching to the computer's voice, which sounds like someone else
+## (Orange, 24 Dec 2026: Mags's new morning lines).
+static func speaker_recorded(id: String) -> bool:
+	var who := String(VoiceLines.line(id).get("speaker", ""))
+	if who == "":
+		return false
+	if not _recorded_speakers.has(who):
+		var any := false
+		for l in VoiceLines.all():
+			if String(l.speaker) == who and has_recording(String(l.id)):
+				any = true
+				break
+		_recorded_speakers[who] = any
+	return bool(_recorded_speakers[who])
+
+
+static var _recorded_speakers := {}
 
 
 static func _load_any(path: String) -> AudioStream:

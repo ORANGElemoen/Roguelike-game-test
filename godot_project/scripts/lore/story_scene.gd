@@ -14,9 +14,10 @@ extends Control
 ## fills). [method play] returns when it's over.
 ##
 ## Captions write themselves in and the painting slowly pushes in (the
-## prologue polish, 24 Dec 2026). A "board" panel is the morning at the inn
-## (RunOpening): the painting with the tally board chalked over it. A panel
-## with "auto" turns by itself once its line has been read.
+## prologue polish, 24 Dec 2026). The morning at the inn
+## (RunOpening) ends on a "tally" panel: a black screen with the run's tally
+## marks, the newest chalking itself on. A panel with "auto" turns by itself
+## once its line has been read ("auto_after": seconds to wait).
 
 signal finished
 ## A panel came up (AudioDirector: page turns, the tin lid, the inn door).
@@ -37,6 +38,9 @@ const PUSH_TIME := 12.0
 const HOLD_TO_SKIP := 0.8
 ## An "auto" panel waits this long after its line is written (at least).
 const AUTO_WAIT := 2.6
+## The tally on black: when the newest mark starts and how long it takes.
+const TALLY_MARK_AT := 0.35
+const TALLY_MARK_TIME := 0.5
 ## June's painted vignette on a page: distance from the paper's top, and size (both times the scale).
 const PAGE_VIGNETTE_TOP := 18.0
 const PAGE_VIGNETTE_SIZE := Vector2(190, 106)
@@ -149,6 +153,10 @@ static func art_names(p: Dictionary) -> Array:
 	return [StringName(p.get("art", &"")), StringName(p.get("art_fallback", &""))]
 
 
+func _is_tally() -> bool:
+	return String(current().get("kind", "panel")) == "tally"
+
+
 func _is_page() -> bool:
 	return String(current().get("kind", "panel")) == "page"
 
@@ -167,6 +175,8 @@ func _show_panel() -> void:
 		_caption.text = String(p.get("text", ""))
 	var last := index >= panels.size() - 1
 	_hint.text = "%d of %d   ·   Enter %s   ·   ← back   ·   hold Enter or Esc to skip" % [index + 1, panels.size(), "continue" if last else "next"]
+	# The tally on black is only the marks.
+	_hint.visible = not _is_tally()
 	_panel_time = 0.0
 	_set_reveal(0.0)
 	for c in [_picture, _caption, _page_heading, _page_text]:
@@ -242,7 +252,8 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	# A panel that turns by itself, once its line has had time to be read.
 	if bool(current().get("auto", false)) and _reveal >= 1.0 and _hold_key == 0:
-		if _panel_time >= _written_time() + maxf(AUTO_WAIT, _words().length() / 16.0):
+		var wait: float = float(current().get("auto_after", maxf(AUTO_WAIT, _words().length() / 16.0)))
+		if _panel_time >= _written_time() + wait:
 			next()
 			return
 	_picture.queue_redraw()
@@ -271,7 +282,7 @@ func hold_time() -> float:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.03, 0.96))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.025, 0.02, 0.02) if _open and _is_tally() else Color(0.04, 0.03, 0.03, 0.96))
 	# Holding to skip: a ring fills in the bottom right.
 	if _hold_key != 0 and _hold_time > 0.05:
 		var k := _k()
@@ -289,6 +300,12 @@ func _draw_picture() -> void:
 	if _is_page():
 		_draw_paper(r, art)
 		return
+	if _is_tally():
+		# The last beat of the morning: the tally on black, the newest mark
+		# chalking itself on.
+		var mark := clampf((_panel_time - TALLY_MARK_AT) / TALLY_MARK_TIME, 0.0, 1.0)
+		StoryArt.draw_tally_marks(_picture, r.get_center(), 54.0 * _k(), _k(), int((p.get("tally", {}) as Dictionary).get("runs", 0)), mark)
+		return
 	var tex := ArtSlots.texture(ART_FOLDER, art_names(p))
 	if tex != null:
 		# A slow push in, like a camera easing towards the painting.
@@ -296,10 +313,6 @@ func _draw_picture() -> void:
 		_draw_cover_zoom(_picture, tex, r, 1.0 + PUSH_IN * (t * t * (3.0 - 2.0 * t)))
 	else:
 		StoryArt.draw_placeholder(_picture, r, art)
-	if String(p.get("kind", "")) == "board":
-		var k := _k()
-		var mark := clampf((_panel_time - 0.5) / 0.45, 0.0, 1.0)
-		StoryArt.draw_tally_board(_picture, Rect2(r.position + r.size * Vector2(0.025, 0.045), r.size * Vector2(0.37, 0.6)), k, p.get("board", {}), mark)
 	_picture.draw_rect(r, Color(UIStyle.GOLD, 0.55), false, 2.0)
 
 

@@ -22,7 +22,7 @@ func _last(p: PlayerProfile, result: String, grade: int = 0, acts: int = 0, new_
 		p.summits += 1
 
 
-func test_the_first_morning_names_him_on_the_board() -> void:
+func test_the_first_morning_names_him() -> void:
 	var p := _profile()
 	var line := RunOpening.choose(p, 0, Unlocks.STARTER_KIT)
 	assert_eq(String(line.id), "first")
@@ -111,30 +111,29 @@ func test_every_line_has_a_voice_line() -> void:
 func test_full_on_early_runs_and_special_mornings_short_after() -> void:
 	var p := _profile()
 	var full := RunOpening.panels(p, 0, Unlocks.STARTER_KIT, RunOpening.Mode.AUTO, "On the Lower Slopes today: Fair.")
-	assert_eq(full.size(), 2, "the board and the watch")
-	assert_eq(String(full[0].kind), "board")
+	assert_eq(full.size(), 3, "the inn, the watch and the tally")
+	assert_false(full[0].has("kind"), "the inn is a plain painting, no board over it")
+	assert_eq(StringName(full[0].art_fallback), &"opening_4_inn_door", "Mags behind the bar")
 	assert_true(String(full[1].text).contains("Lower Slopes"), "the watch names today's weather")
+	assert_eq(String(full[2].kind), "tally", "the last beat is the tally on black")
 	p.runs_started = 6
 	p.morning_seen.append("first")
-	assert_eq(RunOpening.panels(p, 0, Unlocks.STARTER_KIT, RunOpening.Mode.AUTO).size(), 1, "short: the board only")
-	assert_eq(RunOpening.panels(p, 2, Unlocks.STARTER_KIT, RunOpening.Mode.AUTO, "", "Grade 2: rule").size(), 2, "a new grade plays in full")
-	assert_eq(RunOpening.panels(p, 0, Unlocks.STARTER_KIT, RunOpening.Mode.FULL).size(), 2)
+	var short := RunOpening.panels(p, 0, Unlocks.STARTER_KIT, RunOpening.Mode.AUTO)
+	assert_eq(short.size(), 2, "short: Mags, then the tally")
+	assert_eq(String(short[-1].kind), "tally")
+	assert_eq(RunOpening.panels(p, 2, Unlocks.STARTER_KIT, RunOpening.Mode.AUTO, "", "Grade 2: rule").size(), 3, "a new grade plays in full")
+	assert_eq(RunOpening.panels(p, 0, Unlocks.STARTER_KIT, RunOpening.Mode.FULL).size(), 3)
 	assert_eq(RunOpening.panels(p, 0, Unlocks.STARTER_KIT, RunOpening.Mode.OFF), [], "off")
 	PlayerProfile.delete()
 
 
-func test_the_board_counts_the_run_about_to_start() -> void:
+func test_the_tally_counts_the_run_about_to_start() -> void:
 	var p := _profile()
 	p.runs_started = 11
-	p.best_score = 23450
-	p.summits = 2
-	var f := RunOpening.board_facts(p)
-	assert_eq(int(f.runs), 12)
-	assert_eq(int(f.best), 23450)
-	assert_false(bool(f.sprig), "no sprig before Grade 8")
-	p.best_summit_grade = 8
-	assert_true(bool(RunOpening.board_facts(p).sprig), "June's sprig")
-	assert_eq(StoryArt._thousands(23450), "23,450")
+	assert_eq(int(RunOpening.tally_facts(p).runs), 12)
+	var panels := RunOpening.panels(p, 0, Unlocks.STARTER_KIT, RunOpening.Mode.SHORT)
+	assert_eq(int((panels[-1].tally as Dictionary).runs), 12, "twelve marks on the last beat")
+	PlayerProfile.delete()
 
 
 func test_the_profile_keeps_the_mornings() -> void:
@@ -148,7 +147,7 @@ func test_the_profile_keeps_the_mornings() -> void:
 	PlayerProfile.delete()
 
 
-func test_old_profiles_count_their_finished_runs_on_the_board() -> void:
+func test_old_profiles_count_their_finished_runs() -> void:
 	var p := PlayerProfile.new()
 	p.from_dict({"runs_finished": 7})
 	assert_eq(p.runs_started, 7)
@@ -157,3 +156,31 @@ func test_old_profiles_count_their_finished_runs_on_the_board() -> void:
 func test_a_panel_with_its_own_lines_says_those() -> void:
 	assert_eq(VoiceLines.ids_for_panel({"art": &"opening_3_watch", "voices": []}, 2), [], "the morning's watch panel isn't the prologue's narration")
 	assert_eq(VoiceLines.ids_for_panel({"art": &"opening_3_watch"}, 4), ["narr_opening_3"], "the prologue's is")
+
+
+func test_an_unrecorded_line_never_borrows_the_computers_voice() -> void:
+	# Mags and Jeff have recorded lines, so their new morning lines stay
+	# silent until recorded rather than sounding like someone else.
+	assert_true(VoiceDirector.speaker_recorded("mags_morning_first"), "Mags has her own voice")
+	assert_true(VoiceDirector.speaker_recorded("jeff_morning_page_0"), "so does Jeff")
+	assert_false(VoiceDirector.has_recording("mags_morning_first"), "the morning line isn't recorded yet")
+
+
+func test_jeffs_voice_and_bubbles_turn_off_separately() -> void:
+	var old_voice := GameSettings.jeff_voice
+	var old_bubbles := GameSettings.jeff_bubbles
+	var bark := JeffBark.new()
+	bark._ready()
+	var heard := []
+	bark.spoke.connect(func(l: String) -> void: heard.append(l))
+	for case in [[true, true, 1, true], [false, true, 0, true], [true, false, 1, false], [false, false, 0, false]]:
+		GameSettings.jeff_voice = case[0]
+		GameSettings.jeff_bubbles = case[1]
+		heard.clear()
+		bark.visible = false
+		bark.say("Kevin, no.")
+		assert_eq(heard.size(), case[2], "voice %s" % str(case[0]))
+		assert_eq(bark.visible, case[3], "bubble %s" % str(case[1]))
+	GameSettings.jeff_voice = old_voice
+	GameSettings.jeff_bubbles = old_bubbles
+	bark.free()

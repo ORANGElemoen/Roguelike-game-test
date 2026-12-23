@@ -893,13 +893,14 @@ func the_opening_plays_on_the_first_start_run() -> void:
 	_check(shell.story.index == LoreText.OPENING.size() - 2, "← goes back one")
 	for i in 4:
 		shell.story.handle_key(KEY_ENTER)
-	_check(not shell.story.is_open() or String(shell.story.current().get("kind", "")) == "board", "the last Enter closes it")
+	_check(not shell.story.is_open() or shell.story.current().has("line_id"), "the last Enter closes it")
 	await _settle_loading()
 	_check(shell.game != null, "then the run starts")
 	_check(shell.profile.opening_seen, "it's marked as seen")
-	# Then the morning at the inn: the tally board and Mags.
+	# Then the morning at the inn: Mags, the watch, the tally.
 	await _play_until(func() -> bool: return shell.story.is_open())
-	_check(shell.story.is_open() and String(shell.story.current().get("kind", "")) == "board", "the morning at the inn follows")
+	_check(shell.story.is_open() and shell.story.current().has("line_id"), "the morning at the inn follows")
+	_check(String(shell.story.panels[-1].get("kind", "")) == "tally", "it ends on the tally")
 	_check(String(shell.story.current().get("line_id", "")) == "first", "Mags puts his name on the board")
 	_check(not shell.game.map_screen.accepting_input, "the map waits")
 	# Holding Enter skips it all.
@@ -909,7 +910,7 @@ func the_opening_plays_on_the_first_start_run() -> void:
 	await _play_until(func() -> bool: return not shell.game.map_screen.view.is_gliding())
 	await _frames(2)
 	_check(shell.game.map_screen.accepting_input, "after the glide the map takes input")
-	_check(shell.profile.runs_started == 1 and shell.profile.morning_seen.has("first"), "the board has his first mark")
+	_check(shell.profile.runs_started == 1 and shell.profile.morning_seen.has("first"), "the tally has his first mark")
 
 
 ## Every Start run opens on the morning at the inn; Esc skips it, the camera
@@ -921,9 +922,13 @@ func the_morning_plays_before_every_run() -> void:
 	StoryScene.auto_skip = false
 	shell.menu.handle_key(KEY_ENTER)
 	await _play_until(func() -> bool: return shell.story.is_open())
-	_check(String(shell.story.current().get("kind", "")) == "board", "the board shows")
-	_check(shell.story.panels.size() == 1, "after a few runs, the short morning")
-	_check(int((shell.story.current().board as Dictionary).runs) == 6, "six marks on the board")
+	_check(shell.story.current().has("line_id"), "Mags at the inn")
+	_check(shell.story.panels.size() == 2, "after a few runs, the short morning")
+	_check(int((shell.story.panels[-1].tally as Dictionary).runs) == 6, "six marks on the tally")
+	# The tally turns by itself to the map.
+	shell.story.next()
+	shell.story.next()
+	_check(String(shell.story.current().get("kind", "")) == "tally", "the tally on black is last")
 	shell.story.handle_key(KEY_ESCAPE)
 	await _frames(2)
 	_check(shell.game.map_screen.view.is_gliding(), "the camera glides from the inn")
@@ -938,7 +943,7 @@ func the_morning_plays_before_every_run() -> void:
 	shell.menu.handle_key(KEY_ENTER)
 	await _frames(5)
 	_check(shell.game != null and not shell.story.is_open(), "off: straight to the map")
-	_check(shell.profile.runs_started == 7, "still a mark on the board")
+	_check(shell.profile.runs_started == 7, "still a mark on the tally")
 	GameSettings.run_opening = RunOpening.Mode.AUTO
 
 

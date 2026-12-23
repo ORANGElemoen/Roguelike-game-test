@@ -485,9 +485,9 @@ func _on_story_panel(i: int, p: Dictionary) -> void:
 	# The morning at the inn (RunOpening) names its own music.
 	if p.has("music"):
 		_override_music = String(p.music)
-	if String(p.get("kind", "")) == "board":
-		# A new mark chalked on the tally board.
-		audio.sfx_later(0.55, "sfx/slip_scrape", 1.9, -11.0)
+	if String(p.get("kind", "")) == "tally":
+		# The run's new tally mark, chalked on.
+		audio.sfx_later(0.35, "sfx/slip_scrape", 1.9, -9.0)
 	elif p.has("music") and String(p.get("art", "")) == "opening_3_watch":
 		# The mountain shifts in the night.
 		audio.sfx_later(0.9, "sfx/rockfall", 0.45, -15.0)

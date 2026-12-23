@@ -1,9 +1,10 @@
 class_name RunOpening
 extends RefCounted
 ## The morning at the Sent-Down Inn before every run (Orange's pick, 24 Dec
-## 2026; documentation/RUN_OPENING.md). Mags at the tally board says one
-## line, picked from what happened last time; then, in the full version, Jeff
-## winds Nana's watch and the mountain shifts. GameShell plays the panels in
+## 2026; documentation/RUN_OPENING.md). Mags at the inn says one line,
+## picked from what happened last time; then, in the full version, Jeff
+## winds Nana's watch and the mountain shifts; last, on a black screen, the
+## run's tally mark chalks itself on. GameShell plays the panels in
 ## its StoryScene once the mountain is built, then the map camera glides
 ## from the inn to base camp (MountainView.glide_from_inn).
 ##
@@ -26,9 +27,12 @@ enum Mode { AUTO, FULL, SHORT, OFF }
 const MODE_NAMES: Array[String] = ["Auto", "Full", "Short", "Off"]
 ## Auto plays the full morning on runs 1 to this, and on special mornings.
 const FULL_RUNS := 3
-## The painting behind the board, and the one it borrows until it's painted.
-const BOARD_ART := &"inn_morning"
-const BOARD_ART_FALLBACK := &"opening_4_inn_door"
+## The inn painting, and the one it borrows until it's painted.
+const INN_ART := &"inn_morning"
+const INN_ART_FALLBACK := &"opening_4_inn_door"
+## How long the tally on black stays up, in seconds (the newest mark takes
+## about half a second to chalk on).
+const TALLY_TIME := 1.6
 const WATCH_ART := &"opening_3_watch"
 ## The inn's music under the whole morning.
 const MUSIC := "music/sent_down_inn"
@@ -58,7 +62,7 @@ static func choose(profile: PlayerProfile, grade: int, kit: StringName) -> Dicti
 				"text": "Mags: \"%s\"   Jeff: \"%s\"" % [LoreText.MORNING_HOW_WAS_SHE, reply],
 				"voices": ["mags_morning_how_was_she", "jeff_morning_page_%d" % pg],
 			}
-	# 4. Milestones on the board.
+	# 4. Milestones on the tally.
 	if LoreText.MORNING_RUNS.has(run_no) and not seen.has("run_%d" % run_no):
 		return _mags("run_%d" % run_no, LoreText.MORNING_RUNS[run_no], true)
 	if profile.falls >= LoreText.MORNING_CUSHION_FALLS and not seen.has("cushion"):
@@ -82,7 +86,9 @@ static func choose(profile: PlayerProfile, grade: int, kit: StringName) -> Dicti
 	return r
 
 
-## The panels for the morning: the board, then (full) the watch.
+## The panels for the morning: Mags at the inn, then (full) the watch,
+## then the last beat before the map: a black screen with the tally marks,
+## the newest one chalking itself on (Orange's ask, 24 Dec 2026).
 ## [param mode] is GameSettings.run_opening; [param where] is the line on
 ## the watch panel naming the act and its weather; [param grade_line] names
 ## the grade's rule ("" at Grade 0). Empty with the opening off.
@@ -90,17 +96,18 @@ static func panels(profile: PlayerProfile, grade: int, kit: StringName, mode: in
 	if mode == Mode.OFF:
 		return []
 	var line := choose(profile, grade, kit)
-	var board := {
-		"kind": "board", "art": BOARD_ART, "art_fallback": BOARD_ART_FALLBACK,
+	var inn := {
+		"art": INN_ART, "art_fallback": INN_ART_FALLBACK,
 		"text": line.text, "voices": line.voices, "line_id": line.id, "once": line.once,
-		"board": board_facts(profile), "music": MUSIC, "auto": true,
+		"music": MUSIC, "auto": true,
 	}
-	var out: Array = [board]
+	var out: Array = [inn]
 	if is_full(profile, mode, bool(line.special)):
 		var watch := LoreText.MORNING_WATCH % where
 		if grade_line != "":
 			watch += "\n" + grade_line
 		out.append({"art": WATCH_ART, "text": watch.strip_edges(), "voices": [], "music": MUSIC, "auto": true})
+	out.append({"kind": "tally", "text": "", "voices": [], "tally": tally_facts(profile), "music": MUSIC, "auto": true, "auto_after": TALLY_TIME})
 	return out
 
 
@@ -115,15 +122,9 @@ static func is_full(profile: PlayerProfile, mode: int, special: bool) -> bool:
 	return profile.runs_started < FULL_RUNS or special
 
 
-## What the tally board shows this morning, counting the run about to start.
-static func board_facts(profile: PlayerProfile) -> Dictionary:
-	return {
-		"name": "J. MORROW",
-		"runs": profile.runs_started + 1,
-		"best": profile.best_score,
-		"summits": profile.summits,
-		"sprig": profile.best_summit_grade >= DifficultyGrades.MAX,
-	}
+## The tally this morning, counting the run about to start: {"runs"}.
+static func tally_facts(profile: PlayerProfile) -> Dictionary:
+	return {"runs": profile.runs_started + 1}
 
 
 ## A pool line: starts at a place set by the run number and skips the lines
