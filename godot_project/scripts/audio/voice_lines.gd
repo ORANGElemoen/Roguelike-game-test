@@ -11,11 +11,12 @@ extends RefCounted
 ## checks they match). VoiceDirector plays the lines.
 
 const ROOT := "res://assets/audio/voice/"
-const SPEAKERS: Array[String] = ["jeff", "june", "mags", "prue", "dez", "hennie", "kasia", "narrator"]
+const SPEAKERS: Array[String] = ["jeff", "june", "lily", "mags", "prue", "dez", "hennie", "kasia", "narrator"]
 ## One line on each voice, for whoever records it.
 const DIRECTIONS := {
 	"jeff": "Jeff Morrow, 36, a rates-office clerk on his first mountain. Polite to a fault, nervous, funny; apologises to rocks. Talks to Kevin, his chalk bag.",
 	"june": "Nana June Morrow. Her pages are her own words as she wrote them, from 1966 (young, cocky) to 1990 (older, steady, saying goodbye). Her replies are June at 92: sharp, funny, warm.",
+	"lily": "Lily Morrow, Jeff's mum, in her fifties; grew up in Tallyford, now runs a dive shop in Perth. Quiet and moved, on the phone.",
 	"mags": "Mags, landlady of the Sent-Down Inn. Dry, warm, unflappable; tea solves everything. Sent down 212 times herself.",
 	"prue": "Prue Aldana, travelling trader with Biscuit the mule. Brisk, cheerful haggler. The sale is always \"a mistake\".",
 	"dez": "Dez (they/them), a very good climber who keeps getting stranded helping others. Upbeat and kind.",
@@ -24,7 +25,25 @@ const DIRECTIONS := {
 	"narrator": "The storyteller between scenes. Warm and unhurried, like reading aloud by a fire. Optional: the game shows the words either way.",
 }
 
+## Lines whose quotes belong to more than one person, split into takes by
+## speaker so nobody says another character's words (full playtest, 23 Dec
+## 2026). Key: the line's id; value: [id, speaker, text] per take, in order.
+const SPLITS := {
+	"june_reply_3": [["lily_reply_3", "lily", "She never told me she climbed it with me in mind."]],
+	"june_reply_8": [
+		["june_reply_8", "june", "Did you sign it? What did you write?"],
+		["jeff_reply_8", "jeff", "Mostly 'here to fetch her'."],
+		["june_reply_8_end", "june", "Go back and write a proper page."],
+	],
+	"mags_fall_act2_01": [
+		["mags_fall_act2_01", "mags", "Seracs?"],
+		["jeff_fall_act2_01", "jeff", "Seracs."],
+	],
+}
+
 static var _all: Array = []
+## Line id -> the take ids it was split into (SPLITS), in order.
+static var _takes: Dictionary = {}
 static var _by_text: Dictionary = {}
 static var _by_id: Dictionary = {}
 
@@ -54,6 +73,23 @@ static func base_path(id: String) -> String:
 
 
 static func _add(id: String, speaker: String, text: String, shown: String, when: String) -> void:
+	if SPLITS.has(id):
+		_takes[id] = []
+		for part in SPLITS[id]:
+			_takes[id].append(part[0])
+			_add_one(part[0], part[1], part[2], shown, when)
+		return
+	_takes[id] = [id]
+	_add_one(id, speaker, text, shown, when)
+
+
+## The take ids for line [param id] in order ([id] unless it is split).
+static func takes(id: String) -> Array:
+	all()
+	return _takes.get(id, [])
+
+
+static func _add_one(id: String, speaker: String, text: String, shown: String, when: String) -> void:
 	var l := {"id": id, "speaker": speaker, "text": text, "shown": shown, "when": when}
 	_all.append(l)
 	_by_id[id] = l
@@ -93,6 +129,7 @@ static func _build() -> void:
 	_all = []
 	_by_text = {}
 	_by_id = {}
+	_takes = {}
 	# Jeff on the mountain.
 	for moment in LoreText.JEFF_LINES:
 		var lines: Array = LoreText.JEFF_LINES[moment]
@@ -175,7 +212,7 @@ static func ids_for_panel(panel: Dictionary, count: int) -> Array:
 			return ["narr_register_no_page"]
 		"juniper_house_reply":
 			var g := LoreText.JUNE_REPLIES.find(text)
-			return ["june_reply_%d" % g] if g >= 0 and _by_id_has("june_reply_%d" % g) else []
+			return takes("june_reply_%d" % g) if g >= 0 else []
 	return []
 
 

@@ -9,9 +9,9 @@ Every line a character says, with the file name the game looks for. Written by `
 3. Save it under the exact name in the File column, inside `godot_project/assets/audio/voice/`. `.ogg` is best; `.wav` and `.mp3` work too.
 4. Press F5. The game plays your file in place of the placeholder voice. Lines you haven't recorded keep the placeholder (Settings > Spoken lines: With placeholders), or stay silent (Recorded only).
 
-The words are always on screen as well, so a missing file never breaks anything. Total: 94 lines.
+The words are always on screen as well, so a missing file never breaks anything. Total: 97 lines.
 
-## Jeff (29 lines)
+## Jeff (31 lines)
 
 Jeff Morrow, 36, a rates-office clerk on his first mountain. Polite to a fault, nervous, funny; apologises to rocks. Talks to Kevin, his chalk bag.
 
@@ -46,6 +46,8 @@ Jeff Morrow, 36, a rates-office clerk on his first mountain. Polite to a fault, 
 | `jeff/jeff_morning_mags.ogg` | Waking on the inn's doorstep after a fall, after the narration | Morning, Mags. |
 | `jeff/jeff_reads_page_0.ogg` | Summit: Jeff reads the opening line of June's page before her voice takes over | 1966. J. Morrow. Not bad. Next time, harder. |
 | `jeff/jeff_reads_page_8.ogg` | Summit: Jeff reads the opening line of June's page before her voice takes over | 1990. Jeffrey. |
+| `jeff/jeff_reply_8.ogg` | Juniper House, after Jeff reads her grade 8 page | Mostly 'here to fetch her'. |
+| `jeff/jeff_fall_act2_01.ogg` | End screen after a fall in Act 2 | Seracs. |
 
 ## June (17 lines)
 
@@ -64,12 +66,20 @@ Nana June Morrow. Her pages are her own words as she wrote them, from 1966 (youn
 | `june/june_page_8_1990.ogg` | Her register page for grade 8, 1990 | 1990. Jeffrey. You're reading this, so I've forgotten. My mum forgot everything in the end, and I always knew I would too. So I made a deal with the old thing. It keeps everything that's ever been climbed on it: that's what the tally is. I asked it to keep mine, and when they started to go, to bring them up here and hold them till you came to fetch them. It agreed, on its usual terms. Harder every time. It's a fair old mountain. It isn't kind. I didn't climb for the summit, love. I climbed because every time I came down, somebody was waiting with the kettle on. First Arty. Then your mum. Now you. You're four days old with a face like a cross potato, and you're the reason I don't need to come up here any more. So take me down. Put the kettle on. And then, if you want, come back up and write your own. Not bad, Jeffrey. Not bad at all. |
 | `june/june_reply_0.ogg` | Juniper House, after Jeff reads her grade 0 page | Cheese and pickle. That's Old Tally, isn't it. I climbed that. Not bad. Next time, harder. |
 | `june/june_reply_1.ogg` | Juniper House, after Jeff reads her grade 1 page | Don't think, Jeffrey. Hum. |
-| `june/june_reply_3.ogg` | Juniper House, after Jeff reads her grade 3 page | She never told me she climbed it with me in mind. |
 | `june/june_reply_4.ogg` | Juniper House, after Jeff reads her grade 4 page | A slip's not a fall. |
 | `june/june_reply_5.ogg` | Juniper House, after Jeff reads her grade 5 page | I didn't want that one back. I'm glad it's back. |
 | `june/june_reply_6.ogg` | Juniper House, after Jeff reads her grade 6 page | Have you been leaving them? The tins. |
 | `june/june_reply_7.ogg` | Juniper House, after Jeff reads her grade 7 page | The baby was you. Did you work that out? |
-| `june/june_reply_8.ogg` | Juniper House, after Jeff reads her grade 8 page | Did you sign it? What did you write? Mostly 'here to fetch her'. Go back and write a proper page. |
+| `june/june_reply_8.ogg` | Juniper House, after Jeff reads her grade 8 page | Did you sign it? What did you write? |
+| `june/june_reply_8_end.ogg` | Juniper House, after Jeff reads her grade 8 page | Go back and write a proper page. |
+
+## Lily (1 lines)
+
+Lily Morrow, Jeff's mum, in her fifties; grew up in Tallyford, now runs a dive shop in Perth. Quiet and moved, on the phone.
+
+| File | When | Line |
+| --- | --- | --- |
+| `lily/lily_reply_3.ogg` | Juniper House, after Jeff reads her grade 3 page | She never told me she climbed it with me in mind. |
 
 ## Mags (9 lines)
 
@@ -80,7 +90,7 @@ Mags, landlady of the Sent-Down Inn. Dry, warm, unflappable; tea solves everythi
 | `mags/mags_fall_act1_01.ogg` | End screen after a fall in Act 1 | Morning. Everyone's first time on the Buttress goes like that. Tea's on. |
 | `mags/mags_fall_act1_02.ogg` | End screen after a fall in Act 1 | Loose rock? Have an answer for it before it gets there, love. |
 | `mags/mags_fall_act1_03.ogg` | End screen after a fall in Act 1 | Don't name anything up there. You'll get attached. |
-| `mags/mags_fall_act2_01.ogg` | End screen after a fall in Act 2 | Seracs? Seracs. |
+| `mags/mags_fall_act2_01.ogg` | End screen after a fall in Act 2 | Seracs? |
 | `mags/mags_fall_act2_02.ogg` | End screen after a fall in Act 2 | Answer the Icefall as it comes, calmly. Arthur's words, not mine. |
 | `mags/mags_fall_act2_03.ogg` | End screen after a fall in Act 2 | The glacier lies. Always has. Drink your tea. |
 | `mags/mags_fall_act3_01.ogg` | End screen after a fall in Act 3 | So close you could see the register. Get some sleep. |
