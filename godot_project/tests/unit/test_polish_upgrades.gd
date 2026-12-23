@@ -194,3 +194,10 @@ func test_voices_off_says_nothing() -> void:
 	assert_true(d.can_say("jeff_perfect_01"), "recorded-only plays a line that has a recording")
 	GameSettings.voices = old
 	d.free()
+
+
+func test_end_of_climb_banner_stays_below_the_top_bar() -> void:
+	var screen := Vector2(1280, 720)
+	assert_eq(ExpeditionHUD.banner_at(Vector2(640, 20), screen).y, ExpeditionHUD.BANNER_MIN_Y, "a climber at the top of the screen")
+	assert_eq(ExpeditionHUD.banner_at(Vector2(640, 400), screen), Vector2(640, 400), "left alone mid-screen")
+	assert_eq(ExpeditionHUD.banner_at(Vector2(1270, 400), screen).x, 980.0, "kept inside the screen")
