@@ -1,81 +1,89 @@
 class_name SettingsPanel
 extends MenuPanel
-## Settings: music volume, sound-effect volume, brightness with a test
-## picture, Graphics (Low, Medium, High: how much lighting and weather
-## is drawn, see GraphicsQuality), Display (Windowed, Borderless,
-## Fullscreen; F11 also toggles fullscreen) and Resolution (the window size,
-## greyed while the game fills the screen) and Card tooltips (on or off).
-## Changes apply at once and save
-## when the panel closes.
+## Settings, in two columns (polish item 4, 23 Dec 2026).
+##
+## Left, Sound: Master, Music, Sound effects, Ambience and Voices volume.
+## Left, Comfort: Text size (hints, tooltips and story text grow), Screen
+## shake on or off, Reduce flashes, Card tooltips.
+## Right, Picture: Brightness with its test picture, Graphics (Low, Medium,
+## High, see GraphicsQuality), Display (Windowed, Borderless, Fullscreen;
+## F11 also toggles fullscreen) and Resolution (the window size, greyed
+## while the game fills the screen).
+## Named choices are ◀ ▶ pickers; volumes and brightness are sliders.
+## Changes apply at once and save when the panel closes.
 ##
 ## Keys: ↑ ↓ choose a row, ← → change it, Enter on a button, Esc closes.
 
+var master: SettingSlider
 var music: SettingSlider
 var sfx: SettingSlider
+var ambience: SettingSlider
+var voices: SettingSlider
+var text_size: SettingSlider
+var shake: SettingSlider
+var flashes: SettingSlider
+var tips: SettingSlider
 var brightness: SettingSlider
 var graphics: SettingSlider
 var display: SettingSlider
 var resolution: SettingSlider
-var tips: SettingSlider
 var test: BrightnessTest
 var reset_button: MenuPlaque
 var back_button: MenuPlaque
 var _hint: Label
+var _headings: Array[Label] = []
 var _rows: Array = []
 var _focus: int = 0
+
+const COL_W := 500.0
+const ROW_STEP := 48.0
 
 
 func _build() -> void:
 	kicker = "OPTIONS"
 	title = "SETTINGS"
-	panel_size = Vector2(600, 690)
+	panel_size = Vector2(1120, 690)
+	for t in ["SOUND", "COMFORT", "PICTURE"]:
+		_headings.append(UIStyle.label(body, t, 13, UIStyle.GOLD, UIStyle.body_heavy(), 0))
+	master = _slider("Master volume", UIStyle.SANDSTONE)
+	master.value_changed.connect(func(v: float) -> void: GameSettings.set_master(v))
 	music = _slider("Music", UIStyle.SANDSTONE)
 	music.value_changed.connect(func(v: float) -> void: GameSettings.set_music(v))
 	sfx = _slider("Sound effects", UIStyle.BURNT)
 	sfx.value_changed.connect(func(v: float) -> void:
 		GameSettings.set_sfx(v))
+	ambience = _slider("Ambience", UIStyle.COOL)
+	ambience.value_changed.connect(func(v: float) -> void: GameSettings.set_ambience(v))
+	voices = _slider("Voices", UIStyle.GOLD)
+	voices.value_changed.connect(func(v: float) -> void: GameSettings.set_voice(v))
+	text_size = _picker("Text size", GameSettings.TEXT_SIZE_NAMES.size(), func(v: float) -> String: return GameSettings.TEXT_SIZE_NAMES[clampi(roundi(v), 0, GameSettings.TEXT_SIZE_NAMES.size() - 1)])
+	text_size.value_changed.connect(func(v: float) -> void:
+		GameSettings.set_text_size(roundi(v))
+		_hint.add_theme_font_size_override("font_size", roundi(14 * UIStyle.text_scale())))
+	shake = _picker("Screen shake", 2, func(v: float) -> String: return "On" if roundi(v) == 1 else "Off")
+	shake.value_changed.connect(func(v: float) -> void: GameSettings.set_screen_shake(roundi(v) == 1))
+	flashes = _picker("Reduce flashes", 2, func(v: float) -> String: return "On" if roundi(v) == 1 else "Off")
+	flashes.value_changed.connect(func(v: float) -> void: GameSettings.set_reduce_flashes(roundi(v) == 1))
+	tips = _picker("Card tooltips", 2, func(v: float) -> String: return "On" if roundi(v) == 1 else "Off")
+	tips.value_changed.connect(func(v: float) -> void: GameSettings.set_card_tips(roundi(v) == 1))
 	brightness = _slider("Brightness", UIStyle.GOLD)
 	brightness.min_value = GameSettings.BRIGHTNESS_MIN
 	brightness.max_value = GameSettings.BRIGHTNESS_MAX
 	brightness.formatter = func(v: float) -> String: return GameSettings.percent(v)
 	brightness.value_changed.connect(func(v: float) -> void: GameSettings.set_brightness(v))
-	graphics = _slider("Graphics", UIStyle.SANDSTONE)
-	graphics.min_value = 0.0
-	graphics.max_value = GraphicsQuality.NAMES.size() - 1
-	graphics.step = 1.0
-	graphics.whole_steps = true
-	graphics.formatter = func(v: float) -> String: return GraphicsQuality.level_name(roundi(v))
+	graphics = _picker("Graphics", GraphicsQuality.NAMES.size(), func(v: float) -> String: return GraphicsQuality.level_name(roundi(v)))
 	graphics.value_changed.connect(func(v: float) -> void: GameSettings.set_graphics(roundi(v)))
-	display = _slider("Display", UIStyle.SANDSTONE)
-	display.min_value = 0.0
-	display.max_value = GameSettings.DISPLAY_NAMES.size() - 1
-	display.step = 1.0
-	display.whole_steps = true
-	display.value_width = 130.0
-	display.formatter = func(v: float) -> String: return GameSettings.display_name(roundi(v))
+	display = _picker("Display", GameSettings.DISPLAY_NAMES.size(), func(v: float) -> String: return GameSettings.display_name(roundi(v)))
 	display.value_changed.connect(func(v: float) -> void:
 		GameSettings.set_display(roundi(v))
 		_sync_resolution())
-	resolution = _slider("Resolution", UIStyle.SANDSTONE)
-	resolution.min_value = 0.0
-	resolution.step = 1.0
-	resolution.whole_steps = true
-	resolution.value_width = 130.0
-	resolution.formatter = func(_v: float) -> String: return GameSettings.resolution_label()
+	resolution = _picker("Resolution", 1, func(_v: float) -> String: return GameSettings.resolution_label())
 	resolution.value_changed.connect(func(v: float) -> void:
 		var list := GameSettings.resolutions()
 		GameSettings.set_resolution(list[clampi(roundi(v), 0, list.size() - 1)]))
-	tips = _slider("Card tooltips", UIStyle.GOLD)
-	tips.min_value = 0.0
-	tips.max_value = 1.0
-	tips.step = 1.0
-	tips.whole_steps = true
-	tips.value_width = 130.0
-	tips.formatter = func(v: float) -> String: return "On" if roundi(v) == 1 else "Off"
-	tips.value_changed.connect(func(v: float) -> void: GameSettings.set_card_tips(roundi(v) == 1))
 	test = BrightnessTest.new()
 	body.add_child(test)
-	_hint = UIStyle.label(body, "Brightness test: raise or lower it until the middle mountain is just visible and the left one is hidden.", 14, UIStyle.CREAM_DIM, UIStyle.body_bold(), 0, 540)
+	_hint = UIStyle.label(body, "Brightness test: raise or lower it until the middle mountain is just visible and the left one is hidden.", 14, UIStyle.CREAM_DIM, UIStyle.body_bold(), 0, COL_W)
 	reset_button = MenuPlaque.new()
 	reset_button.text = "DEFAULTS"
 	reset_button.pressed.connect(_reset)
@@ -85,7 +93,7 @@ func _build() -> void:
 	back_button.primary = true
 	back_button.pressed.connect(close)
 	body.add_child(back_button)
-	_rows = [music, sfx, brightness, graphics, display, resolution, tips, reset_button, back_button]
+	_rows = [master, music, sfx, ambience, voices, text_size, shake, flashes, tips, brightness, graphics, display, resolution, reset_button, back_button]
 	for i in _rows.size():
 		var idx := i
 		_rows[i].hovered.connect(func() -> void: _set_focus(idx))
@@ -99,27 +107,49 @@ func _slider(text: String, color: Color) -> SettingSlider:
 	return s
 
 
+## A row of named choices: [param count] steps, shown by [param fmt].
+func _picker(text: String, count: int, fmt: Callable) -> SettingSlider:
+	var s := _slider(text, UIStyle.SANDSTONE)
+	s.picker = true
+	s.min_value = 0.0
+	s.max_value = maxf(1.0, count - 1)
+	s.step = 1.0
+	s.whole_steps = true
+	s.formatter = fmt
+	return s
+
+
 func _layout_body() -> void:
 	if music == null:
 		return
-	var y := content_top() + 6.0
-	for s in [music, sfx, brightness]:
-		s.position = Vector2(30, y)
-		s.size = Vector2(panel_size.x - 60, 44)
-		y += 50.0
-	# Graphics sits under the brightness test, away from the sound rows.
-	graphics.size = Vector2(panel_size.x - 60, 44)
-	test.position = Vector2(30, y + 8)
-	test.size = Vector2(panel_size.x - 60, 92)
-	_hint.position = Vector2(30, y + 108)
-	_hint.size = Vector2(panel_size.x - 60, 40)
-	graphics.position = Vector2(30, y + 152)
-	display.size = Vector2(panel_size.x - 60, 44)
-	display.position = Vector2(30, y + 202)
-	resolution.size = Vector2(panel_size.x - 60, 44)
-	resolution.position = Vector2(30, y + 252)
-	tips.size = Vector2(panel_size.x - 60, 44)
-	tips.position = Vector2(30, y + 302)
+	var top := content_top() + 2.0
+	var lx := 30.0
+	var rx := panel_size.x - 30.0 - COL_W
+	var y := top
+	_headings[0].position = Vector2(lx, y)
+	y += 24.0
+	for s in [master, music, sfx, ambience, voices]:
+		_place(s, lx, y)
+		y += ROW_STEP
+	y += 6.0
+	_headings[1].position = Vector2(lx, y)
+	y += 24.0
+	for s in [text_size, shake, flashes, tips]:
+		_place(s, lx, y)
+		y += ROW_STEP
+	y = top
+	_headings[2].position = Vector2(rx, y)
+	y += 24.0
+	_place(brightness, rx, y)
+	y += ROW_STEP + 4.0
+	test.position = Vector2(rx, y)
+	test.size = Vector2(COL_W, 92)
+	_hint.position = Vector2(rx, y + 98)
+	_hint.size = Vector2(COL_W, 40)
+	y += 150.0
+	for s in [graphics, display, resolution]:
+		_place(s, rx, y)
+		y += ROW_STEP
 	var by := panel_size.y - 74.0
 	reset_button.size = Vector2(220, 50)
 	back_button.size = Vector2(220, 50)
@@ -127,15 +157,14 @@ func _layout_body() -> void:
 	back_button.position = Vector2(panel_size.x * 0.5 + 10, by)
 
 
+func _place(s: SettingSlider, x: float, y: float) -> void:
+	s.position = Vector2(x, y)
+	s.size = Vector2(COL_W, 44)
+
+
 func open() -> void:
 	GameSettings.ensure_loaded()
-	music.value = GameSettings.music_volume
-	sfx.value = GameSettings.sfx_volume
-	brightness.value = GameSettings.brightness
-	graphics.value = GameSettings.graphics
-	display.value = GameSettings.display
-	tips.value = 1.0 if GameSettings.card_tips else 0.0
-	_sync_resolution()
+	_read_values()
 	super.open()
 	_set_focus(0)
 
@@ -148,12 +177,23 @@ func close() -> void:
 
 func _reset() -> void:
 	GameSettings.reset_to_defaults()
+	_read_values()
+
+
+## Every row from GameSettings.
+func _read_values() -> void:
+	master.value = GameSettings.master_volume
 	music.value = GameSettings.music_volume
 	sfx.value = GameSettings.sfx_volume
+	ambience.value = GameSettings.ambience_volume
+	voices.value = GameSettings.voice_volume
+	text_size.value = GameSettings.text_size
+	shake.value = 1.0 if GameSettings.screen_shake else 0.0
+	flashes.value = 1.0 if GameSettings.reduce_flashes else 0.0
+	tips.value = 1.0 if GameSettings.card_tips else 0.0
 	brightness.value = GameSettings.brightness
 	graphics.value = GameSettings.graphics
 	display.value = GameSettings.display
-	tips.value = 1.0 if GameSettings.card_tips else 0.0
 	_sync_resolution()
 
 

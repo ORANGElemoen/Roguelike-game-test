@@ -63,7 +63,7 @@ func _ready() -> void:
 	profile_button.subtitle = "Profile 1"
 	settings_button = _button("SETTINGS", settings_requested)
 	quit_button = _button("QUIT", quit_requested)
-	_hint = UIStyle.label(self, "↑ ↓ choose   ·   Enter select", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_hint = UIStyle.label(self, "↑ ↓ choose   ·   Enter select", UIStyle.hint_size(), UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	resized.connect(_layout)
 	_layout()
 	_set_focus(0)

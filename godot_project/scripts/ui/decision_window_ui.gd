@@ -546,9 +546,10 @@ func _draw() -> void:
 	# Hint under the hand.
 	var hint := "Drag a card onto the climb, or click it or press its key, then Enter  ·  Esc cancels"
 	var hf := UIStyle.body_bold()
-	var hwid := hf.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	draw_string_outline(hf, Vector2(w * 0.5 - hwid * 0.5, h - 2), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8))
-	draw_string(hf, Vector2(w * 0.5 - hwid * 0.5, h - 2), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.CREAM_DIM)
+	var hs := UIStyle.hint_size()
+	var hwid := hf.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
+	draw_string_outline(hf, Vector2(w * 0.5 - hwid * 0.5, h - 2), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, 4, Color(0, 0, 0, 0.8))
+	draw_string(hf, Vector2(w * 0.5 - hwid * 0.5, h - 2), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, UIStyle.CREAM_DIM)
 
 
 # ---- Drag to play -------------------------------------------------------------------

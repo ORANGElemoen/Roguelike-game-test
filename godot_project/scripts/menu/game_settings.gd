@@ -13,6 +13,13 @@ extends RefCounted
 const PATH := "user://settings.cfg"
 const MUSIC_BUS := &"Music"
 const SFX_BUS := &"SFX"
+const AMBIENCE_BUS := &"Ambience"
+const VOICE_BUS := &"Voice"
+const MASTER_BUS := &"Master"
+## Text size steps (Settings): how much the small text grows (hints,
+## tooltips, story text).
+const TEXT_SIZE_NAMES: Array[String] = ["Normal", "Large", "Larger"]
+const TEXT_SCALES: Array[float] = [1.0, 1.15, 1.3]
 const BRIGHTNESS_MIN := 0.6
 const BRIGHTNESS_MAX := 1.6
 
@@ -31,8 +38,17 @@ const DEFAULT_RESOLUTION := Vector2i(1280, 720)
 ## Emitted after any setting changes (the brightness layer listens).
 static var on_changed := Callable()
 
+static var master_volume: float = 1.0
 static var music_volume: float = 0.7
 static var sfx_volume: float = 0.8
+static var ambience_volume: float = 0.8
+static var voice_volume: float = 0.9
+## Index into TEXT_SCALES.
+static var text_size: int = 0
+## Camera shake on slips and falls (FollowCamera.shake).
+static var screen_shake: bool = true
+## Softer flashes and glows (card flashes, combo flashes).
+static var reduce_flashes: bool = false
 static var brightness: float = 1.0
 ## GraphicsQuality.Level: Low, Medium or High.
 static var graphics: int = GraphicsQuality.DEFAULT
@@ -55,8 +71,14 @@ static func load_settings() -> void:
 	if cfg.load(path) != OK:
 		apply()
 		return
+	master_volume = clampf(float(cfg.get_value("audio", "master", master_volume)), 0.0, 1.0)
 	music_volume = clampf(float(cfg.get_value("audio", "music", music_volume)), 0.0, 1.0)
 	sfx_volume = clampf(float(cfg.get_value("audio", "sfx", sfx_volume)), 0.0, 1.0)
+	ambience_volume = clampf(float(cfg.get_value("audio", "ambience", ambience_volume)), 0.0, 1.0)
+	voice_volume = clampf(float(cfg.get_value("audio", "voice", voice_volume)), 0.0, 1.0)
+	text_size = clampi(int(cfg.get_value("ui", "text_size", text_size)), 0, TEXT_SCALES.size() - 1)
+	screen_shake = bool(cfg.get_value("ui", "screen_shake", screen_shake))
+	reduce_flashes = bool(cfg.get_value("ui", "reduce_flashes", reduce_flashes))
 	brightness = clampf(float(cfg.get_value("video", "brightness", brightness)), BRIGHTNESS_MIN, BRIGHTNESS_MAX)
 	graphics = clampi(int(cfg.get_value("video", "graphics", graphics)), 0, GraphicsQuality.NAMES.size() - 1)
 	display = clampi(int(cfg.get_value("video", "display", display)), 0, DISPLAY_NAMES.size() - 1)
@@ -73,8 +95,14 @@ static func ensure_loaded() -> void:
 
 static func save_settings() -> void:
 	var cfg := ConfigFile.new()
+	cfg.set_value("audio", "master", master_volume)
 	cfg.set_value("audio", "music", music_volume)
 	cfg.set_value("audio", "sfx", sfx_volume)
+	cfg.set_value("audio", "ambience", ambience_volume)
+	cfg.set_value("audio", "voice", voice_volume)
+	cfg.set_value("ui", "text_size", text_size)
+	cfg.set_value("ui", "screen_shake", screen_shake)
+	cfg.set_value("ui", "reduce_flashes", reduce_flashes)
 	cfg.set_value("video", "brightness", brightness)
 	cfg.set_value("video", "graphics", graphics)
 	cfg.set_value("video", "display", display)
@@ -85,8 +113,14 @@ static func save_settings() -> void:
 
 
 static func reset_to_defaults() -> void:
+	master_volume = 1.0
 	music_volume = 0.7
 	sfx_volume = 0.8
+	ambience_volume = 0.8
+	voice_volume = 0.9
+	text_size = 0
+	screen_shake = true
+	reduce_flashes = false
 	brightness = 1.0
 	graphics = GraphicsQuality.DEFAULT
 	display = Display.WINDOWED
@@ -104,6 +138,41 @@ static func set_music(v: float) -> void:
 static func set_sfx(v: float) -> void:
 	sfx_volume = clampf(v, 0.0, 1.0)
 	apply()
+
+
+static func set_master(v: float) -> void:
+	master_volume = clampf(v, 0.0, 1.0)
+	apply()
+
+
+static func set_ambience(v: float) -> void:
+	ambience_volume = clampf(v, 0.0, 1.0)
+	apply()
+
+
+static func set_voice(v: float) -> void:
+	voice_volume = clampf(v, 0.0, 1.0)
+	apply()
+
+
+static func set_text_size(i: int) -> void:
+	text_size = clampi(i, 0, TEXT_SCALES.size() - 1)
+	apply()
+
+
+static func set_screen_shake(on: bool) -> void:
+	screen_shake = on
+	apply()
+
+
+static func set_reduce_flashes(on: bool) -> void:
+	reduce_flashes = on
+	apply()
+
+
+## How much small text grows (1.0, 1.15 or 1.3).
+static func text_scale() -> float:
+	return TEXT_SCALES[clampi(text_size, 0, TEXT_SCALES.size() - 1)]
 
 
 static func set_brightness(v: float) -> void:
@@ -213,8 +282,11 @@ static func screen_size() -> Vector2i:
 ## Pushes the values to the audio buses and tells listeners.
 static func apply() -> void:
 	AudioManager.ensure_buses()
+	_set_master(master_volume)
 	_set_bus(MUSIC_BUS, music_volume)
 	_set_bus(SFX_BUS, sfx_volume)
+	_set_bus(AMBIENCE_BUS, ambience_volume)
+	_set_bus(VOICE_BUS, voice_volume)
 	_apply_graphics()
 	_apply_window()
 	if on_changed.is_valid():
@@ -277,6 +349,15 @@ static func _can_change_window() -> bool:
 
 static func _set_bus(bus: StringName, volume: float) -> void:
 	var i := AudioServer.get_bus_index(bus)
+	if i < 0:
+		return
+	AudioServer.set_bus_mute(i, volume <= 0.001)
+	AudioServer.set_bus_volume_db(i, volume_to_db(volume))
+
+
+## The Master bus: full volume is 0 dB, as Godot starts it.
+static func _set_master(volume: float) -> void:
+	var i := AudioServer.get_bus_index(MASTER_BUS)
 	if i < 0:
 		return
 	AudioServer.set_bus_mute(i, volume <= 0.001)

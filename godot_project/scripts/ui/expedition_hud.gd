@@ -100,7 +100,7 @@ func _ready() -> void:
 	feedback = FeedbackLayer.new()
 	root.add_child(feedback)
 
-	_hint = UIStyle.label(root, "", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_hint = UIStyle.label(root, "", UIStyle.hint_size(), UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_toast = UIStyle.label(root, "", 18, UIStyle.CREAM, UIStyle.body_heavy(), 6)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.modulate.a = 0.0

@@ -164,11 +164,12 @@ func _layout() -> void:
 			heading_w = pw - (48.0 + PAGE_VIGNETTE_SIZE.x + 80.0) * k
 		_page_heading.position = _picture.position + Vector2(48, 40) * k
 		_page_heading.size = Vector2(heading_w, 20 * k)
-		_page_heading.add_theme_font_size_override("font_size", int(15 * k))
+		var ts := UIStyle.text_scale()
+		_page_heading.add_theme_font_size_override("font_size", int(15 * k * ts))
 		_page_text.position = _picture.position + Vector2(48 * k, top)
 		_page_text.size = Vector2(pw - 96 * k, ph - top - 36 * k)
 		_page_text.custom_minimum_size.x = pw - 96 * k
-		var fs := 16
+		var fs := roundi(16 * ts)
 		var w := pw - 96 * k
 		while fs > 11 and UIStyle.text_height(_page_text.text, UIStyle.body_bold(), int(fs * k), w) > ph - top - 46 * k:
 			fs -= 1
@@ -182,7 +183,7 @@ func _layout() -> void:
 		_caption.position = Vector2((size.x - pw) * 0.5, top + ph + 18.0 * k)
 		_caption.size = Vector2(pw, 110.0 * k)
 		_caption.custom_minimum_size.x = pw
-		_caption.add_theme_font_size_override("font_size", int(18 * k))
+		_caption.add_theme_font_size_override("font_size", int(18 * k * UIStyle.text_scale()))
 	_hint.position = Vector2(0, size.y - 34.0 * k)
 	_hint.size = Vector2(size.x, 20)
 	_picture.queue_redraw()

@@ -162,7 +162,7 @@ func _build() -> void:
 	_next.key_text = "Enter"
 	_next.pressed.connect(close)
 	add_child(_next)
-	_hint = UIStyle.label(self, _hint_text(), 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_hint = UIStyle.label(self, _hint_text(), UIStyle.hint_size(), UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_choice = DuplicateChoice.new()
 	add_child(_choice)

@@ -35,6 +35,8 @@ func _target_position() -> Vector3:
 
 ## A short, small shake (slips and falls). Presentation only.
 func shake(amount: float = 0.12) -> void:
+	if not GameSettings.screen_shake:
+		return
 	_shake = maxf(_shake, amount)
 
 

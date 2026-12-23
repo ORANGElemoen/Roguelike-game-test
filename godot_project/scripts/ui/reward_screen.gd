@@ -147,7 +147,7 @@ func _build() -> void:
 	_taking.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_confirm.pressed.connect(_confirm_selected)
 	add_child(_confirm)
-	_hint = UIStyle.label(self, _hint_text(), 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_hint = UIStyle.label(self, _hint_text(), UIStyle.hint_size(), UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_choice = DuplicateChoice.new()
 	add_child(_choice)

@@ -30,6 +30,9 @@ var disabled: bool = false:
 		queue_redraw()
 ## Room for the value on the right (wider for "1920 × 1080").
 var value_width: float = VALUE_W
+## A row of named choices (Display, Graphics, On/Off): drawn as ◀ value ▶
+## instead of a track, and a click on either half steps once.
+var picker: bool = false
 var _dragging: bool = false
 
 const LABEL_W := 170.0
@@ -58,6 +61,9 @@ func _draw() -> void:
 		draw_style_box(UIStyle.box(Color(1, 0.85, 0.6, 0.07), 6), Rect2(Vector2(-10, 0), size + Vector2(20, 0)))
 		UIStyle.draw_diamond(self, Vector2(-2, size.y * 0.5), 4.0, UIStyle.GOLD)
 	draw_string(UIStyle.body_heavy(), Vector2(10, size.y * 0.5 + 6), label_text, HORIZONTAL_ALIGNMENT_LEFT, LABEL_W - 14, 17, UIStyle.CREAM if focused else UIStyle.CREAM_DIM.lightened(0.1))
+	if picker:
+		_draw_picker()
+		return
 	var t := _track()
 	draw_style_box(UIStyle.box(UIStyle.INK, 6), t.grow(2))
 	draw_style_box(UIStyle.box(UIStyle.CHARCOAL_3, 5), t)
@@ -76,8 +82,33 @@ func _draw() -> void:
 	draw_string(UIStyle.body_heavy(), Vector2(size.x - vw, size.y * 0.5 + 6), vt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UIStyle.GOLD if focused else UIStyle.CREAM)
 
 
+## ◀ value ▶ across the track and value area; arrows fade at the ends.
+func _draw_picker() -> void:
+	var r := Rect2(LABEL_W, size.y * 0.5 - 15, size.x - LABEL_W, 30)
+	draw_style_box(UIStyle.box(UIStyle.CHARCOAL_3, 6, UIStyle.INK, 2), r)
+	var cy := r.get_center().y
+	var col := UIStyle.GOLD if focused else UIStyle.CREAM_DIM
+	var can_left := value > min_value + 0.001
+	var can_right := value < max_value - 0.001
+	_arrow(Vector2(r.position.x + 16, cy), -1, Color(col, 1.0 if can_left else 0.25))
+	_arrow(Vector2(r.end.x - 16, cy), 1, Color(col, 1.0 if can_right else 0.25))
+	var vt: String = formatter.call(value)
+	UIStyle.draw_text_centered(self, UIStyle.body_heavy(), Vector2(r.get_center().x, cy + 6), vt, 17, UIStyle.GOLD if focused else UIStyle.CREAM)
+
+
+func _arrow(c: Vector2, dir: int, col: Color) -> void:
+	var s := 6.0
+	draw_colored_polygon(PackedVector2Array([c + Vector2(s * dir, 0), c + Vector2(-s * dir, -s), c + Vector2(-s * dir, s)]), col)
+
+
 func _gui_input(event: InputEvent) -> void:
 	if disabled:
+		return
+	if picker:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			if event.position.x >= LABEL_W:
+				nudge(-1 if event.position.x < LABEL_W + (size.x - LABEL_W) * 0.5 else 1)
+			accept_event()
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_dragging = event.pressed
