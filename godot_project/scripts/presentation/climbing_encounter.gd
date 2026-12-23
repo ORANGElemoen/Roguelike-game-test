@@ -154,8 +154,8 @@ func _ready() -> void:
 		if act != null:
 			RouteStage.apply_look(self, act)
 	SceneryStage.dress(self, act, summit_climb)
-	# A soft rim of light so Jeff stands out from the wall in every act.
-	ClimberRim.apply(presenter.climber_root, _act_index())
+	# A thin dark outline so Jeff stands out from the wall in every act.
+	ClimberOutline.apply(presenter.climber_root, _act_index())
 	# Hands and feet hold the rock's real surface.
 	var walls := RouteStage.wall_tiles($Terrain, presenter.path, true)
 	var path_xf := presenter.path.global_transform

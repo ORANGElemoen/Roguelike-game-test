@@ -5,15 +5,15 @@ extends "res://tests/test_case.gd"
 
 # ---- 2. Jeff easier to see ---------------------------------------------------------
 
-func test_climber_rim_lights_every_mesh_of_the_climber() -> void:
+func test_climber_outline_covers_every_mesh_of_the_climber() -> void:
 	var scene: PackedScene = load("res://assets/characters/climber_placeholder.glb")
 	var climber := scene.instantiate()
 	var meshes := _count_meshes(climber)
 	assert_true(meshes > 0, "the climber has meshes")
-	assert_eq(ClimberRim.apply(climber, 2), meshes, "every mesh gets the rim")
+	assert_eq(ClimberOutline.apply(climber, 2), meshes, "every mesh gets the outline")
 	var m: Material = _first_mesh(climber).material_overlay
-	assert_true(m is ShaderMaterial, "the rim is an overlay")
-	assert_true(float((m as ShaderMaterial).get_shader_parameter("rim_strength")) > float(ClimberRim.ACT_RIMS[0][1]), "Act III's rim is stronger than Act I's")
+	assert_true(m is ShaderMaterial, "the outline is an overlay")
+	assert_true(float((m as ShaderMaterial).get_shader_parameter("width")) > ClimberOutline.ACT_WIDTHS[0], "Act III's outline is a little wider than Act I's")
 	climber.free()
 
 
