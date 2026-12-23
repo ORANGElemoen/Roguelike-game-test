@@ -9,7 +9,7 @@ Every line a character says, with the file name the game looks for. Written by `
 3. Save it under the exact name in the File column, inside `godot_project/assets/audio/voice/`. `.ogg` is best; `.wav` and `.mp3` work too.
 4. Press F5. The game plays your file in place of the placeholder voice. Lines you haven't recorded keep the placeholder (Settings > Spoken lines: With placeholders), or stay silent (Recorded only).
 
-The words are always on screen as well, so a missing file never breaks anything. Total: 94 lines.
+The words are always on screen as well, so a missing file never breaks anything. Total: 95 lines.
 
 ## Jeff (29 lines)
 
@@ -145,7 +145,7 @@ Kasia, leader of the sponsored Apex expedition. Confident, camera-ready, competi
 | `kasia/kasia_greet_02.ogg` | Greeting at their event | The accountant! We've got a bet on you. I said summit. |
 | `kasia/kasia_greet_03.ogg` | Greeting at their event | Drone's down, sponsor's furious, and you look like you need a map. |
 
-## Narrator (9 lines)
+## Narrator (10 lines)
 
 The storyteller between scenes. Warm and unhurried, like reading aloud by a fire. Optional: the game shows the words either way.
 
@@ -160,3 +160,4 @@ The storyteller between scenes. Warm and unhurried, like reading aloud by a fire
 | `narrator/narr_register_again.ogg` | Later summits, at the register | The red tin box, the iron stake, the old notebook. Jeff turns to the next blank page and waits. Slowly, a line of faded ink comes up through the paper. |
 | `narrator/narr_register_no_page.ogg` | A summit with no new page | Jeff signs the register under Nana's name. No new page comes up today. The next one is a grade harder, the way she climbed it. |
 | `narrator/narr_reading.ogg` | Juniper House, before the reading | The next afternoon, at Juniper House, Jeff reads the page to Nana June with the window open and the mountain filling it. |
+| `narrator/narr_ending.ogg` | After the last page (Grade 8): Jeff goes to write his own page | The next morning, Jeff walks into the Sent-Down Inn in boots that are no longer new and asks Mags whether the mountain moved in the night. "It always moves," says Mags. On the tally board, beside his name, in the mountain's own chalk, there is a new mark: a little sprig of juniper. Jeff winds the watch, shoulders his pack and goes to write his own page. The end of the beginning. |

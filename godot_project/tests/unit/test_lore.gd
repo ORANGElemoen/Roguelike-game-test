@@ -117,3 +117,12 @@ func test_june_reply_has_its_own_painting_slot() -> void:
 	assert_eq(panels[3].art_fallback, &"juniper_house_reading", "borrows Reading to Nana until painted")
 	assert_eq(LoreText.reply_panel(3), panels[3], "the register book uses the same panel")
 	assert_true(ArtSlots.texture(StoryScene.ART_FOLDER, StoryScene.art_names(panels[3])) != null, "a picture always shows")
+
+
+func test_the_last_page_ends_on_jeffs_own_page() -> void:
+	var panels := LoreText.summit_panels(8, true, false)
+	assert_eq(panels.size(), 5, "register, page, reading, reply, then the ending")
+	assert_eq(StringName(panels[4].art), &"ending_jeff_page")
+	assert_true(ArtSlots.texture("story", ["ending_jeff_page"]) != null, "Jeff's end page painting is saved")
+	assert_eq(VoiceLines.ids_for_panel(panels[4], 5), ["narr_ending"])
+	assert_eq(LoreText.summit_panels(7, true, false).size(), 4, "earlier grades stop at June's reply")
