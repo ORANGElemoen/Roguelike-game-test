@@ -133,11 +133,13 @@ Built 22 December 2026 by `blender_source/props/build_lore_kit.py` from the lore
 
 Checked by the flow test `every_prop_stands_on_the_ground` (the register on the summit climb, the tents in Act III, nothing clipping them, the inn clear of the climber and the base camp badge) and by `scripts/debug/lore_capture.gd`.
 
-## Still to come: Jeff and Gerald
+## Jeff and Gerald (23 December 2026)
 
-Both need Forge turnaround sheets in the repo before modelling. Save them in `concept_art/characters/` (front, side and back views in one sheet is fine):
+Built from the Forge sheets in `concept_art/characters/` (`jeff_turnaround.png`, the `jeff_turnaround_31` pick; `jeff_head_neutral.png` and `jeff_head_joyful.png`; `gerald_sheet.png` and `gerald_standing.png`).
 
-- `concept_art/characters/jeff_turnaround_31.png` (the picked Jeff sheet)
-- `concept_art/characters/gerald_turnaround.png` (once the rerun is picked)
+| Model | File | Where it shows | Notes |
+| --- | --- | --- | --- |
+| Jeff | `assets/characters/climber_placeholder.glb` (same name), built by `build_climber_placeholder.py` | Every climb, the route map, the menu crag (re-rendered) and the How to play pictures (retaken) | The sheet's rust-orange jacket, brown cargo trousers, dark gaiters, tan gloves and canvas pack; the head studies' beard, moustache and teal helmet. He keeps the helmet and headlamp (Orange's pick), and the lens still uses `mat_lamp_glow`. Kevin the chalk bag on his left hip and June's brass watch on his left wrist. Same node names, joints and sizes, so the animation is unchanged |
+| Gerald | `assets/characters/gerald.glb`, built by `build_gerald.py` | By the base camp tent at the start of every Act I climb (`SceneryStage._gerald`) | Sitting up like a sentry with a stolen biscuit, turned a little towards the camera. Kept clear of Jeff's start, the tent, stove, rope, lanterns and the wall; ferns or shrubs that would poke into him are cleared |
 
-Jeff will replace `climber_placeholder.glb` with the same file name and node names, so the animations keep working.
+The flow test `every_prop_stands_on_the_ground` checks Gerald too: there in Act I (and on The Broken Ridge) only, standing on the ledge, clipping nothing and leaving Jeff room. Before and after pictures: `documentation/previews/jeff_gerald/`.

@@ -34,6 +34,11 @@ const CREST_CORNICE := "res://assets/environments/scenery/crest_cornice.glb"
 ## Lore props (Blender model plan, 22 Dec 2026; blender_source/props/build_lore_kit.py).
 const SUMMIT_REGISTER := "res://assets/props/summit_register.glb"
 const APEX_TENT := "res://assets/props/apex_tent.glb"
+## Gerald the marmot (blender_source/characters/build_gerald.py), by the
+## base camp tent at the start of Act I climbs.
+const GERALD := "res://assets/characters/gerald.glb"
+## Room Gerald keeps from where Jeff starts (m, flat distance).
+const GERALD_ROOM := 0.9
 ## Where the register stands from the spot where Jeff tops out: to his right
 ## (the camera's side, so it shows beside him, not behind him) and a step
 ## back from the lip. Tried in turn until one has ground under it.
@@ -170,6 +175,59 @@ static func dress(scene: Node3D, act: ActDefinition, summit: bool = false) -> vo
 		_summit_register(root, scene, probe)
 	elif id == &"summit_ridge":
 		_apex_camp(root, scene, probe)
+	elif id == &"lower_slopes":
+		_gerald(root, terrain, scene, probe)
+
+
+## Gerald the marmot sitting up by the base camp tent with a stolen biscuit
+## (LORE.md: he steals Jeff's lunch). Beside the tent, clear of Jeff's start,
+## the stove, the rope, the lanterns and the wall. Any fern or shrub that
+## would poke into him is cleared; the camp itself never moves.
+static func _gerald(root: Node3D, terrain: Node3D, scene: Node3D, probe: GroundProbe) -> Node3D:
+	var camp := terrain.get_node_or_null("BaseCamp")
+	if camp == null or not ResourceLoader.exists(GERALD):
+		return null
+	var tent: Node3D = null
+	for c in camp.get_children():
+		if (c as Node).scene_file_path.contains("camp_tent"):
+			tent = c
+	if tent == null:
+		return null
+	var path: Path3D = scene.get_node_or_null("ClimbPath")
+	var start: Vector3 = path.curve.get_point_position(0) if path and path.curve.point_count > 0 else Vector3.ZERO
+	var tb := GroundProbe.world_aabb(tent)
+	var model := Grounding.model_box(GERALD)
+	# The camp and its lanterns are what he must never touch.
+	var camp_boxes: Array[AABB] = []
+	for n in Grounding.marked_props(terrain):
+		if camp.is_ancestor_of(n) or n.name == "Lantern":
+			camp_boxes.append(GroundProbe.world_aabb(n))
+	# Spots round the tent, nearest its front corner on Jeff's side first.
+	var want := Vector3(tb.position.x - 0.25, 0.0, tb.end.z - 0.1)
+	var spots: Array[Vector3] = []
+	for dx in range(-8, 13):
+		for dz in range(-6, 7):
+			spots.append(Vector3(tb.position.x - 1.0 + dx * 0.2, 0.0, tb.end.z - 1.0 + dz * 0.2))
+	spots.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(want) < b.distance_squared_to(want))
+	var yaw := 0.35  # turned a little towards the camera
+	for p in spots:
+		if Vector2(p.x - start.x, p.z - start.z).length() < GERALD_ROOM:
+			continue
+		var y := Grounding.spot(probe, model, p.x, p.z, yaw, 1.0, 0.12, tb.position.y + 1.0)
+		if is_nan(y):
+			continue
+		var box := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, y, p.z)) * model
+		if box.intersects(tb.grow(0.08)) or camp_boxes.any(func(b: AABB) -> bool: return b.grow(0.05).intersects(box)):
+			continue
+		var wall := Grounding.wall_front(terrain, box.position.x, box.end.x, box.position.y + 0.05, box.end.y)
+		if box.position.z < wall + 0.05:
+			continue
+		var g := _place(root, GERALD, Vector3(p.x, y - 0.01, p.z), yaw)
+		g.name = "Gerald"
+		Grounding.mark(g, 0.01)
+		_clear_round(root, g)
+		return g
+	return null
 
 
 ## The summit register (LORE.md: "a tin box, painted red once, chained to an
@@ -236,7 +294,7 @@ static func _apex_camp(root: Node3D, scene: Node3D, probe: GroundProbe) -> void:
 static func _clear_round(root: Node3D, keep: Node3D) -> void:
 	var box := GroundProbe.world_aabb(keep).grow(0.05)
 	for n in Grounding.marked_props(root):
-		if n == keep or n.name.begins_with("ApexTent") or n.name == "SummitRegister":
+		if n == keep or n.name.begins_with("ApexTent") or n.name == "SummitRegister" or n.name == "Gerald":
 			continue
 		var b := GroundProbe.world_aabb(n)
 		if b.size != Vector3.ZERO and b.intersects(box):
