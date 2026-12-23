@@ -284,9 +284,9 @@ func show_triggers(records: Array[TriggerRecord]) -> void:
 			var text := _short_effect(rec.effect_text)
 			if from.x >= 0.0:
 				feedback.orb(from, p + Vector2(0, -20), col.lightened(0.2), 0.4, func() -> void:
-					feedback.popup(text, col.lightened(0.45), p + Vector2(175, -20 + 30 * n), 16, 8.0, 1.0))
+					feedback.popup(text, col.lightened(0.45), p + Vector2(205, 18 + 28 * n), 17, 8.0, 1.0))
 			else:
-				feedback.popup(text, col.lightened(0.45), p + Vector2(175, -20 + 30 * n), 16, 8.0, 1.0))
+				feedback.popup(text, col.lightened(0.45), p + Vector2(205, 18 + 28 * n), 17, 8.0, 1.0))
 		i += 1
 
 

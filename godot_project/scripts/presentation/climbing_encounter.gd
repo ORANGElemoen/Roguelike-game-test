@@ -119,6 +119,9 @@ var jeff_bark: JeffBark
 var _beats_since_bark: int = 99
 
 signal _window_closed
+## True while a decision window is open: its own hint sits under the hand,
+## so the bottom-left hint keeps only the keys that work in a pause.
+var _in_window := false
 ## Emitted after each beat has been animated and shown (used by captures).
 signal beat_presented(resolution: BeatResolution)
 ## Expedition mode: the player left the finished section (Enter).
@@ -326,8 +329,12 @@ func _handle_window() -> void:
 		runner.continue_climb()
 		return
 	hud.open_window(runner)
+	_in_window = true
+	_update_hint()
 	await _window_closed
+	_in_window = false
 	hud.close_window()
+	_update_hint()
 
 
 func _smoke_decide() -> void:
@@ -483,7 +490,11 @@ func _show_rewards(result: EncounterResult) -> void:
 	_rewards_given += 1
 	var seed := hash([_rewards_given, Time.get_ticks_usec()])
 	_rewards.show_rewards(deck, result, seed)
+	# The result panel, build row and hints would show through the reward's
+	# dimmed backdrop; they come back once the reward is taken.
+	hud.visible = false
 	var choice: Dictionary = await _rewards.finished
+	hud.visible = true
 	_reward_pending = false
 	if String(choice.get("text", "")) != "":
 		hud.toast(choice.text, UIStyle.GOLD, 2.6)
@@ -656,6 +667,14 @@ func _update_hint() -> void:
 			hud.set_hint("%s%s%s" % [pad_cards, pad_speed, pad_deck])
 		return
 	var deck_hint := "   ·   D deck" if deck != null else ""
+	if _in_window:
+		# Time stands still in a pause, so speed and skip don't apply, and the
+		# window's own hint is centred under the hand: keep this one short.
+		if expedition_mode:
+			hud.set_hint("D deck   ·   H panels   ·   P target%s" % ("   ·   Esc pause" if pause_hint else ""))
+		else:
+			hud.set_hint("R restart%s" % deck_hint)
+		return
 	var speed := "Space speed x%d   ·   F %s" % [int(SPEEDS[_speed_index]), "skipping to the next choice" if _skipping else "skip to the next choice"]
 	if expedition_mode:
 		hud.set_hint("%s%s   ·   H panels   ·   P target%s" % [speed, deck_hint, "   ·   Esc pause" if pause_hint else ""])

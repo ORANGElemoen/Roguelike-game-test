@@ -171,7 +171,14 @@ func _build() -> void:
 	_type.position = Vector2(26, 121) if full else Vector2(14, 85)
 	_type.size = Vector2(w - 52, 18) if full else Vector2(w - 28, 14)
 
-	_desc = UIStyle.label(self, card.description, 14 if full else 12, UIStyle.INK, UIStyle.body_bold(), 0, (w - 28) if full else (w - 16))
+	# Effect text: shrunk until it fits its box, so a long effect never spills
+	# up over the kind ribbon or down past the card.
+	var desc_w := (w - 28) if full else (w - 16)
+	var desc_h := 50.0 if full else 58.0
+	var desc_size := 14 if full else 12
+	while desc_size > 9 and UIStyle.body_bold().get_multiline_string_size(card.description, HORIZONTAL_ALIGNMENT_CENTER, desc_w, desc_size).y - 2.0 * _line_count(card.description, desc_w, desc_size) > desc_h:
+		desc_size -= 1
+	_desc = UIStyle.label(self, card.description, desc_size, UIStyle.INK, UIStyle.body_bold(), 0, desc_w)
 	_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_desc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_desc.add_theme_constant_override("line_spacing", -2)
@@ -200,6 +207,12 @@ func _build() -> void:
 	if not mouse_entered.is_connected(_on_hover):
 		mouse_entered.connect(_on_hover.bind(true))
 		mouse_exited.connect(_on_hover.bind(false))
+
+
+static func _line_count(text: String, width: float, font_size: int) -> int:
+	var f := UIStyle.body_bold()
+	var one := f.get_height(font_size)
+	return maxi(1, roundi(f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size).y / maxf(one, 1.0)))
 
 
 ## Where an active card can be played, in words.

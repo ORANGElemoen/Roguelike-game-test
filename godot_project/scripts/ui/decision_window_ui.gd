@@ -544,7 +544,7 @@ func _draw() -> void:
 	if _dragging != "":
 		_draw_drop_target()
 	# Hint under the hand.
-	var hint := "Drag a card onto the climb to play it  ·  or click / key to select, again or Enter to confirm  ·  Esc to cancel"
+	var hint := "Drag a card onto the climb, or click it or press its key, then Enter  ·  Esc cancels"
 	var hf := UIStyle.body_bold()
 	var hwid := hf.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	draw_string_outline(hf, Vector2(w * 0.5 - hwid * 0.5, h - 2), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8))

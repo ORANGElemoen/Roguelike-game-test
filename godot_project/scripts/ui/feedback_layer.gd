@@ -17,7 +17,12 @@ func _ready() -> void:
 
 ## Floating text that pops in, rises and fades.
 func popup(text: String, color: Color, at: Vector2, font_size: int = 26, rise: float = 46.0, hold: float = 0.6, delay: float = 0.0) -> void:
-	var l := UIStyle.label(self, text, font_size, color, UIStyle.display_font(900), 7)
+	var l := UIStyle.label(self, text, font_size, color, UIStyle.display_font(900), 9)
+	# A soft dark shadow under the outline so the words read on bright rock too.
+	l.add_theme_color_override("font_shadow_color", Color(0.05, 0.03, 0.02, 0.7))
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 3)
+	l.add_theme_constant_override("shadow_outline_size", 14)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.size = Vector2(420, font_size + 12)
 	l.position = at - Vector2(210, font_size * 0.6)
