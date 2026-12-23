@@ -1,6 +1,6 @@
 {
   "maker": "Kokoro on Orange's PC",
-  "source": "godot_project/assets/audio/voice/lines.csv and documentation/VOICE_SCRIPT.md (added by the voice and music update, branch claude/polish-music, not on main yet)",
+  "source": "godot_project/assets/audio/voice/lines.csv and documentation/VOICE_SCRIPT.md",
   "voices": "Chosen per character in C:\\kokoro\\cast.json on Orange's PC",
   "lines_by_speaker": {
     "jeff": 36,
