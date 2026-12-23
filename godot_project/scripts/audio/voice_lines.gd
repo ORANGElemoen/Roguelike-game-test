@@ -138,6 +138,7 @@ static func _build() -> void:
 	_add("narr_register_again", "narrator", LoreText.REGISTER_AGAIN, "", "Later summits, at the register")
 	_add("narr_register_no_page", "narrator", LoreText.REGISTER_NO_PAGE, "", "A summit with no new page")
 	_add("narr_reading", "narrator", LoreText.READING, "", "Juniper House, before the reading")
+	_add("narr_ending", "narrator", LoreText.ENDING.replace("\n\n", " "), "", "After the last page (Grade 8): Jeff goes to write his own page")
 
 
 ## True when June's page for [param grade] opens with a line of its own
@@ -167,6 +168,8 @@ static func ids_for_panel(panel: Dictionary, count: int) -> Array:
 			return ["narr_sent_down", "jeff_morning_mags"]
 		"juniper_house_reading":
 			return ["narr_reading"]
+		"ending_jeff_page":
+			return ["narr_ending"]
 		"summit_register_reading":
 			if text == LoreText.REGISTER_FIRST:
 				return ["narr_register_first"]

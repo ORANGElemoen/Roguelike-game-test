@@ -252,6 +252,9 @@ const REGISTER_AGAIN := "The red tin box, the iron stake, the old notebook. Jeff
 ## At the summit when this grade's page has already been read.
 const REGISTER_NO_PAGE := "Jeff signs the register under Nana's name. No new page comes up today. The next one is a grade harder, the way she climbed it."
 ## Then, at Juniper House.
+## After the last page (Grade 8): chapter 12's ending, on Jeff's end page
+## painting (assets/ui/story/ending_jeff_page).
+const ENDING := "The next morning, Jeff walks into the Sent-Down Inn in boots that are no longer new and asks Mags whether the mountain moved in the night. \"It always moves,\" says Mags. On the tally board, beside his name, in the mountain's own chalk, there is a new mark: a little sprig of juniper. Jeff winds the watch, shoulders his pack and goes to write his own page.\n\nThe end of the beginning."
 const READING := "The next afternoon, at Juniper House, Jeff reads the page to Nana June with the window open and the mountain filling it."
 
 ## June's register pages, by grade (0 to 8), in her words.
@@ -293,12 +296,16 @@ static func summit_panels(grade: int, new_page: bool, first: bool) -> Array:
 	var g := clampi(grade, 0, PAGES.size() - 1)
 	if not new_page:
 		return [{"art": &"summit_register_reading", "text": REGISTER_NO_PAGE}]
-	return [
+	var panels := [
 		{"art": &"summit_register_reading", "text": REGISTER_FIRST if first else REGISTER_AGAIN},
 		page_panel(g),
 		{"art": &"juniper_house_reading", "text": READING},
 		reply_panel(g),
 	]
+	# The last page ends the story: Jeff goes to write his own.
+	if g == PAGES.size() - 1:
+		panels.append({"art": &"ending_jeff_page", "text": ENDING})
+	return panels
 
 
 ## Nana June's reply after Jeff reads her a page. Its own painting is
