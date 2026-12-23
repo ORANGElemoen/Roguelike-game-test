@@ -426,10 +426,23 @@ func show_result(result: EncounterResult, footer_text: String = "", next_text: S
 	result_panel.create_tween().tween_property(result_panel, "modulate:a", 1.0, 0.3)
 	var p: Vector2 = climber_screen_pos.call()
 	if result.completed and not result.target_met:
-		feedback.popup("MISSED THE TARGET  -%d GRIP" % result.slip_grip_lost, Color("ff9a7a"), p + Vector2(0, -110), 34, 40.0, 1.6)
+		feedback.popup("MISSED THE TARGET  -%d GRIP" % result.slip_grip_lost, Color("ff9a7a"), banner_at(p + Vector2(0, -110), feedback.get_viewport_rect().size), 34, 40.0, 1.6)
 	elif result.completed:
-		feedback.popup("TOPPED OUT!", UIStyle.GOLD, p + Vector2(0, -110), 44, 40.0, 1.4)
+		feedback.popup("TOPPED OUT!", UIStyle.GOLD, banner_at(p + Vector2(0, -110), feedback.get_viewport_rect().size), 44, 40.0, 1.4)
 		feedback.burst(p + Vector2(0, -40), UIStyle.GOLD, 36, 280.0, 5.0)
+
+
+## Where a big end-of-climb banner goes: above the climber, but kept below
+## the top bar (it rises 40 px as it fades) and inside the screen, so it never
+## covers Grip and Stamina at the moment they change (full playtest, 23 Dec
+## 2026: the climber tops out near the top of the screen).
+static func banner_at(want: Vector2, screen: Vector2) -> Vector2:
+	return Vector2(clampf(want.x, 300.0, maxf(300.0, screen.x - 300.0)), clampf(want.y, BANNER_MIN_Y, maxf(BANNER_MIN_Y, screen.y - 220.0)))
+
+
+## Lowest a banner's centre may start: the top bar, the route strip and
+## the target chip end near 100 px, plus the banner's rise and half its height.
+const BANNER_MIN_Y := 170.0
 
 
 func hide_result() -> void:

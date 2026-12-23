@@ -64,6 +64,12 @@ func _scan(n: Node) -> void:
 
 
 func _on_node_added(n: Node) -> void:
+	# Once per node: the start-up scan can meet nodes that node_added already
+	# reported, and a second hook doubled sounds and printed "Signal already
+	# connected" on every story scene (full playtest, 23 Dec 2026).
+	if n.has_meta(&"audio_hooked"):
+		return
+	n.set_meta(&"audio_hooked", true)
 	var cls := _class_of(n)
 	match cls:
 		"ExpeditionGame":

@@ -75,6 +75,12 @@ extends Resource
 ## The crux's special rules, like a boss fight's (see "Major challenges" in
 ## DESIGN_DECISIONS.md).
 @export var crux_rules: Array[CruxRule] = []
+## The Grip and Stamina this act's crux test climb gets on top of the act's
+## test start, in place of ExpeditionConfig.crux_test_bonus (-100: use the
+## config's). Lower means the generator keeps rebuilding the crux until it
+## is gentler. The grades lower it for the Old Buttress so the Summit stays
+## the hardest climb (DifficultyGrades).
+@export var crux_test_bonus: int = -100
 
 @export_group("Look")
 ## Map and climbing-view colours.

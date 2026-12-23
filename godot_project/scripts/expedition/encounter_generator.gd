@@ -79,7 +79,7 @@ func target_for(route: RouteDefinition) -> int:
 ## the act's test Grip and Stamina plus crux_test_bonus.
 func passes_test_climb(route: RouteDefinition, act: ActDefinition, kind: MapNode.Kind) -> bool:
 	var crux := kind == MapNode.Kind.CRUX
-	var bonus := config.crux_test_bonus if crux else 0
+	var bonus := (act.crux_test_bonus if act.crux_test_bonus > -100 else config.crux_test_bonus) if crux else 0
 	var s := RunState.new(config.start_grip, config.start_stamina)
 	s.grip = mini(act.test_start_grip + bonus, s.max_grip)
 	s.stamina = mini(act.test_start_stamina + bonus, s.max_stamina)
