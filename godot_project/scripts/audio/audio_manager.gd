@@ -24,6 +24,7 @@ const EXTENSIONS: Array[String] = ["mp3", "ogg", "wav"]
 const MUSIC_BUS := &"Music"
 const SFX_BUS := &"SFX"
 const AMBIENCE_BUS := &"Ambience"
+const VOICE_BUS := &"Voice"
 const SFX_VOICES := 14
 ## Music sits a little under the sounds; ambience under both.
 const MUSIC_DB := -6.0
@@ -91,7 +92,12 @@ func _ready() -> void:
 static func ensure_buses() -> void:
 	_ensure_bus(MUSIC_BUS, &"Master")
 	_ensure_bus(SFX_BUS, &"Master")
-	_ensure_bus(AMBIENCE_BUS, SFX_BUS)
+	# Ambience has its own Settings slider (polish item 4), so it no longer
+	# rides on the sound-effect volume; Voice is for spoken lines.
+	_ensure_bus(AMBIENCE_BUS, &"Master")
+	if AudioServer.get_bus_send(AudioServer.get_bus_index(AMBIENCE_BUS)) != &"Master":
+		AudioServer.set_bus_send(AudioServer.get_bus_index(AMBIENCE_BUS), &"Master")
+	_ensure_bus(VOICE_BUS, &"Master")
 
 
 static func _ensure_bus(bus: StringName, send: StringName) -> void:

@@ -10,8 +10,12 @@ signal never_pressed
 const W := 280.0
 const PAD := 12.0
 const GAP := 8.0
-const TITLE_SIZE := 14
-const TEXT_SIZE := 13
+const BASE_TITLE_SIZE := 14
+const BASE_TEXT_SIZE := 13
+var TITLE_SIZE: int:
+	get: return roundi(BASE_TITLE_SIZE * UIStyle.text_scale())
+var TEXT_SIZE: int:
+	get: return roundi(BASE_TEXT_SIZE * UIStyle.text_scale())
 const FOOT_H := 26.0
 const CLOSE := Rect2(W - 30.0, 6.0, 24.0, 22.0)
 

@@ -112,6 +112,16 @@ static func body_heavy() -> Font:
 ## A Label with the given font, size and colour. With [param wrap_width],
 ## the label wraps at that width (set before the text, so it never grows
 ## to one long line).
+## The Text size setting's factor for small text (hints, tooltips, story).
+static func text_scale() -> float:
+	return GameSettings.text_scale()
+
+
+## Font size for the hint lines along the bottom of a screen (13 at Normal).
+static func hint_size() -> int:
+	return roundi(13.0 * text_scale())
+
+
 static func label(parent: Node, text: String, size: int, color: Color, font: Font = null, outline: int = 0, wrap_width: float = 0.0) -> Label:
 	var l := Label.new()
 	if wrap_width > 0.0:

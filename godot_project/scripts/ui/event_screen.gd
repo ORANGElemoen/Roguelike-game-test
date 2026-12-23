@@ -174,7 +174,7 @@ func _build() -> void:
 	_next.color = UIStyle.EARTH
 	_next.pressed.connect(close)
 	add_child(_next)
-	_hint = UIStyle.label(self, "", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_hint = UIStyle.label(self, "", UIStyle.hint_size(), UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_refresh()
 

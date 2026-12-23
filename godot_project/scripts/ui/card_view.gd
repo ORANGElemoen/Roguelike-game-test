@@ -127,7 +127,7 @@ func force_hover(on: bool) -> void:
 
 func flash() -> void:
 	var t := create_tween()
-	flash_amount = 1.0
+	flash_amount = 0.35 if GameSettings.reduce_flashes else 1.0
 	t.tween_property(self, "flash_amount", 0.0, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	var p := create_tween()
 	p.tween_property(self, "lift", 0.3, 0.08)

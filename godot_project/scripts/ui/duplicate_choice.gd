@@ -80,7 +80,7 @@ func ask(deck: PlayerDeck, card: CardDefinition) -> void:
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_notes.append(note)
-	_hint = UIStyle.label(self, "1 merge  ·  2 keep both  ·  ← → and Enter  ·  Esc back", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_hint = UIStyle.label(self, "1 merge  ·  2 keep both  ·  ← → and Enter  ·  Esc back", UIStyle.hint_size(), UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_open = true
 	visible = true

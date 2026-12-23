@@ -32,3 +32,50 @@ func _first_mesh(n: Node) -> MeshInstance3D:
 		if m != null:
 			return m
 	return null
+
+
+# ---- 4. Settings upgrade -------------------------------------------------------------
+
+const SETTINGS := "user://test_polish_upgrades_settings.cfg"
+
+
+func test_new_settings_save_and_load() -> void:
+	GameSettings.path = SETTINGS
+	GameSettings.reset_to_defaults()
+	GameSettings.set_master(0.5)
+	GameSettings.set_ambience(0.25)
+	GameSettings.set_voice(0.6)
+	GameSettings.set_text_size(2)
+	GameSettings.set_screen_shake(false)
+	GameSettings.set_reduce_flashes(true)
+	GameSettings.save_settings()
+	GameSettings.reset_to_defaults()
+	assert_eq(GameSettings.text_scale(), 1.0, "defaults: normal text")
+	assert_true(GameSettings.screen_shake, "defaults: shake on")
+	GameSettings.load_settings()
+	assert_eq(GameSettings.master_volume, 0.5, "master came back")
+	assert_eq(GameSettings.ambience_volume, 0.25, "ambience came back")
+	assert_eq(GameSettings.voice_volume, 0.6, "voices came back")
+	assert_eq(GameSettings.text_scale(), 1.3, "larger text came back")
+	assert_false(GameSettings.screen_shake, "shake off came back")
+	assert_true(GameSettings.reduce_flashes, "reduce flashes came back")
+	assert_eq(UIStyle.hint_size(), roundi(13 * 1.3), "hints grow with the text size")
+	var amb := AudioServer.get_bus_index(GameSettings.AMBIENCE_BUS)
+	assert_true(amb >= 0 and AudioServer.get_bus_send(amb) == &"Master", "ambience has its own volume, not under sound effects")
+	assert_true(AudioServer.get_bus_index(GameSettings.VOICE_BUS) >= 0, "there is a Voice bus")
+	assert_eq(AudioServer.get_bus_volume_db(amb), GameSettings.volume_to_db(0.25), "the Ambience bus follows its slider")
+	GameSettings.reset_to_defaults()
+	GameSettings.path = GameSettings.PATH
+	if FileAccess.file_exists(SETTINGS):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS))
+
+
+func test_camera_shake_follows_the_setting() -> void:
+	var cam := FollowCamera.new()
+	GameSettings.screen_shake = false
+	cam.shake(0.3)
+	assert_eq(cam._shake, 0.0, "no shake when it's off")
+	GameSettings.screen_shake = true
+	cam.shake(0.3)
+	assert_eq(cam._shake, 0.3, "shakes when it's on")
+	cam.free()

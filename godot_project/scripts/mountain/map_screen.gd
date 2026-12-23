@@ -79,7 +79,7 @@ func _ready() -> void:
 	end_panel = InfoPanel.new()
 	end_panel.visible = false
 	_root.add_child(end_panel)
-	_hint = UIStyle.label(_root, "", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_hint = UIStyle.label(_root, "", UIStyle.hint_size(), UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_toast = UIStyle.label(_root, "", 20, UIStyle.CREAM, UIStyle.body_heavy(), 6)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.modulate.a = 0.0

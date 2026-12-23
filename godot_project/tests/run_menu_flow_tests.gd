@@ -396,6 +396,7 @@ func settings_change_the_buses_and_persist() -> void:
 	_check(shell.settings.is_open(), "Settings opens")
 	_check(not shell.menu.accepting_input, "the menu waits under it")
 	var before := GameSettings.music_volume
+	shell.settings.handle_key(KEY_DOWN)  # Master volume first, then Music
 	shell.settings.handle_key(KEY_LEFT)
 	shell.settings.handle_key(KEY_LEFT)
 	_check(GameSettings.music_volume < before, "← turns the music down")
@@ -404,7 +405,7 @@ func settings_change_the_buses_and_persist() -> void:
 	shell.settings.handle_key(KEY_DOWN)
 	shell.settings.handle_key(KEY_LEFT)
 	_check(GameSettings.sfx_volume < 0.8, "the SFX slider works")
-	shell.settings.handle_key(KEY_DOWN)
+	shell.settings._set_focus(shell.settings._rows.find(shell.settings.brightness))
 	shell.settings.handle_key(KEY_RIGHT)
 	_check(GameSettings.brightness > 1.0, "→ raises brightness")
 	_check(shell.brightness._rect.visible, "the brightness layer is on")
