@@ -157,7 +157,15 @@ func _build() -> void:
 	_title_size = name_size
 	_title_rect = Rect2(Vector2(40, 9), Vector2(name_w, 26)) if full else Rect2(Vector2(8, 6), Vector2(name_w, 20))
 
-	_type = UIStyle.label(self, _type_text(), 10 if full else 9, UIStyle.CREAM, UIStyle.body_heavy())
+	# Kind ribbon: one line, shrunk to fit so a long kind ("EQUIPMENT · HANDS")
+	# can't stretch the label and push the ribbon off the card's right edge.
+	var type_text := _type_text()
+	var type_w := (w - 52) if full else (w - 28)
+	var type_size := 10 if full else 9
+	while type_size > 7 and UIStyle.body_heavy().get_string_size(type_text, HORIZONTAL_ALIGNMENT_LEFT, -1, type_size).x > type_w:
+		type_size -= 1
+	_type = UIStyle.label(self, type_text, type_size, UIStyle.CREAM, UIStyle.body_heavy())
+	_type.clip_text = true
 	_type.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_type.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_type.position = Vector2(26, 121) if full else Vector2(14, 85)

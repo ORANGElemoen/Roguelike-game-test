@@ -25,6 +25,9 @@ func _shot(name: String, frames: int = 8) -> void:
 
 
 func _run() -> void:
+	# The story scenes have their own capture (--capture-story); skip them here
+	# so key presses reach the end screen and the menu.
+	StoryScene.auto_skip = true
 	RunSave.delete()
 	GameSettings.reset_to_defaults()
 	shell.refresh_menu()
@@ -98,7 +101,7 @@ func _run() -> void:
 			shell.game.map_screen.handle_key(KEY_ENTER)
 			break
 	var frames := 0
-	while (shell.game.encounter == null or not shell.game.encounter.hud.window_open()) and frames < 4000:
+	while (shell.game.encounter == null or not shell.game.encounter.hud.window_open() or not shell.can_pause()) and frames < 4000:
 		await get_tree().process_frame
 		frames += 1
 		if shell.game.encounter != null:
