@@ -154,14 +154,17 @@ func test_june_reads_her_page_and_jeff_starts_it_at_the_summit() -> void:
 	assert_eq(VoiceLines.ids_for_panel(page, 1), ["june_page_3_1974"], "her book: June alone")
 	assert_eq(VoiceLines.ids_for_panel(LoreText.SENT_DOWN, 2), ["narr_sent_down", "jeff_morning_mags"], "sent down: narrator, then Jeff")
 	assert_eq(VoiceLines.ids_for_panel(LoreText.reply_panel(4), 4), ["june_reply_4"], "June's reply")
-	assert_eq(VoiceLines.line("june_reply_4").text, "A slip's not a fall,", "her reply is her own quoted words")
+	assert_eq(VoiceLines.line("june_reply_4").text, "A slip's not a fall.", "her reply is her own words, ending as a sentence")
+	assert_true(VoiceLines.line("june_reply_0").text.begins_with("Cheese and pickle. That's Old Tally"), "quoted pieces read as separate sentences")
+	assert_eq(VoiceLines.line("june_reply_7").text, "The baby was you. Did you work that out?", "a trailing comma becomes a full stop")
 
 
 func test_voice_script_and_csv_match_the_game() -> void:
 	var tool: Script = load("res://scripts/tools/write_voice_script.gd")
 	var md := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../documentation/VOICE_SCRIPT.md"))
-	assert_eq(md, tool.script_markdown(), "VOICE_SCRIPT.md is up to date (run write_voice_script.gd)")
-	assert_eq(FileAccess.get_file_as_string("res://assets/audio/voice/lines.csv"), tool.lines_csv(), "lines.csv is up to date")
+	# Windows checkouts can turn line endings into CRLF: compare without them.
+	assert_eq(md.replace("\r\n", "\n"), tool.script_markdown(), "VOICE_SCRIPT.md is up to date (run write_voice_script.gd)")
+	assert_eq(FileAccess.get_file_as_string("res://assets/audio/voice/lines.csv").replace("\r\n", "\n"), tool.lines_csv(), "lines.csv is up to date")
 
 
 func test_voices_off_says_nothing() -> void:
