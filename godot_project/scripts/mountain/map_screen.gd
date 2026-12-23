@@ -404,9 +404,9 @@ func _climb_panel(n: MapNode) -> void:
 		if n.kind == MapNode.Kind.CRUX:
 			p.art_id = CardArt.pick(&"map_summit", &"hazard")
 		elif n.kind == MapNode.Kind.CLIMB:
-			p.art_id = CardArt.pick(&"map_climb", &"start")
+			p.art_id = CardArt.pick(CardArt.act_art(&"map_climb", n.act), &"start")
 		else:
-			p.art_id = CardArt.pick(&"map_climb", &"hazard")
+			p.art_id = CardArt.pick(CardArt.act_art(&"map_climb", n.act), &"hazard")
 	var tag := "  Hand-made section." if n.is_set_piece else ""
 	p.sentence = "%s %s danger.%s" % [route.description, route.danger_label, tag]
 	if route.is_major_challenge():

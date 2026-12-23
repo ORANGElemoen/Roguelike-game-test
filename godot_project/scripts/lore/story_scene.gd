@@ -109,7 +109,13 @@ func _finish() -> void:
 
 ## True when the current page has June's painted vignette (not the sprig).
 func _page_has_painting() -> bool:
-	return ArtSlots.texture(ART_FOLDER, [StringName(current().get("art", &""))]) != null
+	return ArtSlots.texture(ART_FOLDER, art_names(current())) != null
+
+
+## The picture names to try for panel [param p]: its "art", then its
+## "art_fallback" (a painting it borrows until its own is saved).
+static func art_names(p: Dictionary) -> Array:
+	return [StringName(p.get("art", &"")), StringName(p.get("art_fallback", &""))]
 
 
 func _is_page() -> bool:
@@ -199,7 +205,7 @@ func _draw_picture() -> void:
 	if _is_page():
 		_draw_paper(r, art)
 		return
-	var tex := ArtSlots.texture(ART_FOLDER, [art])
+	var tex := ArtSlots.texture(ART_FOLDER, art_names(p))
 	if tex != null:
 		ArtSlots.draw_cover(_picture, tex, r)
 	else:

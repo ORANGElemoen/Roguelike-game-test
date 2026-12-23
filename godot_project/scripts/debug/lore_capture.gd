@@ -47,13 +47,16 @@ func _run() -> void:
 		var config := game.config
 		var summit := expedition.map.summit()
 		var act3: MapNode = null
+		var act1: MapNode = null
 		for n in expedition.map.nodes:
-			if n.act == 2 and n.kind == MapNode.Kind.CLIMB and not n.is_set_piece and n.route != null:
-				act3 = n
-				break
+			if n.kind == MapNode.Kind.CLIMB and not n.is_set_piece and n.route != null:
+				if n.act == 2 and act3 == null:
+					act3 = n
+				elif n.act == 0 and act1 == null:
+					act1 = n
 		_clear(keep)
 		await _wait(0.3)
-		for job in [[summit, true, "summit"], [act3, false, "act3"]]:
+		for job in [[act1, false, "act1"], [summit, true, "summit"], [act3, false, "act3"]]:
 			var node: MapNode = job[0]
 			var enc: Node = load(CLIMBING).instantiate()
 			enc.route = node.route
@@ -68,7 +71,10 @@ func _run() -> void:
 			await _wait(0.6)
 			_report("seed %d %s" % [seed_value, job[2]], enc)
 			if not report_only:
-				await _top_shots(enc, tag + String(job[2]))
+				if job[2] == "act1":
+					await _camp_shots(enc, tag + "act1")
+				else:
+					await _top_shots(enc, tag + String(job[2]))
 			enc.free()
 			await _wait(0.2)
 	print("LORE CHECK: %d problem(s)" % problems)
@@ -83,7 +89,7 @@ func _report(label: String, enc: Node) -> void:
 	var found := 0
 	for r in rows:
 		var n: Node3D = r["node"]
-		if not (n.name == "SummitRegister" or String(n.name).begins_with("ApexTent")):
+		if not (n.name == "SummitRegister" or n.name == "Gerald" or String(n.name).begins_with("ApexTent")):
 			continue
 		found += 1
 		var box := GroundProbe.world_aabb(n)
@@ -98,12 +104,34 @@ func _report(label: String, enc: Node) -> void:
 		var bad: bool = clips.size() > 0 or is_nan(gap) or absf(gap) > Grounding.FLOAT_TOLERANCE or r["overhang"] > 0.12
 		if bad:
 			problems += 1
-		print("  %s %s %-16s %.2f m from the top, gap %s, %d%% off the ground%s" % ["BAD" if bad else "ok ", label, n.name,
-				Vector2(n.global_position.x - top.x, n.global_position.z - top.z).length(),
+		var near := curve.get_point_position(0) if n.name == "Gerald" else top
+		print("  %s %s %-16s %.2f m from Jeff's spot, gap %s, %d%% off the ground%s" % ["BAD" if bad else "ok ", label, n.name,
+				Vector2(n.global_position.x - near.x, n.global_position.z - near.z).length(),
 				"over the drop" if is_nan(gap) else "%.2f" % gap, int(r["overhang"] * 100.0),
 				"" if clips.is_empty() else ", clips " + ", ".join(clips)])
 	if found == 0:
 		print("  --- %s: no lore props" % label)
+
+
+## The start of an Act I climb: the game's view and a close look at the
+## base camp, where Gerald sits.
+func _camp_shots(enc: Node, prefix: String) -> void:
+	await _until(func() -> bool: return enc.hud.window_open())
+	enc.hud.visible = false
+	await _wait(1.2)
+	await _shot(prefix + "_start_game_view")
+	var g: Node3D = enc.get_node("Terrain").find_child("Gerald", true, false)
+	var at: Vector3 = g.global_position if g else enc.presenter.climber_root.global_position
+	var look := Camera3D.new()
+	look.fov = 40.0
+	enc.add_child(look)
+	look.global_position = at + Vector3(0.9, 1.0, 2.6)
+	look.look_at(at + Vector3(-0.3, 0.35, 0.0), Vector3.UP)
+	look.make_current()
+	await _wait(0.8)
+	await _shot(prefix + "_gerald_close")
+	look.queue_free()
+	enc.camera.make_current()
 
 
 ## Jeff standing at the top, turned to the camera with his arms up.

@@ -1,6 +1,14 @@
-"""Builds the placeholder climber (second pass) and exports it for Godot.
+"""Builds Jeff, the climber, and exports it for Godot.
 
-Not the final character: the final look waits on the main-climber concept art.
+Third pass (23 Dec 2026): Jeff from his Forge turnaround sheet and head
+studies (concept_art/characters/jeff_turnaround.png, jeff_head_*.png): a
+rust-orange jacket with a collar and two chest pockets, a teal shirt at the
+neck, a full dark beard and moustache, Orange's pick of a teal vented helmet
+with the headlamp, a webbing belt with pouches, Kevin the chalk bag on his
+left hip, Nana June's brass watch on his left wrist, brown cargo trousers,
+long dark gaiters, tan gloves and a canvas pack. The joints, node names and
+proportions are unchanged, so the animation works as before. The file keeps
+its old name (climber_placeholder) so nothing else changes.
 Second pass (art upgrade, 21 Dec 2026): rounded, tapered limbs instead of
 tubes, a shaped jacket with a hood, hem band and chest pocket, a harness with
 leg loops and carabiners, a vented helmet with a headlamp, gloves with
@@ -176,33 +184,51 @@ def build():
     root.empty_display_type = "PLAIN_AXES"
     P.link(root)
 
-    # ---- Body: jacket, hood, harness, trousers. Front is -Y. ----
-    jacket = torso_shell("jacket", "jacket_orange", 0.90, 1.44, 0.20, 0.135, 0.225, 0.14)
-    side_l = rbox("panel_l", (0.03, 0.17, 0.40), (0.215, 0.0, 1.16), "jacket_deep", bevel=0.012)
-    side_r = rbox("panel_r", (0.03, 0.17, 0.40), (-0.215, 0.0, 1.16), "jacket_deep", bevel=0.012)
-    hem = ring("hem", 0.19, 0.03, (0, 0, 0.94), "trousers_charcoal", scale=(1.08, 0.74, 1.0))
-    hood = ring("hood", 0.125, 0.05, (0, 0.035, 1.45), "jacket_deep", scale=(1.0, 0.95, 0.9))
-    zip_line = rbox("zip", (0.018, 0.012, 0.46), (0, -0.152, 1.18), "trousers_charcoal", bevel=0.004)
-    pocket = rbox("pocket", (0.11, 0.02, 0.10), (0.085, -0.15, 1.27), "jacket_deep", bevel=0.01)
-    hips = torso_shell("hips_mesh", "trousers_charcoal", 0.80, 0.95, 0.185, 0.13, 0.19, 0.13)
-    belt = ring("harness_belt", 0.188, 0.022, (0, 0, 0.90), "rope_yellow", scale=(1.04, 0.74, 1.0))
-    buckle = rbox("buckle", (0.07, 0.02, 0.045), (0, -0.142, 0.90), "metal", bevel=0.008)
+    # ---- Body: jacket, hood, belt and harness, trousers. Front is -Y. ----
+    # Jeff (23 Dec 2026), from concept_art/characters/jeff_turnaround.png: a
+    # rust-orange jacket with a stand-up collar and two chest pockets, a teal
+    # shirt at the neck, a wide webbing belt with pouches, brown cargo trousers.
+    jacket = torso_shell("jacket", "jeff_jacket", 0.90, 1.44, 0.20, 0.135, 0.225, 0.14)
+    side_l = rbox("panel_l", (0.03, 0.17, 0.40), (0.215, 0.0, 1.16), "jeff_jacket_deep", bevel=0.012)
+    side_r = rbox("panel_r", (0.03, 0.17, 0.40), (-0.215, 0.0, 1.16), "jeff_jacket_deep", bevel=0.012)
+    hem = ring("hem", 0.19, 0.03, (0, 0, 0.94), "jeff_jacket_deep", scale=(1.08, 0.74, 1.0))
+    collar = ring("collar", 0.085, 0.032, (0, 0.0, 1.455), "jeff_jacket", scale=(1.1, 1.05, 1.3), segs=(20, 6))
+    shirt = ring("shirt", 0.072, 0.02, (0, -0.012, 1.44), "shirt_teal", scale=(1.0, 1.0, 1.0), segs=(18, 5))
+    zip_line = rbox("zip", (0.014, 0.012, 0.46), (0, -0.152, 1.18), "jeff_jacket_deep", bevel=0.004)
+    pockets = [rbox(f"pocket_{s}", (0.10, 0.022, 0.11), (0.085 * sx, -0.15, 1.27), "jeff_jacket_deep", bevel=0.012)
+               for s, sx in (("l", 1), ("r", -1))]
+    flaps = [rbox(f"flap_{s}", (0.105, 0.026, 0.03), (0.085 * sx, -0.153, 1.33), "jeff_jacket", bevel=0.008)
+             for s, sx in (("l", 1), ("r", -1))]
+    hips = torso_shell("hips_mesh", "jeff_trousers", 0.80, 0.95, 0.185, 0.13, 0.19, 0.13)
+    belt = ring("belt", 0.188, 0.026, (0, 0, 0.905), "webbing", scale=(1.04, 0.74, 1.0))
+    buckle = rbox("buckle", (0.07, 0.02, 0.05), (0, -0.142, 0.905), "metal", bevel=0.008)
+    pouches = [rbox("pouch_r", (0.07, 0.05, 0.09), (-0.16, -0.085, 0.87), "jeff_trousers_dark", bevel=0.015),
+               rbox("pouch_b", (0.09, 0.045, 0.08), (-0.12, 0.13, 0.875), "jeff_trousers_dark", bevel=0.015)]
     biners = []
-    for k, (x, y) in enumerate(((0.17, -0.06), (0.19, 0.03), (-0.17, -0.06), (-0.19, 0.03))):
+    for k, (x, y) in enumerate(((0.17, -0.06), (0.19, 0.03))):
         biners.append(ring(f"biner_{k}", 0.025, 0.006, (x, y, 0.86), "metal", rot=(0, math.radians(90), 0),
                            scale=(1.0, 0.7, 1.4), segs=(12, 5)))
-    chalk = tube("chalk_bag", 0.055, 0.11, (0, 0.15, 0.87), "helmet_white", verts=14)
-    chalk_rim = ring("chalk_rim", 0.055, 0.012, (0, 0.15, 0.925), "trousers_charcoal", segs=(14, 5))
-    body = join("body", [jacket, side_l, side_r, hem, hood, zip_line, pocket, hips, belt, buckle, chalk,
-                         chalk_rim] + biners, (0, 0, 0.88))
+    # Kevin the chalk bag, on his left hip.
+    chalk = tube("chalk_bag", 0.05, 0.10, (0.165, 0.08, 0.85), "jeff_pack", verts=14)
+    chalk_rim = ring("chalk_rim", 0.05, 0.011, (0.165, 0.08, 0.90), "webbing", segs=(14, 5))
+    body = join("body", [jacket, side_l, side_r, hem, collar, shirt, zip_line, hips, belt, buckle, chalk,
+                         chalk_rim] + pockets + flaps + pouches + biners, (0, 0, 0.88))
 
-    # ---- Head: face, visor, vented helmet with a headlamp. ----
+    # ---- Head: face with a full dark beard, teal vented helmet with a headlamp. ----
     skull = ball("skull", 0.118, (0, 0, 1.585), "skin", scale=(0.95, 1.0, 1.08), segments=20, rings=14)
-    nose = ball("nose", 0.022, (0, -0.118, 1.57), "skin", scale=(0.8, 1.0, 1.1), segments=10, rings=6)
+    nose = ball("nose", 0.024, (0, -0.12, 1.575), "skin", scale=(0.8, 1.0, 1.15), segments=10, rings=6)
     ears = [ball(f"ear_{s}", 0.026, (0.112 * sx, 0.0, 1.585), "skin", scale=(0.5, 1.0, 1.2), segments=10, rings=6)
             for s, sx in (("l", 1), ("r", -1))]
-    visor = ball("visor", 0.105, (0, -0.035, 1.605), "visor", scale=(1.05, 0.9, 0.44), segments=20, rings=10)
-    helmet = ball("helmet", 0.138, (0, 0.006, 1.625), "helmet_white", scale=(1.04, 1.08, 0.86), segments=22, rings=14)
+    eyes = [ball(f"eye_{s}", 0.013, (0.038 * sx, -0.108, 1.603), "eye", scale=(1.0, 0.6, 0.8), segments=8, rings=5)
+            for s, sx in (("l", 1), ("r", -1))]
+    brows = [rbox(f"brow_{s}", (0.045, 0.014, 0.012), (0.04 * sx, -0.108, 1.622), "beard", bevel=0.004,
+                  rot=(0, math.radians(-8 * sx), 0)) for s, sx in (("l", 1), ("r", -1))]
+    # The beard wraps the jaw from ear to ear; the moustache sits over it.
+    beard = ball("beard", 0.1, (0, -0.042, 1.50), "beard", scale=(1.02, 0.8, 0.7), segments=18, rings=10)
+    chin_tuft = ball("chin_tuft", 0.045, (0, -0.075, 1.455), "beard", scale=(1.0, 0.75, 0.9), segments=12, rings=8)
+    tache = [limb(f"tache_{s}", (0.008 * sx, -0.122, 1.553), (0.05 * sx, -0.105, 1.535), 0.014, 0.008, "beard",
+                  verts=8) for s, sx in (("l", 1), ("r", -1))]
+    helmet = ball("helmet", 0.138, (0, 0.006, 1.625), "helmet_teal", scale=(1.04, 1.08, 0.86), segments=22, rings=14)
     bpy.context.view_layer.objects.active = helmet
     bpy.ops.object.mode_set(mode="EDIT")
     bm = bmesh.from_edit_mesh(helmet.data)
@@ -213,41 +239,40 @@ def build():
     bpy.ops.object.mode_set(mode="OBJECT")
     solid = helmet.modifiers.new("solid", "SOLIDIFY")
     solid.thickness = 0.012
-    brim = ring("brim", 0.136, 0.011, (0, 0.006, 1.616), "helmet_white", scale=(1.04, 1.08, 1.0), segs=(28, 6))
-    vents = [rbox(f"vent_{k}", (0.02, 0.07, 0.012), (x, 0.03, 1.735), "trousers_charcoal", bevel=0.005)
+    brim = ring("brim", 0.136, 0.011, (0, 0.006, 1.616), "webbing", scale=(1.04, 1.08, 1.0), segs=(28, 6))
+    vents = [rbox(f"vent_{k}", (0.02, 0.07, 0.012), (x, 0.03, 1.735), "webbing", bevel=0.005)
              for k, x in enumerate((-0.05, 0.0, 0.05))]
-    lamp = rbox("lamp", (0.06, 0.03, 0.04), (0, -0.142, 1.655), "trousers_charcoal", bevel=0.01)
+    lamp = rbox("lamp", (0.06, 0.03, 0.04), (0, -0.142, 1.655), "webbing", bevel=0.01)
     lens = ball("lens", 0.016, (0, -0.158, 1.655), "lamp_glow", scale=(1, 0.5, 1), segments=10, rings=6)
-    strap = ring("lamp_strap", 0.135, 0.007, (0, 0.006, 1.655), "trousers_charcoal", scale=(1.05, 1.1, 1.0), segs=(28, 4))
-    chin = ring("chin_strap", 0.11, 0.005, (0, 0.0, 1.56), "trousers_charcoal", rot=(0, math.radians(90), 0),
-                scale=(1.0, 0.9, 1.0), segs=(20, 4))
-    head_obj = join("head", [skull, nose, visor, helmet, brim, lamp, lens, strap, chin] + ears + vents, (0, 0, 1.46))
+    strap = ring("lamp_strap", 0.135, 0.007, (0, 0.006, 1.655), "webbing", scale=(1.05, 1.1, 1.0), segs=(28, 4))
+    head_obj = join("head", [skull, nose, beard, chin_tuft, helmet, brim, lamp, lens, strap] + ears + eyes +
+                    brows + tache + vents, (0, 0, 1.46))
 
     # ---- Backpack: body, lid, pockets, straps, rope coil, ice axe. ----
-    pack = rbox("pack_main", (0.34, 0.20, 0.50), (0, 0.255, 1.15), "pack_teal", bevel=0.07, subsurf=1)
-    lid = rbox("pack_lid", (0.33, 0.22, 0.09), (0, 0.255, 1.43), "pack_teal_dark", bevel=0.04, subsurf=1)
-    pocket_b = rbox("pack_pocket", (0.24, 0.06, 0.20), (0, 0.37, 1.04), "pack_teal_dark", bevel=0.025, subsurf=1)
-    side_pockets = [rbox(f"pack_side_{s}", (0.05, 0.13, 0.18), (0.185 * sx, 0.26, 1.0), "pack_teal_dark",
+    pack = rbox("pack_main", (0.34, 0.20, 0.50), (0, 0.255, 1.15), "jeff_pack", bevel=0.07, subsurf=1)
+    lid = rbox("pack_lid", (0.33, 0.22, 0.09), (0, 0.255, 1.43), "jeff_pack_dark", bevel=0.04, subsurf=1)
+    pocket_b = rbox("pack_pocket", (0.24, 0.06, 0.20), (0, 0.37, 1.04), "jeff_pack_dark", bevel=0.025, subsurf=1)
+    side_pockets = [rbox(f"pack_side_{s}", (0.05, 0.13, 0.18), (0.185 * sx, 0.26, 1.0), "jeff_pack_dark",
                          bevel=0.02, subsurf=1) for s, sx in (("l", 1), ("r", -1))]
     straps = []
     for s, sx in (("l", 1), ("r", -1)):
         # Over the shoulder and down the chest.
         straps += limb(f"strap_top_{s}", (0.11 * sx, 0.15, 1.40), (0.12 * sx, -0.06, 1.45), 0.022, 0.022,
-                       "pack_strap", verts=8)
+                       "webbing", verts=8)
         straps += limb(f"strap_front_{s}", (0.12 * sx, -0.13, 1.40), (0.14 * sx, -0.145, 1.04), 0.022, 0.02,
-                       "pack_strap", verts=8)
-    sternum = rbox("sternum", (0.22, 0.015, 0.02), (0, -0.155, 1.30), "pack_strap", bevel=0.006)
+                       "webbing", verts=8)
+    sternum = rbox("sternum", (0.22, 0.015, 0.02), (0, -0.155, 1.30), "webbing", bevel=0.006)
     # A coiled rope: several thin loops, slightly fanned, strapped under the lid.
     coils = []
     for k in range(5):
         coils.append(ring(f"rope_coil_{k}", 0.115 - 0.004 * k, 0.014, (0.0, 0.37 + 0.012 * k, 1.25),
                           "rope_yellow" if k % 2 == 0 else "rope_red",
                           rot=(math.radians(90), math.radians(-14 + 7 * k), 0), segs=(24, 6)))
-    axe = limb("axe_shaft", (0.09, 0.37, 0.95), (0.11, 0.37, 1.48), 0.014, 0.012, "trousers_charcoal", verts=8)
+    axe = limb("axe_shaft", (0.09, 0.37, 0.95), (0.11, 0.37, 1.48), 0.014, 0.012, "webbing", verts=8)
     axe_head = rbox("axe_head", (0.17, 0.025, 0.03), (0.10, 0.375, 1.50), "metal", bevel=0.006,
                     rot=(0, math.radians(-12), 0))
-    bedroll = tube("bedroll", 0.065, 0.38, (0, 0.27, 1.53), "jacket_orange", rot=(0, math.radians(90), 0), verts=14)
-    bedroll_bands = [ring(f"band_{k}", 0.066, 0.008, (x, 0.27, 1.53), "trousers_charcoal",
+    bedroll = tube("bedroll", 0.065, 0.38, (0, 0.27, 1.53), "shirt_teal", rot=(0, math.radians(90), 0), verts=14)
+    bedroll_bands = [ring(f"band_{k}", 0.066, 0.008, (x, 0.27, 1.53), "webbing",
                           rot=(0, math.radians(90), 0), segs=(14, 4)) for k, x in enumerate((-0.12, 0.12))]
     backpack = join("backpack", [pack, lid, pocket_b, sternum, axe_head, bedroll] + coils + side_pockets +
                     straps + axe + bedroll_bands, (0, 0.14, 1.14))
@@ -256,42 +281,51 @@ def build():
     arms = []
     for side, sx in (("l", 1), ("r", -1)):
         shoulder = (0.25 * sx, 0, 1.36)
-        upper = limb(f"upper_{side}", (0.245 * sx, 0, 1.37), (0.285 * sx, 0.01, 1.10), 0.068, 0.056, "jacket_orange")
-        lower = limb(f"lower_{side}", (0.285 * sx, 0.01, 1.10), (0.31 * sx, -0.01, 0.86), 0.056, 0.05, "jacket_orange")
-        elbow = ball(f"elbow_{side}", 0.06, (0.287 * sx, 0.016, 1.10), "jacket_deep", segments=12, rings=8)
-        cuff = ring(f"cuff_{side}", 0.046, 0.016, (0.312 * sx, -0.012, 0.84), "trousers_charcoal", segs=(14, 6))
-        palm = ball(f"glove_{side}", 0.058, (0.318 * sx, -0.01, 0.77), "glove", scale=(0.75, 1.0, 1.25))
-        thumb = limb(f"thumb_{side}", (0.30 * sx, -0.045, 0.79), (0.29 * sx, -0.07, 0.74), 0.018, 0.015, "glove",
+        upper = limb(f"upper_{side}", (0.245 * sx, 0, 1.37), (0.285 * sx, 0.01, 1.10), 0.068, 0.056, "jeff_jacket")
+        lower = limb(f"lower_{side}", (0.285 * sx, 0.01, 1.10), (0.31 * sx, -0.01, 0.86), 0.056, 0.05, "jeff_jacket")
+        elbow = ball(f"elbow_{side}", 0.06, (0.287 * sx, 0.016, 1.10), "jeff_jacket_deep", segments=12, rings=8)
+        cuff = ring(f"cuff_{side}", 0.046, 0.016, (0.312 * sx, -0.012, 0.84), "jeff_gaiter", segs=(14, 6))
+        palm = ball(f"glove_{side}", 0.058, (0.318 * sx, -0.01, 0.77), "jeff_glove", scale=(0.75, 1.0, 1.25))
+        thumb = limb(f"thumb_{side}", (0.30 * sx, -0.045, 0.79), (0.29 * sx, -0.07, 0.74), 0.018, 0.015, "jeff_glove",
                      verts=8)
-        knuckle = ball(f"knuckle_{side}", 0.04, (0.32 * sx, -0.012, 0.715), "glove_dark", scale=(0.8, 1.1, 0.8),
+        knuckle = ball(f"knuckle_{side}", 0.04, (0.32 * sx, -0.012, 0.715), "jeff_trousers_dark", scale=(0.8, 1.1, 0.8),
                        segments=10, rings=6)
         # Upper arm (origin at the shoulder) with the forearm as its child
         # (origin at the elbow), so the animation can bend the elbow.
         arm = join(f"arm_{side}", [upper, elbow], shoulder)
-        fore = join(f"forearm_{side}", [lower, cuff, palm, thumb, knuckle], (0.287 * sx, 0.012, 1.10))
+        extra = []
+        if side == "l":
+            # Nana June's brass watch on his left wrist, always in view.
+            extra.append(ring("watch", 0.05, 0.01, (0.31 * sx, -0.011, 0.875), "webbing", segs=(14, 5)))
+            extra.append(tube("watch_face", 0.022, 0.012, (0.31 * sx + 0.045, -0.02, 0.875), "brass",
+                              rot=(0, math.radians(90), 0), verts=12))
+        fore = join(f"forearm_{side}", [lower, cuff, palm, thumb, knuckle] + extra, (0.287 * sx, 0.012, 1.10))
         arms.append((arm, fore))
 
     # ---- Legs: origin at the hip. ----
     legs = []
     for side, sx in (("l", 1), ("r", -1)):
         hip = (0.10 * sx, 0, 0.82)
-        thigh = limb(f"thigh_{side}", (0.10 * sx, 0, 0.84), (0.105 * sx, -0.01, 0.46), 0.1, 0.075, "trousers_charcoal")
-        shin = limb(f"shin_{side}", (0.105 * sx, -0.01, 0.46), (0.10 * sx, 0.0, 0.15), 0.07, 0.058, "trousers_charcoal")
-        knee = ball(f"knee_{side}", 0.06, (0.105 * sx, -0.045, 0.47), "trousers_patch", scale=(1.0, 0.7, 1.15),
+        thigh = limb(f"thigh_{side}", (0.10 * sx, 0, 0.84), (0.105 * sx, -0.01, 0.46), 0.1, 0.075, "jeff_trousers")
+        shin = limb(f"shin_{side}", (0.105 * sx, -0.01, 0.46), (0.10 * sx, 0.0, 0.15), 0.07, 0.058, "jeff_trousers")
+        knee = ball(f"knee_{side}", 0.06, (0.105 * sx, -0.045, 0.47), "jeff_trousers_dark", scale=(1.0, 0.7, 1.15),
                     segments=12, rings=8)
-        loop = ring(f"leg_loop_{side}", 0.093, 0.014, (0.10 * sx, -0.005, 0.76), "rope_yellow",
+        loop = ring(f"leg_loop_{side}", 0.093, 0.012, (0.10 * sx, -0.005, 0.76), "webbing",
                     rot=(math.radians(-8), 0, 0), segs=(18, 5))
-        gaiter = ring(f"gaiter_{side}", 0.064, 0.022, (0.10 * sx, 0.0, 0.17), "jacket_deep", segs=(16, 6))
+        # Cargo pocket on the outside of each thigh, and long dark gaiters.
+        cargo = rbox(f"cargo_{side}", (0.03, 0.11, 0.13), (0.19 * sx, -0.012, 0.60), "jeff_trousers_dark", bevel=0.012)
+        gaiter = limb(f"gaiter_{side}", (0.10 * sx, -0.004, 0.36), (0.10 * sx, 0.0, 0.15), 0.074, 0.068, "jeff_gaiter",
+                      verts=14)
         boot = rbox(f"boot_{side}", (0.13, 0.22, 0.13), (0.10 * sx, -0.03, 0.085), "boot_brown", bevel=0.05, subsurf=1)
         toe = ball(f"toe_{side}", 0.068, (0.10 * sx, -0.125, 0.065), "boot_brown", scale=(1.0, 1.1, 0.75),
                    segments=14, rings=8)
         sole = rbox(f"sole_{side}", (0.14, 0.255, 0.035), (0.10 * sx, -0.045, 0.0175), "sole", bevel=0.012)
         laces = [rbox(f"lace_{side}_{k}", (0.07, 0.012, 0.01), (0.10 * sx, -0.10 + k * 0.035, 0.145 - k * 0.006),
-                      "jacket_orange", bevel=0.003) for k in range(3)]
+                      "webbing", bevel=0.003) for k in range(3)]
         # Thigh (origin at the hip) with the shin and boot as its child
         # (origin at the knee), so the animation can bend the knee.
-        leg = join(f"leg_{side}", [thigh, knee, loop], hip)
-        lower_leg = join(f"shin_{side}", [shin, gaiter, boot, toe, sole] + laces, (0.105 * sx, -0.01, 0.46))
+        leg = join(f"leg_{side}", [thigh, knee, loop, cargo], hip)
+        lower_leg = join(f"shin_{side}", [shin, boot, toe, sole] + gaiter + laces, (0.105 * sx, -0.01, 0.46))
         legs.append((leg, lower_leg))
 
     parts = [body, head_obj, backpack]

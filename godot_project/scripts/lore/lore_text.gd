@@ -259,8 +259,16 @@ static func summit_panels(grade: int, new_page: bool, first: bool) -> Array:
 		{"art": &"summit_register_reading", "text": REGISTER_FIRST if first else REGISTER_AGAIN},
 		page_panel(g),
 		{"art": &"juniper_house_reading", "text": READING},
-		{"art": &"juniper_house_reply", "text": JUNE_REPLIES[g]},
+		reply_panel(g),
 	]
+
+
+## Nana June's reply after Jeff reads her a page. Its own painting is
+## assets/ui/story/juniper_house_reply; until that is saved it shows the
+## Reading to Nana painting (juniper_house_reading).
+static func reply_panel(grade: int) -> Dictionary:
+	var g := clampi(grade, 0, JUNE_REPLIES.size() - 1)
+	return {"art": &"juniper_house_reply", "art_fallback": &"juniper_house_reading", "text": JUNE_REPLIES[g]}
 
 
 ## One of June's pages as a panel.

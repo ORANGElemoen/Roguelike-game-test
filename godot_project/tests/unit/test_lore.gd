@@ -108,3 +108,12 @@ func test_the_game_is_called_summit_tally() -> void:
 	assert_eq(LoreText.GAME_TITLE, "SUMMIT TALLY")
 	assert_eq(String(ProjectSettings.get_setting("application/config/name")), LoreText.TITLE)
 	assert_eq(MainMenu.GAME_TITLE, LoreText.GAME_TITLE)
+
+
+func test_june_reply_has_its_own_painting_slot() -> void:
+	var panels := LoreText.summit_panels(3, true, false)
+	assert_eq(panels[2].art, &"juniper_house_reading", "Juniper House: Reading to Nana")
+	assert_eq(panels[3].art, &"juniper_house_reply", "June's reply: its own painting")
+	assert_eq(panels[3].art_fallback, &"juniper_house_reading", "borrows Reading to Nana until painted")
+	assert_eq(LoreText.reply_panel(3), panels[3], "the register book uses the same panel")
+	assert_true(ArtSlots.texture(StoryScene.ART_FOLDER, StoryScene.art_names(panels[3])) != null, "a picture always shows")

@@ -7,6 +7,10 @@ extends InfoPanel
 
 const C := EncounterForecast.Choice
 
+## 0 to 2: the act this climb is in, so a move shows that act's picture
+## (canyon in Act I, glacier in Act II, summit ridge in Act III).
+var act_index: int = 0
+
 
 func show_window(runner: EncounterRunner, options: Array, forecasts: Dictionary) -> void:
 	var w := runner.window
@@ -33,13 +37,13 @@ func show_window(runner: EncounterRunner, options: Array, forecasts: Dictionary)
 			if next.hazard_kind == BeatDefinition.HazardKind.GRIP:
 				sentence = "%s Unprepared, you lose %d Grip and the combo." % [next.description.get_slice(".", 0) + ".", damage]
 		DecisionWindow.Kind.REST:
-			art_id = CardArt.pick(&"map_rest", &"rest")
+			art_id = CardArt.pick(CardArt.act_art(&"map_rest", act_index), &"rest")
 			accent = UIStyle.STAMINA
 			title = "NEXT: %s" % next.display_name.to_upper() if next else ""
 			title_color = UIStyle.COOL
 			sentence = next.description if next else ""
 		_:
-			art_id = CardArt.pick(&"map_climb", &"start")
+			art_id = CardArt.pick(CardArt.act_art(&"map_climb", act_index), &"start")
 			accent = UIStyle.BURNT
 			title = "NEXT: %s" % next.display_name.to_upper() if next else ""
 			title_color = UIStyle.SANDSTONE_LIGHT

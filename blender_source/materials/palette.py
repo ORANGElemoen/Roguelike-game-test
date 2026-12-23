@@ -67,14 +67,40 @@ PALETTE = {
     "apex_teal": (0.0, 0.33, 0.36),
     "apex_white": (0.80, 0.84, 0.84),
     "apex_dark": (0.03, 0.05, 0.06),
+    # Jeff (main climber, 23 Dec 2026), from his Forge turnaround sheet and
+    # head study (concept_art/characters/jeff_*.png): a rust-orange jacket,
+    # brown cargo trousers, dark gaiters, tan gloves, a canvas pack, a dark
+    # beard and Orange's pick of a teal helmet with the headlamp.
+    "jeff_jacket": (0.56, 0.13, 0.03),
+    "jeff_jacket_deep": (0.30, 0.065, 0.016),
+    "jeff_trousers": (0.10, 0.072, 0.048),
+    "jeff_trousers_dark": (0.06, 0.044, 0.03),
+    "jeff_gaiter": (0.055, 0.05, 0.065),
+    "jeff_glove": (0.30, 0.24, 0.17),
+    "jeff_pack": (0.16, 0.14, 0.11),
+    "jeff_pack_dark": (0.085, 0.075, 0.06),
+    "webbing": (0.035, 0.035, 0.04),
+    "helmet_teal": (0.02, 0.36, 0.34),
+    "shirt_teal": (0.015, 0.20, 0.20),
+    "beard": (0.06, 0.035, 0.022),
+    "eye": (0.02, 0.025, 0.04),
+    "brass": (0.55, 0.36, 0.10),
+    # Gerald the marmot (23 Dec 2026), from gerald_sheet.png and gerald_standing.png.
+    "marmot_fur": (0.21, 0.075, 0.03),
+    "marmot_crown": (0.11, 0.055, 0.03),
+    "marmot_belly": (0.40, 0.25, 0.14),
+    "marmot_dark": (0.08, 0.04, 0.025),
+    "marmot_muzzle": (0.62, 0.55, 0.45),
+    "biscuit": (0.62, 0.38, 0.12),
 }
 
 EMISSION = {"lamp_glow": 3.0, "lantern_glass": 4.0, "window_glow": 2.5}
 
 ROUGHNESS = {"snow": 0.55, "metal": 0.35, "helmet_white": 0.4, "ice_blue": 0.3,
              "stove_steel": 0.4, "lantern_glass": 0.2, "tin_red": 0.55, "iron": 0.6,
-             "apex_teal": 0.6, "apex_white": 0.6}
-METALLIC = {"metal": 1.0, "stove_steel": 0.9, "tin_red": 0.3, "iron": 0.7}
+             "apex_teal": 0.6, "apex_white": 0.6,
+             "helmet_teal": 0.4, "brass": 0.35, "eye": 0.2}
+METALLIC = {"brass": 0.9, "metal": 1.0, "stove_steel": 0.9, "tin_red": 0.3, "iron": 0.7}
 
 
 def material(name: str) -> bpy.types.Material:

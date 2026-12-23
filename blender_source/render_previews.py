@@ -103,6 +103,12 @@ def climber_preview():
     sun((60, 0, -140), energy=1.2, color=(0.7, 0.8, 1.0))
     camera((0, -5.6, 1.35), (0, 0, 0.92), lens=55)
     render("climber_placeholder.png")
+    # A close look at the head (helmet, headlamp, beard).
+    for o in list(bpy.data.objects):
+        if o.type == "CAMERA":
+            bpy.data.objects.remove(o)
+    camera((-0.25, -1.6, 1.62), (-0.55, 0, 1.55), lens=85)
+    render("climber_head.png")
 
 
 def route_preview():
@@ -195,6 +201,20 @@ def tree_preview():
     render("tree_kit.png")
 
 
+def gerald_preview():
+    """Gerald from the front three-quarter and the side, beside a boot for scale."""
+    P.reset_scene()
+    setup_render(1280, 720)
+    import_glb("characters/gerald.glb", (-0.22, 0, 0), math.radians(-25))
+    import_glb("characters/gerald.glb", (0.3, 0.1, 0), math.radians(-95))
+    import_glb("props/camp_stove.glb", (0.75, 0.35, 0), math.radians(20))
+    ground(12, mat="sandstone_dark")
+    sun((50, 10, 35), energy=3.2)
+    sun((65, 0, -140), energy=1.0, color=(0.7, 0.8, 1.0))
+    camera((0.1, -1.9, 0.55), (0.12, 0.1, 0.25), lens=50)
+    render("gerald.png")
+
+
 def lore_preview():
     """The lore kit: the summit register beside the climber (for scale), an
     Apex tent, and the Sent-Down Inn on its own."""
@@ -219,7 +239,7 @@ def lore_preview():
     render("sent_down_inn.png")
 
 
-PREVIEWS = {"lore": lore_preview, "tree": tree_preview, "cliff": cliff_preview, "climber": climber_preview, "route": route_preview, "camp": camp_preview, "ice": ice_preview}
+PREVIEWS = {"gerald": gerald_preview, "lore": lore_preview, "tree": tree_preview, "cliff": cliff_preview, "climber": climber_preview, "route": route_preview, "camp": camp_preview, "ice": ice_preview}
 
 if __name__ == "__main__":
     # Optional: name the previews to render after "--", e.g.  blender -b -P render_previews.py -- camp ice
