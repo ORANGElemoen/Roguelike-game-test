@@ -116,6 +116,10 @@ func _ready() -> void:
 			var cap: Node = load("res://scripts/debug/map_capture.gd").new()
 			cap.set("out_dir", a.trim_prefix("--capture-map="))
 			add_child(cap)
+		if a.begins_with("--capture-upgrades="):
+			var ucap: Node = load("res://scripts/debug/polish_upgrades_capture.gd").new()
+			ucap.set("out_dir", a.trim_prefix("--capture-upgrades="))
+			add_child(ucap)
 		if a.begins_with("--capture-events="):
 			var ecap: Node = load("res://scripts/debug/event_capture.gd").new()
 			ecap.set("out_dir", a.trim_prefix("--capture-events="))
