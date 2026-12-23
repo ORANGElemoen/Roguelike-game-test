@@ -158,6 +158,15 @@ func test_june_reads_her_page_and_jeff_starts_it_at_the_summit() -> void:
 	assert_eq(VoiceLines.ids_for_panel(LoreText.reply_panel(4), 4), ["june_reply_4"], "June's reply")
 	assert_eq(VoiceLines.line("june_reply_4").text, "A slip's not a fall.", "her reply is her own words, ending as a sentence")
 	assert_true(VoiceLines.line("june_reply_0").text.begins_with("Cheese and pickle. That's Old Tally"), "quoted pieces read as separate sentences")
+	# Each person says only their own words (full playtest, 23 Dec 2026).
+	assert_eq(VoiceLines.ids_for_panel(LoreText.reply_panel(3), 4), ["lily_reply_3"], "Lily says her own line on the phone")
+	assert_eq(VoiceLines.line("lily_reply_3").speaker, "lily")
+	assert_eq(VoiceLines.ids_for_panel(LoreText.reply_panel(8), 4), ["june_reply_8", "jeff_reply_8", "june_reply_8_end"], "June asks, Jeff answers, June has the last word")
+	assert_eq(VoiceLines.line("jeff_reply_8").speaker, "jeff")
+	var seracs: String = LoreText.MAGS_FALL_LINES[1][0]
+	assert_eq(VoiceLines.ids_for_text(seracs), ["mags_fall_act2_01", "jeff_fall_act2_01"], "Mags asks, Jeff answers")
+	for l in VoiceLines.all():
+		assert_true(VoiceLines.SPEAKERS.has(String(l.speaker)), "known speaker for %s" % l.id)
 	assert_eq(VoiceLines.line("june_reply_7").text, "The baby was you. Did you work that out?", "a trailing comma becomes a full stop")
 
 
