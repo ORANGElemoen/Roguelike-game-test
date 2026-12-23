@@ -21,6 +21,9 @@ var ambience: SettingSlider
 var voices: SettingSlider
 ## The morning at the inn before each run (RunOpening).
 var run_opening: SettingSlider
+## Jeff's lines while climbing: his voice, and his speech bubbles.
+var jeff_voice: SettingSlider
+var jeff_bubbles: SettingSlider
 var voice_mode: SettingSlider
 var text_size: SettingSlider
 var shake: SettingSlider
@@ -61,6 +64,10 @@ func _build() -> void:
 	voices.value_changed.connect(func(v: float) -> void: GameSettings.set_voice(v))
 	voice_mode = _picker("Spoken lines", GameSettings.VOICES_NAMES.size(), func(v: float) -> String: return GameSettings.VOICES_NAMES[clampi(roundi(v), 0, GameSettings.VOICES_NAMES.size() - 1)])
 	voice_mode.value_changed.connect(func(v: float) -> void: GameSettings.set_voices(roundi(v)))
+	jeff_voice = _picker("Jeff's voice", 2, func(v: float) -> String: return "On" if roundi(v) == 1 else "Off")
+	jeff_voice.value_changed.connect(func(v: float) -> void: GameSettings.set_jeff_voice(roundi(v) == 1))
+	jeff_bubbles = _picker("Jeff's speech bubbles", 2, func(v: float) -> String: return "On" if roundi(v) == 1 else "Off")
+	jeff_bubbles.value_changed.connect(func(v: float) -> void: GameSettings.set_jeff_bubbles(roundi(v) == 1))
 	text_size = _picker("Text size", GameSettings.TEXT_SIZE_NAMES.size(), func(v: float) -> String: return GameSettings.TEXT_SIZE_NAMES[clampi(roundi(v), 0, GameSettings.TEXT_SIZE_NAMES.size() - 1)])
 	text_size.value_changed.connect(func(v: float) -> void:
 		GameSettings.set_text_size(roundi(v))
@@ -100,7 +107,7 @@ func _build() -> void:
 	back_button.primary = true
 	back_button.pressed.connect(close)
 	body.add_child(back_button)
-	_rows = [master, music, sfx, ambience, voices, voice_mode, text_size, shake, flashes, tips, brightness, graphics, display, resolution, run_opening, reset_button, back_button]
+	_rows = [master, music, sfx, ambience, voices, voice_mode, text_size, shake, flashes, tips, brightness, graphics, display, resolution, run_opening, jeff_voice, jeff_bubbles, reset_button, back_button]
 	for i in _rows.size():
 		var idx := i
 		_rows[i].hovered.connect(func() -> void: _set_focus(idx))
@@ -150,10 +157,10 @@ func _layout_body() -> void:
 	_place(brightness, rx, y)
 	y += ROW_STEP + 4.0
 	test.position = Vector2(rx, y)
-	test.size = Vector2(COL_W, 92)
-	_hint.position = Vector2(rx, y + 98)
+	test.size = Vector2(COL_W, 70)
+	_hint.position = Vector2(rx, y + 76)
 	_hint.size = Vector2(COL_W, 40)
-	y += 150.0
+	y += 124.0
 	for s in [graphics, display, resolution]:
 		_place(s, rx, y)
 		y += ROW_STEP
@@ -161,6 +168,10 @@ func _layout_body() -> void:
 	_headings[3].position = Vector2(rx, y)
 	y += 24.0
 	_place(run_opening, rx, y)
+	y += ROW_STEP
+	_place(jeff_voice, rx, y)
+	y += ROW_STEP
+	_place(jeff_bubbles, rx, y)
 	var by := panel_size.y - 74.0
 	reset_button.size = Vector2(220, 50)
 	back_button.size = Vector2(220, 50)
@@ -200,6 +211,8 @@ func _read_values() -> void:
 	voices.value = GameSettings.voice_volume
 	voice_mode.value = GameSettings.voices
 	run_opening.value = GameSettings.run_opening
+	jeff_voice.value = 1.0 if GameSettings.jeff_voice else 0.0
+	jeff_bubbles.value = 1.0 if GameSettings.jeff_bubbles else 0.0
 	text_size.value = GameSettings.text_size
 	shake.value = 1.0 if GameSettings.screen_shake else 0.0
 	flashes.value = 1.0 if GameSettings.reduce_flashes else 0.0

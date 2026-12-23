@@ -81,10 +81,13 @@ func _run() -> void:
 		await get_tree().process_frame
 		guard += 1
 	await _frames(30)
-	await _story_shot("06_morning_first_run_board")
+	await _story_shot("06_morning_first_run_mags")
 	story.next()
 	await _frames(4)
 	await _story_shot("07_morning_watch_and_weather")
+	story.next()
+	await _frames(4)
+	await _tally_shots("07b_tally_first_mark")
 	story.skip()
 	await _frames(3)
 	# The glide from the inn to base camp.
@@ -116,7 +119,7 @@ func _run() -> void:
 	await _morning("12_morning_how_was_she", 0)
 	p.morning_seen.append("page_0")
 	p.highest_grade = 3
-	await _morning("13_morning_new_grade_board", 3)
+	await _morning("13_morning_new_grade_mags", 3)
 	story.next()
 	await _frames(3)
 	await _story_shot("14_morning_new_grade_watch")
@@ -128,7 +131,15 @@ func _run() -> void:
 	p.best_score = 84210
 	p.morning_seen.append("grade_3")
 	p.recent[0]["new_page"] = false
-	await _morning("15_morning_run_28_full_board", 0)
+	await _morning("15_morning_run_28", 0)
+	shell.story.play(RunOpening.panels(shell.profile, 0, Unlocks.STARTER_KIT, RunOpening.Mode.SHORT))
+	await _frames(4)
+	shell.story.next()
+	shell.story.next()
+	await _frames(3)
+	await _tally_shots("15b_tally_run_28")
+	shell.story.skip()
+	await _frames(3)
 	# The setting.
 	shell.back_to_menu()
 	await _frames(5)
@@ -142,11 +153,21 @@ func _run() -> void:
 	get_tree().quit()
 
 
+## The tally on black: as the newest mark chalks on, and once it's on.
+func _tally_shots(name: String) -> void:
+	shell.story._panel_time = StoryScene.TALLY_MARK_AT + StoryScene.TALLY_MARK_TIME * 0.5
+	await _frames(2)
+	await _save(name + "_chalking")
+	shell.story._panel_time = 1.2
+	await _frames(2)
+	await _save(name)
+
+
 func _morning(name: String, grade: int) -> void:
 	var panels := RunOpening.panels(shell.profile, grade, Unlocks.STARTER_KIT, RunOpening.Mode.AUTO, LoreText.MORNING_WEATHER % ["Lower Slopes", "Morning Drizzle"], ("%s: %s" % [DifficultyGrades.label(grade), DifficultyGrades.rule_text(grade, shell.config)]) if grade > 0 else "")
 	shell.story.play(panels)
 	await _frames(6)
 	await _story_shot(name)
-	if shell.story.panels.size() < 2 or not name.contains("new_grade"):
+	if not name.contains("new_grade"):
 		shell.story.skip()
 		await _frames(3)

@@ -155,73 +155,33 @@ static func draw_tally(ci: CanvasItem, at: Vector2, h: float, k: float, count: i
 		x0 += gap * 4.0 + h * 0.45
 
 
-## The tally board behind the Sent-Down Inn's bar (the morning at the inn,
-## RunOpening.board_facts): a slate in a wooden frame with Jeff's name, a
-## chalk mark for every run in fives, his best tally, a little peak for
-## every summit and June's sprig once Grade 8 is done. The newest mark
-## chalks itself on as [param mark] goes from 0 to 1.
-static func draw_tally_board(ci: CanvasItem, r: Rect2, k: float, facts: Dictionary, mark: float = 1.0) -> void:
-	var frame := maxf(4.0, 7.0 * k)
-	ci.draw_rect(Rect2(r.position + Vector2(5, 7) * k, r.size), Color(0, 0, 0, 0.45))
-	ci.draw_rect(r, Color("5a3b22"))
-	ci.draw_rect(r.grow(-frame * 0.35), Color("6f4a2b"), false, 1.5)
-	var slate := r.grow(-frame)
-	ci.draw_rect(slate, Color("1e2622"))
-	# Old chalk smudges, so it reads as a board used for years.
-	for i in 7:
-		var c := slate.position + slate.size * Vector2(fmod(0.17 + i * 0.37, 1.0), fmod(0.29 + i * 0.53, 1.0))
-		ci.draw_circle(c, slate.size.x * (0.035 + 0.012 * (i % 3)), Color(1, 1, 1, 0.012))
-	var pad := 14.0 * k
-	var x := slate.position.x + pad
-	var w := slate.size.x - pad * 2.0
-	var y := slate.position.y + pad
-	var chalk := Color(UIStyle.CREAM, 0.92)
-	var dim := Color(UIStyle.CREAM, 0.55)
-	ci.draw_string(UIStyle.body_heavy(), Vector2(x, y + 11.0 * k), "THE TALLY BOARD", HORIZONTAL_ALIGNMENT_LEFT, w, int(13 * k), dim)
-	y += 22.0 * k
-	ci.draw_line(Vector2(x, y), Vector2(x + w, y), Color(UIStyle.CREAM, 0.2), 1.0)
-	y += 8.0 * k
-	var name := String(facts.get("name", "J. MORROW"))
-	ci.draw_string(UIStyle.display_font(), Vector2(x, y + 26.0 * k), name, HORIZONTAL_ALIGNMENT_LEFT, w, int(26 * k), chalk)
-	if bool(facts.get("sprig", false)):
-		var nw := UIStyle.display_font().get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(26 * k)).x
-		draw_juniper(ci, Vector2(x + nw + 20.0 * k, y + 16.0 * k), 9.0 * k, Color("9cc08f"))
-	y += 42.0 * k
-	# The marks: one per run, in rows that fit the slate.
-	var runs := int(facts.get("runs", 0))
-	var h := 32.0 * k
+## [param count] tally marks in chalk, centred on [param c], in rows of up
+## to ten fives ([param h] tall), the newest chalking itself on as
+## [param mark] goes from 0 to 1 (the last beat of the morning at the inn,
+## RunOpening). Past six rows the oldest are left off.
+static func draw_tally_marks(ci: CanvasItem, c: Vector2, h: float, k: float, count: int, mark: float = 1.0) -> void:
+	if count <= 0:
+		return
 	var gap := h * 0.3
 	var group_w := gap * 4.0 + h * 0.45
-	var per_row := maxi(1, int(floor((w + h * 0.45) / group_w))) * 5
-	var rows := 3
-	var shown := mini(runs, per_row * rows)
+	var per_row := 50
+	var rows := mini(ceili(count / float(per_row)), 6)
+	var first := maxi(0, count - per_row * rows)
+	var shown := count - first
+	var row_h := h + 18.0 * k
+	var top := c.y - (rows - 1) * row_h * 0.5
 	for row in rows:
 		var in_row := clampi(shown - row * per_row, 0, per_row)
-		if in_row <= 0:
-			break
-		var cy := y + h * 0.5 + row * (h + 14.0 * k)
-		var full := in_row
-		var newest := row * per_row + in_row == shown and shown == runs
-		if newest:
-			full -= 1
-		draw_tally(ci, Vector2(x + gap * 0.5, cy), h, k, full)
+		var groups := ceili(in_row / 5.0)
+		var w := groups * group_w - h * 0.45 - gap * 0.5
+		var at := Vector2(c.x - w * 0.5 + gap * 0.5, top + row * row_h)
+		var newest := row == rows - 1
+		var full := in_row - 1 if newest else in_row
+		draw_tally(ci, at, h, k, full)
 		if newest and mark > 0.0:
-			var seg := _tally_mark(Vector2(x + gap * 0.5, cy), h, k, full)
+			var seg := _tally_mark(at, h, k, full)
 			var col: Color = Color(UIStyle.BURNT) if full % 5 == 4 else Color(UIStyle.CREAM, 0.95)
 			ci.draw_line(seg[0], seg[0].lerp(seg[1], mark), col, 4.0 * k, true)
-	if runs > shown:
-		ci.draw_string(UIStyle.body_heavy(), Vector2(x, y + rows * (h + 14.0 * k) + 4.0 * k), "+%d more" % (runs - shown), HORIZONTAL_ALIGNMENT_LEFT, w, int(13 * k), dim)
-	# Along the bottom: his best tally and his summits.
-	var by := slate.end.y - pad
-	var best := int(facts.get("best", 0))
-	ci.draw_string(UIStyle.body_heavy(), Vector2(x, by), "BEST  %s" % _thousands(best) if best > 0 else "BEST  -", HORIZONTAL_ALIGNMENT_LEFT, w * 0.55, int(15 * k), chalk)
-	var summits := int(facts.get("summits", 0))
-	var sx := x + w
-	for i in mini(summits, 8):
-		var px := sx - 10.0 * k - i * 16.0 * k
-		ci.draw_polyline(PackedVector2Array([Vector2(px - 6.0 * k, by), Vector2(px, by - 11.0 * k), Vector2(px + 6.0 * k, by)]), chalk, 2.0 * k, true)
-	if summits > 8:
-		ci.draw_string(UIStyle.body_heavy(), Vector2(sx - 8.0 * 16.0 * k - 34.0 * k, by), "%d" % summits, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), chalk)
 
 
 ## Where mark number [param i] (from 0) goes in draw_tally's layout: [top, bottom].
@@ -233,12 +193,3 @@ static func _tally_mark(at: Vector2, h: float, k: float, i: int) -> Array:
 		return [Vector2(gx - gap * 0.5, at.y + h * 0.36), Vector2(gx + gap * 3.5, at.y - h * 0.36)]
 	var lean := (1.5 if j % 2 == 0 else -1.0) * k
 	return [Vector2(gx + j * gap + lean, at.y - h * 0.5), Vector2(gx + j * gap - lean, at.y + h * 0.5)]
-
-
-static func _thousands(n: int) -> String:
-	var s := str(n)
-	var out := ""
-	while s.length() > 3:
-		out = "," + s.substr(s.length() - 3) + out
-		s = s.substr(0, s.length() - 3)
-	return s + out
