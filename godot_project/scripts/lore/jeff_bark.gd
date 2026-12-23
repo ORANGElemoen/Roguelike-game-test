@@ -25,10 +25,15 @@ func _ready() -> void:
 	visible = false
 
 
+## Jeff started saying [param line] (AudioDirector, VoiceDirector).
+signal spoke(line: String)
+
+
 ## Says [param line] for a moment ([param speed] shortens it at x2 and x4).
 func say(line: String, speed: float = 1.0) -> void:
 	if line == "":
 		return
+	spoke.emit(line)
 	text = line
 	_label.text = line
 	var w := minf(MAX_W, UIStyle.body_bold().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 28.0)

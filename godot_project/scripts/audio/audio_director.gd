@@ -97,7 +97,11 @@ func _on_node_added(n: Node) -> void:
 			return
 		"TraderScreen":
 			_hook(n, "visibility_changed", func() -> void:
-				if n.visible: audio.sfx("sfx/coins", 1.0, -3.0))
+				if n.visible:
+					audio.sfx("sfx/biscuit_bell", 1.0, -3.0)
+					audio.sfx_later(0.45, "sfx/sale_stamp", 1.0, -4.0)
+					if randf() < 0.35:
+						audio.sfx_later(1.6, "sfx/biscuit_bray", 1.0, -6.0))
 			return
 		"DeckEditor":
 			_hook(n, "visibility_changed", func() -> void:
@@ -105,6 +109,42 @@ func _on_node_added(n: Node) -> void:
 			return
 		"PlaqueButton":
 			_hook_button(n)
+			return
+		# Polish item 5 (23 Dec 2026): moments that only clicked before.
+		"StoryScene":
+			_hook(n, "panel_shown", _on_story_panel)
+			return
+		"EventScreen":
+			_hook(n, "visibility_changed", func() -> void:
+				if n.visible:
+					audio.sfx("sfx/event_open")
+					if _event_character(n) == &"gerald":
+						audio.sfx_later(0.5, "sfx/gerald_squeak"))
+			_hook(n, "chosen", func(i: int, result: Dictionary) -> void: _on_event_chosen(n, i, result))
+			return
+		"DuplicateChoice":
+			_hook(n, "answered", func(answer: int) -> void:
+				if answer == 1:  # DuplicateChoice.MERGE
+					audio.sfx("sfx/card_upgrade"))
+			return
+		"UnlockReveal":
+			_hook(n, "visibility_changed", func() -> void:
+				if n.visible: audio.sfx("sfx/unlock_reveal"))
+			return
+		"PauseMenu":
+			_hook(n, "visibility_changed", func() -> void:
+				var was := bool(n.get_meta(&"audio_open", false))
+				if n.visible and not was:
+					audio.sfx("sfx/pause_in", 1.0, -4.0)
+				elif was and not n.visible:
+					audio.sfx("sfx/pause_out", 1.0, -4.0)
+				n.set_meta(&"audio_open", n.visible))
+			return
+		"JeffBark":
+			_hook(n, "spoke", func(_line: String) -> void: _on_jeff_spoke())
+			return
+		"EffectsRig":
+			_hook(n, "gusted", func() -> void: audio.sfx("sfx/gust_soft", 1.0, -10.0, 1.0))
 			return
 	if n is BaseButton:
 		_hook_button(n)
@@ -265,6 +305,8 @@ func _hook_encounter(n: Node) -> void:
 	audio.sfx("sfx/card_shuffle", 1.0, -4.0)
 	for i in 4:
 		audio.sfx_later(0.5 + i * 0.12, "sfx/card_draw", 1.0, -4.0)
+	if _encounter_node_kind == 4:  # a major challenge: its rules plate comes up
+		audio.sfx_later(0.6, "sfx/crux_reveal")
 
 
 func _climb_act() -> int:
@@ -329,8 +371,12 @@ func _on_beat_started(r: Object) -> void:
 		_move_sound(d * 0.5)
 	var hazard := String(beat.get("hazard_name"))
 	if hazard != "" and name != "safe":
-		var quiet := bool(r.get("hazard_avoided"))
-		audio.sfx_later(d * 0.35, _hazard_sound(hazard), 1.0, -9.0 if quiet else 0.0)
+		if bool(r.get("hazard_avoided")):
+			# Answered: a quiet hint of the hazard, then the save.
+			audio.sfx_later(d * 0.3, _hazard_sound(hazard), 1.0, -12.0)
+			audio.sfx_later(d * 0.38, "sfx/hazard_warded")
+		else:
+			audio.sfx_later(d * 0.35, _hazard_sound(hazard))
 	match name:
 		"slip":
 			audio.sfx_later(d * 0.5, "sfx/slip_scrape")
@@ -397,5 +443,50 @@ func _on_encounter_ended(result: Object) -> void:
 			_ended_sting = true
 			audio.play_sting("music/summit_reached")
 			return
+	audio.sfx("sfx/top_out")
 	if int(result.get("target_points")) > 0:
-		audio.sfx("sfx/target_reached" if bool(result.get("target_met")) else "sfx/target_missed")
+		audio.sfx_later(0.55, "sfx/target_reached" if bool(result.get("target_met")) else "sfx/target_missed")
+
+
+# ---- Story, events, Jeff (polish item 5) ----------------------------------------------
+
+## Each story panel turns a page; some panels add their own sound.
+func _on_story_panel(i: int, p: Dictionary) -> void:
+	if i > 0:
+		audio.sfx("sfx/page_turn", 1.0, -3.0)
+	var art := String(p.get("art", ""))
+	if String(p.get("kind", "")) == "page":
+		audio.sfx_later(0.35, "sfx/ink_reveal", 1.0, -2.0)
+	elif art == "summit_register_reading":
+		audio.sfx_later(0.2, "sfx/tin_lid_open")
+	elif art == "opening_3_watch":
+		audio.sfx_later(0.3, "sfx/watch_tick")
+	elif art in ["opening_4_inn_door", "sent_down_doorstep"]:
+		audio.sfx_later(0.2, "sfx/inn_door")
+
+
+func _on_event_chosen(screen: Node, i: int, result: Dictionary) -> void:
+	var visit: Object = screen.get("visit")
+	var gamble := false
+	if visit != null and visit.get("event") != null:
+		var choices: Array = visit.get("event").get("choices")
+		if i >= 0 and i < choices.size() and choices[i] != null:
+			gamble = bool(choices[i].call("is_gamble"))
+	if gamble:
+		audio.sfx_later(0.15, "sfx/gamble_win" if bool(result.get("success", true)) else "sfx/gamble_lose")
+
+
+static func _event_character(screen: Node) -> StringName:
+	var visit: Object = screen.get("visit")
+	if visit == null or visit.get("event") == null:
+		return &""
+	return LoreText.event_character(StringName(visit.get("event").get("id")))
+
+
+## Jeff's speech bubble: a soft mumble until his recorded voice exists
+## (VoiceDirector plays the real line instead when there is one).
+func _on_jeff_spoke() -> void:
+	var voice: Node = audio.get_node_or_null("VoiceDirector")
+	if voice != null and voice.has_method("is_speaking") and voice.call("is_speaking"):
+		return
+	audio.sfx("sfx/speech_blip", 1.0, -6.0, 0.3)

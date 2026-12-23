@@ -102,6 +102,34 @@ Soft and tactile, like handling a paper map, a leather journal and a few brass c
 | `sfx/ui_slider_tick.mp3` | 0.04 s | No | A tiny clean metallic tick like a dial clicking one notch, very short. |
 | `sfx/ui_save.mp3` | 0.6 s | No | A leather journal closed with a soft thump and a brass clasp clicking shut, progress saved. |
 
+## Story, events and characters
+
+Added 23 Dec 2026 (polish item 5) for moments that only clicked before. Same direction as the rest: close, dry, hand-made. The story sounds sit under the narration, so keep them soft.
+
+| File | Length | Loops | Prompt |
+| --- | --- | --- | --- |
+| `sfx/page_turn_01.mp3` to `_02` | 0.4 s | No | One page of an old thick paper notebook turned slowly, soft papery swish with a faint crinkle, close and dry. |
+| `sfx/tin_lid_open.mp3` | 0.6 s | No | A small old painted tin box with a stiff hinged lid prised open on a mountain top, a short metallic creak and a light tinny clunk. |
+| `sfx/ink_reveal.mp3` | 1.2 s | No | A soft magical shimmer like ink slowly soaking up through paper: a faint breathy whisper and three quiet rising glass-like notes. Gentle, warm, not sparkly. |
+| `sfx/watch_tick.mp3` | 2.0 s | No | An old brass pocket watch ticking, close to the ear, four clear ticks with a tiny metallic resonance. |
+| `sfx/inn_door.mp3` | 1.2 s | No | A heavy old wooden inn door creaking open and thudding shut, with a small brass bell above it ringing once. |
+| `sfx/event_open.mp3` | 0.7 s | No | A worn leather journal flipped open on a rock, a soft thump, followed by a short curious two-note plucked string phrase. |
+| `sfx/gamble_win.mp3` | 0.8 s | No | A quick bright rising three-note dulcimer flourish, a risky choice paying off, light and happy. |
+| `sfx/gamble_lose.mp3` | 0.8 s | No | A short falling two-note wooden flute phrase over a soft low drum thud, a risky choice going wrong, gentle not harsh. |
+| `sfx/card_upgrade.mp3` | 0.9 s | No | Two cards pressed together and stamped with a brass seal: a solid thunk, a bright metallic ring and a short rising chime, a card made stronger. |
+| `sfx/unlock_reveal.mp3` | 1.4 s | No | A wax seal cracked and a parchment unrolled, then a warm rising four-note bell and string arpeggio, something new unlocked. |
+| `sfx/hazard_warded.mp3` | 0.6 s | No | A climbing rope snapping taut and holding, a firm thump of the harness, then a bright clean bell chime, a danger safely answered. |
+| `sfx/crux_reveal.mp3` | 1.4 s | No | A deep single frame-drum hit with a long low horn swell under it, a hard climb ahead, serious but not scary. |
+| `sfx/top_out.mp3` | 0.7 s | No | A climber hauling over the top of a rock face onto flat ground, a relieved breath and a short two-note rising guitar strum. |
+| `sfx/sale_stamp.mp3` | 0.4 s | No | A rubber stamp pressed firmly onto a paper price tag on a wooden counter, one solid thump. |
+| `sfx/biscuit_bell.mp3` | 1.0 s | No | A small brass bell on a mule's collar jingling twice as the mule shakes its head. |
+| `sfx/biscuit_bray.mp3` | 1.4 s | No | A short good-natured donkey or mule bray, not too loud, slightly comic. |
+| `sfx/gerald_squeak_01.mp3` to `_02` | 0.4 s | No | A cross marmot's short sharp chirping squeak, indignant and a little funny. |
+| `sfx/pause_in.mp3` | 0.25 s | No | A soft low wooden clack and a short falling whoosh, a game pausing, very quiet. |
+| `sfx/pause_out.mp3` | 0.25 s | No | A soft wooden clack and a short rising whoosh, a game resuming, very quiet. |
+| `sfx/gust_soft.mp3` | 1.8 s | No | A gentle mountain wind gust passing, rising and falling, soft and airy, plays every few seconds under the music. |
+| `sfx/speech_blip.mp3` | 0.3 s | No | A few soft quick mumbled syllables in a friendly male voice, no real words, like a character starting to speak in a cartoon. Used until real voice lines exist. |
+
 ## Ambience
 
 Ambience plays quietly under the music, one bed per act, with weather laid on top when it shows up. Long loops avoid an obvious repeat, so ask for 60 to 90 seconds.
