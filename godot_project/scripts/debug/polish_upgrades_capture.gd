@@ -53,6 +53,10 @@ func _climb(prefix: String) -> void:
 	await _until(func() -> bool: return hud.window_open())
 	await _wait(1.2)
 	await _shot(prefix + "_1_window")
+	# The low-Grip setup was only for the warning picture: climb on safely.
+	var st: Object = enc.runner.get("state")
+	if st != null and int(st.get("grip")) < 40:
+		st.set("grip", 90)
 	enc.handle_key(KEY_ENTER)
 	# Just after a move lands: floating words and Jeff's line.
 	await _until(func() -> bool: return enc.runner.resolutions.size() >= 2)
