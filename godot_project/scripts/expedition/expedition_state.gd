@@ -23,6 +23,9 @@ var seed: int = 0
 var status: Status = Status.CLIMBING
 ## The route point the climber is on (-1 = base camp, below Act I).
 var current_id: int = -1
+## The route point whose climb has started but not finished (-1: none).
+## Not saved: a save is only ever made on the map, between climbs.
+var climbing_id: int = -1
 var visited: Array[int] = []
 var max_grip: int = 100
 var max_stamina: int = 100
@@ -91,7 +94,9 @@ func current_act() -> int:
 	var n := current()
 	if n == null:
 		return 0
-	if n.kind == MapNode.Kind.CRUX and n.act < map.act_count() - 1:
+	# Above a cleared major challenge the climber is in the next act; on the
+	# way up it (chosen, not yet climbed) they are still in its own act.
+	if n.kind == MapNode.Kind.CRUX and n.act < map.act_count() - 1 and n.id != climbing_id:
 		return n.act + 1
 	return n.act
 
@@ -128,6 +133,8 @@ func enter(id: int) -> MapNode:
 		stamina += last_trail_stamina
 	current_id = id
 	visited.append(id)
+	var entered := current()
+	climbing_id = id if entered != null and entered.kind == MapNode.Kind.CRUX else -1
 	changed.emit()
 	return current()
 
@@ -145,6 +152,8 @@ func make_run_state() -> RunState:
 ## Takes the section's result back into the expedition.
 func finish_section(node: MapNode, result: EncounterResult, run_state: RunState) -> void:
 	last_act_camp = {}
+	if result.completed:
+		climbing_id = -1
 	grip = run_state.grip
 	stamina = run_state.stamina
 	score = run_state.score
