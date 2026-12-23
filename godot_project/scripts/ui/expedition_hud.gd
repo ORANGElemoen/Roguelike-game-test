@@ -12,6 +12,8 @@ extends CanvasLayer
 ## It only shows values handed to it and the forecasts DecisionWindowUI
 ## asks the simulation for; it never changes the simulation.
 
+## A big moment the encounter can freeze on for a split second (HitStop).
+signal big_moment(seconds: float)
 signal option_confirmed(option: Dictionary)
 signal reorder_requested(from: int, to: int)
 signal passive_clicked(index: int)
@@ -244,6 +246,7 @@ func show_beat(r: BeatResolution) -> void:
 	match r.outcome:
 		BeatResolution.Outcome.PERFECT:
 			feedback.popup("PERFECT", UIStyle.GOLD, p + Vector2(0, -100), 36)
+			big_moment.emit(0.045)
 			feedback.burst(p + Vector2(0, -30), UIStyle.GOLD, 22)
 			feedback.popup("+%d" % r.points_awarded, UIStyle.CREAM, p + Vector2(0, -60), 26, 46.0, 0.6, 0.12)
 		BeatResolution.Outcome.SUCCESS:
@@ -278,6 +281,14 @@ func show_beat(r: BeatResolution) -> void:
 func show_triggers(records: Array[TriggerRecord]) -> void:
 	if records.is_empty():
 		return
+	# A chain of four or more cards: a banner and a gold glow (polish item 8).
+	var real := records.filter(func(r: TriggerRecord) -> bool: return not r.is_limit_note).size()
+	if real >= 4:
+		_later(0.2 * real, func() -> void:
+			var c: Vector2 = climber_screen_pos.call()
+			feedback.popup("%d-CARD COMBO!" % real, UIStyle.GOLD, c + Vector2(0, -170), 34, 50.0, 0.9)
+			feedback.edge_flash(UIStyle.GOLD, 0.3, 0.7)
+			feedback.burst(c + Vector2(0, -140), UIStyle.GOLD, 30, 260.0))
 	ticker.clear()
 	ticker.add_records(records)
 	var p: Vector2 = climber_screen_pos.call()

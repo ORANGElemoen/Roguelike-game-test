@@ -8,6 +8,8 @@ extends Control
 var _sparks: Array = []   # [pos, vel, life, max_life, color, size]
 var _rings: Array = []    # [pos, life, max_life, color, radius]
 var _orbs: Array = []     # [from, to, t, duration, color, callback]
+## Coloured glow around the screen's edges (polish item 8): colour, life, max life, strength.
+var _edge: Array = []
 
 
 func _ready() -> void:
@@ -61,7 +63,21 @@ func orb(from: Vector2, to: Vector2, color: Color, duration: float = 0.45, on_ar
 	set_process(true)
 
 
+## A glow around the screen's edges that fades (red on a slip, gold on a
+## big combo). Halved with Reduce flashes on.
+func edge_flash(color: Color, strength: float = 0.45, time: float = 0.6) -> void:
+	if GameSettings.reduce_flashes:
+		strength *= 0.4
+	_edge = [color, time, time, strength]
+	queue_redraw()
+
+
 func _process(delta: float) -> void:
+	if not _edge.is_empty():
+		_edge[1] -= delta
+		if _edge[1] <= 0.0:
+			_edge = []
+		queue_redraw()
 	for s in _sparks:
 		s[0] += s[1] * delta
 		s[1] *= 0.9
@@ -88,6 +104,17 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if not _edge.is_empty():
+		var a: float = _edge[3] * clampf(_edge[1] / _edge[2], 0.0, 1.0)
+		var c: Color = _edge[0]
+		var depth := size.y * 0.16
+		UIStyle.draw_vgradient(self, Rect2(0, 0, size.x, depth), Color(c, a), Color(c, 0))
+		UIStyle.draw_vgradient(self, Rect2(0, size.y - depth, size.x, depth), Color(c, 0), Color(c, a))
+		for i in 12:
+			var f := float(i) / 12.0
+			var w := depth * 0.9 / 12.0
+			draw_rect(Rect2(i * w, 0, w + 1, size.y), Color(c, a * (1.0 - f)))
+			draw_rect(Rect2(size.x - (i + 1) * w, 0, w + 1, size.y), Color(c, a * (1.0 - f)))
 	for r in _rings:
 		var t: float = 1.0 - r[1] / r[2]
 		var col: Color = r[3]
