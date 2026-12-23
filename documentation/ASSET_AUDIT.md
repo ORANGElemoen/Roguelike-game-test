@@ -26,13 +26,13 @@ The machine-readable lists, one per maker, are in [asset_queue/](asset_queue/): 
 | Sound effects | 61 sounds, 81 files | 76 cloud-made (23 Dec 2026) | 5 still code-made: pull-up grunts, Biscuit's bray, speech blip | Orange (those 5); anyone can replace a cloud sound with a better `.mp3` |
 | Ambience | 5 loops | 5 cloud-made (23 Dec 2026) | 0 | Done, replaceable |
 | Music | 16 tracks and 3 optional layers | **0** | All play a code-made drone or chord | Orange |
-| Voice lines | 101 | 101 Kokoro recordings (23 Dec 2026, PR #80) | 0 | Done; re-record any line by saving over its `.ogg` |
+| Voice lines | 94 | 94 Kokoro recordings (23 Dec 2026, PR #80; 7 summit lines that repeated June's page were dropped the same day) | 0 | Done; re-record any line by saving over its `.ogg` |
 
 **The top gaps**
 
 1. **Music.** 16 tracks and 3 optional layers, none made. Only Orange can make these (Suno, Udio or Stable Audio). Until 23 December 2026 no real audio file was in the game at all; the cloud-made sounds and ambience now cover everything but music, voices and 5 sounds.
 2. **Five sounds that need a real voice or animal:** the three pull-up grunts, Biscuit's bray and the speech blip.
-3. **Voices** are done: all 101 lines were recorded with Kokoro on Orange's PC on 23 December 2026.
+3. **Voices** are done: all the voice lines (94 since the repeated summit lines were dropped) were recorded with Kokoro on Orange's PC on 23 December 2026.
 4. **Five hazards borrow another hazard's painting:** Rockfall (uses Loose Rock), Wet Slab and Cornice (use Crumbling Ledge), Brittle Ice (uses Falling Ice), Gusting Wind (uses Storm Squall).
 5. **Act II and III map stops borrow pictures:** a move shows that act's backdrop and a rest camp shows the Act I campfire picture.
 
@@ -69,14 +69,14 @@ Not being built, by Orange's choice on 22 December 2026: Prue and Biscuit on the
 
 The game asks for 61 sounds (81 files with variants), 5 ambience loops and 19 music files (16 tracks and 3 optional percussion layers), every one named in [AUDIO_PROMPTS.md](AUDIO_PROMPTS.md). Since 23 December 2026, 76 sound files and all 5 ambience loops are cloud-made `.ogg` files (scripts in `audio_source/`, levelled to the placeholders' loudness). `assets/audio/music` is still empty, so `PlaceholderSynth` makes every track in code, along with the 5 sounds no file exists for.
 
-**Voice lines:** 101 lines in `assets/audio/voice/lines.csv` (Jeff 36, Prue 21, June 17, Mags 9, narrator 9, Dez 3, Hennie 3, Kasia 3), all recorded with Kokoro (PR #80). A missing line would be skipped quietly and its words still show.
+**Voice lines:** 94 lines in `assets/audio/voice/lines.csv` (Jeff 29, Prue 21, June 17, Mags 9, narrator 9, Dez 3, Hennie 3, Kasia 3), all recorded with Kokoro (PR #80). A missing line would be skipped quietly and its words still show.
 
 ## Who makes what
 
 | Maker | What | List |
 | --- | --- | --- |
 | **Forge on Orange's PC** | 5 hazard paintings and 4 per-act map stop paintings; optional: 2 more loading pictures | `asset_queue/forge.json` |
-| **Kokoro on Orange's PC** | The 101 voice lines. Done 23 December 2026 | `asset_queue/kokoro.json` points to `lines.csv` and `VOICE_SCRIPT.md` |
+| **Kokoro on Orange's PC** | The 94 voice lines. Done 23 December 2026 | `asset_queue/kokoro.json` points to `lines.csv` and `VOICE_SCRIPT.md` |
 | **Cloud Blender** | The map flag. Done 23 December 2026 | `asset_queue/blender.json` |
 | **Cloud synthesis** | 58 sounds (76 files) and all 5 ambience loops, made from scratch with code, so there's no licence to track. Done 23 December 2026 | `asset_queue/cloud_sfx.json`, scripts in `audio_source/` |
 | **Orange only** | All music (19 files); the pull-up grunts, Biscuit's bray and the speech blip, which need a real voice or animal | `asset_queue/orange.json` |

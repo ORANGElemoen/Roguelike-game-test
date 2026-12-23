@@ -150,13 +150,30 @@ func test_jeffs_bubbles_and_prues_lines_find_their_recordings() -> void:
 
 func test_june_reads_her_page_and_jeff_starts_it_at_the_summit() -> void:
 	var page := LoreText.page_panel(3)
-	assert_eq(VoiceLines.ids_for_panel(page, 4), ["jeff_reads_page_3", "june_page_3_1974"], "summit: Jeff starts, June takes over")
+	assert_eq(VoiceLines.ids_for_panel(page, 4), ["june_page_3_1974"], "summit, one-paragraph page: June reads it once")
 	assert_eq(VoiceLines.ids_for_panel(page, 1), ["june_page_3_1974"], "her book: June alone")
+	assert_eq(VoiceLines.ids_for_panel(LoreText.page_panel(0), 4), ["jeff_reads_page_0", "june_page_0_1966"], "summit: Jeff reads the opening line, June takes over")
+	assert_eq(VoiceLines.ids_for_panel(LoreText.page_panel(8), 4), ["jeff_reads_page_8", "june_page_8_1990"], "the last page opens with Jeff too")
 	assert_eq(VoiceLines.ids_for_panel(LoreText.SENT_DOWN, 2), ["narr_sent_down", "jeff_morning_mags"], "sent down: narrator, then Jeff")
 	assert_eq(VoiceLines.ids_for_panel(LoreText.reply_panel(4), 4), ["june_reply_4"], "June's reply")
 	assert_eq(VoiceLines.line("june_reply_4").text, "A slip's not a fall.", "her reply is her own words, ending as a sentence")
 	assert_true(VoiceLines.line("june_reply_0").text.begins_with("Cheese and pickle. That's Old Tally"), "quoted pieces read as separate sentences")
 	assert_eq(VoiceLines.line("june_reply_7").text, "The baby was you. Did you work that out?", "a trailing comma becomes a full stop")
+
+
+func test_no_page_is_read_twice_at_the_summit() -> void:
+	for g in LoreText.PAGES.size():
+		var ids := VoiceLines.ids_for_panel(LoreText.page_panel(g), 4)
+		var page_text := String(LoreText.PAGES[g]).replace("\n\n", " ")
+		if ids.size() == 2:
+			var jeff_text: String = VoiceLines.line(ids[0]).text
+			assert_true(jeff_text.length() < page_text.length() / 2, "grade %d: Jeff reads only the opening line" % g)
+		else:
+			assert_eq(ids.size(), 1, "grade %d: June reads her page alone" % g)
+		for i in ids:
+			assert_false(VoiceLines.line(i).is_empty(), "grade %d: %s is a real line" % [g, i])
+	for g in [1, 2, 3, 4, 5, 6, 7]:
+		assert_true(VoiceLines.line("jeff_reads_page_%d" % g).is_empty(), "no line for Jeff reading the whole of page %d" % g)
 
 
 func test_voice_script_and_csv_match_the_game() -> void:
