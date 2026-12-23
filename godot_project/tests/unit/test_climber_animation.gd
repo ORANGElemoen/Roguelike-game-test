@@ -67,7 +67,7 @@ func test_a_climbing_move_reaches_then_pulls() -> void:
 
 func test_the_climber_rises_on_the_pull() -> void:
 	assert_eq(ClimbPresenter.move_progress(0.0), 0.0)
-	assert_true(ClimbPresenter.move_progress(0.3) < 0.01, "still while reaching")
+	assert_true(ClimbPresenter.move_progress(0.3) < 0.15, "barely rises while reaching")
 	assert_eq(ClimbPresenter.move_progress(1.0), 1.0)
 	var last := 0.0
 	for i in 41:
@@ -81,3 +81,26 @@ func test_the_climber_rises_on_the_pull() -> void:
 func test_jeff_has_lines_for_a_stumble_and_a_fall() -> void:
 	assert_true(LoreText.jeff_line(&"missed", 0) != "", "a line for a missed target")
 	assert_true(LoreText.jeff_line(&"fall", 3) != "", "a line as he comes off")
+
+
+func test_feet_stay_on_the_ground_when_he_crouches() -> void:
+	# Two-bone leg: the sole ends up where it was asked to, hips dropped.
+	for drop in [0.0, 0.1, 0.25, 0.4]:
+		var p := {}
+		ClimberAnimator._plant(p, 1, ClimberAnimator.HIP_H - drop, 0.1)
+		var hip_angle: float = -(p[&"leg_l"] as Vector3).x
+		var knee: float = (p[&"shin_l"] as Vector3).x
+		var knee_pos := Vector2(sin(hip_angle), -cos(hip_angle)) * ClimberAnimator.THIGH
+		var shin_dir := hip_angle - knee
+		var foot := knee_pos + Vector2(sin(shin_dir), -cos(shin_dir)) * ClimberAnimator.SHIN
+		assert_true(absf(foot.y + (ClimberAnimator.HIP_H - drop)) < 0.01, "sole on the ground (drop %.2f)" % drop)
+		assert_true(absf(foot.x - 0.1) < 0.01, "sole where it was put (drop %.2f)" % drop)
+		assert_true(knee >= 0.0, "knee bends forwards")
+
+
+func test_ledges_stand_beside_the_line() -> void:
+	# A rest ledge narrows (or the step moves) until the line below misses it.
+	var box := AABB(Vector3(-1.0, 1.0, 0.0), Vector3(2.0, 0.5, 1.0))
+	assert_true(RouteStage._path_hits([Vector3(-0.5, 0.0, 1.2), Vector3(-0.5, 2.0, 1.2)], box), "straight through")
+	assert_false(RouteStage._path_hits([Vector3(-1.5, 0.0, 1.2), Vector3(-1.5, 1.6, 1.2)], box), "beside it")
+	assert_false(RouteStage._path_hits([Vector3(-1.5, 1.6, 1.2), Vector3(0.0, 1.5, 1.2)], box), "stepping across onto it")

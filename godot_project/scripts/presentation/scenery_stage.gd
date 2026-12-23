@@ -155,6 +155,9 @@ static func dress(scene: Node3D, act: ActDefinition, summit: bool = false) -> vo
 	# Effects pass: code-grown trees, ferns and vines, then the carved rock
 	# surfaces, weather and lights (EffectsRig).
 	FoliageKit.decorate(root, scene, id, rng, faces, half_w, crest)
+	# The climb's start and top stand on the real ground (RouteStage); the
+	# lights and base camp below go by where he starts.
+	RouteStage.settle_on_ground(scene)
 	EffectsRig.install(scene, act, faces, half_w, crest)
 	# Every standing prop (the trees and rocks here, the foot boulder, the
 	# base camp and lanterns) on the surface under it.
