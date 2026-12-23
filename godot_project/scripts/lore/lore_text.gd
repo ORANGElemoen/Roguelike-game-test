@@ -259,7 +259,7 @@ static func summit_panels(grade: int, new_page: bool, first: bool) -> Array:
 		{"art": &"summit_register_reading", "text": REGISTER_FIRST if first else REGISTER_AGAIN},
 		page_panel(g),
 		{"art": &"juniper_house_reading", "text": READING},
-		{"art": &"juniper_house_reading", "text": JUNE_REPLIES[g]},
+		{"art": &"juniper_house_reply", "text": JUNE_REPLIES[g]},
 	]
 
 

@@ -161,7 +161,7 @@ func _ready() -> void:
 	overlay.add_child(edit_panel)
 	register_book = RegisterBook.new()
 	register_book.page_requested.connect(func(g: int) -> void:
-		story.play([LoreText.page_panel(g), {"art": &"juniper_house_reading", "text": LoreText.JUNE_REPLIES[g]}]))
+		story.play([LoreText.page_panel(g), {"art": &"juniper_house_reply", "text": LoreText.JUNE_REPLIES[g]}]))
 	register_book.opening_requested.connect(func() -> void: story.play(LoreText.opening_panels()))
 	overlay.add_child(register_book)
 	confirm = ConfirmPanel.new()
