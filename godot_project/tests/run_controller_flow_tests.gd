@@ -86,6 +86,7 @@ func the_pad_moves_through_the_menu_and_settings() -> void:
 	await _pad(JOY_BUTTON_A)
 	_check(shell.settings.is_open(), "A opens Settings")
 	var before := GameSettings.music_volume
+	await _pad(JOY_BUTTON_DPAD_DOWN)  # Master volume is the first row, Music the second
 	await _stick_x(-1.0)
 	_check(GameSettings.music_volume < before, "the stick pushed left turns the music down")
 	await _pad(JOY_BUTTON_B)
