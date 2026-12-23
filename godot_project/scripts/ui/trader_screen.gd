@@ -17,6 +17,8 @@ extends Control
 ## Mouse: click to pick, click
 ## again to buy.
 
+## Prue said line [param index] of [param moment] (LoreText.PRUE_LINES).
+signal prue_spoke(moment: StringName, index: int, line: String)
 signal finished
 signal deck_requested
 
@@ -35,6 +37,12 @@ var _sale_tags: Array[Label] = []
 ## Full-size view of the hovered or picked card.
 var _detail: CardView
 var _hovered: int = -1
+## What Prue last said (polish item 7): a greeting picked per visit, then
+## a word on each sale, purchase, meal or empty purse.
+var prue_line: String = ""
+## Picks lines so the same stall says the same things.
+var _talk: int = 0
+var _sale_said := false
 var _notes: Array[Label] = []
 var _meal: MealTile
 ## Prue, by the title.
@@ -68,6 +76,9 @@ func open(p_expedition: ExpeditionState, p_stock: TraderStock) -> void:
 	stock = p_stock
 	_selected = -1
 	_open = true
+	_talk = absi(hash([expedition.seed, expedition.current_id]))
+	_sale_said = false
+	say(&"greet")
 	_build()
 	visible = true
 	modulate.a = 0.0
@@ -213,7 +224,7 @@ func _layout() -> void:
 
 
 func _refresh() -> void:
-	_sub.text = "%s You have %d Supplies; buy what you like, then Next." % [LoreText.TRADER_GREETING, expedition.deck.supplies]
+	_sub.text = "Prue: \"%s\" You have %d Supplies; buy what you like, then Next." % [prue_line, expedition.deck.supplies]
 	for i in stock.cards.size():
 		var card := stock.cards[i]
 		var why := stock.why_not_card(expedition.deck, i)
@@ -252,6 +263,9 @@ func _refresh_detail() -> void:
 	if _detail == null:
 		return
 	var i := _hovered if _hovered >= 0 else (_selected if _selected >= 0 and _selected < stock.cards.size() else -1)
+	# Nothing picked yet: show the card on sale, so the box is never empty.
+	if i < 0 and stock.sale_index >= 0 and stock.sale_index < stock.cards.size() and not stock.sold[stock.sale_index]:
+		i = stock.sale_index
 	_detail.visible = i >= 0
 	if i >= 0:
 		_detail.setup(stock.cards[i], CardView.Layout.FULL, 0)
@@ -334,9 +348,20 @@ func _click(i: int) -> void:
 		_select(i)
 
 
+## Prue says a line for [param moment] (LoreText.PRUE_LINES); the
+## VoiceDirector listens for [signal prue_spoke].
+func say(moment: StringName) -> void:
+	_talk += 1
+	prue_line = LoreText.prue_line(moment, _talk)
+	prue_spoke.emit(moment, posmod(_talk, (LoreText.PRUE_LINES.get(moment, [""]) as Array).size()), prue_line)
+
+
 func _select(i: int) -> void:
 	_selected = i
 	_stepped = false
+	if i >= 0 and i == stock.sale_index and not _sale_said and not stock.sold[i]:
+		_sale_said = true
+		say(&"sale")
 	_refresh()
 
 
@@ -380,8 +405,12 @@ func _buy_selected() -> void:
 			merged_into = CardUpgrades.upgraded(expedition.deck.merge_target(stock.cards[i])).display_name
 	var why := stock.buy_meal(expedition) if i == MEAL else stock.buy_card(expedition.deck, i, merge)
 	if why != "":
+		if "Supplies" in why:
+			say(&"broke")
+			_refresh()
 		_set_status(why, Color("ff9a7a"))
 		return
+	say(&"meal" if i == MEAL else &"buy")
 	if i == MEAL:
 		_meal.flash()
 	else:

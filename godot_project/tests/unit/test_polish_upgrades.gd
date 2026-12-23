@@ -95,3 +95,14 @@ func test_target_chip_warns_when_a_miss_would_end_the_run() -> void:
 	top.show_state({"grip": 12, "stamina": 50, "momentum": 0, "score": 1700, "multiplier": 1.0}, false)
 	assert_false(top.miss_would_fall(), "no warning once the target is met")
 	top.free()
+
+
+# ---- 7. Prue's lines and stall ---------------------------------------------------------
+
+func test_prue_has_lines_for_every_moment_at_her_stall() -> void:
+	for moment in [&"greet", &"sale", &"buy", &"meal", &"broke", &"leave"]:
+		var lines: Array = LoreText.PRUE_LINES.get(moment, [])
+		assert_true(lines.size() >= 2, "Prue has lines for %s" % moment)
+		assert_eq(LoreText.prue_line(moment, 0), lines[0], "line 0 of %s" % moment)
+		assert_eq(LoreText.prue_line(moment, lines.size()), lines[0], "picks wrap around")
+	assert_true(LoreText.PRUE_LINES[&"greet"].size() >= 6, "several greetings, so visits don't repeat")

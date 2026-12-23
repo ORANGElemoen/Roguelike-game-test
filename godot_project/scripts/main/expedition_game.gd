@@ -301,6 +301,8 @@ func visit_trader(node: MapNode) -> void:
 		return
 	trader_screen.open(expedition, stock)
 	await trader_screen.finished
+	# Prue's goodbye on the map (polish item 7).
+	map_screen.toast("Prue: \"%s\"" % LoreText.prue_line(&"leave", absi(hash([expedition.seed, node.id]))), UIStyle.SANDSTONE_LIGHT, 2.6)
 
 
 ## A map event (see "Map events" in DESIGN_DECISIONS.md): the story and its
