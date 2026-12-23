@@ -8,7 +8,8 @@
       "source": "blender_source/props/build_map_flag.py",
       "replaces": "MountainView._flag: a code-drawn cylinder pole and flat box cloth on every climbed point of the route map",
       "brief": "A short wooden pole with a hand-sewn burnt-orange pennant that has a cream chalk tally stripe, lashed with cord, standing in a tiny cairn of three stones. About 0.9 units tall at map scale, origin at the base.",
-      "priority": "medium"
+      "priority": "medium",
+      "status": "Built 23 Dec 2026 (about 400 triangles) and wired into MountainView._flag; the drawn flag stays as the fallback"
     }
   ],
   "not_now": [

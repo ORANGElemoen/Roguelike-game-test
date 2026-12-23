@@ -22,7 +22,7 @@ The machine-readable lists, one per maker, are in [asset_queue/](asset_queue/): 
 | How to play screenshots | 15 | 15 | 0 | Retake after visual changes |
 | Main menu painting | 4 layers | 4 (Blender render) | 0 | Done |
 | Fonts | 2 families | 2 (SIL Open Font License) | 0 | Done |
-| 3D models | 35 files | 35 | Map flags are code-drawn | Cloud Blender |
+| 3D models | 36 files | 36 | 0 (map flag modelled 23 Dec 2026) | Done |
 | Sound effects | 61 sounds, 81 files | 76 cloud-made (23 Dec 2026) | 5 still code-made: pull-up grunts, Biscuit's bray, speech blip | Orange (those 5); anyone can replace a cloud sound with a better `.mp3` |
 | Ambience | 5 loops | 5 cloud-made (23 Dec 2026) | 0 | Done, replaceable |
 | Music | 16 tracks and 3 optional layers | **0** | All play a code-made drone or chord | Orange |
@@ -35,7 +35,6 @@ The machine-readable lists, one per maker, are in [asset_queue/](asset_queue/): 
 3. **Voices.** 101 lines across Jeff, Prue, June, Mags, the narrator, Dez, Hennie and Kasia, waiting on Kokoro.
 4. **Five hazards borrow another hazard's painting:** Rockfall (uses Loose Rock), Wet Slab and Cornice (use Crumbling Ledge), Brittle Ice (uses Falling Ice), Gusting Wind (uses Storm Squall).
 5. **Act II and III map stops borrow pictures:** a move shows that act's backdrop and a rest camp shows the Act I campfire picture.
-6. **Map flags** on climbed points are a code-drawn stick and box.
 
 ## Pictures
 
@@ -60,9 +59,9 @@ Drawn in code with no picture slot (fine as they are, listed for completeness): 
 
 ## 3D models
 
-All 35 `.glb` files the code loads are in the repo and are first pass (see [ASSET_INVENTORY.md](ASSET_INVENTORY.md)): Jeff, Gerald, five cliff tiles, the overhang, ledges, loose rock, 19 scenery pieces, the camp kit, the summit register, the Sent-Down Inn and the Apex tents.
+All 36 `.glb` files the code loads are in the repo and are first pass (see [ASSET_INVENTORY.md](ASSET_INVENTORY.md)): Jeff, Gerald, five cliff tiles, the overhang, ledges, loose rock, 19 scenery pieces, the camp kit, the summit register, the Sent-Down Inn and the Apex tents.
 
-Still made in code: the flags on climbed points of the route map (`MountainView._flag`), the trail dashes, the sky and cloud sea, and the drawn tent the map falls back to if the inn file is missing. Only the flags would look better as a model.
+Still made in code: the trail dashes, the sky and cloud sea, and the drawn tent the map falls back to if the inn file is missing. The flags on climbed points were code-drawn until 23 December 2026 and are now `map_flag.glb` (`build_map_flag.py`).
 
 Not being built, by Orange's choice on 22 December 2026: Prue and Biscuit on the map, Hennie's hut, June's tin. Jeff has no rig; his limbs are separate pieces moved by code, which works.
 
@@ -78,7 +77,7 @@ The game asks for 61 sounds (81 files with variants), 5 ambience loops and 19 mu
 | --- | --- | --- |
 | **Forge on Orange's PC** | 5 hazard paintings and 4 per-act map stop paintings; optional: 2 more loading pictures | `asset_queue/forge.json` |
 | **Kokoro on Orange's PC** | The 101 voice lines | `asset_queue/kokoro.json` points to `lines.csv` and `VOICE_SCRIPT.md` |
-| **Cloud Blender** | The map flag | `asset_queue/blender.json` |
+| **Cloud Blender** | The map flag. Done 23 December 2026 | `asset_queue/blender.json` |
 | **Cloud synthesis** | 58 sounds (76 files) and all 5 ambience loops, made from scratch with code, so there's no licence to track. Done 23 December 2026 | `asset_queue/cloud_sfx.json`, scripts in `audio_source/` |
 | **Orange only** | All music (19 files); the pull-up grunts, Biscuit's bray and the speech blip, which need a real voice or animal | `asset_queue/orange.json` |
 
