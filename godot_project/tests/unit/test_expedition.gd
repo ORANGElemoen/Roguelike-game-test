@@ -408,3 +408,25 @@ func test_every_act_has_a_trader() -> void:
 			for n in map.nodes:
 				found = found or (n.act == a and n.kind == MapNode.Kind.SHOP)
 			assert_true(found, "seed %d act %d has a trader" % [seed, a + 1])
+
+
+func test_the_act_changes_only_once_its_major_challenge_is_climbed() -> void:
+	# Full playtest, 23 Dec 2026: choosing the Old Buttress used to switch to
+	# Act II (its music, ambience and act-change sound) before the climb.
+	var e := ExpeditionState.create(_config(), 3)
+	var crux_id: int = e.map.crux_ids[0]
+	for i in 20:
+		if e.current_id == crux_id:
+			break
+		var next: Array[MapNode] = e.reachable()
+		var pick := next[0]
+		for n in next:
+			if n.id == crux_id:
+				pick = n
+		e.enter(pick.id)
+	assert_eq(e.current_id, crux_id, "walked up to the act's major challenge")
+	assert_eq(e.current_act(), 0, "still Act I on the way up the Buttress")
+	var done := EncounterResult.new()
+	done.completed = true
+	e.finish_section(e.current(), done, e.make_run_state())
+	assert_eq(e.current_act(), 1, "Act II once the Buttress is climbed")
