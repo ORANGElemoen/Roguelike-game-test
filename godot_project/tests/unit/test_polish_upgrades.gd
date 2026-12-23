@@ -170,7 +170,7 @@ func test_voices_off_says_nothing() -> void:
 	GameSettings.voices = 0
 	assert_false(d.can_say("jeff_perfect_01"), "off is off")
 	GameSettings.voices = 1
-	assert_false(d.can_say("jeff_perfect_01"), "no recording yet, recorded-only stays quiet")
-	assert_false(VoiceDirector.has_recording("jeff_perfect_01"), "no file shipped yet")
+	assert_true(VoiceDirector.has_recording("jeff_perfect_01"), "the recorded file ships with the game")
+	assert_true(d.can_say("jeff_perfect_01"), "recorded-only plays a line that has a recording")
 	GameSettings.voices = old
 	d.free()
