@@ -36,6 +36,9 @@ func _ready() -> void:
 	SaveProfiles.wipe_all()
 	RunSave.delete()
 	TutorialProgress.delete()
+	# No keyword tips over the cards: the capture's pointer rests on them.
+	# Not saved, so the player's own setting stays as it is.
+	GameSettings.card_tips = false
 	_run.call_deferred()
 
 

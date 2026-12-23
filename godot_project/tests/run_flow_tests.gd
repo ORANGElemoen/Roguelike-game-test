@@ -738,7 +738,7 @@ func every_prop_stands_on_the_ground() -> void:
 			var box := GroundProbe.world_aabb(tent)
 			var wall := Grounding.wall_front(terrain, box.position.x, box.end.x, box.position.y + 0.1, box.end.y)
 			_check(box.position.z > wall, "%s: the tent stands in front of the wall (back %.2f, wall %.2f)" % [label, box.position.z, wall])
-		_check_lore_props(enc, terrain, rows, label, act == 4, act == 2)
+		_check_lore_props(enc, terrain, rows, label, act == 4, act == 2, act == 0 or act == 3)
 		enc.queue_free()
 		await _frames(3)
 	# The route map: base camp, then a climb point in each later act.
@@ -776,14 +776,18 @@ func every_prop_stands_on_the_ground() -> void:
 ## Lore props (Blender model plan): the summit register at the top of the
 ## final climb, the Apex tents above the other Act III climbs. They stand
 ## on the ground (checked with every marked prop) and clip nothing.
-func _check_lore_props(enc: Node, terrain: Node3D, rows: Array[Dictionary], label: String, summit: bool, apex: bool) -> void:
+func _check_lore_props(enc: Node, terrain: Node3D, rows: Array[Dictionary], label: String, summit: bool, apex: bool,
+		gerald: bool) -> void:
 	var path := (enc.get_node("ClimbPath") as Path3D).curve
 	var top := path.get_point_position(path.point_count - 1)
+	var start := path.get_point_position(0)
 	var lore: Array[Node3D] = []
 	for r in rows:
 		var n: Node3D = r["node"]
-		if n.name == "SummitRegister" or String(n.name).begins_with("ApexTent"):
+		if n.name == "SummitRegister" or n.name == "Gerald" or String(n.name).begins_with("ApexTent"):
 			lore.append(n)
+	var geralds := lore.filter(func(n: Node3D) -> bool: return n.name == "Gerald")
+	_check(geralds.size() == (1 if gerald else 0), "%s: Gerald by the base camp tent only in Act I (%d)" % [label, geralds.size()])
 	var registers := lore.filter(func(n: Node3D) -> bool: return n.name == "SummitRegister")
 	var tents := lore.filter(func(n: Node3D) -> bool: return String(n.name).begins_with("ApexTent"))
 	if summit:
@@ -797,8 +801,10 @@ func _check_lore_props(enc: Node, terrain: Node3D, rows: Array[Dictionary], labe
 		_check(tents.is_empty(), "%s: Apex tents only in Act III" % label)
 	for n in lore:
 		var box := GroundProbe.world_aabb(n)
-		var room := Vector2(n.global_position.x - top.x, n.global_position.z - top.z).length()
-		_check(room >= (0.85 if n.name == "SummitRegister" else 3.0), "%s: %s leaves Jeff room at the top (%.2f m)" % [label, n.name, room])
+		var spot := start if n.name == "Gerald" else top
+		var room := Vector2(n.global_position.x - spot.x, n.global_position.z - spot.z).length()
+		var need: float = 0.85 if n.name == "SummitRegister" or n.name == "Gerald" else 3.0
+		_check(room >= need, "%s: %s leaves Jeff room (%.2f m)" % [label, n.name, room])
 		for r in rows:
 			var other: Node3D = r["node"]
 			if other == n:
