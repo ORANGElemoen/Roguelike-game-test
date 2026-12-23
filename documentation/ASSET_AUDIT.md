@@ -11,7 +11,7 @@ The machine-readable lists, one per maker, are in [asset_queue/](asset_queue/): 
 | Kind | Slots | Real file today | Stand-in or reused | Who makes the rest |
 | --- | --- | --- | --- | --- |
 | Card paintings | 48 | 48 | 0 | Done |
-| Hazard paintings | 17 hazards | 12 | 5 borrow another hazard's painting | Forge |
+| Hazard paintings | 17 hazards | 17 | 0 | Done |
 | Map event paintings | 12 | 12 | 0 | Done |
 | Starting kit emblems | 4 | 4 | 0 | Done |
 | Story panels and June's pages | 17 | 17 | 0 | Done |
@@ -33,7 +33,7 @@ The machine-readable lists, one per maker, are in [asset_queue/](asset_queue/): 
 1. **Music.** 16 tracks and 3 optional layers, none made. Only Orange can make these (Suno, Udio or Stable Audio). Until 23 December 2026 no real audio file was in the game at all; the cloud-made sounds and ambience now cover everything but music, voices and 5 sounds.
 2. **Five sounds that need a real voice or animal:** the three pull-up grunts, Biscuit's bray and the speech blip.
 3. **Voices** are done: all the voice lines (94 since the repeated summit lines were dropped) were recorded with Kokoro on Orange's PC on 23 December 2026.
-4. **Five hazards borrow another hazard's painting:** Rockfall (uses Loose Rock), Wet Slab and Cornice (use Crumbling Ledge), Brittle Ice (uses Falling Ice), Gusting Wind (uses Storm Squall).
+4. **Hazard paintings** are done: the last five (Rockfall, Wet Slab, Brittle Ice, Cornice, Gusting Wind) were painted and wired up on 23 December 2026.
 5. **Act II and III map stops borrow pictures:** a move shows that act's backdrop and a rest camp shows the Act I campfire picture.
 
 ## Pictures
@@ -43,7 +43,7 @@ All live under `godot_project/assets/ui/` and load through `ArtSlots` (`scripts/
 | Folder | What the game asks for | What's there | Notes |
 | --- | --- | --- | --- |
 | `cards/` | One per card id (48 in `resources/cards/`) | All 48 | Upgraded cards and copies use the original's picture |
-| `hazards/` | One per hazard name (17) | 12 painted | Rockfall, Wet Slab, Brittle Ice, Cornice and Gusting Wind borrow a painting through `CardArt.ALIASES`. When each has its own, remove its alias line |
+| `hazards/` | One per hazard name (17) | All 17 | Rockfall, Wet Slab, Brittle Ice, Cornice and Gusting Wind were painted on 23 Dec 2026 and their `CardArt.ALIASES` lines removed, so each shows its own painting |
 | `events/` | One per map event (12 in `MapEventLibrary`) | All 12 | |
 | `kits/` | starter, alpinist, traders_purse, big_wall | All 4 | |
 | `story/` | Opening 1 to 4, summit register, Juniper House reading and reply, sent-down doorstep, June's pages 0 to 8 | All 17 | |
