@@ -27,6 +27,9 @@ var target: int = 0
 var section_points: int = 0
 ## Grip a missed target costs at the top (for the target's details).
 var slip_grip: int = 0
+## Grip right now (for the run-ending miss warning).
+var _grip: int = 0
+var _warn_time: float = 0.0
 ## Supplies carried (-1 hides the crate: practice climbs have none).
 var supplies: int = -1
 var _section_start: int = 0
@@ -141,6 +144,17 @@ func target_rect() -> Rect2:
 	return Rect2(size.x - tw - 56, BAND_H - 2, tw + 40, 30)
 
 
+## True when missing the target from here would cost the last of the Grip
+## and end the run (polish item 6): the chip turns red and says so.
+func miss_would_fall() -> bool:
+	return target > 0 and slip_grip > 0 and section_points < target and _grip <= slip_grip
+
+
+## The line under the target chip while a miss would end the run.
+func miss_warning_text() -> String:
+	return "MISS IT AND YOU FALL  -%d GRIP, YOU HAVE %d" % [slip_grip, _grip]
+
+
 func _target_text() -> String:
 	if section_points >= target:
 		return "TARGET MET  %s / %s" % [UIStyle.thousands(section_points), UIStyle.thousands(target)]
@@ -155,6 +169,7 @@ func setup(route: RouteDefinition, act_text: String, section_text: String, max_g
 
 func show_state(s: Dictionary, animate: bool = true) -> void:
 	grip_bar.set_value(int(s.grip), animate)
+	_grip = int(s.grip)
 	stamina_bar.set_value(int(s.stamina), animate)
 	momentum.set_value(int(s.momentum), animate)
 	combo.set_values(int(s.score), float(s.multiplier), int(s.get("consecutive", 0)), animate)
@@ -220,7 +235,11 @@ func _draw_target_chip() -> void:
 	if target <= 0:
 		return
 	var met := section_points >= target
-	var col := UIStyle.GOLD if met else UIStyle.BURNT
+	var danger := miss_would_fall()
+	var col := UIStyle.GOLD if met else (UIStyle.BAD if danger else UIStyle.BURNT)
+	if danger:
+		# A slow pulse on the border, and the warning on a red tag below.
+		col = col.lerp(Color.WHITE, 0.25 * (0.5 + 0.5 * sin(_warn_time * 5.0)))
 	var text := _target_text()
 	var r := target_rect()
 	draw_style_box(UIStyle.box(UIStyle.CHARCOAL_2 if _target_hover else UIStyle.CHARCOAL, 7, col.lightened(0.2) if _target_hover else col, 2), r)
@@ -230,6 +249,12 @@ func _draw_target_chip() -> void:
 	draw_rect(bar, UIStyle.CHARCOAL_3)
 	var f := clampf(float(section_points) / float(target), 0.0, 1.0)
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y)), col)
+	if danger:
+		var wt := miss_warning_text()
+		var ww := UIStyle.body_heavy().get_string_size(wt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		var wr := Rect2(r.position.x - ww - 28, r.position.y + 5, ww + 20, 20)
+		draw_style_box(UIStyle.box(UIStyle.BAD.darkened(0.45), 6, UIStyle.BAD, 1), wr)
+		draw_string(UIStyle.body_heavy(), wr.position + Vector2(10, 14), wt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UIStyle.CREAM)
 
 
 func _draw_effect_chips() -> void:
@@ -251,3 +276,9 @@ func _draw_effect_chips() -> void:
 		HudIcon.paint(self, chip[0], r.position + Vector2(16, 13), 16, (chip[2] as Color).lightened(0.3))
 		draw_string(UIStyle.body_heavy(), r.position + Vector2(30, 18), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.CREAM)
 		x += r.size.x + 8
+
+
+func _process(delta: float) -> void:
+	if miss_would_fall():
+		_warn_time += delta
+		queue_redraw()

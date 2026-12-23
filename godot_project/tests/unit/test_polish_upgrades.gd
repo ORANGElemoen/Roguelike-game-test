@@ -79,3 +79,19 @@ func test_camera_shake_follows_the_setting() -> void:
 	cam.shake(0.3)
 	assert_eq(cam._shake, 0.3, "shakes when it's on")
 	cam.free()
+
+
+# ---- 6. Warning before a run-ending miss ---------------------------------------------
+
+func test_target_chip_warns_when_a_miss_would_end_the_run() -> void:
+	var top := TopHud.new()
+	top._ready()  # builds its bars without a scene tree
+	top.set_target(640, 1000, 14)
+	top.show_state({"grip": 30, "stamina": 50, "momentum": 0, "score": 1100, "multiplier": 1.0}, false)
+	assert_false(top.miss_would_fall(), "30 Grip survives a 14 Grip slip")
+	top.show_state({"grip": 12, "stamina": 50, "momentum": 0, "score": 1100, "multiplier": 1.0}, false)
+	assert_true(top.miss_would_fall(), "12 Grip doesn't")
+	assert_true("YOU HAVE 12" in top.miss_warning_text(), "the warning gives the numbers")
+	top.show_state({"grip": 12, "stamina": 50, "momentum": 0, "score": 1700, "multiplier": 1.0}, false)
+	assert_false(top.miss_would_fall(), "no warning once the target is met")
+	top.free()

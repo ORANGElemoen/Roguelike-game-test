@@ -18,6 +18,8 @@ signal passive_clicked(index: int)
 ## The result panel's Next plaque was pressed.
 signal next_pressed
 
+## The run-ending miss warning was shown this section (polish item 6).
+var _miss_warned := false
 ## Callable() -> Vector2: the climber's screen position.
 var climber_screen_pos: Callable = func() -> Vector2: return Vector2(640, 360)
 ## Callable() -> Vector2: where to mark the upcoming hazard (x < 0 = none).
@@ -146,6 +148,13 @@ func set_progress(done: int) -> void:
 func show_state(s: Dictionary, animate: bool = true) -> void:
 	top.show_state(s, animate)
 	_last_state = s
+	# Once a section, when a missed target would end the run: say so before
+	# the top, not after (polish item 6).
+	if top.miss_would_fall() and not _miss_warned:
+		_miss_warned = true
+		toast("Careful: missing the points target now costs %d Grip, and you have %d. That would send you down." % [top.slip_grip, int(s.get("grip", 0))], Color("ff9a7a"), 3.2)
+	elif not top.miss_would_fall():
+		_miss_warned = false
 	if target_panel != null and target_panel.visible:
 		_fill_target_details()
 
@@ -300,6 +309,7 @@ static func _short_effect(effect_text: String) -> String:
 ## uses it to say where Enter goes).
 ## Points target rule: the section's points target (0 = none) for the top HUD.
 func set_target(points: int, start_score: int, slip_grip: int = 0) -> void:
+	_miss_warned = false
 	top.set_target(points, start_score, slip_grip)
 	if target_panel != null:
 		target_panel.visible = false
