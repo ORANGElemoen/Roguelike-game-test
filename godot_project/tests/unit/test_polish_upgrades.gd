@@ -106,3 +106,22 @@ func test_prue_has_lines_for_every_moment_at_her_stall() -> void:
 		assert_eq(LoreText.prue_line(moment, 0), lines[0], "line 0 of %s" % moment)
 		assert_eq(LoreText.prue_line(moment, lines.size()), lines[0], "picks wrap around")
 	assert_true(LoreText.PRUE_LINES[&"greet"].size() >= 6, "several greetings, so visits don't repeat")
+
+
+# ---- 8. Juice pass ---------------------------------------------------------------------
+
+func test_edge_flash_is_softer_with_reduce_flashes() -> void:
+	var f := FeedbackLayer.new()
+	GameSettings.reduce_flashes = false
+	f.edge_flash(Color.RED, 0.5)
+	assert_eq(f._edge[3], 0.5, "full glow normally")
+	GameSettings.reduce_flashes = true
+	f.edge_flash(Color.RED, 0.5)
+	assert_true(absf(float(f._edge[3]) - 0.2) < 0.001, "softer with Reduce flashes")
+	GameSettings.reduce_flashes = false
+	f.free()
+
+
+func test_hit_stop_never_runs_headless() -> void:
+	HitStop.hit(null, 0.1)
+	assert_eq(Engine.time_scale, 1.0, "no freeze without a tree or a display")

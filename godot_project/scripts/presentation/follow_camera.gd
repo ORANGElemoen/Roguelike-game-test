@@ -17,6 +17,9 @@ extends Camera3D
 var focus: Node3D = null
 
 var _shake: float = 0.0
+## Push-in (polish item 8): 0 = normal framing, 1 = the offset 15% shorter.
+var push: float = 0.0
+const PUSH_SHORTEN := 0.15
 
 
 func _ready() -> void:
@@ -40,12 +43,21 @@ func shake(amount: float = 0.12) -> void:
 	_shake = maxf(_shake, amount)
 
 
+## Eases in close for a moment (the top of a section), then back out.
+func push_in(hold: float = 1.4) -> void:
+	var t := create_tween()
+	t.tween_property(self, "push", 1.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	t.tween_interval(hold)
+	t.tween_property(self, "push", 0.0, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
 func _process(delta: float) -> void:
 	if target == null:
 		return
-	var wanted := _target_position() + offset
+	var off := offset * (1.0 - PUSH_SHORTEN * push)
+	var wanted := _target_position() + off
 	global_position = global_position.lerp(wanted, clampf(delta * smoothing, 0.0, 1.0))
-	look_at(global_position - offset + look_offset, Vector3.UP)
+	look_at(global_position - off + look_offset, Vector3.UP)
 	if _shake > 0.001:
 		h_offset = randf_range(-1.0, 1.0) * _shake
 		v_offset = randf_range(-1.0, 1.0) * _shake

@@ -138,6 +138,7 @@ func _ready() -> void:
 	hud.reorder_requested.connect(_reorder)
 	hud.passive_clicked.connect(_toggle_passive)
 	hud.next_pressed.connect(func() -> void: handle_key(KEY_ENTER))
+	hud.big_moment.connect(_juice_hit)
 	hud.climber_screen_pos = _climber_screen_pos
 	hud.hazard_screen_pos = _hazard_screen_pos
 	presenter.moment.connect(_on_moment)
@@ -278,6 +279,7 @@ func play() -> void:
 		hud.show_result(runner.result, "", "CLIMB AGAIN")
 	var summit := runner.result.completed and route.is_major_challenge() and _act_index() == 2
 	if runner.result.completed:
+		camera.push_in()  # polish item 8: lean in on the top-out
 		var missed := runner.result.target_points > 0 and not runner.result.target_met
 		_say(LoreText.jeff_line(&"summit" if summit else (&"missed" if missed else &"top"), hash(route.id)))
 	await presenter.play_finish(runner.result.completed, runner.result, summit)
@@ -746,15 +748,27 @@ func _on_moment(kind: StringName, r: BeatResolution) -> void:
 	match kind:
 		&"slip":
 			camera.shake(0.12)
+			_juice_hit(0.07)
+			hud.feedback.edge_flash(UIStyle.BAD, 0.4)
 			_say(LoreText.jeff_line(&"slip", n))
 		&"top_slip":
 			camera.shake(0.08)
 		&"fall":
 			camera.shake(0.18)
+			_juice_hit(0.11)
+			hud.feedback.edge_flash(UIStyle.BAD, 0.6, 0.9)
 			camera.focus = presenter.climber_root  # follow him down
 			_say(LoreText.jeff_line(&"fall", n))
 		&"land":
 			camera.shake(0.3)
+
+
+## A split-second freeze (HitStop), only at normal speeds and never while
+## skipping or in smoke runs.
+func _juice_hit(seconds: float) -> void:
+	if _smoke or _skipping or presenter.playback_speed >= 4.0:
+		return
+	HitStop.hit(get_tree(), seconds)
 
 
 ## A line for the move just played: always on a ledge or the safer route
