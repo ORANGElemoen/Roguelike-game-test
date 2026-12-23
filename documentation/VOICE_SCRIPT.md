@@ -69,13 +69,13 @@ Nana June Morrow. Her pages are her own words as she wrote them, from 1966 (youn
 | `june/june_page_6_1987.ogg` | Her register page for grade 6, 1987 | 1987. The mountain's giving me less now: thin caches, empty tins in the scree. So I've started leaving my own, with a sprig of juniper on the lid, and fixing ropes on the worst pitches. The mountain gives you less, so give more. |
 | `june/june_page_7_1989.ogg` | Her register page for grade 7, 1989 | 1989. Lily's expecting. I've climbed through every storm the old thing could throw at me this year, hail like gravel and wind like a slammed door. I'd like to finish this before the baby's big enough to ask me to take him up. |
 | `june/june_page_8_1990.ogg` | Her register page for grade 8, 1990 | 1990. Jeffrey. You're reading this, so I've forgotten. My mum forgot everything in the end, and I always knew I would too. So I made a deal with the old thing. It keeps everything that's ever been climbed on it: that's what the tally is. I asked it to keep mine, and when they started to go, to bring them up here and hold them till you came to fetch them. It agreed, on its usual terms. Harder every time. It's a fair old mountain. It isn't kind. I didn't climb for the summit, love. I climbed because every time I came down, somebody was waiting with the kettle on. First Arty. Then your mum. Now you. You're four days old with a face like a cross potato, and you're the reason I don't need to come up here any more. So take me down. Put the kettle on. And then, if you want, come back up and write your own. Not bad, Jeffrey. Not bad at all. |
-| `june/june_reply_0.ogg` | Juniper House, after Jeff reads her grade 0 page | Cheese and pickle That's Old Tally, isn't it. I climbed that. Not bad. Next time, harder. |
+| `june/june_reply_0.ogg` | Juniper House, after Jeff reads her grade 0 page | Cheese and pickle. That's Old Tally, isn't it. I climbed that. Not bad. Next time, harder. |
 | `june/june_reply_1.ogg` | Juniper House, after Jeff reads her grade 1 page | Don't think, Jeffrey. Hum. |
 | `june/june_reply_3.ogg` | Juniper House, after Jeff reads her grade 3 page | She never told me she climbed it with me in mind. |
-| `june/june_reply_4.ogg` | Juniper House, after Jeff reads her grade 4 page | A slip's not a fall, |
+| `june/june_reply_4.ogg` | Juniper House, after Jeff reads her grade 4 page | A slip's not a fall. |
 | `june/june_reply_5.ogg` | Juniper House, after Jeff reads her grade 5 page | I didn't want that one back. I'm glad it's back. |
 | `june/june_reply_6.ogg` | Juniper House, after Jeff reads her grade 6 page | Have you been leaving them? The tins. |
-| `june/june_reply_7.ogg` | Juniper House, after Jeff reads her grade 7 page | The baby was you, Did you work that out? |
+| `june/june_reply_7.ogg` | Juniper House, after Jeff reads her grade 7 page | The baby was you. Did you work that out? |
 | `june/june_reply_8.ogg` | Juniper House, after Jeff reads her grade 8 page | Did you sign it? What did you write? Mostly 'here to fetch her'. Go back and write a proper page. |
 
 ## Mags (9 lines)

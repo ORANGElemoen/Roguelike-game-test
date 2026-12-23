@@ -69,8 +69,20 @@ static func quoted(s: String) -> String:
 	re.compile("\"([^\"]*)\"")
 	var parts: PackedStringArray = []
 	for m in re.search_all(s):
-		parts.append(m.get_string(1))
+		parts.append(_sentence(m.get_string(1)))
 	return " ".join(parts)
+
+
+## One quoted piece as a spoken sentence: a trailing comma (\"A slip's not
+## a fall,\" Nana says) becomes a full stop, and a piece with no end mark
+## gets one, so the parts don't run together when read aloud.
+static func _sentence(part: String) -> String:
+	var t := part.strip_edges()
+	while t.ends_with(",") or t.ends_with(";") or t.ends_with(":"):
+		t = t.substr(0, t.length() - 1).strip_edges()
+	if t != "" and not (t.ends_with(".") or t.ends_with("!") or t.ends_with("?") or t.ends_with("…")):
+		t += "."
+	return t
 
 
 static func _n(i: int) -> String:
