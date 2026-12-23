@@ -13,5 +13,6 @@
     "kasia": 3
   },
   "total": 101,
-  "how": "Save each line as .ogg at the file path in lines.csv. A missing line is skipped quietly and the words still show on screen."
+  "how": "Save each line as .ogg at the file path in lines.csv. A missing line is skipped quietly and the words still show on screen.",
+  "status": "All 101 lines recorded with Kokoro-82M on 23 Dec 2026 (PR #80)"
 }
