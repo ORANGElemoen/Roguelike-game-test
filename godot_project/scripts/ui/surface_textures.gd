@@ -21,13 +21,13 @@ const FOLDER := "textures"
 
 ## How strongly each texture shows (0 = not at all). Tuned against the
 ## Forge files with before / after screenshots (documentation/previews/forge_textures).
-const ROCK_STRENGTH := 0.32
-const ICE_STRENGTH := 0.3
+const ROCK_STRENGTH := 0.55
+const ICE_STRENGTH := 0.45
 const PARCHMENT_STRENGTH := 0.42
 ## Rock and ice: how many times the texture repeats per pattern unit of the
 ## shader (rock: one unit is about 3 m of wall; ice: about 1.8 m).
-const ROCK_SCALE := 0.9
-const ICE_SCALE := 0.6
+const ROCK_SCALE := 0.5
+const ICE_SCALE := 0.5
 ## Parchment: screen pixels per texture pixel (2 = the paper's grain at half size).
 const PARCHMENT_PIXEL := 1.0
 

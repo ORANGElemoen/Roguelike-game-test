@@ -111,3 +111,14 @@ func test_tips_with_a_painting_name_it_and_find_it() -> void:
 	assert_true(TutorialPages.tip_picture(tips[&"climb_first"][1]) != null, "GRIP IS YOUR LIFE finds tutorial/grip")
 	assert_true(TutorialPages.tip_picture(tips[&"map_first"][0]) == null, "read_the_route not saved here: text only")
 	_restore(before)
+
+
+func test_the_real_forge_files_load() -> void:
+	ArtSlots.clear_cache()
+	SurfaceTextures.clear_cache()
+	for t in [SurfaceTextures.rock(), SurfaceTextures.ice(), SurfaceTextures.parchment()]:
+		assert_true(t != null and t.get_size() == Vector2(1024, 1024), "texture in assets/ui/textures")
+	var tips: Dictionary = TutorialPages.lessons()
+	assert_true(TutorialPages.tip_picture(tips[&"map_first"][0]) != null, "read_the_route")
+	assert_true(TutorialPages.tip_picture(tips[&"climb_first"][1]) != null, "grip")
+	assert_true(TutorialPages.tip_picture(tips[&"map_back"][2]) != null, "rope")
