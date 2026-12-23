@@ -221,6 +221,7 @@ func play() -> void:
 	if hud.window_open():
 		hud.close_window()
 	hud.setup(route, cards, state.snapshot(), state.max_grip, state.max_stamina, act_text, section_text)
+	hud.decision.act_index = _act_index()
 	hud.set_target(target_points, state.score, target_slip_grip)
 	hud.set_supplies(deck.supplies if deck != null and expedition_mode else -1)
 	hud.set_selected_card(_selected_card)

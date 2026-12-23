@@ -29,6 +29,8 @@ const HAND_GAP := 16.0
 const C := EncounterForecast.Choice
 
 var runner: EncounterRunner
+## 0 to 2: the act of the climb (set by the climbing scene), for the pictures.
+var act_index: int = 0
 ## Returns the climber's screen position (for the card-play animation).
 var climber_screen_pos: Callable = func() -> Vector2: return size * 0.5
 
@@ -451,6 +453,7 @@ func _focus() -> String:
 
 
 func _update_ahead() -> void:
+	_ahead.act_index = act_index
 	_ahead.show_window(runner, _options, _forecasts)
 
 

@@ -42,3 +42,21 @@ func test_pick_falls_back_when_there_is_no_painting() -> void:
 	assert_eq(CardArt.pick(&"hazard_no_such_hazard", &"hazard"), &"hazard")
 	assert_eq(CardArt.pick(&"map_rest", &"rest"), &"map_rest")
 	assert_eq(CardArt.pick(&"", &"hazard"), &"hazard")
+
+
+func test_whats_ahead_picture_follows_the_act() -> void:
+	# Act I keeps the canyon climb painting.
+	assert_eq(CardArt.act_art(&"map_climb", 0), &"map_climb")
+	# Acts II and III show their own act: a painting saved as
+	# panels/map_climb_act2 / _act3, else that act's backdrop.
+	assert_eq(CardArt.act_art(&"map_climb", 1), &"map_climb_act2")
+	assert_eq(CardArt.act_art(&"map_climb", 2), &"map_climb_act3")
+	assert_true(CardArt.image_for(&"map_climb_act2") == ScreenArt.act_backdrop(1) or ArtSlots.texture("panels", ["map_climb_act2"]) != null, "glacier picture in Act II")
+	assert_true(CardArt.image_for(&"map_climb_act3") != CardArt.image_for(&"map_climb"), "not the canyon in Act III")
+	# A rest with no painting of its own for the act keeps the plain rest picture.
+	if ArtSlots.texture("panels", ["map_rest_act2"]) == null:
+		assert_eq(CardArt.act_art(&"map_rest", 1), &"map_rest")
+	var panel := HazardPanel.new()
+	panel.act_index = 1
+	assert_eq(panel.act_index, 1)
+	panel.free()
