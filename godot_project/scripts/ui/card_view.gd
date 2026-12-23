@@ -180,7 +180,7 @@ func _build() -> void:
 	# Effect text: shrunk until it fits its box, so a long effect never spills
 	# up over the kind ribbon or down past the card.
 	var desc_w := (w - 28) if full else (w - 16)
-	var desc_h := 50.0 if full else 58.0
+	var desc_h := 50.0 if full else 42.0
 	var desc_size := 14 if full else 12
 	while desc_size > 9 and UIStyle.body_bold().get_multiline_string_size(card.description, HORIZONTAL_ALIGNMENT_CENTER, desc_w, desc_size).y - 2.0 * _line_count(card.description, desc_w, desc_size) > desc_h:
 		desc_size -= 1

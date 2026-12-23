@@ -65,6 +65,8 @@ const FLAG_PERCH := 0.4
 ## across, shrunk to the map's scale. It stands on the plain left of the
 ## base camp badge, clear of the climber, the badge and the first trails.
 const INN := "res://assets/props/sent_down_inn.glb"
+## The flag on every climbed point (build_map_flag.py); a drawn one if missing.
+const FLAG := "res://assets/props/map_flag.glb"
 const INN_SCALE := 0.17
 const INN_OFFSET := Vector3(-2.3, 0.0, -0.2)
 ## Turned a little so its left gable shows as well as the front.
@@ -354,6 +356,11 @@ func _place_flags() -> void:
 
 
 static func _flag(at: Vector3) -> Node3D:
+	if ResourceLoader.exists(FLAG):
+		var model: Node3D = (load(FLAG) as PackedScene).instantiate()
+		model.name = "MapFlag"
+		model.position = at
+		return model
 	var root := Node3D.new()
 	root.position = at
 	var pole := MeshInstance3D.new()

@@ -107,5 +107,5 @@ func test_orange_s_screen_paintings_load() -> void:
 	for act in 3:
 		assert_true(ScreenArt.act_backdrop(act) != null, "act %d backdrop in assets/ui/screens" % (act + 1))
 	assert_true(ScreenArt.act_backdrop(0) != ScreenArt.act_backdrop(1), "each act has its own")
-	assert_eq(ScreenArt.loading_pictures().size(), 1, "loading_canyon")
+	assert_eq(ScreenArt.loading_pictures().size(), 3, "loading_canyon, loading_1, loading_2")
 	assert_true(ScreenArt.key_art() != null, "key_art")

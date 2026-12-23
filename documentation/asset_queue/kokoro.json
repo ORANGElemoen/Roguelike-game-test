@@ -1,6 +1,6 @@
 {
   "maker": "Kokoro on Orange's PC",
-  "source": "godot_project/assets/audio/voice/lines.csv and documentation/VOICE_SCRIPT.md (added by the voice and music update, branch claude/polish-music, not on main yet)",
+  "source": "godot_project/assets/audio/voice/lines.csv and documentation/VOICE_SCRIPT.md",
   "voices": "Chosen per character in C:\\kokoro\\cast.json on Orange's PC",
   "lines_by_speaker": {
     "jeff": 36,
@@ -13,5 +13,6 @@
     "kasia": 3
   },
   "total": 101,
-  "how": "Save each line as .ogg at the file path in lines.csv. A missing line is skipped quietly and the words still show on screen."
+  "how": "Save each line as .ogg at the file path in lines.csv. A missing line is skipped quietly and the words still show on screen.",
+  "status": "All 101 lines recorded with Kokoro-82M on 23 Dec 2026 (PR #80)"
 }

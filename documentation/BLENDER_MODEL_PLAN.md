@@ -112,7 +112,7 @@ The turnaround sheets are on Orange's PC from the Stable Diffusion Forge session
 
 ## Cheap fixes that don't need Forge
 
-The map's base camp tent and flags are code-drawn shapes. The Blender camp tent (`camp_tent.glb`) could replace the map tent today if the inn isn't wanted there. That's a code change, so it isn't part of this plan.
+The map's base camp tent is a code-drawn shape, now only the fallback behind the inn. The flags on climbed points were code-drawn too; since 23 December 2026 they are a Blender model (`map_flag.glb`, built by `blender_source/props/build_map_flag.py`, see ASSET_AUDIT.md).
 
 ## Decisions (Orange, 22 December 2026: "Go with your picks")
 

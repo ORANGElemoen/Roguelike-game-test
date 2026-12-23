@@ -1,6 +1,6 @@
 # Asset audit
 
-Every picture, model, sound, music track and voice line the game asks for, what fills each one today, and who makes what's missing. Checked on 23 December 2026 against main at `d4534f3` (after PR #72), plus the voice and music update on branch `claude/polish-music`, which isn't merged yet.
+Every picture, model, sound, music track and voice line the game asks for, what fills each one today, and who makes what's missing. Checked on 23 December 2026 against main at `d4534f3` (after PR #72) and the voice and music update (PRs #75 to #77), which is now on main too. Updated the same day as the cloud-made sounds landed.
 
 **How a slot gets filled.** Pictures and sounds drop in by file name: the game looks for the file, and with none it uses a stand-in drawn or made in code, so nothing is ever blank or silent and a missing file never stops the game. That's why "missing" below never means a crash. It means the player sees or hears a stand-in.
 
@@ -22,20 +22,19 @@ The machine-readable lists, one per maker, are in [asset_queue/](asset_queue/): 
 | How to play screenshots | 15 | 15 | 0 | Retake after visual changes |
 | Main menu painting | 4 layers | 4 (Blender render) | 0 | Done |
 | Fonts | 2 families | 2 (SIL Open Font License) | 0 | Done |
-| 3D models | 35 files | 35 | Map flags are code-drawn | Cloud Blender |
-| Sound effects | 61 sounds, 81 files | **0** | All 81 are code-made beeps and noise | Cloud (76 files), Orange (5 files) |
-| Ambience | 5 loops | **0** | All 5 are code-made noise | Cloud |
-| Music | 13 tracks, 3 optional layers, plus 3 new tracks in the voice and music update | **0** | All play a code-made drone or chord | Orange |
-| Voice lines | 101 (voice and music update) | **0** | Words show on screen, no voice | Kokoro on Orange's PC |
+| 3D models | 36 files | 36 | 0 (map flag modelled 23 Dec 2026) | Done |
+| Sound effects | 61 sounds, 81 files | 76 cloud-made (23 Dec 2026) | 5 still code-made: pull-up grunts, Biscuit's bray, speech blip | Orange (those 5); anyone can replace a cloud sound with a better `.mp3` |
+| Ambience | 5 loops | 5 cloud-made (23 Dec 2026) | 0 | Done, replaceable |
+| Music | 16 tracks and 3 optional layers | **0** | All play a code-made drone or chord | Orange |
+| Voice lines | 94 | 94 Kokoro recordings (23 Dec 2026, PR #80; 7 summit lines that repeated June's page were dropped the same day) | 0 | Done; re-record any line by saving over its `.ogg` |
 
 **The top gaps**
 
-1. **Sound.** No real audio file is in the game: every sound, ambience loop and music track is a stand-in made in code. This is the biggest gap by far.
-2. **Music.** 16 tracks and 3 optional layers on main, 3 more coming with the voice and music update. Only Orange can make these (Suno, Udio or Stable Audio).
-3. **Voices.** 101 lines across Jeff, Prue, June, Mags, the narrator, Dez, Hennie and Kasia, waiting on Kokoro.
+1. **Music.** 16 tracks and 3 optional layers, none made. Only Orange can make these (Suno, Udio or Stable Audio). Until 23 December 2026 no real audio file was in the game at all; the cloud-made sounds and ambience now cover everything but music, voices and 5 sounds.
+2. **Five sounds that need a real voice or animal:** the three pull-up grunts, Biscuit's bray and the speech blip.
+3. **Voices** are done: all the voice lines (94 since the repeated summit lines were dropped) were recorded with Kokoro on Orange's PC on 23 December 2026.
 4. **Five hazards borrow another hazard's painting:** Rockfall (uses Loose Rock), Wet Slab and Cornice (use Crumbling Ledge), Brittle Ice (uses Falling Ice), Gusting Wind (uses Storm Squall).
 5. **Act II and III map stops borrow pictures:** a move shows that act's backdrop and a rest camp shows the Act I campfire picture.
-6. **Map flags** on climbed points are a code-drawn stick and box.
 
 ## Pictures
 
@@ -60,27 +59,27 @@ Drawn in code with no picture slot (fine as they are, listed for completeness): 
 
 ## 3D models
 
-All 35 `.glb` files the code loads are in the repo and are first pass (see [ASSET_INVENTORY.md](ASSET_INVENTORY.md)): Jeff, Gerald, five cliff tiles, the overhang, ledges, loose rock, 19 scenery pieces, the camp kit, the summit register, the Sent-Down Inn and the Apex tents.
+All 36 `.glb` files the code loads are in the repo and are first pass (see [ASSET_INVENTORY.md](ASSET_INVENTORY.md)): Jeff, Gerald, five cliff tiles, the overhang, ledges, loose rock, 19 scenery pieces, the camp kit, the summit register, the Sent-Down Inn and the Apex tents.
 
-Still made in code: the flags on climbed points of the route map (`MountainView._flag`), the trail dashes, the sky and cloud sea, and the drawn tent the map falls back to if the inn file is missing. Only the flags would look better as a model.
+Still made in code: the trail dashes, the sky and cloud sea, and the drawn tent the map falls back to if the inn file is missing. The flags on climbed points were code-drawn until 23 December 2026 and are now `map_flag.glb` (`build_map_flag.py`).
 
 Not being built, by Orange's choice on 22 December 2026: Prue and Biscuit on the map, Hennie's hut, June's tin. Jeff has no rig; his limbs are separate pieces moved by code, which works.
 
 ## Sound, ambience and music
 
-The game asks for 61 sounds (81 files with variants), 5 ambience loops and 16 music files (13 tracks and 3 optional percussion layers), every one named in [AUDIO_PROMPTS.md](AUDIO_PROMPTS.md). The folders `assets/audio/sfx`, `ambience` and `music` are empty, so `PlaceholderSynth` makes every one in code. The voice and music update adds three music tracks: `story_juniper_house`, `sent_down_inn` and `trader_prue`.
+The game asks for 61 sounds (81 files with variants), 5 ambience loops and 19 music files (16 tracks and 3 optional percussion layers), every one named in [AUDIO_PROMPTS.md](AUDIO_PROMPTS.md). Since 23 December 2026, 76 sound files and all 5 ambience loops are cloud-made `.ogg` files (scripts in `audio_source/`, levelled to the placeholders' loudness). `assets/audio/music` is still empty, so `PlaceholderSynth` makes every track in code, along with the 5 sounds no file exists for.
 
-**Voice lines** (voice and music update, not on main yet): 101 lines in `assets/audio/voice/lines.csv` (Jeff 36, Prue 21, June 17, Mags 9, narrator 9, Dez 3, Hennie 3, Kasia 3). None are recorded. A missing line is skipped quietly and its words still show.
+**Voice lines:** 94 lines in `assets/audio/voice/lines.csv` (Jeff 29, Prue 21, June 17, Mags 9, narrator 9, Dez 3, Hennie 3, Kasia 3), all recorded with Kokoro (PR #80). A missing line would be skipped quietly and its words still show.
 
 ## Who makes what
 
 | Maker | What | List |
 | --- | --- | --- |
 | **Forge on Orange's PC** | 5 hazard paintings and 4 per-act map stop paintings; optional: 2 more loading pictures | `asset_queue/forge.json` |
-| **Kokoro on Orange's PC** | The 101 voice lines | `asset_queue/kokoro.json` points to `lines.csv` and `VOICE_SCRIPT.md` |
-| **Cloud Blender** | The map flag | `asset_queue/blender.json` |
-| **Cloud synthesis** | 58 sounds (76 files) and all 5 ambience loops, made from scratch with code, so there's no licence to track | `asset_queue/cloud_sfx.json` |
-| **Orange only** | All music (16 files on main, 3 more coming); the pull-up grunts, Biscuit's bray and the speech blip, which need a real voice or animal | `asset_queue/orange.json` |
+| **Kokoro on Orange's PC** | The 94 voice lines. Done 23 December 2026 | `asset_queue/kokoro.json` points to `lines.csv` and `VOICE_SCRIPT.md` |
+| **Cloud Blender** | The map flag. Done 23 December 2026 | `asset_queue/blender.json` |
+| **Cloud synthesis** | 58 sounds (76 files) and all 5 ambience loops, made from scratch with code, so there's no licence to track. Done 23 December 2026 | `asset_queue/cloud_sfx.json`, scripts in `audio_source/` |
+| **Orange only** | All music (19 files); the pull-up grunts, Biscuit's bray and the speech blip, which need a real voice or animal | `asset_queue/orange.json` |
 
 Cloud-made sounds are saved as `.ogg`. The game looks for `.mp3` first, then `.ogg`, then `.wav`, so a better `.mp3` Orange saves later under the same name takes over by itself, with nothing to delete.
 

@@ -9,9 +9,9 @@ Every line a character says, with the file name the game looks for. Written by `
 3. Save it under the exact name in the File column, inside `godot_project/assets/audio/voice/`. `.ogg` is best; `.wav` and `.mp3` work too.
 4. Press F5. The game plays your file in place of the placeholder voice. Lines you haven't recorded keep the placeholder (Settings > Spoken lines: With placeholders), or stay silent (Recorded only).
 
-The words are always on screen as well, so a missing file never breaks anything. Total: 101 lines.
+The words are always on screen as well, so a missing file never breaks anything. Total: 94 lines.
 
-## Jeff (36 lines)
+## Jeff (29 lines)
 
 Jeff Morrow, 36, a rates-office clerk on his first mountain. Polite to a fault, nervous, funny; apologises to rocks. Talks to Kevin, his chalk bag.
 
@@ -44,15 +44,8 @@ Jeff Morrow, 36, a rates-office clerk on his first mountain. Polite to a fault, 
 | `jeff/jeff_crux_act2.ogg` | Before Act 2's major challenge | Answer it as it comes, calmly. Thanks, Grandad. |
 | `jeff/jeff_crux_act3.ogg` | Before Act 3's major challenge | The register's up there. Three moves at the top. Don't look down. |
 | `jeff/jeff_morning_mags.ogg` | Waking on the inn's doorstep after a fall, after the narration | Morning, Mags. |
-| `jeff/jeff_reads_page_0.ogg` | Summit: Jeff starts reading June's page aloud before her voice takes over | 1966. J. Morrow. Not bad. Next time, harder. |
-| `jeff/jeff_reads_page_1.ogg` | Summit: Jeff starts reading June's page aloud before her voice takes over | 1968. The mountain expects more of me now. Every pitch wants a bigger tally. I've learned to keep the hum going from one move to the next, like carrying a full cup of tea up the stairs without looking at it. Don't think. Hum. |
-| `jeff/jeff_reads_page_2.ogg` | Summit: Jeff starts reading June's page aloud before her voice takes over | 1971. Started in the cold with my hands half shut. Arty knitted me gloves so bad they stick to everything. I wore them to the top. We're getting married in the spring, at the hut under the Icefall. He's doing the stew. God help us all. |
-| `jeff/jeff_reads_page_3.ogg` | Summit: Jeff starts reading June's page aloud before her voice takes over | 1974. Lily's a year old. Short walks between the pitches this time, hardly a rest, because the walk always feels shorter when somebody's waiting at home. I climbed this one for her, though she won't know it for years. |
-| `jeff/jeff_reads_page_4.ogg` | Summit: Jeff starts reading June's page aloud before her voice takes over | 1977. Missed what the mountain wanted on the top pitch and slid twenty metres. Stopped on a ledge with my fingers raw. Climbed back up and finished it. A slip's not a fall. A fall is the mountain's opinion. A slip is just yours, and you can change your mind. |
-| `jeff/jeff_reads_page_5.ogg` | Summit: Jeff starts reading June's page aloud before her voice takes over | 1984. Arty died this winter. The camps were cold, and there was nobody at the bottom keeping the kettle on. I climbed anyway, because it was the only thing that felt like him. |
-| `jeff/jeff_reads_page_6.ogg` | Summit: Jeff starts reading June's page aloud before her voice takes over | 1987. The mountain's giving me less now: thin caches, empty tins in the scree. So I've started leaving my own, with a sprig of juniper on the lid, and fixing ropes on the worst pitches. The mountain gives you less, so give more. |
-| `jeff/jeff_reads_page_7.ogg` | Summit: Jeff starts reading June's page aloud before her voice takes over | 1989. Lily's expecting. I've climbed through every storm the old thing could throw at me this year, hail like gravel and wind like a slammed door. I'd like to finish this before the baby's big enough to ask me to take him up. |
-| `jeff/jeff_reads_page_8.ogg` | Summit: Jeff starts reading June's page aloud before her voice takes over | 1990. Jeffrey. |
+| `jeff/jeff_reads_page_0.ogg` | Summit: Jeff reads the opening line of June's page before her voice takes over | 1966. J. Morrow. Not bad. Next time, harder. |
+| `jeff/jeff_reads_page_8.ogg` | Summit: Jeff reads the opening line of June's page before her voice takes over | 1990. Jeffrey. |
 
 ## June (17 lines)
 
@@ -69,13 +62,13 @@ Nana June Morrow. Her pages are her own words as she wrote them, from 1966 (youn
 | `june/june_page_6_1987.ogg` | Her register page for grade 6, 1987 | 1987. The mountain's giving me less now: thin caches, empty tins in the scree. So I've started leaving my own, with a sprig of juniper on the lid, and fixing ropes on the worst pitches. The mountain gives you less, so give more. |
 | `june/june_page_7_1989.ogg` | Her register page for grade 7, 1989 | 1989. Lily's expecting. I've climbed through every storm the old thing could throw at me this year, hail like gravel and wind like a slammed door. I'd like to finish this before the baby's big enough to ask me to take him up. |
 | `june/june_page_8_1990.ogg` | Her register page for grade 8, 1990 | 1990. Jeffrey. You're reading this, so I've forgotten. My mum forgot everything in the end, and I always knew I would too. So I made a deal with the old thing. It keeps everything that's ever been climbed on it: that's what the tally is. I asked it to keep mine, and when they started to go, to bring them up here and hold them till you came to fetch them. It agreed, on its usual terms. Harder every time. It's a fair old mountain. It isn't kind. I didn't climb for the summit, love. I climbed because every time I came down, somebody was waiting with the kettle on. First Arty. Then your mum. Now you. You're four days old with a face like a cross potato, and you're the reason I don't need to come up here any more. So take me down. Put the kettle on. And then, if you want, come back up and write your own. Not bad, Jeffrey. Not bad at all. |
-| `june/june_reply_0.ogg` | Juniper House, after Jeff reads her grade 0 page | Cheese and pickle That's Old Tally, isn't it. I climbed that. Not bad. Next time, harder. |
+| `june/june_reply_0.ogg` | Juniper House, after Jeff reads her grade 0 page | Cheese and pickle. That's Old Tally, isn't it. I climbed that. Not bad. Next time, harder. |
 | `june/june_reply_1.ogg` | Juniper House, after Jeff reads her grade 1 page | Don't think, Jeffrey. Hum. |
 | `june/june_reply_3.ogg` | Juniper House, after Jeff reads her grade 3 page | She never told me she climbed it with me in mind. |
-| `june/june_reply_4.ogg` | Juniper House, after Jeff reads her grade 4 page | A slip's not a fall, |
+| `june/june_reply_4.ogg` | Juniper House, after Jeff reads her grade 4 page | A slip's not a fall. |
 | `june/june_reply_5.ogg` | Juniper House, after Jeff reads her grade 5 page | I didn't want that one back. I'm glad it's back. |
 | `june/june_reply_6.ogg` | Juniper House, after Jeff reads her grade 6 page | Have you been leaving them? The tins. |
-| `june/june_reply_7.ogg` | Juniper House, after Jeff reads her grade 7 page | The baby was you, Did you work that out? |
+| `june/june_reply_7.ogg` | Juniper House, after Jeff reads her grade 7 page | The baby was you. Did you work that out? |
 | `june/june_reply_8.ogg` | Juniper House, after Jeff reads her grade 8 page | Did you sign it? What did you write? Mostly 'here to fetch her'. Go back and write a proper page. |
 
 ## Mags (9 lines)

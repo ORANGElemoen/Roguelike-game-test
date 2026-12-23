@@ -69,8 +69,20 @@ static func quoted(s: String) -> String:
 	re.compile("\"([^\"]*)\"")
 	var parts: PackedStringArray = []
 	for m in re.search_all(s):
-		parts.append(m.get_string(1))
+		parts.append(_sentence(m.get_string(1)))
 	return " ".join(parts)
+
+
+## One quoted piece as a spoken sentence: a trailing comma (\"A slip's not
+## a fall,\" Nana says) becomes a full stop, and a piece with no end mark
+## gets one, so the parts don't run together when read aloud.
+static func _sentence(part: String) -> String:
+	var t := part.strip_edges()
+	while t.ends_with(",") or t.ends_with(";") or t.ends_with(":"):
+		t = t.substr(0, t.length() - 1).strip_edges()
+	if t != "" and not (t.ends_with(".") or t.ends_with("!") or t.ends_with("?") or t.ends_with("…")):
+		t += "."
+	return t
 
 
 static func _n(i: int) -> String:
@@ -91,8 +103,9 @@ static func _build() -> void:
 		_add("jeff_crux_act%d" % (i + 1), "jeff", l, l, "Before Act %d's major challenge" % (i + 1))
 	_add("jeff_morning_mags", "jeff", "Morning, Mags.", "", "Waking on the inn's doorstep after a fall, after the narration")
 	for g in LoreText.PAGES.size():
-		var first := String(LoreText.PAGES[g]).split("\n")[0]
-		_add("jeff_reads_page_%d" % g, "jeff", first, "", "Summit: Jeff starts reading June's page aloud before her voice takes over")
+		if jeff_starts_page(g):
+			var first := String(LoreText.PAGES[g]).split("\n")[0]
+			_add("jeff_reads_page_%d" % g, "jeff", first, "", "Summit: Jeff reads the opening line of June's page before her voice takes over")
 	# Nana June.
 	for g in LoreText.PAGES.size():
 		var t: String = LoreText.PAGES[g]
@@ -127,16 +140,26 @@ static func _build() -> void:
 	_add("narr_reading", "narrator", LoreText.READING, "", "Juniper House, before the reading")
 
 
+## True when June's page for [param grade] opens with a line of its own
+## (grades 0 and 8), so Jeff can read that line at the summit before her
+## voice reads the page. A one-paragraph page has no such line: Jeff would
+## read the whole page and June would read it again straight after, so
+## June reads it alone.
+static func jeff_starts_page(grade: int) -> bool:
+	return String(LoreText.PAGES[clampi(grade, 0, LoreText.PAGES.size() - 1)]).contains("\n\n")
+
+
 ## What to say for a story panel, in order (VoiceDirector).
 ## [param count] is how many panels the scene has: a page on its own is
-## June reading from her book; in the summit scene Jeff starts it.
+## June reading from her book; in the summit scene Jeff reads its opening
+## line first when it has one (jeff_starts_page).
 static func ids_for_panel(panel: Dictionary, count: int) -> Array:
 	var art := String(panel.get("art", ""))
 	var text := String(panel.get("text", ""))
 	if String(panel.get("kind", "")) == "page":
 		var parts := art.split("_")  # june_page_<g>_<year>
 		var g := int(parts[2]) if parts.size() >= 4 else 0
-		return (["jeff_reads_page_%d" % g] if count > 1 else []) + [art]
+		return (["jeff_reads_page_%d" % g] if count > 1 and jeff_starts_page(g) else []) + [art]
 	if art.begins_with("opening_"):
 		return ["narr_opening_%s" % art.split("_")[1]]
 	match art:

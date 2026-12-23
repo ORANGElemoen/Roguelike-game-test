@@ -153,8 +153,7 @@
       ],
       "length": "1:30 to 1:45",
       "loops": "Yes",
-      "prompt": "Tender theme for Nana June's story scenes and register pages. Full prompt in AUDIO_PROMPTS.md once the voice and music update lands.",
-      "note": "Slot added by the voice and music update (branch claude/polish-music), not on main yet"
+      "prompt": "Tender theme for Nana June's story scenes and register pages. Full prompt in AUDIO_PROMPTS.md."
     },
     {
       "key": "music/sent_down_inn",
@@ -163,8 +162,7 @@
       ],
       "length": "1:30 to 1:45",
       "loops": "Yes",
-      "prompt": "Cosy, rueful tavern music for the Sent-Down Inn doorstep and the end screen. Full prompt in AUDIO_PROMPTS.md once the voice and music update lands.",
-      "note": "Slot added by the voice and music update (branch claude/polish-music), not on main yet"
+      "prompt": "Cosy, rueful tavern music for the Sent-Down Inn doorstep and the end screen. Full prompt in AUDIO_PROMPTS.md."
     },
     {
       "key": "music/trader_prue",
@@ -173,8 +171,7 @@
       ],
       "length": "1:30 to 1:45",
       "loops": "Yes",
-      "prompt": "Bouncy market-stall music for Prue and Biscuit. Full prompt in AUDIO_PROMPTS.md once the voice and music update lands.",
-      "note": "Slot added by the voice and music update (branch claude/polish-music), not on main yet"
+      "prompt": "Bouncy market-stall music for Prue and Biscuit. Full prompt in AUDIO_PROMPTS.md."
     }
   ],
   "sounds": [
