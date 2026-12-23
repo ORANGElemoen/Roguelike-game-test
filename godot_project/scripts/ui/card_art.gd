@@ -14,15 +14,10 @@ extends Control
 ## documentation/NEW_CARD_ART_PROMPTS.md. Map stop, end-of-run and trader
 ## pictures are in assets/ui/panels/ (map_climb, end_summit, trader_stall...).
 
-## Art ids that share a painting. Hazards with no painting of their own are
-## left out on purpose: they keep the code-drawn hazard picture.
-const ALIASES := {
-	&"hazard_rockfall": &"hazard_loose_rock",
-	&"hazard_brittle_ice": &"hazard_falling_ice",
-	&"hazard_gusting_wind": &"hazard_storm_squall",
-	&"hazard_cornice": &"hazard_crumbling_ledge",
-	&"hazard_wet_slab": &"hazard_crumbling_ledge",
-}
+## Art ids that share a painting. Empty since 23 Dec 2026: every hazard has
+## its own painting in assets/ui/hazards/. Add a line here only for a new
+## hazard that should borrow another's picture until its own is painted.
+const ALIASES := {}
 
 @export var art_id: StringName = &"":
 	set(value):

@@ -32,10 +32,14 @@ func test_panel_pictures_load() -> void:
 		assert_true(CardArt.image_for(id) != null, "painting for %s" % id)
 
 
-func test_hazards_share_paintings_through_aliases() -> void:
-	assert_true(CardArt.image_for(&"hazard_loose_rock") != null)
-	assert_eq(CardArt.image_for(&"hazard_rockfall"), CardArt.image_for(&"hazard_loose_rock"))
-	assert_eq(CardArt.image_for(&"hazard_wet_slab"), CardArt.image_for(&"hazard_crumbling_ledge"))
+func test_every_hazard_shows_its_own_painting() -> void:
+	# The five hazards that once borrowed a painting (rockfall, wet slab,
+	# brittle ice, cornice, gusting wind) each load their own file now.
+	for h in ["rockfall", "wet_slab", "brittle_ice", "cornice", "gusting_wind", "loose_rock", "crumbling_ledge", "falling_ice", "storm_squall"]:
+		var t := CardArt.image_for(StringName("hazard_" + h))
+		assert_true(t != null, "painting for %s" % h)
+		if t != null:
+			assert_eq(t.resource_path.get_file().get_basename(), h, "hazard_%s uses its own file" % h)
 
 
 func test_pick_falls_back_when_there_is_no_painting() -> void:
