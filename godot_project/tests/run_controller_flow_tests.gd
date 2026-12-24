@@ -43,6 +43,8 @@ func _run() -> void:
 		"side_panels_minimise_and_stay_minimised",
 		"the_target_chip_opens_its_details_and_supplies_show",
 		"the_pad_walks_the_summit_log_and_picks_a_climb",
+		"keys_rebind_in_controls_and_work_on_the_map",
+		"the_controller_check_lights_buttons",
 	]:
 		_total += 1
 		_scenario = name
@@ -70,6 +72,84 @@ func _run() -> void:
 
 
 # ---- Scenarios ---------------------------------------------------------------------
+
+## Settings → Controls: Enter on Deck, then G; G opens the deck on the
+## map, D no longer does, and the choice is saved. Esc while waiting
+## cancels; a fixed key is refused; Reset all puts D back.
+func keys_rebind_in_controls_and_work_on_the_map() -> void:
+	shell.menu._set_focus(shell.menu.buttons.find(shell.menu.settings_button))
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(2)
+	var s := shell.settings
+	_check(s.controls_button != null and s.controls_button.position.y >= s.jeff_bubbles.position.y, "Settings has a Controls plaque under the rows")
+	s._set_focus(s._rows.find(s.controls_button))
+	_press(KEY_ENTER)
+	await _frames(2)
+	var c := s.controls
+	_check(c.is_open(), "Controls opens")
+	var deck_row := -1
+	for i in KeyBindings.ACTIONS.size():
+		if KeyBindings.ACTIONS[i][0] == &"deck":
+			deck_row = i
+	while c._focus != deck_row:
+		_press(KEY_DOWN)
+		await _frames(1)
+	_press(KEY_ENTER)
+	await _frames(1)
+	_check(c.waiting == deck_row, "Enter waits for a key")
+	_press(KEY_ESCAPE)
+	await _frames(1)
+	_check(c.waiting < 0 and c.is_open(), "Esc cancels the wait, not the panel")
+	_press(KEY_ENTER)
+	await _frames(1)
+	_press(KEY_UP)
+	await _frames(1)
+	_check(c.waiting == deck_row and KeyBindings.key_for(&"deck") == KEY_D, "an arrow can't be a binding")
+	_press(KEY_G)
+	await _frames(2)
+	_check(KeyBindings.key_for(&"deck") == KEY_G, "G is the deck key now")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(not c.is_open() and s.is_open(), "Esc closes Controls back to Settings")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	var cfg := ConfigFile.new()
+	cfg.load(GameSettings.path)
+	_check(int(cfg.get_value("keys", "deck", 0)) == KEY_G, "the binding is saved")
+	await shell.start_new_run(3)
+	await _frames(3)
+	var game := shell.game
+	_press(KEY_D)
+	await _frames(3)
+	_check(not game.deck_editor.is_open(), "D no longer opens the deck")
+	_press(KEY_G)
+	await _frames(3)
+	_check(game.deck_editor.is_open(), "G opens the deck")
+	_check(String(game.map_screen._hint_text()).contains("G deck"), "the map's hint names G")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	KeyBindings.reset_all()
+	_check(KeyBindings.key_for(&"deck") == KEY_D and not KeyBindings.has_custom(), "Reset all puts D back")
+
+
+## The controller check: no pad here, so it says so; the pad's buttons
+## still work the panel (the D-pad moves, B goes back).
+func the_controller_check_lights_buttons() -> void:
+	shell.menu._set_focus(shell.menu.buttons.find(shell.menu.settings_button))
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(2)
+	var s := shell.settings
+	s.open_controls()
+	await _frames(2)
+	var c := s.controls
+	_check(c.tester.is_visible_in_tree(), "the controller check shows")
+	_check(PadTester.pad() == -1, "no controller is connected in the test")
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	_check(c._focus == 1, "the D-pad moves down the keys")
+	await _pad(JOY_BUTTON_B)
+	_check(not c.is_open() and s.is_open(), "B goes back to Settings")
+	KeyBindings.reset_all()
+
 
 func the_pad_moves_through_the_menu_and_settings() -> void:
 	var menu := shell.menu

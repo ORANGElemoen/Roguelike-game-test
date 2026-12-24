@@ -170,11 +170,11 @@ static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 	pages.append(_page(&"keys", "Controls",
 		"Everything works with the mouse. These are the keys.",
 		[
-			"[b]Map:[/b] click or Enter to go · ← → points in reach · wheel or ↑ ↓ look · Home back to you · D deck · Esc pause.",
-			"[b]Climb:[/b] Q W E R T Y or ← → cards · S safer route · Enter play or continue · Esc clear · Space speed · F skip · D deck · H minimise the side panels · P the points target.",
+			"[b]Map:[/b] click or Enter to go · ← → points in reach · wheel or ↑ ↓ look · Home back to you · %s deck · Esc pause." % KeyBindings.label(KEY_D),
+			"[b]Climb:[/b] %s or ← → cards · %s safer route · Enter play or continue · Esc clear · %s speed · %s skip · %s deck · %s minimise the side panels · %s the points target." % [" ".join(KeyBindings.CARD_KEYS.map(func(k: Key) -> String: return KeyBindings.label(k))), KeyBindings.label(KEY_S), KeyBindings.label(KEY_SPACE), KeyBindings.label(KEY_F), KeyBindings.label(KEY_D), KeyBindings.label(KEY_H), KeyBindings.label(KEY_P)],
 			"[b]Passive row:[/b] drag, or 1-4 then ← →, before the first move or after the climb.",
-			"[b]Rewards and traders:[/b] numbers or click to pick, the same again to take or buy · Enter or Next to leave · D deck.",
-			"[b]Menus:[/b] ↑ ↓ choose · Enter select · Esc back. F11 switches fullscreen on and off.",
+			"[b]Rewards and traders:[/b] numbers or click to pick, the same again to take or buy · Enter or Next to leave · %s deck." % KeyBindings.label(KEY_D),
+			"[b]Menus:[/b] ↑ ↓ choose · Enter select · Esc back. F11 switches fullscreen on and off, F3 shows the frame rate. Settings → Controls changes the letter keys and checks a controller.",
 			"[b]Controller:[/b] D-pad or stick to move, ← → through your hand · A select or play · B back · X speed · RT skip · LT safer route · Y deck · LB RB pick a passive card · LS side panels · RS points target · Start pause.",
 		]))
 	return pages

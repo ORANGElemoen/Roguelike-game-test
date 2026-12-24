@@ -32,6 +32,7 @@ Audio="*res://scripts/audio/audio_manager.gd"
 PadBridge="*res://scripts/input/pad_bridge.gd"
 CardTips="*res://scripts/ui/card_tips.gd"
 FpsCounter="*res://scripts/ui/fps_counter.gd"
+KeyRemap="*res://scripts/input/key_remap.gd"
 
 [display]
 

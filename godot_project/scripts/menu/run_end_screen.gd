@@ -51,7 +51,7 @@ func _build() -> void:
 	body.add_child(reveal)
 	stats_button = MenuPlaque.new()
 	stats_button.text = "SHOW STATS"
-	stats_button.subtitle = "S"
+	stats_button.subtitle = KeyBindings.label(KEY_S)
 	stats_button.pressed.connect(toggle_stats)
 	body.add_child(stats_button)
 	done_button = MenuPlaque.new()
