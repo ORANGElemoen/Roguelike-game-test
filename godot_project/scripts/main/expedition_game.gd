@@ -124,6 +124,10 @@ func _ready() -> void:
 			var bcap: Node = load("res://scripts/debug/builds_capture.gd").new()
 			bcap.set("out_dir", a.trim_prefix("--capture-builds="))
 			add_child(bcap)
+		if a.begins_with("--capture-stage4="):
+			var s4cap: Node = load("res://scripts/debug/stage4_capture.gd").new()
+			s4cap.set("out_dir", a.trim_prefix("--capture-stage4="))
+			add_child(s4cap)
 		if a.begins_with("--capture-colour="):
 			var ccap: Node = load("res://scripts/debug/colour_capture.gd").new()
 			ccap.set("out_dir", a.trim_prefix("--capture-colour="))
@@ -241,6 +245,7 @@ func _climb(node: MapNode) -> void:
 	enc.target_points = node.target_points
 	enc.target_slip_grip = node.slip_grip
 	enc.streak = expedition.streak
+	enc.fingertips_ready = expedition.fingertips_ready()
 	enc.act = act_def
 	enc.summit_climb = node == expedition.map.summit()
 	enc.act_text = "%s · %s" % [expedition.act_label(node.act), act_def.display_name]
@@ -278,6 +283,9 @@ func _climb(node: MapNode) -> void:
 	if _reward_text != "":
 		map_screen.toast(_reward_text, UIStyle.GOLD, 2.4)
 		_reward_text = ""
+	if expedition.fingertips_just_now:
+		var again := " Climb %s again to go on." % node.title() if node.kind == MapNode.Kind.CRUX else ""
+		map_screen.toast("You hung on by your fingertips: %d Grip left. The next fall ends the run.%s" % [expedition.grip, again], UIStyle.STAMINA.lightened(0.3), 4.0)
 	if result.completed and not expedition.last_act_camp.is_empty():
 		var next_act := config.acts[node.act + 1]
 		var next_intro := LoreText.act_intro(node.act + 1)
@@ -305,6 +313,12 @@ func reward_step(node: MapNode, result: EncounterResult) -> void:
 	if climb_hud != null:
 		climb_hud.set("visible", false)
 	var choice: Dictionary = await reward_screen.finished
+	if reward_screen.offer != null:
+		var ids: Array = []
+		for c in reward_screen.offer.cards:
+			ids.append(String(c.id))
+		var picked: CardDefinition = choice.get("card")
+		expedition.log_offer(ids, String(picked.id) if picked != null else "")
 	if climb_hud != null and is_instance_valid(climb_hud):
 		climb_hud.set("visible", true)
 	_reward_text = String(choice.get("text", ""))

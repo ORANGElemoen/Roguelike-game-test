@@ -58,10 +58,31 @@ var streak_lost: int = 0
 ## PROPOSAL: each clean section multiplies the next one's starting
 ## multiplier by this.
 const STREAK_FACTOR := 1.2
+## The streak's multiplier stops growing after this many clean climbs
+## (x2.07). Orange's yes, 24 Dec 2026: the v0.2 playtest found runs
+## reaching Act III at about x3, which made Act III easier than Act II.
+const STREAK_CAP := 4
 ## Map events met on this expedition (stats).
 var events_seen: int = 0
 ## Cards Prue took off you this run (the next one costs more).
 var cards_removed: int = 0
+## Fingertips (Stage 4 of the fun plan, Orange's pick, 24 Dec 2026): the
+## first time Grip runs out in a run, the climber hangs on instead of
+## falling, back on the mountain with FINGERTIPS_GRIP Grip. The climb
+## still counts as failed (no reward, the streak ends), and a major
+## challenge must be climbed again. Study: comebacks from low Grip went
+## from 15% to 52% of runs and sudden falls from 24% to 7%.
+var fingertips_used: bool = false
+## True right after the last section was saved by Fingertips (for the map's
+## toast and the climb's result panel; not saved).
+var fingertips_just_now: bool = false
+const FINGERTIPS_GRIP := 5
+## One line per climb, oldest first, for the run-end screen's "why you
+## fell" and the run log: {title, act, kind, grip_before, grip_after,
+## hazard_grip, slip, grip_back, target, got, completed, fingertips}.
+var climb_log: Array = []
+## Reward offers this run: {act, offered: [card ids], picked: id or ""}.
+var offers: Array = []
 ## Each trader's stock by route point id, made on the first visit.
 var _traders := {}
 ## The run's grade (DifficultyGrades: 0 = standard; config already has its
@@ -173,7 +194,7 @@ func streak_multiplier() -> float:
 
 ## The starting multiplier a streak of [param p_streak] clean climbs gives.
 static func streak_multiplier_for(p_streak: int) -> float:
-	return snappedf(pow(STREAK_FACTOR, maxi(p_streak, 0)), 0.01)
+	return snappedf(pow(STREAK_FACTOR, clampi(p_streak, 0, STREAK_CAP)), 0.01)
 
 
 ## The streak after a section: one more for a clean climb, else back to 0.
@@ -190,8 +211,13 @@ func _update_streak(result: EncounterResult) -> void:
 ## Takes the section's result back into the expedition.
 func finish_section(node: MapNode, result: EncounterResult, run_state: RunState) -> void:
 	last_act_camp = {}
+	fingertips_just_now = false
+	_log_climb(node, result, run_state)
 	if result.completed:
 		climbing_id = -1
+	elif not fingertips_used:
+		_hang_on(node, result, run_state)
+		return
 	grip = run_state.grip
 	stamina = run_state.stamina
 	score = run_state.score
@@ -211,6 +237,78 @@ func finish_section(node: MapNode, result: EncounterResult, run_state: RunState)
 		status = Status.LOST
 		end_reason = LoreText.FALL_REASON % [node.title(), result.failure_reason]
 	changed.emit()
+
+
+## True while Fingertips can still save this run.
+func fingertips_ready() -> bool:
+	return not fingertips_used and status == Status.CLIMBING
+
+
+## Fingertips: the run goes on with FINGERTIPS_GRIP Grip after a fall.
+## Falling on a major challenge puts the climber back below it to try again.
+func _hang_on(node: MapNode, result: EncounterResult, run_state: RunState) -> void:
+	fingertips_used = true
+	fingertips_just_now = true
+	grip = mini(FINGERTIPS_GRIP, max_grip)
+	stamina = run_state.stamina
+	score = run_state.score
+	_update_streak(result)
+	if not climb_log.is_empty():
+		climb_log[climb_log.size() - 1]["fingertips"] = true
+	if node.kind == MapNode.Kind.CRUX:
+		# Back on the stop before the major challenge, which is the only way on.
+		if not visited.is_empty() and visited[visited.size() - 1] == node.id:
+			visited.remove_at(visited.size() - 1)
+		current_id = visited[visited.size() - 1] if not visited.is_empty() else -1
+	climbing_id = -1
+	changed.emit()
+
+
+func _log_climb(node: MapNode, result: EncounterResult, run_state: RunState) -> void:
+	climb_log.append({
+		"title": node.title(),
+		"act": node.act,
+		"kind": "crux" if node.kind == MapNode.Kind.CRUX else "climb",
+		"grip_before": grip,
+		"grip_after": run_state.grip,
+		"slip": result.slip_grip_lost,
+		"grip_back": result.target_grip_back,
+		"target": result.target_points,
+		"got": result.target_score,
+		"completed": result.completed,
+		"reason": result.failure_reason,
+		"fingertips": false,
+		"drops": result.drops,
+		"streak": streak,
+	})
+
+
+## Records a reward offer and what was taken ("" for Supplies), for the run log.
+func log_offer(offered: Array, picked: String) -> void:
+	offers.append({"act": current_act(), "offered": offered, "picked": picked})
+
+
+## The (up to [param n]) climbs that cost the most Grip this run, worst
+## first: each a climb_log entry with "lost" added.
+func worst_climbs(n: int = 3) -> Array:
+	var out: Array = []
+	for c in climb_log:
+		var lost := int(c.grip_before) - int(c.grip_after)
+		if bool(c.get("fingertips", false)):
+			lost = int(c.grip_before)
+		if lost > 0:
+			var d: Dictionary = c.duplicate()
+			d["lost"] = lost
+			out.append(d)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.lost) > int(b.lost))
+	# The climb that ended the run always comes first.
+	if not climb_log.is_empty() and status == Status.LOST:
+		var last: Dictionary = climb_log[climb_log.size() - 1]
+		for i in out.size():
+			if String(out[i].title) == String(last.title) and not bool(out[i].completed) and not bool(out[i].get("fingertips", false)):
+				out.push_front(out.pop_at(i))
+				break
+	return out.slice(0, n)
 
 
 ## What a rest camp or supply cache would give right now (capped), as

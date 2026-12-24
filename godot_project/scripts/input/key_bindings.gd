@@ -22,6 +22,7 @@ const ACTIONS: Array = [
 	[&"card_5", "Card 5", KEY_T],
 	[&"card_6", "Card 6", KEY_Y],
 	[&"safer", "Safer route (and Show stats)", KEY_S],
+	[&"drop", "Drop a card for Stamina", KEY_C],
 	[&"deck", "Deck", KEY_D],
 	[&"skip", "Skip to the next choice", KEY_F],
 	[&"speed", "Playback speed", KEY_SPACE],

@@ -32,6 +32,7 @@ func _run() -> void:
 		"reachable_points_are_never_hidden_under_panels",
 		"section_complete_opens_rewards_and_next_returns_to_map",
 		"a_fall_has_a_next_button_to_the_end_screen",
+		"the_first_fall_hangs_on_by_the_fingertips",
 		"trader_sells_and_next_returns_to_map",
 		"lighten_your_pack_by_key_at_the_trader",
 		"an_event_offers_choices_and_next_returns_to_map",
@@ -115,7 +116,8 @@ func keys_play_a_whole_expedition() -> void:
 		await _play_until_back_on_map(true)
 		if failures.size() > 0 and failures[failures.size() - 1].begins_with(_scenario):
 			return
-		_check(game.expedition.visited.size() == climbed + 1, "one route point per Enter")
+		# Fingertips on a major challenge puts the climber back below it.
+		_check(game.expedition.visited.size() == climbed + 1 or game.expedition.fingertips_just_now, "one route point per Enter")
 	_check(game.expedition.status != ExpeditionState.Status.CLIMBING, "the expedition ended (summit or fall)")
 	_check(game.map_screen.end_panel.visible, "the end panel shows")
 	_check(game.map_screen.is_inside_tree(), "the map is back")
@@ -123,6 +125,7 @@ func keys_play_a_whole_expedition() -> void:
 
 ## A fall shows the end panel; Enter starts a new mountain with the starter deck.
 func a_fall_ends_the_run_and_enter_starts_a_new_one() -> void:
+	game.expedition.fingertips_used = true  # Fingertips spent: this fall ends it
 	game.expedition.grip = 1
 	game.expedition.stamina = 1
 	var pool := CardPool.load_all()
@@ -357,6 +360,7 @@ func section_complete_opens_rewards_and_next_returns_to_map() -> void:
 
 ## A fall shows the result with a plaque that goes on to the end screen.
 func a_fall_has_a_next_button_to_the_end_screen() -> void:
+	game.expedition.fingertips_used = true  # Fingertips spent: this fall ends it
 	game.expedition.grip = 1
 	game.expedition.stamina = 1
 	await _enter_first_climb()
@@ -375,6 +379,33 @@ func a_fall_has_a_next_button_to_the_end_screen() -> void:
 	enc.hud.next_button.pressed.emit()
 	await _until(func() -> bool: return game.map_screen.is_inside_tree(), 600)
 	_check(game.map_screen.end_panel.visible, "the plaque leads to the end screen")
+
+
+## Stage 4: the first fall of a run hangs on. The result plaque says HANG
+## ON, and the run goes on from the map with Fingertips' Grip.
+func the_first_fall_hangs_on_by_the_fingertips() -> void:
+	game.expedition.grip = 1
+	game.expedition.stamina = 1
+	await _enter_first_climb()
+	var enc = game.encounter
+	if enc == null:
+		_check(false, "the climb opened")
+		return
+	enc.presenter.playback_speed = 20.0
+	var frames := 0
+	while frames < MAX_FRAMES and not enc.is_section_over():
+		await process_frame
+		frames += 1
+		if enc.hud.window_open():
+			enc.handle_key(KEY_ENTER)
+	_check(not enc.runner.result.completed, "1 Grip falls")
+	_check("HANG ON" in str(enc.hud.next_button.get("text")), "the plaque says HANG ON")
+	enc.hud.next_button.pressed.emit()
+	await _until(func() -> bool: return game.map_screen.is_inside_tree(), 600)
+	_check(game.expedition.status == ExpeditionState.Status.CLIMBING, "the run goes on")
+	_check(game.expedition.grip == ExpeditionState.FINGERTIPS_GRIP, "with Fingertips' Grip")
+	_check(not game.map_screen.end_panel.visible, "no end screen")
+	_check(not game.reward_screen.is_open(), "no reward for the fall")
 
 
 ## A trader on the map: buy a card with Supplies, then Next goes back.

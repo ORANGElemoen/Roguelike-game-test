@@ -61,7 +61,7 @@ static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 		[
 			"[b]Three acts:[/b] %s. Each has its own weather and ends in a major challenge." % n.acts,
 			"[b]Every run is new:[/b] the mountain, its routes and its climbs are generated from a seed.",
-			"[b]Win[/b] by reaching the summit. [b]Lose[/b] when Grip runs out: that's a fall, and it ends the run.",
+			"[b]Win[/b] by reaching the summit. [b]Lose[/b] when Grip runs out: that's a fall, and it ends the run. The first time, Fingertips catches you with %d Grip; the second fall is the end." % ExpeditionState.FINGERTIPS_GRIP,
 			"[b]Score:[/b] every climb adds to your expedition score, the run's final result.",
 		]))
 	pages.append(_page(&"map", "The route map",
@@ -85,7 +85,7 @@ static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 	pages.append(_page(&"resources", "Grip, Stamina, Momentum",
 		"Three bars at the top of the climb tell you how your climber is doing.",
 		[
-			"[b]Grip[/b] is your life. Moves, hazards and slips take it. At 0 you fall and the run ends. It carries from climb to climb.",
+			"[b]Grip[/b] is your life. Moves, hazards and slips take it. At 0 you fall. Once a run, Fingertips catches you and you go on with %d Grip; the next fall ends the run. It carries from climb to climb." % ExpeditionState.FINGERTIPS_GRIP,
 			"[b]Stamina[/b] pays for every move. When you're short, the missing Stamina is paid in Grip, point for point. It carries too.",
 			"[b]Momentum[/b] builds with every clean move and pays for some active cards. It starts at 0 every climb.",
 			"[b]Topping up:[/b] resting ledges, camps, caches, a trader's hot meal and some cards. Grip and Stamina never go over their maximum.",
@@ -106,6 +106,7 @@ static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 			"[b]Up to %d cards per pause.[/b] Each costs Momentum or Stamina, shown top left on the card." % n.plays,
 			"[b]Play a card:[/b] drag it onto the climb, or press its key (Q W E R T Y) to select it and the same key or Enter to play it.",
 			"[b]Previews:[/b] hover a card to see exactly what it changes. A greyed card says why it can't be played now.",
+			"[b]Drop a card:[/b] once per pause, pick a card and press %s (X on a controller) or the Drop plaque to drop it for +%d Stamina. It works on cards you can't play right now, and it's spent for the climb." % [KeyBindings.label(KEY_C), EncounterRunner.DROP_STAMINA],
 			"[b]Continue:[/b] Enter with nothing selected climbs on. If that would make the next move a fall, it asks you to press again.",
 		]))
 	pages.append(_page(&"hazards", "Hazards",
@@ -128,9 +129,9 @@ static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 		"Reaching the top passes a climb. Each climb also has a points target: the TARGET chip under your score.",
 		[
 			"[b]Miss the target[/b] and you still top out, but slip near the top and lose Grip: %s for a near miss, up to three times that for a big one. A major challenge costs half as much again." % n.slips,
-			"[b]A slip that takes your last Grip[/b] is a fall and ends the run.",
+			"[b]A slip that takes your last Grip[/b] is a fall (Fingertips catches the first one of a run).",
 			"[b]Meet the target[/b] and the mountain gives %d Grip back and better rewards; beat it by a quarter for %d Grip and the best rewards." % [EncounterRunner.TARGET_MET_GRIP, EncounterRunner.TARGET_BEATEN_GRIP],
-			"[b]The streak:[/b] each climb on target with no slip multiplies the next climb's starting multiplier by %s. A slip or a miss ends it." % UIStyle.mult_text(ExpeditionState.STREAK_FACTOR),
+			"[b]The streak:[/b] each climb on target with no slip multiplies the next climb's starting multiplier by %s, up to %s. A slip or a miss ends it." % [UIStyle.mult_text(ExpeditionState.STREAK_FACTOR), UIStyle.mult_text(ExpeditionState.streak_multiplier_for(ExpeditionState.STREAK_CAP))],
 			"[b]Targets grow[/b] act by act, so a build that doesn't grow will start to miss them.",
 		]))
 	pages.append(_page(&"rewards", "Rewards and Supplies",

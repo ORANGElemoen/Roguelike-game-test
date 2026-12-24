@@ -92,7 +92,7 @@ func set_state(p_playable: bool, p_reason: String, p_used: bool = false) -> void
 	playable = p_playable
 	reason = p_reason
 	used = p_used
-	_reason.text = ("USED THIS SECTION" if used else reason)
+	_reason.text = (("DROPPED FOR STAMINA" if reason.begins_with("Dropped") else "USED THIS SECTION") if used else reason)
 	# One line on the slim tag: shrink a long reason before it would be cut.
 	var base := 11 if layout == Layout.FULL else 9
 	var fs := base

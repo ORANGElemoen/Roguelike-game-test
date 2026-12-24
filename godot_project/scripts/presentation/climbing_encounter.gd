@@ -84,6 +84,9 @@ var target_slip_grip: int = 0
 ## Clean climbs in a row before this one (the expedition's streak): it sets
 ## the starting multiplier, shown beside the tally bar.
 var streak: int = 0
+## Expedition mode: Fingertips can still save this run (Stage 4), so a fall
+## here hangs on instead of ending it.
+var fingertips_ready: bool = false
 ## Play through without input (expedition smoke run): windows use the
 ## smoke choices and the result is reported at once.
 var auto_play: bool = false
@@ -144,6 +147,7 @@ func _ready() -> void:
 	_smoke_ward = "--ward" in args or auto_play
 	_smoke_safer = "--safer" in args
 	hud.option_confirmed.connect(_on_option_confirmed)
+	hud.option_dropped.connect(_on_option_dropped)
 	hud.reorder_requested.connect(_reorder)
 	hud.passive_clicked.connect(_toggle_passive)
 	hud.next_pressed.connect(func() -> void: handle_key(KEY_ENTER))
@@ -288,7 +292,7 @@ func play() -> void:
 	hud.show_state(runner.result.final_state)
 	_update_lock()
 	if expedition_mode:
-		hud.show_result(runner.result, _expedition_footer(runner.result), "SEE REWARDS" if runner.result.completed else "SEE HOW FAR YOU GOT")
+		hud.show_result(runner.result, _expedition_footer(runner.result), "SEE REWARDS" if runner.result.completed else ("HANG ON" if fingertips_ready else "SEE HOW FAR YOU GOT"))
 	else:
 		hud.show_result(runner.result, "", "CLIMB AGAIN")
 	var summit := runner.result.completed and route.is_major_challenge() and _act_index() == 2
@@ -329,6 +333,8 @@ func _leave() -> void:
 
 
 func _expedition_footer(result: EncounterResult) -> String:
+	if not result.completed and fingertips_ready:
+		return "Fingertips! You catch the rock and hang on with %d Grip. This saves you once a run." % ExpeditionState.FINGERTIPS_GRIP
 	if not result.completed:
 		return "A fall ends the expedition."
 	return "Choose your reward next, then back to the mountain."
@@ -401,6 +407,22 @@ func _on_option_confirmed(opt: Dictionary) -> void:
 					hud.refresh_window())
 			elif runner.safer_route_blocked():
 				hud.toast(runner.why_no_safer_route(), Color("ff9a7a"))
+
+
+## A hand card dropped for Stamina (Stage 4): the simulation applies it,
+## then the card falls out of the hand and the Stamina lands.
+func _on_option_dropped(opt: Dictionary) -> void:
+	if runner == null or not runner.has_open_window():
+		return
+	var gain := runner.drop_gain()
+	var why := runner.drop_card(opt.card)
+	if why != "":
+		hud.toast(why, Color("ff9a7a"))
+		return
+	var after := runner.state.snapshot()
+	hud.decision.animate_drop(opt, func() -> void:
+		hud.option_dropped_landed(gain, after)
+		hud.refresh_window())
 
 
 # ---- Build order -------------------------------------------------------------------
@@ -620,6 +642,9 @@ func handle_key(keycode: Key) -> void:
 		KEY_S:
 			if window:
 				hud.decision.key_option("s")
+		KEY_C:
+			if window:
+				hud.decision.key_drop()
 		KEY_ENTER, KEY_KP_ENTER:
 			if window:
 				hud.decision.key_enter()
@@ -643,6 +668,10 @@ func handle_key(keycode: Key) -> void:
 				_selected_card = -1
 				hud.set_selected_card(-1)
 		KEY_SPACE:
+			# The controller's X drops the picked card in a pause (Stage 4).
+			if window and InputMode.using_pad() and hud.decision.selected_id() != "":
+				hud.decision.key_drop()
+				return
 			_speed_index = (_speed_index + 1) % SPEEDS.size()
 			remembered_speed_index = _speed_index
 			if not _skipping:

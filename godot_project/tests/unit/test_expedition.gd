@@ -191,6 +191,15 @@ func test_a_fall_ends_the_expedition_and_the_summit_wins_it() -> void:
 	var s := e.make_run_state()
 	s.change_grip(-100)
 	e.finish_section(n, fall, s)
+	# Stage 4: the first fall hangs on by the fingertips; the second ends it.
+	assert_eq(e.status, ExpeditionState.Status.CLIMBING)
+	assert_true(e.fingertips_used, "Fingertips used up")
+	assert_eq(e.grip, ExpeditionState.FINGERTIPS_GRIP)
+	var n2 := e.reachable()[0]
+	e.enter(n2.id)
+	var s2 := e.make_run_state()
+	s2.change_grip(-100)
+	e.finish_section(n2, fall, s2)
 	assert_eq(e.status, ExpeditionState.Status.LOST)
 	assert_true(e.reachable().is_empty(), "no moves after a fall")
 

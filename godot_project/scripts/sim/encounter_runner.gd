@@ -66,6 +66,15 @@ const SLIP_SCALING := 2.0
 var _resolver: ClimbResolver
 var _score_at_start: int = 0
 var _used_actives: Array[StringName] = []
+## Cards dropped from the hand this section (drop_card).
+var _dropped: Array[StringName] = []
+
+## Stage 4: once in each pause, before its choices are used up, an unused
+## hand card can be dropped for this much Stamina. It's spent for the
+## section like a played card, but nothing fires. Study 24 Dec 2026: +5
+## turned a third of hands into real choices (close calls 33% to 72%);
+## +10 was too generous.
+const DROP_STAMINA := 5
 var _safer_route_next: bool = false
 
 
@@ -189,6 +198,48 @@ func is_active_used(card: CardDefinition) -> bool:
 	return _used_actives.has(card.id)
 
 
+## True when [param card] was dropped for Stamina this section.
+func was_dropped(card: CardDefinition) -> bool:
+	return _dropped.has(card.id)
+
+
+## Why [param card] can't be dropped for Stamina now, or "" if it can.
+func why_not_drop(card: CardDefinition) -> String:
+	if window == null:
+		return "Cards can only be dropped during a pause."
+	if card == null or not active_cards.has(card):
+		return "That card isn't in your hand."
+	if _used_actives.has(card.id):
+		return "%s was already used this section." % card.display_name
+	if window.dropped:
+		return "You've already dropped a card at this pause."
+	if window.acted:
+		return "This pause's choices are used up."
+	if state.stamina >= state.max_stamina:
+		return "Your Stamina is already full."
+	return ""
+
+
+## The Stamina dropping [param card] would give now (Stamina is capped).
+func drop_gain() -> int:
+	return mini(DROP_STAMINA, state.max_stamina - state.stamina)
+
+
+## Drops [param card] from the hand for DROP_STAMINA Stamina. Returns ""
+## on success, or why it can't be dropped.
+func drop_card(card: CardDefinition) -> String:
+	var why := why_not_drop(card)
+	if why != "":
+		return why
+	var gained := state.change_stamina(DROP_STAMINA)
+	_used_actives.append(card.id)
+	_dropped.append(card.id)
+	window.dropped = true
+	var record := TriggerRecord.new(window.next_beat_index, _window_label(), ClimbEvent.Type.ACTIVE_CARD_PLAYED, card.id, card.display_name, "dropped for +%d Stamina" % gained)
+	trigger_log.add(record)
+	return ""
+
+
 func _open_window(kind: DecisionWindow.Kind, next_index: int) -> void:
 	window = DecisionWindow.new(kind, next_index)
 	_dispatch(ClimbEvent.new(ClimbEvent.Type.DECISION_WINDOW_OPENED, next_index, {"window": window.kind_name()}), null, _window_label())
@@ -213,6 +264,7 @@ func fork() -> EncounterRunner:
 	f.window = window.copy() if window != null else null
 	f._score_at_start = _score_at_start
 	f._used_actives = _used_actives.duplicate()
+	f._dropped = _dropped.duplicate()
 	f._safer_route_next = _safer_route_next
 	f.target_points = target_points
 	f.target_slip_grip = target_slip_grip
@@ -283,6 +335,7 @@ func _finish(completed: bool, reason: String) -> void:
 	result.failure_reason = reason
 	result.beats_resolved = resolutions.size()
 	result.major_challenge = route.is_major_challenge()
+	result.drops = _dropped.size()
 	if completed:
 		status = Status.COMPLETED
 		# PROPOSAL: completion points also use the current multiplier.
