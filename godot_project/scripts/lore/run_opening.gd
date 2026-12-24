@@ -91,8 +91,9 @@ static func choose(profile: PlayerProfile, grade: int, kit: StringName) -> Dicti
 
 
 ## The panels for the morning: Mags at the inn, then (full) the watch,
-## then the last beat before the map: a black screen with the tally marks,
-## the newest one chalking itself on (Orange's ask, 24 Dec 2026).
+## then Jeff walking out of the inn (the film, full or short), then the
+## last beat before the map: a black screen with the tally marks, the
+## newest one chalking itself on (Orange's ask, 24 Dec 2026).
 ## [param mode] is GameSettings.run_opening; [param where] is the line on
 ## the watch panel naming the act and its weather; [param grade_line] names
 ## the grade's rule ("" at Grade 0). Empty with the opening off.
@@ -106,11 +107,14 @@ static func panels(profile: PlayerProfile, grade: int, kit: StringName, mode: in
 		"music": MUSIC, "auto": true,
 	}
 	var out: Array = [inn]
-	if is_full(profile, mode, bool(line.special)):
+	var full := is_full(profile, mode, bool(line.special))
+	if full:
 		var watch := LoreText.MORNING_WATCH % where
 		if grade_line != "":
 			watch += "\n" + grade_line
 		out.append({"art": WATCH_ART, "text": watch.strip_edges(), "voices": [], "music": MUSIC, "auto": true})
+	# GameShell adds "mountain" (today's mountain, the route map's mesh).
+	out.append({"kind": "film", "full": full, "text": "", "voices": [], "music": MUSIC})
 	var tally := tally_facts(profile)
 	out.append({"kind": "tally", "text": "", "voices": [], "tally": tally, "music": MUSIC, "auto": true, "auto_after": TALLY_TIME + BOARD_LINE_TIME * (tally.board as Array).size()})
 	return out

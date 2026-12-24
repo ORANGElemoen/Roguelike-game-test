@@ -20,6 +20,10 @@ extends Control
 ## (RunOpening) ends on a "tally" panel: a black screen with the run's tally
 ## marks, the newest chalking itself on. A panel with "auto" turns by itself
 ## once its line has been read ("auto_after": seconds to wait).
+##
+## A panel of kind "film" plays WalkOutFilm (Jeff walking out of the inn,
+## v0.2): full width in a film's letterbox, no caption, and it turns by
+## itself when the film ends. Enter, Space or a click skips the film.
 
 signal finished
 ## A panel came up (AudioDirector: page turns, the tin lid, the inn door).
@@ -76,6 +80,8 @@ var _ink: InkWriter
 var _ink_origin: Vector2 = Vector2.ZERO
 var _ink_line_h: float = 26.0
 var _ink_time: float = 0.0
+## The film playing on a "film" panel, or null.
+var _film: WalkOutFilm
 
 
 func _ready() -> void:
@@ -150,6 +156,7 @@ func skip() -> void:
 
 
 func _finish() -> void:
+	_drop_film()
 	_open = false
 	_hold_key = 0
 	_hold_time = 0.0
@@ -177,11 +184,41 @@ func _is_page() -> bool:
 	return String(current().get("kind", "panel")) == "page"
 
 
+func _is_film() -> bool:
+	return String(current().get("kind", "panel")) == "film"
+
+
+## The film on screen (null when the panel isn't one).
+func film() -> WalkOutFilm:
+	return _film
+
+
+func _drop_film() -> void:
+	if _film != null:
+		_film.stop()
+		_film.queue_free()
+		_film = null
+
+
+## A "film" panel: the film starts from the beginning, behind the hint.
+func _start_film(p: Dictionary) -> void:
+	_film = WalkOutFilm.new()
+	_film.name = "WalkOutFilm"
+	_film.full = bool(p.get("full", true))
+	_film.mountain = p.get("mountain", null) as Mesh
+	add_child(_film)
+	move_child(_film, _hint.get_index())
+	_film.play()
+
+
 func _show_panel() -> void:
 	var p := current()
+	_drop_film()
+	if _is_film():
+		_start_film(p)
 	panel_shown.emit(index, p)
 	var page := _is_page()
-	_caption.visible = not page
+	_caption.visible = not page and not _is_film()
 	_page_heading.visible = page
 	# The page's words are drawn as ink on the paper (_draw_paper); the
 	# label only keeps the text.
@@ -193,10 +230,12 @@ func _show_panel() -> void:
 		_caption.text = String(p.get("text", ""))
 	var last := index >= panels.size() - 1
 	_hint.text = "%d of %d   ·   Enter %s   ·   ← back   ·   hold Enter or Esc to skip" % [index + 1, panels.size(), "continue" if last else "next"]
-	# The tally on black is only the marks.
+	# The tally on black is only the marks; the film says only how to skip it.
 	_hint.visible = not _is_tally()
+	if _is_film():
+		_hint.text = "Enter skip   ·   hold Enter or Esc to skip all"
 	_panel_time = 0.0
-	_set_reveal(0.0)
+	_set_reveal(1.0 if _is_film() else 0.0)
 	for c in [_picture, _caption, _page_heading]:
 		c.modulate.a = 0.0
 		create_tween().tween_property(c, "modulate:a", 1.0, FADE)
@@ -212,6 +251,11 @@ func _layout() -> void:
 		return
 	var k := _k()
 	var page := _is_page() if _open else false
+	if _film != null:
+		# A film's letterbox, as wide as the screen.
+		var fh := minf(size.x / WalkOutFilm.ASPECT, size.y - 80.0 * k)
+		_film.position = Vector2(0.0, (size.y - fh) * 0.5)
+		_film.size = Vector2(size.x, fh)
 	if page:
 		var pw := 720.0 * k
 		var ph := minf(size.y - 90.0 * k, 600.0 * k)
@@ -276,6 +320,10 @@ func _process(delta: float) -> void:
 			skip()
 			return
 		queue_redraw()
+	# A film turns the panel when it ends.
+	if _film != null and _film.is_done() and _hold_key == 0:
+		next()
+		return
 	# A panel that turns by itself, once its line has had time to be read.
 	if bool(current().get("auto", false)) and _reveal >= 1.0 and _hold_key == 0:
 		var wait: float = float(current().get("auto_after", maxf(AUTO_WAIT, _words().length() / 16.0)))
@@ -320,7 +368,7 @@ func hold_time() -> float:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.025, 0.02, 0.02) if _open and _is_tally() else Color(0.04, 0.03, 0.03, 0.96))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.025, 0.02, 0.02) if _open and (_is_tally() or _is_film()) else Color(0.04, 0.03, 0.03, 0.96))
 	# Holding to skip: a ring fills in the bottom right.
 	if _hold_key != 0 and _hold_time > 0.05:
 		var k := _k()
@@ -338,6 +386,8 @@ func _draw_picture() -> void:
 	if _is_page():
 		_draw_paper(r, art)
 		return
+	if _is_film():
+		return  # the film draws itself
 	if _is_tally():
 		# The last beat of the morning: the tally on black, the newest mark
 		# chalking itself on.
