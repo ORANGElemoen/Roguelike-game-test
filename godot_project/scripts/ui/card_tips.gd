@@ -125,20 +125,55 @@ func _process(delta: float) -> void:
 	_place()
 
 
-## Above the card when there is room, otherwise beside it (right, then left).
+## Panels the tooltip must leave clear (What's ahead and the outcome
+## preview in a pause): Controls in this group, while they show.
+const AVOID_GROUP := &"card_tip_avoid"
+
+
+## Above the card when there is room, otherwise beside it (right, then
+## left), on screen, and never over a panel in [constant AVOID_GROUP]:
+## above, it slides sideways into the gap between the panels; if no place
+## is clear, the one that covers the least wins.
 func _place() -> void:
-	var xf := _owner.get_global_transform_with_canvas()
-	var rect := Rect2(xf.origin, _owner.size * xf.get_scale())
+	var rect := _screen_rect(_owner)
 	var vs := _owner.get_viewport().get_visible_rect().size
 	var s := tip.size
 	var margin := 10.0
-	var pos: Vector2
-	if rect.position.y - s.y - margin >= 8.0:
-		pos = Vector2(rect.get_center().x - s.x * 0.5, rect.position.y - s.y - margin)
-	elif rect.end.x + margin + s.x <= vs.x - 8.0:
-		pos = Vector2(rect.end.x + margin, rect.position.y)
-	else:
-		pos = Vector2(rect.position.x - margin - s.x, rect.position.y)
-	pos.x = clampf(pos.x, 8.0, maxf(8.0, vs.x - s.x - 8.0))
-	pos.y = clampf(pos.y, 8.0, maxf(8.0, vs.y - s.y - 8.0))
-	tip.position = pos.round()
+	var avoid: Array[Rect2] = []
+	for n in get_tree().get_nodes_in_group(AVOID_GROUP):
+		var c := n as Control
+		if c != null and c.is_visible_in_tree():
+			avoid.append(_screen_rect(c).grow(6.0))
+	var above_y := rect.position.y - s.y - margin
+	var candidates: Array[Vector2] = []
+	if above_y >= 8.0:
+		candidates.append(Vector2(rect.get_center().x - s.x * 0.5, above_y))
+		# Slid along, just clear of each panel's edge.
+		for a in avoid:
+			candidates.append(Vector2(a.end.x, above_y))
+			candidates.append(Vector2(a.position.x - s.x, above_y))
+	candidates.append(Vector2(rect.end.x + margin, rect.position.y))
+	candidates.append(Vector2(rect.position.x - margin - s.x, rect.position.y))
+	var best := Vector2.ZERO
+	var best_cover := INF
+	for i in candidates.size():
+		var pos := candidates[i]
+		pos.x = clampf(pos.x, 8.0, maxf(8.0, vs.x - s.x - 8.0))
+		pos.y = clampf(pos.y, 8.0, maxf(8.0, vs.y - s.y - 8.0))
+		var r := Rect2(pos, s)
+		var cover := r.intersection(rect).get_area()
+		for a in avoid:
+			cover += r.intersection(a).get_area()
+		# Of the clear places, the first (closest to the card) wins.
+		cover += i * 0.001
+		if cover < best_cover:
+			best_cover = cover
+			best = pos
+		if cover < 1.0:
+			break
+	tip.position = best.round()
+
+
+static func _screen_rect(c: Control) -> Rect2:
+	var xf := c.get_global_transform_with_canvas()
+	return Rect2(xf.origin, c.size * xf.get_scale())
