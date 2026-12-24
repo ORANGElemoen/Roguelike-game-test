@@ -129,6 +129,39 @@ func test_hit_stop_never_runs_headless() -> void:
 	assert_eq(Engine.time_scale, 1.0, "no freeze without a tree or a display")
 
 
+## Regression (24 Dec 2026): after a slip and then a fall the game stayed in
+## slow motion, because the freeze ended only if the clock had passed its
+## end time when the timer fired, and the timer often fired a moment early.
+func test_hit_stop_always_ends_when_its_timer_fires() -> void:
+	HitStop.reset()
+	var slip := HitStop._begin(0.07)
+	assert_eq(Engine.time_scale, HitStop.SLOW, "a slip freezes")
+	var fall := HitStop._begin(0.11)
+	assert_true(fall > slip, "the fall's longer freeze takes over")
+	HitStop._end(slip)
+	assert_eq(Engine.time_scale, HitStop.SLOW, "the slip's timer doesn't cut the fall's freeze short")
+	# The fall's timer fires (even a millisecond before its planned end).
+	HitStop._end(fall)
+	assert_eq(Engine.time_scale, 1.0, "back to full speed once the newest freeze ends")
+
+
+func test_hit_stop_shorter_freeze_inside_a_longer_one_is_ignored() -> void:
+	HitStop.reset()
+	var fall := HitStop._begin(0.11)
+	assert_eq(HitStop._begin(0.02), -1, "a short freeze inside a running one adds nothing")
+	HitStop._end(fall)
+	assert_eq(Engine.time_scale, 1.0, "the running freeze still ends it")
+
+
+func test_hit_stop_reset_restores_speed() -> void:
+	HitStop._begin(0.5)
+	HitStop.reset()
+	assert_eq(Engine.time_scale, 1.0, "leaving the climb puts the speed back")
+	var stale := HitStop._token - 1
+	HitStop._end(stale)
+	assert_eq(Engine.time_scale, 1.0, "an old timer firing later changes nothing")
+
+
 # ---- 9. Voice system and script --------------------------------------------------------
 
 func test_every_voice_line_has_a_unique_id_and_words() -> void:
