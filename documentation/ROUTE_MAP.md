@@ -116,6 +116,20 @@ Rewards and traders now offer cards you already have, and the autopilots merge t
 
 Each act's crux now has two special rules, harder hazards, a test climb that assumes you answer its hazards, and a better reward (details in DESIGN_DECISIONS.md, "Major challenges"). Same 200 seeds (main with map events): careful + best card summits 48% (was 57%), careful + first card 49% (51%), careful + random card 53% (54%), sloppy + random card 23% (34%), careful without rewards 43% (48%). Falls on a major challenge: careful 5 to 10 runs in 200 (was 0), sloppy 24 (was 6).
 
+### Stakes and the big number (24 December 2026)
+
+Stages 1 and 2 of the builds plan (see "Stakes and the big number" in DESIGN_DECISIONS.md): Grip back for meeting (+4) or beating (+12) a target, slips that grow with the miss (up to three times), a streak that starts the next climb at x1.2 per clean climb, target factors x1.8 / x2.6 / x3.6, and pricier top-up cards.
+
+A study bot that looks ahead at every choice (fork and play out, like a careful human) on 200 seeds:
+
+| Player | Summit before | Summit now | Notes |
+| --- | --- | --- | --- |
+| Skilled (looks ahead) | 86% | **64%** | Grade 4: 28% |
+| Picks cards at random | 63% | **24%** | |
+| Novice (rarely plays a card) | 3% | **0%** | clears Act I 64% |
+
+The old autopilots here only play cards that keep them alive, so they now summit rarely (balance_report, 200 seeds: careful + best card 10%, careful + first card 11%, careful + random card 10%, sloppy 2%, no rewards 6%, passive 0%). That's expected: the new rules reward score builds, which those autopilots don't make. A smarter autopilot is a job for a later pass.
+
 ### Next steps (not built)
 
 - **Spending Supplies** beyond the trader: removing a card or a rescue (upgrades now come from duplicate cards).

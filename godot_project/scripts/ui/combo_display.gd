@@ -3,6 +3,24 @@ extends Control
 ## Climbing score and the combo multiplier (a flame plaque with the chain
 ## length). The multiplier gets a brief punch when it rises; both show the
 ## previewed value while a choice is considered.
+##
+## The score counts up in steps, like a till (Stage 2 of the builds plan,
+## 24 Dec 2026: Orange wants Balatro's clinking numbers). Each step emits
+## [signal ticked]; AudioDirector plays a tick that climbs in pitch and the
+## tally bar fills with it. [method finish_count] jumps to the end.
+
+## A count-up step: the score shown now.
+signal ticked(shown: int)
+
+## Seconds a count-up takes at x1 (plus a little per step), divided by
+## [member count_speed] (the climb's playback speed).
+const COUNT_TIME := 0.42
+const COUNT_STEP_TIME := 0.035
+const MAX_STEPS := 14
+var count_speed: float = 1.0
+## A flash on each count-up step (decays in _process).
+var _tick_flash: float = 0.0
+var _last_tick: int = -1
 
 var score: int = 0
 var multiplier: float = 1.0
@@ -39,12 +57,41 @@ func set_values(p_score: int, p_mult: float, p_chain: int, animate: bool = true)
 	chain = p_chain
 	if _tween and _tween.is_valid():
 		_tween.kill()
-	if animate and is_inside_tree():
+	var gain := score - roundi(score_shown)
+	if animate and is_inside_tree() and gain > 0:
+		var steps := clampi(gain / 15 + 3, 3, MAX_STEPS)
+		var from := roundi(score_shown)
 		_tween = create_tween()
-		_tween.tween_property(self, "score_shown", float(score), 0.6).set_trans(Tween.TRANS_CUBIC)
+		_tween.tween_method(func(i: int) -> void: _count_step(from, score, i, steps), 1, steps, (COUNT_TIME + COUNT_STEP_TIME * steps) / maxf(count_speed, 0.5))
 	else:
 		score_shown = score
+		ticked.emit(score)
 	queue_redraw()
+
+
+## One step of the count-up: a whole-number score, a tick.
+func _count_step(from: int, to: int, i: int, steps: int) -> void:
+	var v := from + roundi(float(to - from) * float(i) / float(steps))
+	if v == _last_tick:
+		return
+	_last_tick = v
+	score_shown = v
+	_tick_flash = 1.0
+	ticked.emit(v)
+
+
+## True while the score is still counting up.
+func counting() -> bool:
+	return _tween != null and _tween.is_valid() and _tween.is_running()
+
+
+## Skips the count-up to the score.
+func finish_count() -> void:
+	if counting():
+		_tween.kill()
+	if roundi(score_shown) != score:
+		score_shown = score
+		ticked.emit(score)
 
 
 func set_preview(p_score: int, p_mult: float) -> void:
@@ -78,13 +125,19 @@ func _draw() -> void:
 	var sx := badge.position.x - 14
 	var f := UIStyle.display_font(900)
 	var text := UIStyle.thousands(roundi(score_shown))
-	var size_px := 26 + int(_score_pulse * 4)
+	var size_px := 26 + int(_score_pulse * 4) + int(_tick_flash * 3)
 	var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
 	draw_string(UIStyle.body_heavy(), Vector2(sx - 62, 18), "SCORE", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UIStyle.CREAM_DIM)
 	HudIcon.paint(self, HudIcon.Kind.SCORE, Vector2(sx - 9, 13), 15, UIStyle.SANDSTONE_LIGHT)
-	draw_string(f, Vector2(sx - tw, 47), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, UIStyle.CREAM.lerp(UIStyle.GOLD, _score_pulse))
+	draw_string(f, Vector2(sx - tw, 47), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, UIStyle.CREAM.lerp(UIStyle.GOLD, maxf(_score_pulse, _tick_flash * 0.8)))
 	if preview_score >= 0 and preview_score != score:
 		var g := "%s pts" % UIStyle.signed(preview_score - score)
 		var gw := UIStyle.body_heavy().get_string_size(g, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		draw_string_outline(UIStyle.body_heavy(), Vector2(sx - gw, 72), g, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8))
 		draw_string(UIStyle.body_heavy(), Vector2(sx - gw, 72), g, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UIStyle.GOOD if preview_score > score else UIStyle.BAD)
+
+
+func _process(delta: float) -> void:
+	if _tick_flash > 0.0:
+		_tick_flash = maxf(_tick_flash - delta * 9.0, 0.0)
+		queue_redraw()

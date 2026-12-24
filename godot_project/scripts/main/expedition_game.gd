@@ -227,6 +227,7 @@ func _climb(node: MapNode) -> void:
 	enc.start_state = expedition.make_run_state()
 	enc.target_points = node.target_points
 	enc.target_slip_grip = node.slip_grip
+	enc.streak = expedition.streak
 	enc.act = act_def
 	enc.summit_climb = node == expedition.map.summit()
 	enc.act_text = "%s · %s" % [expedition.act_label(node.act), act_def.display_name]

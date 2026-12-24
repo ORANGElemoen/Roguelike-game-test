@@ -777,6 +777,9 @@ func mags_tips_show_once_per_profile() -> void:
 	if tips == null:
 		return
 	tips.settle = 0.05
+	# Past the guided first climb, where the tutorial's own tips speak.
+	TutorialProgress.core_done = true
+	TutorialProgress.save_progress()
 	shell.menu.handle_key(KEY_ENTER)
 	await _play_until(func() -> bool: return _map_idle())
 	await _enter_first_climb()
@@ -955,6 +958,7 @@ func the_opening_plays_on_the_first_start_run() -> void:
 	_check(not shell.story.is_open() or shell.story.current().has("line_id"), "the last Enter closes it")
 	await _settle_loading()
 	_check(shell.game != null, "then the run starts")
+	_check(shell.game != null and TutorialProgress.is_guided(shell.game.expedition.seed), "a new profile's first run is the guided climb")
 	_check(shell.profile.opening_seen, "it's marked as seen")
 	# Then the morning at the inn: Mags, the watch, the tally.
 	await _play_until(func() -> bool: return shell.story.is_open())

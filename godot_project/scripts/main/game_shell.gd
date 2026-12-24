@@ -209,6 +209,10 @@ func _ready() -> void:
 			var prcap: Node = load("res://scripts/debug/progress_capture.gd").new()
 			prcap.set("out_dir", a.trim_prefix("--capture-progress="))
 			add_child(prcap)
+		elif a.begins_with("--capture-stakes="):
+			var scap: Node = load("res://scripts/debug/stakes_capture.gd").new()
+			scap.set("out_dir", a.trim_prefix("--capture-stakes="))
+			add_child(scap)
 		elif a.begins_with("--capture-opening="):
 			var ocap: Node = load("res://scripts/debug/opening_capture.gd").new()
 			ocap.set("out_dir", a.trim_prefix("--capture-opening="))
@@ -306,10 +310,21 @@ func _start_in_active_slot() -> void:
 		await story.play(LoreText.opening_panels())
 		profile.see_opening()
 		menu.accepting_input = true
+	# A brand-new profile's first run is the guided climb (Stage 1 of the
+	# builds plan: a new player shouldn't have to find How to play).
+	if is_first_run():
+		start_guided_run(true)
+		return
 	if profile.has_choices():
 		open_run_setup()
 		return
 	start_new_run()
+
+
+## True before a profile's first run, while it has never had the guided
+## climb: Start run then begins the guided climb.
+func is_first_run() -> bool:
+	return profile.runs_started == 0 and profile.runs_finished == 0 and not profile.has_choices() and not TutorialProgress.has_started_guided()
 
 
 ## Starts a run on a new mountain (seed -1 = random), at [param grade]
@@ -574,11 +589,13 @@ func _on_guided() -> void:
 
 
 ## A new run on [constant GUIDED_SEED] with tips from the first stop.
-func start_guided_run() -> void:
+## [param morning]: from Start run on a new profile, so the morning at the
+## inn plays first and the run counts on the tally like any other.
+func start_guided_run(morning: bool = false) -> void:
 	if how_to.is_open():
 		how_to.close()
 	TutorialProgress.start_guided(GUIDED_SEED)
-	await _begin_game(null, null, GUIDED_SEED)
+	await _begin_game(null, null, GUIDED_SEED, 0, Unlocks.STARTER_KIT, morning)
 	coach.begin()
 
 

@@ -22,6 +22,11 @@ signal next_pressed
 
 ## The run-ending miss warning was shown this section (polish item 6).
 var _miss_warned := false
+## The goal panel opened by itself at the start of a climb (it fades on the
+## first move; one the player opens with P stays).
+var _goal_auto := false
+## The flame colours of the on-fire moment.
+const FIRE := Color("ff7a2a")
 ## Callable() -> Vector2: the climber's screen position.
 var climber_screen_pos: Callable = func() -> Vector2: return Vector2(640, 360)
 ## Callable() -> Vector2: where to mark the upcoming hazard (x < 0 = none).
@@ -95,6 +100,7 @@ func _ready() -> void:
 			toggle_target_details()
 			target_panel.accept_event())
 	top.target_pressed.connect(toggle_target_details)
+	top.target_crossed.connect(_on_target_crossed)
 	decision = DecisionWindowUI.new()
 	decision.climber_screen_pos = func() -> Vector2: return climber_screen_pos.call()
 	decision.confirmed.connect(func(opt: Dictionary) -> void: option_confirmed.emit(opt))
@@ -124,7 +130,7 @@ func _layout() -> void:
 	row.place_at(Vector2(w * 0.5 - row.size.x * 0.5, h - row.size.y + 4))
 	result_panel.position = Vector2(16, 104)
 	if target_panel != null:
-		target_panel.position = Vector2(w - InfoPanel.W - 16, TopHud.BAND_H + 34)
+		target_panel.position = Vector2(w - InfoPanel.W - 16, TopHud.BAND_H + 46)
 	_hint.position = Vector2(16, h - 24)
 	_toast.size = Vector2(w, 30)
 	_toast.position = Vector2(0, h * 0.5 + 30)
@@ -243,14 +249,17 @@ func option_landed(opt: Dictionary, state_after: Dictionary) -> void:
 func show_beat(r: BeatResolution) -> void:
 	var p: Vector2 = climber_screen_pos.call()
 	var before := _last_state
+	hide_goal()
 	match r.outcome:
 		BeatResolution.Outcome.PERFECT:
 			feedback.popup("PERFECT", UIStyle.GOLD, p + Vector2(0, -100), 36, 46.0, 0.6, 0.0, ColourMarks.Mark.STAR)
 			big_moment.emit(0.045)
 			feedback.burst(p + Vector2(0, -30), UIStyle.GOLD, 22)
 			feedback.popup("+%d" % r.points_awarded, UIStyle.CREAM, p + Vector2(0, -60), 26, 46.0, 0.6, 0.12)
+			_show_breakdown(r, p + Vector2(0, -32), 0.2)
 		BeatResolution.Outcome.SUCCESS:
 			feedback.popup("+%d" % r.points_awarded, UIStyle.CREAM, p + Vector2(0, -70), 28)
+			_show_breakdown(r, p + Vector2(0, -42), 0.1)
 		BeatResolution.Outcome.SLIP:
 			feedback.popup("SLIP!", UIStyle.BAD, p + Vector2(0, -100), 38, 46.0, 0.6, 0.0, ColourMarks.Mark.DOWN)
 			feedback.popup("%d Grip" % r.grip_delta, Color("ff9a7a"), p + Vector2(0, -60), 22, 40.0, 0.7, 0.12)
@@ -274,6 +283,33 @@ func show_beat(r: BeatResolution) -> void:
 	show_state(after)
 	set_progress(r.beat_index + 1)
 	show_triggers(r.triggers)
+
+
+## Under a move's points: what the cards built times the multiplier, so the
+## player sees the multiplier doing the work (only when it does any).
+func _show_breakdown(r: BeatResolution, at: Vector2, delay: float) -> void:
+	if r.multiplier_used <= 1.001 or r.pending_points <= 0:
+		return
+	feedback.popup("%d  x%s" % [r.pending_points, UIStyle.mult_text(r.multiplier_used)], UIStyle.BURNT.lightened(0.35), at, 17, 30.0, 0.7, delay)
+
+
+## The counted-up score crossed the target (1) or beat it by a quarter (2).
+func _on_target_crossed(level: int) -> void:
+	var bar := top.target_rect()
+	var at := bar.get_center() + Vector2(0, 8)
+	if level == 1:
+		feedback.popup("TARGET MET", UIStyle.GOLD, at + Vector2(-60, 46), 26, 34.0, 0.9, 0.0, ColourMarks.Mark.TICK)
+		feedback.burst(at, UIStyle.GOLD, 20, 200.0, 4.0)
+		feedback.ring(at, UIStyle.GOLD, 60.0, 0.5)
+	else:
+		var c: Vector2 = climber_screen_pos.call()
+		var screen := feedback.get_viewport_rect().size
+		feedback.popup("ON FIRE!", FIRE.lightened(0.25), banner_at(c + Vector2(0, -150), screen), 52, 50.0, 1.1, 0.0, ColourMarks.Mark.STAR)
+		feedback.edge_flash(FIRE, 0.4, 0.9)
+		feedback.burst(at, FIRE, 34, 280.0, 5.0)
+		feedback.burst(at, UIStyle.GOLD, 20, 180.0, 3.0)
+		feedback.ring(at, FIRE.lightened(0.2), 90.0, 0.6)
+		big_moment.emit(0.09)
 
 
 ## Card triggers in resolution order: the card flashes, an orb carries
@@ -336,14 +372,54 @@ func toggle_target_details() -> void:
 	if top.target <= 0:
 		target_panel.visible = false
 		return
+	if _goal_auto and target_panel.visible:
+		# The goal is already up: opening it keeps it, past the first move.
+		_goal_auto = false
+		_fill_target_details()
+		return
+	_goal_auto = false
+	target_panel.modulate.a = 1.0
 	target_panel.visible = not target_panel.visible
 	if target_panel.visible:
 		_fill_target_details()
 		target_panel.move_to_front()
 
 
+## The goal at the start of a climb: the target panel opens by itself and
+## fades on the first move (playtest, 24 Dec 2026: the goal wasn't clear).
+func show_goal() -> void:
+	if top.target <= 0 or target_panel == null:
+		return
+	_goal_auto = true
+	_fill_target_details()
+	target_panel.visible = true
+	target_panel.modulate.a = 1.0
+	target_panel.move_to_front()
+
+
+func hide_goal() -> void:
+	if not _goal_auto:
+		return
+	_goal_auto = false
+	if target_panel == null or not target_panel.visible:
+		return
+	var tw := target_panel.create_tween()
+	tw.tween_property(target_panel, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(func() -> void:
+		if not _goal_auto:
+			target_panel.visible = false
+		target_panel.modulate.a = 1.0)
+
+
+## The streak this climb starts on (shown beside the tally bar).
+func set_streak(p_streak: int) -> void:
+	top.set_streak(p_streak, ExpeditionState.streak_multiplier_for(p_streak))
+
+
+## The goal shown by itself at the start doesn't count: Esc and the keys
+## go on to the climb as usual.
 func target_details_open() -> bool:
-	return target_panel != null and target_panel.visible
+	return target_panel != null and target_panel.visible and not _goal_auto
 
 
 ## Points so far against the target, what meeting or beating it earns, and
@@ -352,12 +428,14 @@ func _fill_target_details() -> void:
 	var t := top.target
 	var got := maxi(top.section_points, 0)
 	var best := ceili(t * RewardGenerator.OUTSTANDING_TARGET_RATIO)
-	target_panel.kicker = "THIS CLIMB"
-	target_panel.title = "POINTS TARGET"
+	target_panel.kicker = "YOUR GOAL" if got == 0 else "THIS CLIMB"
+	target_panel.title = "REACH THE TOP" if got == 0 else "POINTS TARGET"
 	target_panel.title_color = UIStyle.GOLD
 	target_panel.accent = UIStyle.GOLD
 	target_panel.art_id = &""
-	if got >= best:
+	if got == 0:
+		target_panel.sentence = "Reach the top, and score %s points on the way to meet the target." % UIStyle.thousands(t)
+	elif got >= best:
 		target_panel.sentence = "You've beaten it by a quarter: the best rewards are yours if you reach the top."
 	elif got >= t:
 		target_panel.sentence = "Met. %s more points for the best rewards." % UIStyle.thousands(best - got)
@@ -366,18 +444,25 @@ func _fill_target_details() -> void:
 	target_panel.section_title = "WHAT IT TAKES"
 	var rows: Array = [
 		[HudIcon.Kind.SCORE, "Points so far", UIStyle.thousands(got), UIStyle.CREAM],
-		[HudIcon.Kind.FLAG, "Meet it: Strong rewards", UIStyle.thousands(t), UIStyle.GOLD if got >= t else UIStyle.CREAM],
-		[HudIcon.Kind.FLAG, "Beat it by a quarter: Outstanding", UIStyle.thousands(best), UIStyle.GOLD if got >= best else UIStyle.CREAM],
+		[HudIcon.Kind.FLAG, "Meet it: +%d Grip, Strong rewards" % EncounterRunner.TARGET_MET_GRIP, UIStyle.thousands(t), UIStyle.GOLD if got >= t else UIStyle.CREAM],
+		[HudIcon.Kind.FLAG, "Beat it by a quarter: on fire, +%d Grip" % EncounterRunner.TARGET_BEATEN_GRIP, UIStyle.thousands(best), UIStyle.GOLD if got >= best else UIStyle.CREAM],
 	]
 	if top.slip_grip > 0:
-		rows.append([HudIcon.Kind.GRIP, "Miss it: slip at the top", "-%d Grip" % top.slip_grip, Color("ff9a7a")])
+		var near := EncounterRunner.slip_for(t, t - 1, top.slip_grip)
+		var far := EncounterRunner.slip_for(t, 0, top.slip_grip)
+		rows.append([HudIcon.Kind.GRIP, "Miss it: slip, more for a bigger miss", "-%d to -%d" % [near, far], Color("ff9a7a")])
 	else:
 		rows.append([HudIcon.Kind.GRIP, "Miss it: Steady rewards", "", UIStyle.CREAM_DIM])
+	var next_mult := ExpeditionState.streak_multiplier_for(top.streak + 1)
+	if top.streak > 0:
+		rows.append([HudIcon.Kind.MULTIPLIER, "Streak %d: you start at x%s" % [top.streak, UIStyle.mult_text(top.streak_multiplier)], "next x%s" % UIStyle.mult_text(next_mult), UIStyle.BURNT.lightened(0.3)])
+	else:
+		rows.append([HudIcon.Kind.MULTIPLIER, "Meet it with no slip: the next climb starts at", "x%s" % UIStyle.mult_text(next_mult), UIStyle.BURNT.lightened(0.3)])
 	target_panel.rows = rows
 	if InputMode.using_pad():
 		target_panel.footer = "Press %s or %s to close." % [InputMode.pad_name("rs"), InputMode.pad_name("back")]
 	else:
-		target_panel.footer = "Click here or the TARGET chip to close (P or Esc on the keyboard)."
+		target_panel.footer = "Closes on your first move. P opens it again." if _goal_auto else "Click here or the tally bar to close (P or Esc on the keyboard)."
 	target_panel.refresh()
 
 
@@ -408,9 +493,16 @@ func show_result(result: EncounterResult, footer_text: String = "", next_text: S
 		var met := result.target_met
 		result_panel.rows.insert(0, [HudIcon.Kind.FLAG, "Points target", "%s / %s" % [UIStyle.thousands(result.target_score), UIStyle.thousands(result.target_points)], UIStyle.GOLD if met else Color("ff9a7a")])
 		if not met:
-			result_panel.rows.insert(1, [HudIcon.Kind.GRIP, "Missed it: slipped near the top", "-%d Grip" % result.slip_grip_lost, UIStyle.BAD.lightened(0.25)])
+			result_panel.rows.insert(1, [HudIcon.Kind.GRIP, "Missed by %s: slipped near the top" % UIStyle.thousands(result.target_points - result.target_score), "-%d Grip" % result.slip_grip_lost, UIStyle.BAD.lightened(0.25)])
 		elif result.target_ratio() >= RewardGenerator.OUTSTANDING_TARGET_RATIO:
-			result_panel.rows.insert(1, [HudIcon.Kind.SCORE, "Beat it by a quarter: better rewards", "x%.1f" % result.target_ratio(), UIStyle.GOLD])
+			result_panel.rows.insert(1, [HudIcon.Kind.SCORE, "On fire: beat it by a quarter", "+%d Grip" % result.target_grip_back, UIStyle.GOLD])
+		else:
+			result_panel.rows.insert(1, [HudIcon.Kind.GRIP, "Target met: Grip back", "+%d Grip" % result.target_grip_back, UIStyle.GRIP.lightened(0.3)])
+		if result.completed:
+			if result.is_clean():
+				result_panel.rows.insert(2, [HudIcon.Kind.MULTIPLIER, "Clean climb: the next one starts at", "x%s" % UIStyle.mult_text(ExpeditionState.streak_multiplier_for(top.streak + 1)), UIStyle.BURNT.lightened(0.3)])
+			elif top.streak > 0:
+				result_panel.rows.insert(2, [HudIcon.Kind.MULTIPLIER, "Streak of %d lost: back to" % top.streak, "x1", UIStyle.BAD.lightened(0.25)])
 	result_panel.footer = footer_text if footer_text != "" else "Your build is unlocked: drag cards (or press 1-4, then ← →) to try another order. Enter climbs again."
 	result_panel.footer_color = UIStyle.CREAM_DIM
 	next_button.visible = next_text != ""
@@ -426,7 +518,7 @@ func show_result(result: EncounterResult, footer_text: String = "", next_text: S
 	result_panel.create_tween().tween_property(result_panel, "modulate:a", 1.0, 0.3)
 	var p: Vector2 = climber_screen_pos.call()
 	if result.completed and not result.target_met:
-		feedback.popup("MISSED THE TARGET  -%d GRIP" % result.slip_grip_lost, Color("ff9a7a"), banner_at(p + Vector2(0, -110), feedback.get_viewport_rect().size), 34, 40.0, 1.6)
+		feedback.popup("MISSED BY %s  -%d GRIP" % [UIStyle.thousands(result.target_points - result.target_score), result.slip_grip_lost], Color("ff9a7a"), banner_at(p + Vector2(0, -110), feedback.get_viewport_rect().size), 34, 40.0, 1.6)
 	elif result.completed:
 		feedback.popup("TOPPED OUT!", UIStyle.GOLD, banner_at(p + Vector2(0, -110), feedback.get_viewport_rect().size), 44, 40.0, 1.4)
 		feedback.burst(p + Vector2(0, -40), UIStyle.GOLD, 36, 280.0, 5.0)

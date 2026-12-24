@@ -96,6 +96,13 @@ static func turn_tips_off() -> void:
 	save_progress()
 
 
+## True once a guided climb has been started on this profile (or the core
+## tips were seen), so Start run no longer begins one by itself.
+static func has_started_guided() -> bool:
+	ensure_loaded()
+	return guided_seed >= 0 or core_done or not seen.is_empty()
+
+
 ## True when a loaded run with [param seed] is the guided climb, still with tips to show.
 static func is_guided(seed: int) -> bool:
 	ensure_loaded()

@@ -21,5 +21,5 @@ display_name = "Chalk Pause"
 description = "+8 Grip and +8 Stamina now."
 category = 1
 play_windows = 7
-cost_momentum = 5
+cost_momentum = 12
 play_effects = Array[ExtResource("1_5bemx")]([SubResource("Resource_6sejw"), SubResource("Resource_pqmxc")])

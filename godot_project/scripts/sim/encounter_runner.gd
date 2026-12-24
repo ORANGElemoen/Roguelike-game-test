@@ -51,6 +51,18 @@ var window: DecisionWindow = null
 ## loses [member target_slip_grip] Grip. Grip at 0 from that slip is a fall.
 var target_points: int = 0
 var target_slip_grip: int = 0
+
+## Stage 1 of the builds plan (Orange's pick, 24 Dec 2026): the target has
+## teeth both ways. PROPOSALS, tune here.
+## Grip back for meeting the target ("the mountain leans in").
+const TARGET_MET_GRIP := 4
+## Grip back instead for beating it by a quarter
+## (RewardGenerator.OUTSTANDING_TARGET_RATIO).
+const TARGET_BEATEN_GRIP := 12
+## A missed target's slip grows with how far it was missed: the act's slip
+## times (1 + SLIP_SCALING x the share missed), so missing by half costs
+## double and a total miss three times.
+const SLIP_SCALING := 2.0
 var _resolver: ClimbResolver
 var _score_at_start: int = 0
 var _used_actives: Array[StringName] = []
@@ -286,6 +298,9 @@ func _finish(completed: bool, reason: String) -> void:
 	if not completed:
 		status = Status.FAILED
 		_dispatch(ClimbEvent.new(ClimbEvent.Type.SECTION_FAILED, -1, {"route": String(route.id), "reason": reason}), null)
+	for r in resolutions:
+		if r.outcome == BeatResolution.Outcome.SLIP:
+			result.slipped = true
 	result.score_gained = state.score - _score_at_start
 	result.peak_multiplier = state.peak_multiplier
 	result.final_state = state.snapshot()
@@ -300,7 +315,26 @@ func _apply_target() -> void:
 	result.target_score = state.score - _score_at_start
 	result.target_met = target_points <= 0 or result.target_score >= target_points
 	if not result.target_met:
-		result.slip_grip_lost = -state.change_grip(-target_slip_grip)
+		result.slip_grip_lost = -state.change_grip(-slip_for(target_points, result.target_score, target_slip_grip))
+	elif target_points > 0:
+		result.target_grip_back = state.change_grip(grip_back_for(target_points, result.target_score))
+
+
+## Grip a missed target costs: [param slip] grown by the share missed.
+static func slip_for(target: int, got: int, slip: int) -> int:
+	if target <= 0 or got >= target:
+		return 0
+	var short := clampf(1.0 - float(maxi(got, 0)) / float(target), 0.0, 1.0)
+	return roundi(slip * (1.0 + SLIP_SCALING * short))
+
+
+## Grip a met target gives back (before the Grip cap).
+static func grip_back_for(target: int, got: int) -> int:
+	if target <= 0 or got < target:
+		return 0
+	if got >= target * RewardGenerator.OUTSTANDING_TARGET_RATIO:
+		return TARGET_BEATEN_GRIP
+	return TARGET_MET_GRIP
 
 
 func _dispatch(event: ClimbEvent, resolution: BeatResolution, label: String = "section") -> void:

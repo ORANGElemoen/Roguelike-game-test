@@ -22,6 +22,7 @@ Two things carry from run to run, and neither makes you stronger on its own (dec
 - The run save keeps the run's grade and kit, so Load save rebuilds the same harsher mountain.
 - **N** on the map starts the next mountain with the same grade and kit.
 - The guided climb is always Grade 0 with the starter deck.
+- A new profile's first **Start run** is the guided climb (24 December 2026: a playtester never found How to play). It plays after the opening and the morning at the inn and counts on the tally like any run. Once a profile has started a run, finished one, has unlocks or has had the guided climb, Start run works as usual (`GameShell.is_first_run`).
 - Tests point `SaveProfiles.root` at their own folder (or `PlayerProfile.path` at their own file), so running them never touches the player's progress.
 
 ## Main menu

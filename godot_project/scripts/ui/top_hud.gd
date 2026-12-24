@@ -8,6 +8,9 @@ extends Control
 ## chip, which can be clicked (ExpeditionHUD opens its details).
 
 signal target_pressed
+## The counted-up score just passed the target (level 1) or beat it by a
+## quarter (level 2): ExpeditionHUD and AudioDirector make a moment of it.
+signal target_crossed(level: int)
 
 const BAND_H := 62.0
 
@@ -36,6 +39,14 @@ var _section_start: int = 0
 var _target_button: Control
 var _supplies_tip: Control
 var _target_hover: bool = false
+## The streak this section started on (0 = none) and its multiplier.
+var streak: int = 0
+var streak_multiplier: float = 1.0
+## Section points as counted up so far (the tally bar follows these).
+var _shown_points: int = 0
+var _fire_time: float = 0.0
+## Width of the tally bar plate.
+const TALLY_W := 340.0
 
 
 func _ready() -> void:
@@ -74,8 +85,23 @@ func _ready() -> void:
 	_supplies_tip.visible = false
 	add_child(_supplies_tip)
 	_tip(_supplies_tip, "Supplies: your money on the mountain. Rewards and caches add them; spend them at Traders.")
+	combo.ticked.connect(_on_ticked)
 	resized.connect(_layout)
 	_layout()
+
+
+## The counted-up score moved: the bar follows, and passing the target (or a
+## quarter past it) is announced once.
+func _on_ticked(shown: int) -> void:
+	var before := _shown_points
+	_shown_points = shown - _section_start
+	if target > 0:
+		var best := ceili(target * RewardGenerator.OUTSTANDING_TARGET_RATIO)
+		if before < target and _shown_points >= target:
+			target_crossed.emit(1)
+		if before < best and _shown_points >= best:
+			target_crossed.emit(2)
+	queue_redraw()
 
 
 func _tip(c: Control, text: String) -> void:
@@ -135,30 +161,37 @@ func supplies_rect() -> Rect2:
 	return Rect2(x, 8, 92, 46)
 
 
-## The points target chip, below the score (empty when there's no target).
+## The tally bar, below the score (empty when there's no target): this
+## climb's points filling toward the target (Stage 1 of the builds plan).
 func target_rect() -> Rect2:
 	if target <= 0:
 		return Rect2()
-	var text := _target_text()
-	var tw := UIStyle.body_heavy().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	return Rect2(size.x - tw - 56, BAND_H - 2, tw + 40, 30)
+	return Rect2(size.x - TALLY_W - 16, BAND_H - 2, TALLY_W, 40)
+
+
+## Grip a miss would cost if the climb ended now (it grows with the miss).
+func miss_slip() -> int:
+	return EncounterRunner.slip_for(target, section_points, slip_grip)
 
 
 ## True when missing the target from here would cost the last of the Grip
-## and end the run (polish item 6): the chip turns red and says so.
+## and end the run (polish item 6): the bar turns red and says so.
 func miss_would_fall() -> bool:
-	return target > 0 and slip_grip > 0 and section_points < target and _grip <= slip_grip
+	return target > 0 and slip_grip > 0 and section_points < target and _grip <= miss_slip()
 
 
-## The line under the target chip while a miss would end the run.
+## The line beside the tally bar while a miss would end the run.
 func miss_warning_text() -> String:
-	return "MISS IT AND YOU FALL  -%d GRIP, YOU HAVE %d" % [slip_grip, _grip]
+	return "MISS IT AND YOU FALL  -%d GRIP, YOU HAVE %d" % [miss_slip(), _grip]
 
 
 func _target_text() -> String:
-	if section_points >= target:
-		return "TARGET MET  %s / %s" % [UIStyle.thousands(section_points), UIStyle.thousands(target)]
-	return "TARGET  %s / %s" % [UIStyle.thousands(maxi(section_points, 0)), UIStyle.thousands(target)]
+	var pts := maxi(_shown_points, 0)
+	if pts >= ceili(target * RewardGenerator.OUTSTANDING_TARGET_RATIO):
+		return "ON FIRE  %s / %s" % [UIStyle.thousands(pts), UIStyle.thousands(target)]
+	if pts >= target:
+		return "TARGET MET  %s / %s" % [UIStyle.thousands(pts), UIStyle.thousands(target)]
+	return "TARGET  %s / %s" % [UIStyle.thousands(pts), UIStyle.thousands(target)]
 
 
 func setup(route: RouteDefinition, act_text: String, section_text: String, max_grip: int, max_stamina: int) -> void:
@@ -174,6 +207,8 @@ func show_state(s: Dictionary, animate: bool = true) -> void:
 	momentum.set_value(int(s.momentum), animate)
 	combo.set_values(int(s.score), float(s.multiplier), int(s.get("consecutive", 0)), animate)
 	section_points = int(s.score) - _section_start
+	if not animate:
+		_shown_points = section_points
 	_wards = int(s.get("wards", 0))
 	_points_factor = float(s.get("points_factor", 1.0))
 	_place_controls()
@@ -189,6 +224,7 @@ func set_target(points: int, start_score: int, p_slip_grip: int = 0) -> void:
 	slip_grip = p_slip_grip
 	_section_start = start_score
 	section_points = 0
+	_shown_points = 0
 	_place_controls()
 	queue_redraw()
 
@@ -229,26 +265,65 @@ func _draw_supplies() -> void:
 	draw_string(UIStyle.body_heavy(), r.position + Vector2(30, 42), "SUPPLIES", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 30, 10, UIStyle.CREAM_DIM)
 
 
-## Below the score: this section's points against its target, with a bar.
-## Gold once met; the slip a miss costs is in the header's danger line.
+## The streak this section started on (the tally bar shows it).
+## How far the counted-up points are toward the target (1.0 = met), for the
+## rising pitch of the count (0 with no target).
+func tally_ratio() -> float:
+	return float(maxi(_shown_points, 0)) / float(target) if target > 0 else 0.0
+
+
+func set_streak(p_streak: int, p_multiplier: float) -> void:
+	streak = p_streak
+	streak_multiplier = p_multiplier
+	queue_redraw()
+
+
+## Below the score: the tally bar. This climb's points (as they count up)
+## fill toward the target mark; past it the bar turns gold, and past a
+## quarter more it catches fire. The streak sits on the right.
 func _draw_target_chip() -> void:
 	if target <= 0:
 		return
-	var met := section_points >= target
+	var pts := maxi(_shown_points, 0)
+	var best := ceili(target * RewardGenerator.OUTSTANDING_TARGET_RATIO)
+	var met := pts >= target
+	var fire := pts >= best
 	var danger := miss_would_fall()
 	var col := UIStyle.GOLD if met else (UIStyle.BAD if danger else UIStyle.BURNT)
+	if fire:
+		col = Color("ff7a2a").lerp(UIStyle.GOLD, 0.5 + 0.5 * sin(_fire_time * 9.0))
 	if danger:
-		# A slow pulse on the border, and the warning on a red tag below.
+		# A slow pulse on the border, and the warning on a red tag beside it.
 		col = col.lerp(Color.WHITE, 0.25 * (0.5 + 0.5 * sin(_warn_time * 5.0)))
-	var text := _target_text()
 	var r := target_rect()
 	draw_style_box(UIStyle.box(UIStyle.CHARCOAL_2 if _target_hover else UIStyle.CHARCOAL, 7, col.lightened(0.2) if _target_hover else col, 2), r)
-	HudIcon.paint(self, HudIcon.Kind.FLAG, r.position + Vector2(16, 13), 16, col.lightened(0.3))
-	draw_string(UIStyle.body_heavy(), r.position + Vector2(30, 17), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.CREAM)
-	var bar := Rect2(r.position.x + 30, r.end.y - 8, r.size.x - 40, 4)
+	HudIcon.paint(self, HudIcon.Kind.FLAG, r.position + Vector2(16, 14), 16, col.lightened(0.3))
+	draw_string(UIStyle.body_heavy(), r.position + Vector2(30, 19), _target_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UIStyle.CREAM)
+	if streak > 0:
+		var st := "STREAK %d  x%s" % [streak, UIStyle.mult_text(streak_multiplier)]
+		var sw := UIStyle.body_heavy().get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		draw_string(UIStyle.body_heavy(), Vector2(r.end.x - sw - 10, r.position.y + 18), st, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("ffb35a"))
+	# The bar: the target mark at 70%, the quarter-past mark at the end.
+	var bar := Rect2(r.position.x + 12, r.end.y - 14, r.size.x - 24, 8)
+	draw_rect(bar.grow(1), UIStyle.INK)
 	draw_rect(bar, UIStyle.CHARCOAL_3)
-	var f := clampf(float(section_points) / float(target), 0.0, 1.0)
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y)), col)
+	var span := float(best) / 0.95
+	var f := clampf(float(pts) / span, 0.0, 1.0)
+	var fill := Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y))
+	if fire:
+		UIStyle.draw_vgradient(self, fill, Color("ffd27a"), Color("e0481c"))
+	else:
+		draw_rect(fill, col)
+	var tx := bar.position.x + bar.size.x * float(target) / span
+	var bx := bar.position.x + bar.size.x * float(best) / span
+	draw_line(Vector2(tx, bar.position.y - 4), Vector2(tx, bar.end.y + 2), UIStyle.CREAM, 2.0)
+	draw_line(Vector2(bx, bar.position.y - 4), Vector2(bx, bar.end.y + 2), Color("ff9a4a"), 2.0)
+	if fire:
+		# Little flames licking up off the bar.
+		for i in 7:
+			var fx := bar.position.x + fill.size.x * (0.3 + 0.1 * i)
+			var h := 6.0 + 5.0 * (0.5 + 0.5 * sin(_fire_time * 11.0 + i * 1.7))
+			draw_colored_polygon(PackedVector2Array([Vector2(fx - 4, bar.position.y), Vector2(fx + 4, bar.position.y), Vector2(fx, bar.position.y - h)]), Color("ffb347", 0.85))
 	if danger:
 		var wt := miss_warning_text()
 		var ww := UIStyle.body_heavy().get_string_size(wt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
@@ -281,4 +356,7 @@ func _draw_effect_chips() -> void:
 func _process(delta: float) -> void:
 	if miss_would_fall():
 		_warn_time += delta
+		queue_redraw()
+	if target > 0 and _shown_points >= ceili(target * RewardGenerator.OUTSTANDING_TARGET_RATIO):
+		_fire_time += delta
 		queue_redraw()
