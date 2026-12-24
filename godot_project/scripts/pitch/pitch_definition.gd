@@ -1,0 +1,103 @@
+class_name PitchDefinition
+extends RefCounted
+## One pitch: how tall it is, its three terrain bands, and the moves the
+## mountain will make, turn by turn. Everything is fixed by the seed, so the
+## climbing screen's previews are exact and a reload plays the same pitch.
+
+const TAGS: Array[StringName] = [&"crimp", &"jug", &"dyno"]
+const BAND_NAMES := {&"crimp": "Crimpy slab", &"jug": "Jug ledges", &"dyno": "Ice corner"}
+## Terrain bonus for a move whose hold type matches the band.
+const BAND_MULT := 1.5
+
+enum IntentKind { ROCKFALL, GUST, PUMP, SERAC }
+
+var height: float = 30.0
+var bands: Array[StringName] = []
+var act: int = 0
+var is_crux: bool = false
+var is_storm: bool = false
+var title: String = "Pitch"
+## Damage range per turn before the storm grows, and the growth per turn.
+var dmg_lo: int = 4
+var dmg_hi: int = 6
+var escalate: float = 0.2
+var seed: int = 0
+## Damage multiplier from the grade.
+var grade_dmg: float = 1.0
+var _intents: Array[Dictionary] = []
+
+
+static func make(p_height: float, p_act: int, p_seed: int, crux: bool = false, storm: bool = false) -> PitchDefinition:
+	var p := PitchDefinition.new()
+	p.height = p_height
+	p.act = p_act
+	p.seed = p_seed
+	p.is_crux = crux
+	p.is_storm = storm
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([p_seed, "bands"])
+	for i in 3:
+		p.bands.append(TAGS[rng.randi() % TAGS.size()])
+	var ranges := [[4, 6], [6, 9], [9, 12]]
+	var r: Array = ranges[clampi(p_act, 0, 2)]
+	p.dmg_lo = r[0]
+	p.dmg_hi = r[1]
+	return p
+
+
+## The band at a height (0 = bottom band).
+func band_index(h: float) -> int:
+	return clampi(int(h / height * bands.size()), 0, bands.size() - 1)
+
+
+func band_at(h: float) -> StringName:
+	return bands[band_index(h)]
+
+
+## The mountain's move on turn t (1-based): {kind, damage, stamina_down,
+## pump, serac_in, text}. Cached so it's the same however often it's asked.
+func intent(t: int) -> Dictionary:
+	while _intents.size() < t:
+		_intents.append(_roll(_intents.size() + 1))
+	return _intents[t - 1]
+
+
+func _roll(t: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed, "intent", t])
+	var base := float(rng.randi_range(dmg_lo, dmg_hi))
+	if is_crux:
+		base = dmg_hi + 2
+	if is_storm:
+		base *= 1.25
+	var dmg := int(round(base * (1.0 + escalate * (t - 1)) * grade_dmg))
+	# Which kind: mostly rockfall; gusts and pump from Act I's later turns,
+	# a serac warning on Act II and III pitches every fourth turn.
+	var roll := rng.randf()
+	var kind := IntentKind.ROCKFALL
+	if t >= 2 and roll < 0.2:
+		kind = IntentKind.GUST
+	elif t >= 2 and roll < 0.32:
+		kind = IntentKind.PUMP
+	if act >= 1 and t % 4 == 3:
+		kind = IntentKind.SERAC
+	var out := {"kind": kind, "damage": dmg, "stamina_down": 0, "pump": 0}
+	match kind:
+		IntentKind.ROCKFALL:
+			out.text = "Rockfall %d" % dmg
+		IntentKind.GUST:
+			out.damage = int(round(dmg * 0.7))
+			out.stamina_down = 1
+			out.text = "Gust %d, -1 Stamina next turn" % out.damage
+		IntentKind.PUMP:
+			out.damage = int(round(dmg * 0.6))
+			out.pump = 1
+			out.text = "Pump %d, adds a Pumped card" % out.damage
+		IntentKind.SERAC:
+			out.damage = int(round(dmg * 1.8))
+			out.text = "Serac falls %d" % out.damage
+	return out
+
+
+func band_name(i: int) -> String:
+	return BAND_NAMES.get(bands[i], "Rock")

@@ -1,0 +1,164 @@
+extends "res://tests/test_case.gd"
+## The v0.3 climb's rules (scripts/pitch).
+
+
+func _pitch(h: float = 30.0, act: int = 0, seed: int = 5) -> PitchDefinition:
+	var p := PitchDefinition.make(h, act, seed)
+	p.bands = [&"crimp", &"jug", &"dyno"] as Array[StringName]
+	return p
+
+
+func _runner(deck: Array, gear: Array = [], h: float = 30.0, grip: int = 60) -> PitchRunner:
+	var r := PitchRunner.new()
+	r.setup(_pitch(h), deck, gear, grip, 60)
+	r.start()
+	return r
+
+
+func test_every_card_builds_and_has_text() -> void:
+	for id in PitchCardLibrary.rows():
+		var c := PitchCardLibrary.make(id)
+		assert_true(c != null, String(id))
+		assert_false(c.text().contains("{"), "%s text has a hole: %s" % [id, c.text()])
+		var plus := PitchCardLibrary.make(id, true)
+		assert_false(plus.text().contains("{"), "%s+ text" % id)
+
+
+func test_upgrades_raise_numbers() -> void:
+	assert_eq(int(PitchCardLibrary.make(&"reach", true).fx.m), 6)
+	assert_eq(int(PitchCardLibrary.make(&"clip_in", true).fx.brace), 13)
+	assert_eq(PitchCardLibrary.make(&"lock_off", true).cost, 1)
+
+
+func test_a_turn_draws_five_and_gives_three_stamina() -> void:
+	var r := _runner(PitchCardLibrary.starter_deck())
+	assert_eq(r.hand.size(), 5)
+	assert_eq(r.stamina, 3)
+	assert_eq(r.turn, 1)
+
+
+func test_moves_climb_with_flow_and_terrain() -> void:
+	var r := _runner(["reach", "reach", "reach", "reach", "reach"])
+	# First Reach on the crimpy slab (bottom band): 4 x Flow 1 x 1.5 terrain.
+	var rec := r.play(0)
+	assert_eq(rec.metres, 6.0)
+	# Second: Flow is now 1.25.
+	rec = r.play(0)
+	assert_eq(rec.metres, 4.0 * 1.25 * 1.5)
+
+
+func test_brace_blocks_the_hit_and_clears() -> void:
+	var r := _runner(["chalk_up", "chalk_up", "chalk_up", "chalk_up", "chalk_up"])
+	var hit := int(r.intent().damage)
+	r.play(0)
+	var pe := r.preview_end_turn()
+	assert_eq(int(pe.damage), maxi(0, hit - 5))
+	var rec := r.end_turn()
+	assert_eq(r.grip, 60 - maxi(0, hit - 5))
+	assert_eq(int(rec.damage), maxi(0, hit - 5))
+	assert_eq(r.brace, 0, "Brace clears between turns")
+
+
+func test_topping_out_ends_the_pitch_with_overshoot() -> void:
+	var r := _runner(["dyno", "dyno", "dyno", "dyno", "dyno"], [], 5.0)
+	r.stamina = 2
+	r.play(0)
+	assert_true(r.topped)
+	assert_true(r.overshoot() > 0.0)
+	assert_true(r.result().topped)
+
+
+func test_a_fall_at_zero_grip_and_fingertips_once() -> void:
+	var r := PitchRunner.new()
+	r.setup(_pitch(), ["reach", "reach", "reach", "reach", "reach"], [], 1, 60, true)
+	r.start()
+	var rec := r.end_turn()
+	assert_true(rec.fingertips, "fingertips catches the first fall")
+	assert_eq(r.grip, PitchRunner.FINGERTIPS_GRIP)
+	assert_false(r.fell)
+	while not r.is_over():
+		r.end_turn()
+	assert_true(r.fell, "the next zero is a fall")
+
+
+func test_preview_is_exact_and_changes_nothing() -> void:
+	var r := _runner(PitchCardLibrary.starter_deck(&"hum"), [&"chalk_bag", &"ice_axe"])
+	for i in r.hand.size():
+		if not r.can_play(i):
+			continue
+		var h0 := r.height
+		var pv := r.preview_play(i)
+		assert_eq(r.height, h0, "preview leaves the runner alone")
+		var f := r.fork()
+		var rec := f.play(i)
+		assert_eq(pv.metres, rec.metres)
+
+
+func test_gear_fires_left_to_right() -> void:
+	var a := _runner(["pull_up", "pull_up", "pull_up", "pull_up", "pull_up"], [&"chalk_bag", &"ice_axe"])
+	var b := _runner(["pull_up", "pull_up", "pull_up", "pull_up", "pull_up"], [&"ice_axe", &"chalk_bag"])
+	var ma: float = a.play(0).metres
+	var mb: float = b.play(0).metres
+	# Pull Up on the crimpy slab, no terrain: (4 + 2) x 1.3 against 4 x 1.3 + 2.
+	assert_eq(ma, 6.0 * 1.3)
+	assert_eq(mb, 4.0 * 1.3 + 2.0)
+	var labels := func(r: PitchRunner) -> Array:
+		return (r.score_move(PitchCardLibrary.make(&"pull_up")).steps as Array).map(func(s): return s.label)
+	var la: Array = labels.call(a)
+	var lb: Array = labels.call(b)
+	assert_true(la.find("Chalk Bag") < la.find("Ice Axe"), str(la))
+	assert_true(lb.find("Ice Axe") < lb.find("Chalk Bag"), str(lb))
+
+
+func test_powers_last_the_pitch() -> void:
+	var r := _runner(["belay", "reach", "reach", "reach", "reach"])
+	var i := -1
+	for j in r.hand.size():
+		if r.hand[j].id == &"belay":
+			i = j
+	r.play(i)
+	r.end_turn()
+	assert_eq(r.brace, 4, "Belay braces at the start of each turn")
+
+
+func test_haul_pace_adds_to_every_move() -> void:
+	var r := _runner(["warm_up", "pull_up", "pull_up", "pull_up", "pull_up"])
+	var w := -1
+	for j in r.hand.size():
+		if r.hand[j].id == &"warm_up":
+			w = j
+	r.play(w)
+	assert_eq(r.pace, 3)
+	var rec := r.play(0)
+	# Pull Up on the crimpy slab: no terrain bonus. (4 + 3) x Flow 1.
+	assert_eq(rec.metres, 7.0)
+
+
+func test_status_cards_cannot_be_played() -> void:
+	var r := _runner(["pumped", "pumped", "pumped", "pumped", "pumped"])
+	assert_false(r.can_play(0))
+	assert_true(r.why_not(0).contains("can't be played"))
+
+
+func test_same_seed_same_pitch() -> void:
+	var a := PitchDefinition.make(60.0, 1, 42)
+	var b := PitchDefinition.make(60.0, 1, 42)
+	assert_eq(a.bands, b.bands)
+	for t in range(1, 6):
+		assert_eq(a.intent(t).damage, b.intent(t).damage)
+
+
+func test_the_storm_grows() -> void:
+	var p := PitchDefinition.make(60.0, 0, 3)
+	p.dmg_lo = 6
+	p.dmg_hi = 6
+	p._intents.clear()
+	assert_true(int(p.intent(5).damage) > int(p.intent(1).damage) or p.intent(5).kind != PitchDefinition.IntentKind.ROCKFALL)
+
+
+func test_skilled_bot_tops_an_act_one_pitch() -> void:
+	var r := PitchRunner.new()
+	r.setup(PitchDefinition.make(30.0, 0, 11), PitchCardLibrary.starter_deck(), [], 60, 60)
+	var res := PitchBot.new(PitchBot.Style.SKILLED, 3).play_pitch(r)
+	assert_true(res.topped)
+	assert_true(res.turns <= 4, "took %d turns" % res.turns)
