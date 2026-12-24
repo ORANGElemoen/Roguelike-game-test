@@ -1,0 +1,70 @@
+{
+  "tool": "Stable Diffusion Forge on Orange's PC",
+  "task": "v0.3 style samples, for approval before any batch",
+  "settings": "sd_xl_base_1.0, DPM++ 2M Karras, 28 steps, CFG 6; hires fix R-ESRGAN 4x+ x1.5, 15 steps, denoise 0.35 (same as the earlier card art). 4 takes per sample, seeds 1101-1104.",
+  "branch": "claude/v03-style-samples (already on GitHub with the style guide and the gear render); check it out, add only concept_art/v03_samples/, push",
+  "after": "Make one contact sheet concept_art/v03_samples/contact_sheet.png: each sample's 4 takes in a row, plus godot_project/assets/ui/cards/grit.webp, dyno.webp and chalk_up.webp in a last row for comparison. Push the branch and report the sheet. Don't put anything in godot_project.",
+  "style_guide": "documentation/ART_STYLE_GUIDE.md on this branch",
+  "items": [
+    {
+      "id": "S1",
+      "name": "Jeff reference pose",
+      "purpose": "Character reference for every later picture of Jeff",
+      "save_as": "concept_art/v03_samples/s1_jeff_reach_take{n}.png",
+      "generate_at": "832x1216",
+      "reference_image": "concept_art/characters/jeff_turnaround.png",
+      "reference_how": "img2img at denoise 0.55, or the reference/IP-Adapter control if installed, weight 0.7",
+      "prompt": "a bearded climber in his thirties, teal vented helmet with a headlamp, rust-orange jacket, brown cargo trousers, gaiters, tan gloves, canvas pack, brass watch, small chalk bag at his hip, reaching up for a crimp edge on a warm sandstone wall, body tight to the rock, face focused, chalk puff from his hand, stylised painterly fantasy illustration, expressive textured brushwork, bold readable silhouette, illustrated adventure book art, soft atmospheric haze, three-step lighting, coloured shadows, warm golden-hour light from the top left, muted plum shadows, plain soft background",
+      "negative": "text, typography, letters, numbers, watermark, logo, signature, border, white border, frame, margin, card border, UI, hud, icons, photorealistic, hyperrealistic, 3d render, glossy plastic, anime, neon, blurry, deformed hands, extra fingers, extra limbs, cropped head"
+    },
+    {
+      "id": "S2",
+      "name": "Pitch environment with three bands",
+      "purpose": "How a pitch's three terrain bands look; reference for the climb screen and the 3D wall",
+      "save_as": "concept_art/v03_samples/s2_pitch_bands_take{n}.png",
+      "generate_at": "832x1216",
+      "prompt": "a tall glacier-side climbing wall seen side-on, bottom band of warm brown rock with big flat jug ledges, middle band of grey slab with fine horizontal crimp edges, top band of teal-white ice with vertical streaks, a tiny climber two thirds of the way up, clear sky band at the top, stylised painterly fantasy illustration, expressive textured brushwork, bold readable silhouette, illustrated adventure book art, soft atmospheric haze, three-step lighting, coloured shadows, cold low sun from the top left, deep teal shadows",
+      "negative": "text, typography, letters, numbers, watermark, logo, signature, border, white border, frame, margin, card border, UI, hud, icons, photorealistic, hyperrealistic, 3d render, glossy plastic, anime, neon, blurry, deformed hands, extra fingers, extra limbs, cropped head"
+    },
+    {
+      "id": "S3",
+      "name": "Card picture: Body Weight",
+      "purpose": "Test card composition for a v0.3 card (Iron Grip: climb using your Brace)",
+      "save_as": "concept_art/v03_samples/s3_card_body_weight_take{n}.png",
+      "generate_at": "1216x832",
+      "reference_image": "godot_project/assets/ui/cards/grit.webp",
+      "reference_how": "style reference only (same brushwork and palette), weight 0.4",
+      "prompt": "close view of a gloved hand and forearm locking off on a big jug hold, the climber's body weight hanging from a clipped rope and carabiner, braced and powerful, warm brown rock, burnt orange accent light, stylised painterly fantasy illustration, expressive textured brushwork, bold readable silhouette, illustrated adventure book art, soft atmospheric haze, three-step lighting, coloured shadows, simple darker background",
+      "negative": "text, typography, letters, numbers, watermark, logo, signature, border, white border, frame, margin, card border, UI, hud, icons, photorealistic, hyperrealistic, 3d render, glossy plastic, anime, neon, blurry, deformed hands, extra fingers, extra limbs, cropped head"
+    },
+    {
+      "id": "S4",
+      "name": "Gear icon: Old Cams (paint-over)",
+      "purpose": "Test gear look; paint over the Blender render if one is supplied, else generate",
+      "save_as": "concept_art/v03_samples/s4_gear_old_cams_take{n}.png",
+      "generate_at": "1024x1024",
+      "reference_image": "concept_art/v03_samples/s4_gear_old_cams_render.png (on this branch, a rough Blender block-out for shape)",
+      "reference_how": "img2img at denoise 0.35 to keep the exact shape",
+      "prompt": "a set of three old spring-loaded climbing cams on a sling, scuffed aluminium lobes, worn red and gold slings, three-quarter view from slightly above, centred, on a plain warm parchment background with a soft contact shadow, stylised painterly fantasy illustration, expressive textured brushwork, bold readable silhouette, illustrated adventure book art, soft atmospheric haze, three-step lighting, coloured shadows, light from the top left",
+      "negative": "text, typography, letters, numbers, watermark, logo, signature, border, white border, frame, margin, card border, UI, hud, icons, photorealistic, hyperrealistic, 3d render, glossy plastic, anime, neon, blurry, deformed hands, extra fingers, extra limbs, cropped head, background scenery, hands, people"
+    },
+    {
+      "id": "S5",
+      "name": "Event picture: Serac warning",
+      "purpose": "Event and crux picture test, cold act",
+      "save_as": "concept_art/v03_samples/s5_event_serac_take{n}.png",
+      "generate_at": "1216x832",
+      "prompt": "a huge leaning tower of glacier ice cracking above a narrow route, small figure of a bearded climber in his thirties, teal vented helmet with a headlamp, rust-orange jacket, brown cargo trousers, gaiters, tan gloves, canvas pack, brass watch, small chalk bag at his hip pausing below and looking up, falling ice crystals, stylised painterly fantasy illustration, expressive textured brushwork, bold readable silhouette, illustrated adventure book art, soft atmospheric haze, three-step lighting, coloured shadows, cold low sun from the top left, deep teal shadows, sense of scale and danger",
+      "negative": "text, typography, letters, numbers, watermark, logo, signature, border, white border, frame, margin, card border, UI, hud, icons, photorealistic, hyperrealistic, 3d render, glossy plastic, anime, neon, blurry, deformed hands, extra fingers, extra limbs, cropped head"
+    },
+    {
+      "id": "S6",
+      "name": "UI panel texture",
+      "purpose": "Parchment and charcoal panel material for the climb screen's panels",
+      "save_as": "concept_art/v03_samples/s6_ui_panel_take{n}.png",
+      "generate_at": "1216x832",
+      "prompt": "a flat sheet of worn field-journal parchment with faint pencil grid lines and a few chalk tally marks in one corner, edges slightly darkened, even soft light, top-down, no objects, painterly texture",
+      "negative": "text, letters, numbers, watermark, objects, hands, perspective, shadows across the page, photorealistic"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "tool": "Stable Audio Open on Orange's PC (C:\\stable-audio), GPU",
+  "task": "v0.3 adaptive music samples, for approval before any batch",
+  "settings": "45 s per take (the model's limit is about 47 s), 100 steps, CFG 7, 4 takes per item, seeds 2201-2204. Same seed numbers for both items so takes pair up.",
+  "rule": "Both items share tempo and key exactly, 96 BPM, D major, so the storm layer can sit on top of the base loop and fade in without restarting it. Trim each to exactly 30.0 s (12 bars at 96 BPM) for a clean loop.",
+  "branch": "claude/v03-style-samples (same branch); save under audio_source/v03_samples/, not in godot_project",
+  "items": [
+    {
+      "id": "A1",
+      "name": "Climbing base loop",
+      "save_as": "audio_source/v03_samples/a1_climb_base_take{n}.wav",
+      "prompt": "Restrained, focused climbing music for a turn-based card game on a mountain. Fingerpicked nylon guitar ostinato, soft frame drum pulse, warm cello drone, sparse hammered dulcimer notes, lots of space. 96 BPM, D major, calm concentration, steady, loopable, instrumental, no vocals.",
+      "negative": "vocals, singing, EDM, synth lead, distortion, crowd, abrupt ending, fade out"
+    },
+    {
+      "id": "A2",
+      "name": "Rising storm layer",
+      "save_as": "audio_source/v03_samples/a2_storm_layer_take{n}.wav",
+      "prompt": "Tension layer to sit on top of mountain climbing music: low tom and taiko pulse on every beat, tremolo low strings, rising wind-like bowed cymbal swells, a dark sustained cello note. 96 BPM, D major tonal centre with a minor colour, building unease, loopable, instrumental, no melody, no vocals.",
+      "negative": "vocals, melody, EDM, synth lead, distortion, abrupt ending, fade out"
+    }
+  ],
+  "after": "Also make a1+a2 mixes of the best pair (a2 at -6 dB) so the layering can be heard. Push the branch and report which takes are there."
+}
