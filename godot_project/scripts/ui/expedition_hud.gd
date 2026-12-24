@@ -15,6 +15,8 @@ extends CanvasLayer
 ## A big moment the encounter can freeze on for a split second (HitStop).
 signal big_moment(seconds: float)
 signal option_confirmed(option: Dictionary)
+## A hand card is to be dropped for Stamina (Stage 4).
+signal option_dropped(option: Dictionary)
 signal reorder_requested(from: int, to: int)
 signal passive_clicked(index: int)
 ## The result panel's Next plaque was pressed.
@@ -104,6 +106,7 @@ func _ready() -> void:
 	decision = DecisionWindowUI.new()
 	decision.climber_screen_pos = func() -> Vector2: return climber_screen_pos.call()
 	decision.confirmed.connect(func(opt: Dictionary) -> void: option_confirmed.emit(opt))
+	decision.dropped.connect(func(opt: Dictionary) -> void: option_dropped.emit(opt))
 	decision.preview_changed.connect(func(s: Dictionary) -> void: top.set_preview(s))
 	decision.message.connect(func(t: String) -> void: toast(t, Color("ff9a7a")))
 	root.add_child(decision)
@@ -158,9 +161,9 @@ func show_state(s: Dictionary, animate: bool = true) -> void:
 	_last_state = s
 	# Once a section, when a missed target would end the run: say so before
 	# the top, not after (polish item 6).
-	if top.miss_would_fall() and not _miss_warned:
+	if top.miss_would_fall() and not _miss_warned and int(s.get("grip", 0)) > 0:
 		_miss_warned = true
-		toast("Careful: missing the points target now costs %d Grip, and you have %d. That would send you down." % [top.slip_grip, int(s.get("grip", 0))], Color("ff9a7a"), 3.2)
+		toast("Careful: missing the points target now costs %d Grip, and you have %d. That would be a fall." % [top.slip_grip, int(s.get("grip", 0))], Color("ff9a7a"), 3.2)
 	elif not top.miss_would_fall():
 		_miss_warned = false
 	if target_panel != null and target_panel.visible:
@@ -241,6 +244,14 @@ func option_landed(opt: Dictionary, state_after: Dictionary) -> void:
 	if dm > 0:
 		feedback.orb(p, top.momentum.anchor(), UIStyle.MOMENTUM, 0.5)
 		feedback.popup("+%d Momentum" % dm, UIStyle.MOMENTUM, p + Vector2(0, -50), 20, 40.0, 0.6, 0.15)
+	show_state(state_after)
+
+
+## Feedback when a hand card is dropped for Stamina.
+func option_dropped_landed(gained: int, state_after: Dictionary) -> void:
+	var p: Vector2 = climber_screen_pos.call()
+	feedback.popup("+%d Stamina" % gained, UIStyle.STAMINA.lightened(0.3), p + Vector2(0, -70), 24)
+	feedback.orb(p, top.stamina_bar.global_position + top.stamina_bar.size * 0.5, UIStyle.STAMINA, 0.5)
 	show_state(state_after)
 
 
@@ -483,6 +494,11 @@ func show_result(result: EncounterResult, footer_text: String = "", next_text: S
 		result_panel.title_color = UIStyle.BAD
 		result_panel.accent = UIStyle.BAD
 		result_panel.sentence = result.failure_reason
+		if next_text == "HANG ON":
+			# Fingertips (Stage 4): the first fall of a run is caught.
+			result_panel.title = "FINGERTIPS!"
+			result_panel.title_color = UIStyle.STAMINA.lightened(0.2)
+			result_panel.accent = UIStyle.STAMINA
 	result_panel.section_title = "THIS CLIMB"
 	result_panel.rows = [
 		[HudIcon.Kind.SCORE, "Score gained", "+%s" % UIStyle.thousands(result.score_gained), UIStyle.GOLD],

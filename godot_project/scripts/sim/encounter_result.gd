@@ -26,6 +26,8 @@ var target_grip_back: int = 0
 ## True when any move of the section was a slip (a hazard hit). A section
 ## with no slip that meets its target keeps the streak going.
 var slipped: bool = false
+## Hand cards dropped for Stamina in this section (Stage 4).
+var drops: int = 0
 ## True for an act's major challenge (its route has crux rules): its reward
 ## is one tier better (see "Major challenges" in DESIGN_DECISIONS.md).
 var major_challenge: bool = false

@@ -754,6 +754,7 @@ func _on_section_finished(node: MapNode, result: EncounterResult) -> void:
 func _on_expedition_ended(e: ExpeditionState) -> void:
 	coach.stop()
 	RunSave.delete()
+	RunLog.write(e)
 	var unlocked := profile.record_run(e)
 	game.map_screen.accepting_input = false
 	game.map_screen.end_panel.visible = false

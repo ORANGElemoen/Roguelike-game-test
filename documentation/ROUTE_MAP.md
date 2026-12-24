@@ -118,7 +118,7 @@ Each act's crux now has two special rules, harder hazards, a test climb that ass
 
 ### Stakes and the big number (24 December 2026)
 
-Stages 1 and 2 of the builds plan (see "Stakes and the big number" in DESIGN_DECISIONS.md): Grip back for meeting (+4) or beating (+12) a target, slips that grow with the miss (up to three times), a streak that starts the next climb at x1.2 per clean climb, target factors x1.8 / x2.6 / x3.6, and pricier top-up cards.
+Stages 1 and 2 of the builds plan (see "Stakes and the big number" in DESIGN_DECISIONS.md): Grip back for meeting (+4) or beating (+12) a target, slips that grow with the miss (up to three times), a streak that starts the next climb at x1.2 per clean climb, target factors x1.8 / x3.0 / x5.0 (Act II and III raised in Stage 4), a streak capped at x2.07, and pricier top-up cards.
 
 A study bot that looks ahead at every choice (fork and play out, like a careful human) on 200 seeds:
 

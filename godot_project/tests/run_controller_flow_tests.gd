@@ -42,6 +42,7 @@ func _run() -> void:
 		"tooltips_close_and_turn_off",
 		"side_panels_minimise_and_stay_minimised",
 		"the_target_chip_opens_its_details_and_supplies_show",
+		"the_pad_drops_a_card_for_stamina",
 		"the_pad_walks_the_summit_log_and_picks_a_climb",
 		"keys_rebind_in_controls_and_work_on_the_map",
 		"the_controller_check_lights_buttons",
@@ -528,6 +529,41 @@ func side_panels_minimise_and_stay_minimised() -> void:
 		_check(not ahead.collapsed and not preview.collapsed, "LS again opens both")
 	GameSettings.reset_to_defaults()
 	GameSettings.save_settings()
+
+
+## Stage 4: in a pause, pick a card on the D-pad and X drops it for +5
+## Stamina; a second drop in the same pause is refused; C does it on keys.
+func the_pad_drops_a_card_for_stamina() -> void:
+	await shell.start_new_run(5)
+	await _frames(3)
+	var game := shell.game
+	await _enter_first_climb(game)
+	var enc = game.encounter
+	_check(enc != null, "a climb opened")
+	if enc == null:
+		return
+	await _until(func() -> bool: return enc.hud.window_open(), MAX_FRAMES)
+	await _frames(15)
+	var runner: EncounterRunner = enc.runner
+	runner.state.stamina = 50
+	enc.hud.refresh_window()
+	await _frames(2)
+	await _pad(JOY_BUTTON_DPAD_RIGHT)
+	_check(enc.hud.decision.selected_id() == "q", "the D-pad picks the first card")
+	_check(enc.hud.decision.can_drop_selected(), "it can be dropped")
+	var card: CardDefinition = runner.active_cards[0]
+	await _pad(JOY_BUTTON_X)
+	await _frames(40)
+	_check(runner.was_dropped(card), "X dropped the picked card")
+	_check(runner.state.stamina == 50 + EncounterRunner.DROP_STAMINA, "+5 Stamina (got %d)" % runner.state.stamina)
+	_check(enc.hud.decision.is_open(), "the pause stays open")
+	InputMode.set_device(InputMode.Device.MOUSE)
+	enc.hud.decision.key_option("w")
+	await _frames(2)
+	_check(not enc.hud.decision.can_drop_selected(), "one drop a pause")
+	await _press(KEY_C)
+	await _frames(20)
+	_check(not runner.was_dropped(runner.active_cards[1]), "C refuses a second drop")
 
 
 func the_target_chip_opens_its_details_and_supplies_show() -> void:

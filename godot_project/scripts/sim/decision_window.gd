@@ -23,6 +23,8 @@ const MAX_PLAYS := 2
 ## Active cards played in this window so far.
 var plays: int = 0
 var safer_route_chosen: bool = false
+## A card was dropped from the hand here for Stamina (one per window).
+var dropped: bool = false
 ## True once the window allows nothing more than continuing: every play is
 ## used, or the safer route was taken. Setting it true uses up the window.
 var acted: bool:
@@ -41,6 +43,7 @@ func copy() -> DecisionWindow:
 	var c := DecisionWindow.new(kind, next_beat_index)
 	c.plays = plays
 	c.safer_route_chosen = safer_route_chosen
+	c.dropped = dropped
 	return c
 
 

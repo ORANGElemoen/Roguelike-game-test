@@ -19,6 +19,10 @@ var lore_line: String = ""
 var cards_line: String = ""
 ## What this run unlocked (PlayerProfile.record_run), one line each.
 var unlock_lines: PackedStringArray = []
+## After a fall (Stage 4): the climbs that cost the most Grip, worst first,
+## with the honest numbers ("why you fell").
+var why_lines: PackedStringArray = []
+var _why: Label
 var stats_button: MenuPlaque
 var done_button: MenuPlaque
 var _sentence: Label
@@ -42,6 +46,8 @@ func _build() -> void:
 	_sentence.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lore = UIStyle.label(body, "", 15, UIStyle.SANDSTONE_LIGHT, UIStyle.body_bold(), 0, W - 60)
 	_lore.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_why = UIStyle.label(body, "", 14, UIStyle.CREAM, UIStyle.body_bold(), 0, W - 80)
+	_why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_stats = Control.new()
 	_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stats.draw.connect(_draw_stats)
@@ -81,6 +87,8 @@ func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = []) -> void
 	accent = UIStyle.GOLD if won else UIStyle.BAD
 	sentence = e.end_reason if e.end_reason != "" else ("You stood on the summit." if won else "The mountain won this time.")
 	_sentence.text = sentence
+	why_lines = [] if won else why_you_fell(e)
+	_why.text = "WHAT GOT YOU\n" + "\n".join(why_lines) if not why_lines.is_empty() else ""
 	lore_line = LoreText.end_line(won, _end_act(e), e.seed)
 	_lore.text = lore_line
 	headline = [
@@ -124,6 +132,33 @@ func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = []) -> void
 	reveal.play()
 
 
+## The climbs that cost the most Grip this run, as lines for the end screen.
+static func why_you_fell(e: ExpeditionState) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for c in e.worst_climbs(3):
+		var where := "%s, %s" % [String(c.title), e.act_label(int(c.act))]
+		var line := "%s: lost %d Grip" % [where, int(c.lost)]
+		if not bool(c.get("completed", true)):
+			if bool(c.get("fingertips", false)):
+				line = "%s: lost %d Grip, and Fingertips caught you" % [where, int(c.lost)]
+			else:
+				line = "%s: fell after losing the last %d Grip" % [where, int(c.lost)]
+		var slip := int(c.get("slip", 0))
+		var target := int(c.get("target", 0))
+		var got := int(c.get("got", 0))
+		if slip > 0 and target > 0:
+			var short := target - got
+			line += ", %d of it from missing the target by %s point%s (%s of %s)" % [slip, UIStyle.thousands(short), "" if short == 1 else "s", UIStyle.thousands(got), UIStyle.thousands(target)]
+		out.append("- " + line + ".")
+	return out
+
+
+func _why_h() -> float:
+	if why_lines.is_empty() or stats_shown:
+		return 0.0
+	return 30.0 + why_lines.size() * 24.0
+
+
 func toggle_stats() -> void:
 	stats_shown = not stats_shown
 	_apply_stats_shown()
@@ -132,7 +167,7 @@ func toggle_stats() -> void:
 func _apply_stats_shown() -> void:
 	stats_button.text = "HIDE STATS" if stats_shown else "SHOW STATS"
 	var rows := ceili(stat_rows.size() / 2.0)
-	panel_size = Vector2(W, COLLAPSED_H + _unlocks_h() + (rows * ROW_H + 70.0 if stats_shown else 0.0))
+	panel_size = Vector2(W, COLLAPSED_H + _unlocks_h() + _why_h() + (rows * ROW_H + 70.0 if stats_shown else 0.0))
 	_stats.visible = stats_shown
 	_cards.visible = stats_shown
 	_layout()
@@ -151,6 +186,10 @@ func _layout_body() -> void:
 	# Headline numbers sit in the panel's own _draw at this y.
 	_headline_y = y
 	y += 86.0
+	_why.visible = _why_h() > 0.0
+	_why.position = Vector2(40, y - 4)
+	_why.size = Vector2(W - 80, _why_h())
+	y += _why_h()
 	reveal.position = Vector2(24, y - 6)
 	reveal.size = Vector2(W - 48, maxf(_unlocks_h(), 1.0))
 	reveal.visible = _unlocks_h() > 0.0

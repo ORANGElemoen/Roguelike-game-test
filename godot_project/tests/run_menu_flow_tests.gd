@@ -96,6 +96,7 @@ func start_run_fall_show_stats_done_back_to_menu() -> void:
 		return
 	_check(RunSave.exists(), "the run saves at base camp")
 	var e := shell.game.expedition
+	e.fingertips_used = true  # Fingertips spent: this fall ends it
 	e.grip = 1
 	e.stamina = 1
 	e.deck.add_card(CardPool.load_all().get_card(&"dyno"))
@@ -665,6 +666,7 @@ func a_finished_run_is_recorded_and_the_end_screen_lists_unlocks() -> void:
 		_check(false, "the run starts")
 		return
 	var e := shell.game.expedition
+	e.fingertips_used = true  # Fingertips spent: this fall ends it
 	e.grip = 1
 	e.stamina = 1
 	await _enter_first_climb()
@@ -1028,6 +1030,7 @@ func a_fall_is_sent_down_before_the_end_screen() -> void:
 		_check(false, "the run starts")
 		return
 	var e := shell.game.expedition
+	e.fingertips_used = true  # Fingertips spent: this fall ends it
 	e.grip = 1
 	e.stamina = 1
 	await _enter_first_climb()

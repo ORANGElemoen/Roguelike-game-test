@@ -17,10 +17,17 @@ extends Control
 ## the climb to play it at once. Esc clears the selection. Enter with
 ## nothing selected continues. Up to DecisionWindow.MAX_PLAYS cards per
 ## window. Every preview comes from EncounterForecast, so it is exact.
+##
+## Stage 4: once per pause, the selected card can be dropped for Stamina
+## (EncounterRunner.drop_card): the Drop plaque under the preview, its key
+## (C) or the controller's X. It works on cards that can't be played here,
+## which is the point: a dead card still buys Stamina for the next one.
 
 signal confirmed(option: Dictionary)
 signal preview_changed(state: Dictionary)
 signal message(text: String)
+## The selected hand card is to be dropped for Stamina.
+signal dropped(option: Dictionary)
 
 const KEYS := ["Q", "W", "E", "R", "T", "Y"]
 const IDS := ["q", "w", "e", "r", "t", "y"]
@@ -49,6 +56,7 @@ var _header_color: Color = UIStyle.BURNT
 var _ahead: HazardPanel
 var _preview: OutcomePreview
 var _confirm: PlaqueButton
+var _drop: PlaqueButton
 var _hand: Control
 var _is_open: bool = false
 var _busy: bool = false
@@ -77,6 +85,10 @@ func _ready() -> void:
 	_confirm.pressed.connect(func() -> void: _confirm_option(_selected))
 	add_child(_confirm)
 	_confirm.visible = false
+	_drop = PlaqueButton.new()
+	_drop.pressed.connect(func() -> void: key_drop())
+	add_child(_drop)
+	_drop.visible = false
 	_hand = Control.new()
 	_hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hand)
@@ -157,6 +169,48 @@ func key_enter() -> void:
 	if not _is_open or _busy:
 		return
 	_confirm_option(_selected if _selected != "" else "continue")
+
+
+## C (the controller's X in a pause): drop the selected card for Stamina.
+func key_drop() -> void:
+	if not _is_open or _busy:
+		return
+	var opt := _option(_selected)
+	if opt.is_empty() or int(opt.choice) != C.ACTIVE_CARD:
+		message.emit("Pick a card first, then drop it for %d Stamina." % EncounterRunner.DROP_STAMINA)
+		return
+	var why := runner.why_not_drop(opt.card)
+	if why != "":
+		message.emit(why)
+		_shake(opt.view)
+		return
+	dropped.emit(opt)
+
+
+## True when the selected card can be dropped now (for tests and hints).
+func can_drop_selected() -> bool:
+	var opt := _option(_selected)
+	return not opt.is_empty() and int(opt.choice) == C.ACTIVE_CARD and runner.why_not_drop(opt.card) == ""
+
+
+## The dropped card falls out of the hand; [param on_land] runs after.
+func animate_drop(opt: Dictionary, on_land: Callable) -> void:
+	_busy = true
+	var view: Control = opt.view
+	var ghost := CardView.new()
+	ghost.setup(opt.card, CardView.Layout.FULL, opt.index, opt.key)
+	add_child(ghost)
+	ghost.global_position = view.global_position
+	ghost.pivot_offset = ghost.size * 0.5
+	ghost.z_index = 60
+	var t := create_tween()
+	t.tween_property(ghost, "position:y", ghost.position.y + 220, 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.parallel().tween_property(ghost, "rotation", 0.5, 0.36)
+	t.parallel().tween_property(ghost, "modulate:a", 0.0, 0.36)
+	t.tween_callback(func() -> void:
+		ghost.queue_free()
+		_busy = false
+		on_land.call())
 
 
 func key_cancel() -> void:
@@ -297,7 +351,7 @@ func _refresh_all() -> void:
 func _short_reason(card: CardDefinition) -> String:
 	var w := runner.window
 	if runner.is_active_used(card):
-		return "Used this section"
+		return _used_reason(card)
 	if w.acted:
 		return "Window used" if w.safer_route_chosen else "%d cards per window" % DecisionWindow.MAX_PLAYS
 	if (card.play_windows & w.kind) == 0:
@@ -309,6 +363,11 @@ func _short_reason(card: CardDefinition) -> String:
 		return "Not on a ledge"
 	var why := runner.why_not_playable(card)
 	return why.trim_suffix(".").replace("(you have", "(have")
+
+
+## The reason shown on a used card: dropped ones say so.
+func _used_reason(card: CardDefinition) -> String:
+	return "Dropped for Stamina" if runner.was_dropped(card) else "Used this section"
 
 
 func _set_header() -> void:
@@ -463,6 +522,7 @@ func _update_preview() -> void:
 	var id := _focus()
 	var base: EncounterForecast = _forecasts.get("continue")
 	_confirm.visible = false
+	_update_drop()
 	if id == "" or (id == "continue" and _selected == ""):
 		_preview.show_summary(_options, _forecasts, runner.window.acted)
 		preview_changed.emit({})
@@ -481,6 +541,20 @@ func _update_preview() -> void:
 	else:
 		preview_changed.emit({})
 	_layout()
+
+
+## The Drop plaque shows under the preview while a droppable card is selected.
+func _update_drop() -> void:
+	_drop.visible = false
+	if runner == null or not _is_open:
+		return
+	var opt := _option(_selected)
+	if opt.is_empty() or int(opt.choice) != C.ACTIVE_CARD or runner.why_not_drop(opt.card) != "":
+		return
+	_drop.text = "DROP IT  +%d STAMINA" % runner.drop_gain()
+	_drop.key_text = "X" if InputMode.using_pad() else KeyBindings.label(KEY_C)
+	_drop.color = UIStyle.STAMINA_DEEP
+	_drop.visible = true
 
 
 # ---- Layout and drawing --------------------------------------------------------------
@@ -511,6 +585,9 @@ func _layout() -> void:
 		v.set("home", Vector2(x, h - v.size.y - 14))
 		_hand_top = minf(_hand_top, h - v.size.y - 14)
 		x += v.size.x + gap
+	# The Drop plaque floats over the middle of the hand, above the cards.
+	if _drop.visible:
+		_drop.position = Vector2(w * 0.5 - _drop.size.x * 0.5, _hand_top - _drop.size.y - 40)
 	_drop_zone.position = Vector2.ZERO
 	_drop_zone.size = Vector2(w, maxf(_hand_top - 8, 0))
 	queue_redraw()
