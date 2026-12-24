@@ -342,7 +342,10 @@ func _draw_picture() -> void:
 		# The last beat of the morning: the tally on black, the newest mark
 		# chalking itself on.
 		var mark := clampf((_panel_time - TALLY_MARK_AT) / TALLY_MARK_TIME, 0.0, 1.0)
-		StoryArt.draw_tally_marks(_picture, r.get_center(), 54.0 * _k(), _k(), int((p.get("tally", {}) as Dictionary).get("runs", 0)), mark)
+		var tally := p.get("tally", {}) as Dictionary
+		var runs := int(tally.get("runs", 0))
+		StoryArt.draw_tally_marks(_picture, r.get_center(), 54.0 * _k(), _k(), runs, mark)
+		_draw_board_lines(r, tally.get("board", []) as Array, ceili(runs / 50.0))
 		return
 	var tex := ArtSlots.texture(ART_FOLDER, art_names(p))
 	if tex != null:
@@ -352,6 +355,32 @@ func _draw_picture() -> void:
 	else:
 		StoryArt.draw_placeholder(_picture, r, art)
 	_picture.draw_rect(r, Color(UIStyle.GOLD, 0.55), false, 2.0)
+
+
+## New tally board lines (TallyBoard) chalked on under the marks, one
+## after another once the newest mark is down.
+func _draw_board_lines(r: Rect2, lines: Array, mark_rows: int) -> void:
+	if lines.is_empty():
+		return
+	var k := _k()
+	var start := TALLY_MARK_AT + TALLY_MARK_TIME + 0.2
+	var y := r.get_center().y + (40.0 + 34.0 * maxi(mark_rows, 1)) * k
+	var head := clampf((_panel_time - start) / 0.3, 0.0, 1.0)
+	UIStyle.draw_text_centered(_picture, UIStyle.body_heavy(), Vector2(r.get_center().x, y), "NEW ON THE BOARD", int(13 * k), Color(UIStyle.GOLD, 0.8 * head))
+	var hand := UIStyle.hand_font()
+	var fs := int(30 * k)
+	for i in lines.size():
+		var t := clampf((_panel_time - start - 0.3 - i * RunOpening.BOARD_LINE_TIME * 0.7) / 0.6, 0.0, 1.0)
+		if t <= 0.0:
+			break
+		var text := String(lines[i])
+		var w := hand.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var pos := Vector2(r.get_center().x - w * 0.5, y + (36.0 + i * 40.0) * k)
+		# Chalk goes on left to right: draw the line clipped to how far it's got.
+		var shown := text.substr(0, ceili(text.length() * t))
+		_picture.draw_string(hand, pos, shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.93, 0.92, 0.86, 0.92))
+		if t >= 1.0:
+			_picture.draw_line(pos + Vector2(0, 8 * k), pos + Vector2(w, 6 * k), Color(0.93, 0.92, 0.86, 0.35), 1.5 * k)
 
 
 ## Like ArtSlots.draw_cover, but showing the middle 1 / [param zoom] of it.

@@ -12,8 +12,11 @@ extends ArtScreen
 ## (MenuArt.layer_point), so it stays on the mountain at any window shape
 ## and moves with the parallax.
 ##
+## The tally board (v0.2): how many TallyBoard lines are chalked up, under
+## the milestones, and B or its plaque opens the board (TallyBoardPanel).
+##
 ## Keys: ← → (or ↑ ↓) step through the flags and stars, R June's pages,
-## Esc or Enter back.
+## B the tally board, Esc or Enter back.
 
 signal register_requested
 
@@ -21,6 +24,8 @@ var profile: PlayerProfile
 var back_button: MenuPlaque
 ## June's register pages (RegisterBook).
 var register_button: MenuPlaque
+var board_button: MenuPlaque
+var board_panel: TallyBoardPanel
 ## [goal, reward, reached] for each milestone, in Unlocks order.
 var rows: Array = []
 ## [label, value, HudIcon.Kind] down the left side.
@@ -89,7 +94,7 @@ func _build() -> void:
 	_reward_holder = Control.new()
 	_reward_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_note.add_child(_reward_holder)
-	_hint = UIStyle.label(self, "Point at a flag or a star   ·   ← → step through   ·   R June's pages   ·   Esc back", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_hint = UIStyle.label(self, "Point at a flag or a star   ·   ← → step through   ·   R June's pages   ·   B the tally board   ·   Esc back", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	back_button = MenuPlaque.new()
 	back_button.text = "BACK"
 	back_button.subtitle = "Esc"
@@ -106,6 +111,15 @@ func _build() -> void:
 		MenuSounds.play(&"click")
 		register_requested.emit())
 	add_child(register_button)
+	board_button = MenuPlaque.new()
+	board_button.text = "THE TALLY BOARD"
+	board_button.subtitle = "B"
+	board_button.pressed.connect(func() -> void:
+		MenuSounds.play(&"click")
+		open_board())
+	add_child(board_button)
+	board_panel = TallyBoardPanel.new()
+	add_child(board_panel)
 	for m in Unlocks.MILESTONES:
 		if m.id == &"summit_grade_3":
 			_star_milestone = m
@@ -120,7 +134,7 @@ func _update_hints() -> void:
 		_hint.text = "%s step through the flags and stars   ·   %s back" % [InputMode.pad_name("dpad"), InputMode.pad_name("back")]
 		back_button.subtitle = InputMode.pad_name("back")
 	else:
-		_hint.text = "Point at a flag or a star   ·   ← → step through   ·   R June's pages   ·   Esc back"
+		_hint.text = "Point at a flag or a star   ·   ← → step through   ·   R June's pages   ·   B the tally board   ·   Esc back"
 		back_button.subtitle = "Esc"
 
 
@@ -171,6 +185,8 @@ func _layout() -> void:
 	back_button.position = Vector2(x, size.y - 54 * k - 44)
 	register_button.size = Vector2(250 * k, 54 * k)
 	register_button.position = back_button.position + Vector2(back_button.size.x + 14 * k, 0)
+	board_button.size = Vector2(250 * k, 54 * k)
+	board_button.position = register_button.position + Vector2(register_button.size.x + 14 * k, 0)
 	_hint.position = Vector2(x, size.y - 30)
 	_shade.queue_redraw()
 	_left.queue_redraw()
@@ -489,6 +505,16 @@ func _draw_left() -> void:
 	var fill := bar.size.x * float(n) / total * clampf(intro * 1.5, 0.0, 1.0)
 	if fill > 2.0:
 		_left.draw_style_box(UIStyle.box(UIStyle.GOLD, 5), Rect2(bar.position, Vector2(fill, bar.size.y)))
+	# The tally board's lines, chalked as tally marks (B opens the board).
+	if profile != null:
+		var lines := 0
+		for l in TallyBoard.LINES:
+			if profile.board.has(String(l[0])):
+				lines += 1
+		var by := y + 50 * k
+		_left.draw_string(UIStyle.body_heavy(), Vector2(x, by), "TALLY BOARD  %d OF %d LINES" % [lines, TallyBoard.LINES.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), UIStyle.SANDSTONE_LIGHT)
+		if lines > 0:
+			StoryArt.draw_tally(_left, Vector2(x + 10 * k, by + 18 * k), 18 * k, k * 0.55, lines, clampf(intro * 1.5, 0.0, 1.0))
 
 
 # ---- The note card -----------------------------------------------------------------------
@@ -713,12 +739,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func open_board() -> void:
+	board_panel.open_for(profile)
+
+
 func handle_key(keycode: Key) -> void:
+	if board_panel.is_open():
+		board_panel.handle_key(keycode)
+		return
 	match keycode:
 		KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			back_button.press()
 		KEY_R:
 			register_button.press()
+		KEY_B:
+			board_button.press()
 		KEY_RIGHT, KEY_DOWN:
 			select(posmod(selected + 1, _item_count()))
 		KEY_LEFT, KEY_UP:
