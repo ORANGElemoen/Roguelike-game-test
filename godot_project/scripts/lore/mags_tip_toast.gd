@@ -28,7 +28,8 @@ const WIDTH := 600.0
 const WIDTH_TRADER := 470.0
 ## Gap from the bottom of the screen to the note's bottom edge.
 const CLIMB_BOTTOM := 268.0
-const TRADER_BOTTOM := 118.0
+## At the stall, low enough to leave the cards' notes (up to four lines) clear.
+const TRADER_BOTTOM := 96.0
 const PAD := 16.0
 const PORTRAIT := Vector2(92, 108)
 const BASE_TITLE := 12

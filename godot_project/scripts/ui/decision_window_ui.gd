@@ -60,6 +60,10 @@ var _drop: PlaqueButton
 var _hand: Control
 var _is_open: bool = false
 var _busy: bool = false
+## The card Enter was pressed on while a played or dropped card was still
+## flying: once it lands, that card says why it can't be played now, so
+## the key is never lost without a word (and never climbs on by itself).
+var _enter_pending: String = ""
 var _drop_zone: DropZone
 ## The option being dragged ("" when none), and where it was dropped.
 var _dragging: String = ""
@@ -81,6 +85,9 @@ func _ready() -> void:
 	add_child(_preview)
 	_preview.collapse_key = "preview"
 	_preview.collapse_toggled.connect(func(_c: bool) -> void: _update_preview())
+	# A card's keyword tooltip never covers the two panels (CardTips).
+	_ahead.add_to_group(&"card_tip_avoid")
+	_preview.add_to_group(&"card_tip_avoid")
 	_confirm = PlaqueButton.new()
 	_confirm.pressed.connect(func() -> void: _confirm_option(_selected))
 	add_child(_confirm)
@@ -104,6 +111,7 @@ func open(p_runner: EncounterRunner) -> void:
 	runner = p_runner
 	_is_open = true
 	_busy = false
+	_enter_pending = ""
 	_hovered = ""
 	_selected = ""
 	_continue_armed = false
@@ -165,8 +173,13 @@ func key_option(id: String) -> void:
 
 
 ## Enter: confirm the selection, or continue when nothing is selected.
+## A card that can't be played says why and shakes (as a second click
+## does). While a card is still flying, Enter waits for it to land.
 func key_enter() -> void:
-	if not _is_open or _busy:
+	if not _is_open:
+		return
+	if _busy:
+		_enter_pending = _selected
 		return
 	_confirm_option(_selected if _selected != "" else "continue")
 
@@ -210,7 +223,20 @@ func animate_drop(opt: Dictionary, on_land: Callable) -> void:
 	t.tween_callback(func() -> void:
 		ghost.queue_free()
 		_busy = false
-		on_land.call())
+		on_land.call()
+		_run_pending_enter())
+
+
+## The Enter that waited for a flying card (see [member _enter_pending]).
+func _run_pending_enter() -> void:
+	var id := _enter_pending
+	_enter_pending = ""
+	var opt := _option(id)
+	if id == "continue" or opt.is_empty() or not _is_open or _busy:
+		return
+	# Only ever an answer: a card that could be played now waits for a fresh press.
+	if not opt.view.get("playable"):
+		_confirm_option(id)
 
 
 func key_cancel() -> void:
@@ -492,7 +518,8 @@ func animate_play(opt: Dictionary, on_land: Callable) -> void:
 	t.tween_callback(func() -> void:
 		ghost.queue_free()
 		_busy = false
-		on_land.call())
+		on_land.call()
+		_run_pending_enter())
 
 
 func _shake(view: Control) -> void:

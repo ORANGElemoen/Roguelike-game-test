@@ -205,6 +205,15 @@ func _ready() -> void:
 			var gcap: Node = load("res://scripts/debug/guide_capture.gd").new()
 			gcap.set("out_dir", a.trim_prefix("--capture-guide="))
 			add_child(gcap)
+		elif a.begins_with("--capture-polishfix="):
+			var pfcap: Node = load("res://scripts/debug/polish_fixes_capture.gd").new()
+			pfcap.set("out_dir", a.trim_prefix("--capture-polishfix="))
+			for b in OS.get_cmdline_user_args():
+				if b.begins_with("--polishfix-part="):
+					pfcap.set("part", b.trim_prefix("--polishfix-part="))
+				if b.begins_with("--polishfix-prefix="):
+					pfcap.set("prefix", b.trim_prefix("--polishfix-prefix="))
+			add_child(pfcap)
 		elif a.begins_with("--capture-progress="):
 			var prcap: Node = load("res://scripts/debug/progress_capture.gd").new()
 			prcap.set("out_dir", a.trim_prefix("--capture-progress="))

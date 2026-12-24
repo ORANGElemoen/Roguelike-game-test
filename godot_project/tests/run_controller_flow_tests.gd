@@ -43,6 +43,7 @@ func _run() -> void:
 		"side_panels_minimise_and_stay_minimised",
 		"the_target_chip_opens_its_details_and_supplies_show",
 		"the_pad_drops_a_card_for_stamina",
+		"a_and_enter_explain_an_unplayable_card",
 		"the_pad_walks_the_summit_log_and_picks_a_climb",
 		"keys_rebind_in_controls_and_work_on_the_map",
 		"the_controller_check_lights_buttons",
@@ -564,6 +565,81 @@ func the_pad_drops_a_card_for_stamina() -> void:
 	await _press(KEY_C)
 	await _frames(20)
 	_check(not runner.was_dropped(runner.active_cards[1]), "C refuses a second drop")
+
+
+## A (Enter) on a picked card that can't be played says why and shakes it,
+## on the pad and on the keys, and never quietly does nothing.
+func a_and_enter_explain_an_unplayable_card() -> void:
+	await shell.start_new_run(5)
+	await _frames(3)
+	var game := shell.game
+	await _enter_first_climb(game)
+	var enc = game.encounter
+	_check(enc != null, "a climb opened")
+	if enc == null:
+		return
+	await _until(func() -> bool: return enc.hud.window_open(), MAX_FRAMES)
+	await _frames(15)
+	var runner: EncounterRunner = enc.runner
+	var d: DecisionWindowUI = enc.hud.decision
+	runner.state.stamina = 0
+	enc.hud.refresh_window()
+	await _frames(2)
+	var at := -1
+	for i in d._options.size():
+		var opt: Dictionary = d._options[i]
+		if int(opt.choice) == EncounterForecast.Choice.ACTIVE_CARD and not opt.view.get("playable"):
+			at = i
+			break
+	_check(at >= 0, "with no Stamina a hand card can't be played")
+	if at < 0:
+		return
+	var said: Array[String] = []
+	d.message.connect(func(t: String) -> void: said.append(t))
+	for i in at + 1:
+		await _pad(JOY_BUTTON_DPAD_RIGHT)
+	var id: String = d._options[at].id
+	_check(d.selected_id() == id, "the D-pad picks the unplayable card")
+	var card: CardDefinition = d._options[at].card
+	var home: Vector2 = d._options[at].view.get("home")
+	await _pad(JOY_BUTTON_A)
+	_check(said.size() == 1 and said[0].strip_edges() != "", "A says why it can't be played (said %s)" % [said])
+	_check(not runner.is_active_used(card) and d.is_open(), "A didn't play it or climb on")
+	var shook := false
+	for f in 12:
+		await process_frame
+		shook = shook or d._options[at].view.get("home") != home
+	_check(shook, "A shakes the card")
+	InputMode.set_device(InputMode.Device.KEYBOARD)
+	_press(KEY_ENTER)
+	await _frames(2)
+	_check(said.size() == 2 and said[1].strip_edges() != "", "Enter says why too (said %s)" % [said])
+	_check(not runner.is_active_used(card) and d.is_open() and d.selected_id() == id, "Enter keeps the pause and the pick")
+	# Enter again while a played card is still flying: it waits for the
+	# card to land, then says the card was used (it never plays twice).
+	runner.state.stamina = 99
+	runner.state.momentum = 99
+	enc.hud.refresh_window()
+	await _frames(2)
+	var play := ""
+	for opt in d._options:
+		if int(opt.choice) == EncounterForecast.Choice.ACTIVE_CARD and opt.view.get("playable"):
+			play = opt.id
+			break
+	_check(play != "", "with Stamina and Momentum a card can be played")
+	if play == "":
+		return
+	d.key_option(play)
+	var played: CardDefinition = d._option(play).card
+	said.clear()
+	_press(KEY_ENTER)
+	await process_frame
+	_press(KEY_ENTER)
+	await _until(func() -> bool: return not d._busy, 600)
+	await _frames(2)
+	_check(runner.is_active_used(played), "the first Enter played the card")
+	_check(said.size() == 1 and said[0].strip_edges() != "", "the Enter pressed mid-flight answered once it landed (said %s)" % [said])
+	_check(d.is_open(), "and it didn't climb on")
 
 
 func the_target_chip_opens_its_details_and_supplies_show() -> void:

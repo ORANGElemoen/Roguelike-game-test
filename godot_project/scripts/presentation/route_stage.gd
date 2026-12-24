@@ -696,6 +696,55 @@ static func ground_y(terrain: Node3D, space: Node3D, at: Vector3, window: float)
 	return best
 
 
+## The level faces of the solid meshes under [param terrain], in [param
+## space], gathered once for [method ground_y_at]: the climber's feet and
+## palms ask for the ground many times a move, and walking the whole
+## terrain and reading every mesh's faces each time stalled the first
+## move of every climb (about 30 to 60 ms, polish fixes 24 Dec 2026).
+## With [param near] (in [param space]), only meshes that reach into it.
+static func floor_faces(terrain: Node3D, space: Node3D, near: AABB = AABB()) -> Array:
+	var to_space := space.global_transform.affine_inverse()
+	var out: Array = []
+	for node in terrain.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree() or _soft(mi, terrain):
+			continue
+		var xf := to_space * mi.global_transform
+		if near.has_volume() and not near.intersects(xf * mi.mesh.get_aabb()):
+			continue
+		var f := mi.mesh.get_faces()
+		var level := PackedVector3Array()
+		for i in range(0, f.size(), 3):
+			var a := xf * f[i]
+			var b := xf * f[i + 1]
+			var c := xf * f[i + 2]
+			if absf((b - a).cross(c - a).normalized().y) < 0.5:
+				continue
+			level.append_array([a, b, c])
+		if not level.is_empty():
+			out.append({"box": xf * mi.mesh.get_aabb(), "faces": level})
+	return out
+
+
+## [method ground_y] from faces gathered by [method floor_faces].
+static func ground_y_at(floors: Array, at: Vector3, window: float) -> float:
+	var best := NAN
+	for fl in floors:
+		var box: AABB = fl["box"]
+		if at.x < box.position.x or at.x > box.end.x or at.z < box.position.z or at.z > box.end.z:
+			continue
+		if box.end.y < at.y - window or box.position.y > at.y + window:
+			continue
+		var f: PackedVector3Array = fl["faces"]
+		for i in range(0, f.size(), 3):
+			var y := faces_y(f.slice(i, i + 3), at.x, at.z)
+			if is_nan(y) or absf(y - at.y) > window:
+				continue
+			if is_nan(best) or y > best:
+				best = y
+	return best
+
+
 const SOFT_NAMES := ["pine", "shrub", "fern", "vine", "leaf", "grass", "broadleaf", "tree", "foliage", "moss", "icicle", "cards", "snow", "cloud", "mist", "fog", "tent", "lantern", "seep"]
 
 

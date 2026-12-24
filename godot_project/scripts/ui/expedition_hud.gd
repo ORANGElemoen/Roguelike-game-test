@@ -51,6 +51,7 @@ var next_button: PlaqueButton
 
 var _hint: Label
 var _toast: Label
+var _toast_tween: Tween
 var _hazard_marker: HudIcon
 var _hazard_next: bool = false
 var _time: float = 0.0
@@ -191,13 +192,17 @@ func set_hint(text: String) -> void:
 
 
 ## A short message in the middle of the screen (e.g. why a card can't be played).
+## A new toast restarts the hold: the last one's fade would otherwise cut
+## it short (pressing Enter again on the same card seemed to do nothing).
 func toast(text: String, color: Color = UIStyle.CREAM, hold: float = 1.6) -> void:
 	_toast.text = text
 	_toast.add_theme_color_override("font_color", color)
 	_toast.modulate.a = 1.0
-	var t := _toast.create_tween()
-	t.tween_interval(hold)
-	t.tween_property(_toast, "modulate:a", 0.0, 0.4)
+	if _toast_tween != null:
+		_toast_tween.kill()
+	_toast_tween = _toast.create_tween()
+	_toast_tween.tween_interval(hold)
+	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.4)
 
 
 # ---- Decision windows -------------------------------------------------------------

@@ -25,6 +25,8 @@ signal deck_requested
 
 const CARD_GAP := 14.0
 const NOTE_H := 34.0
+## Space between two cards' notes.
+const NOTE_GAP := 12.0
 const SIDE_W := 196.0
 ## The meal's index in the selection (after the cards).
 const MEAL := 99
@@ -149,7 +151,7 @@ func _build() -> void:
 		tag.visible = stock.is_on_sale(i)
 		tag.text = "SALE  -%d%%" % stock.sale_percent
 		_sale_tags.append(tag)
-		var note := UIStyle.label(self, "", 12, UIStyle.CREAM, UIStyle.body_bold(), 0, CardView.COMPACT_SIZE.x + 12)
+		var note := UIStyle.label(self, "", 12, UIStyle.CREAM, UIStyle.body_bold(), 0, CardView.COMPACT_SIZE.x + CARD_GAP - NOTE_GAP)
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_notes.append(note)
@@ -216,8 +218,10 @@ func _layout() -> void:
 		_sale_tags[i].position = Vector2(x, y - 26)
 		_prices[i].size = Vector2(cs.x, 22)
 		_prices[i].position = Vector2(x, y + cs.y + 8)
-		_notes[i].size = Vector2(cs.x + 12, NOTE_H)
-		_notes[i].position = Vector2(x - 6, y + cs.y + 32)
+		# A clear gap between neighbours' notes: side by side at full
+		# width they ran together into one line.
+		_notes[i].size = Vector2(cs.x + CARD_GAP - NOTE_GAP, NOTE_H)
+		_notes[i].position = Vector2(x - (CARD_GAP - NOTE_GAP) * 0.5, y + cs.y + 32)
 		x += cs.x + CARD_GAP
 	_meal.home = Vector2(x + 4, y + (cs.y - MealTile.SIZE.y) * 0.5 + 10)
 	_meal_note.size = Vector2(MealTile.SIZE.x + 20, NOTE_H + 16)

@@ -38,11 +38,31 @@ const KNOBS := {
 }
 
 
+## Effects only the Forward+ renderer draws. On a PC that falls back to
+## OpenGL (the Compatibility renderer) they are switched off here, so the
+## climb never asks for them and the log stays clean.
+const FORWARD_PLUS_ONLY := ["volumetric", "ssil", "fog_volumes"]
+
+static var _forward_plus := -1
+
+
 static func knobs(level: int = -1) -> Dictionary:
 	if level < 0:
 		GameSettings.ensure_loaded()
 		level = GameSettings.graphics
-	return KNOBS.get(clampi(level, 0, 2), KNOBS[DEFAULT])
+	var k: Dictionary = KNOBS.get(clampi(level, 0, 2), KNOBS[DEFAULT])
+	if not forward_plus():
+		k = k.duplicate()
+		for key in FORWARD_PLUS_ONLY:
+			k[key] = false
+	return k
+
+
+## True on the Forward+ renderer (headless runs report it too).
+static func forward_plus() -> bool:
+	if _forward_plus < 0:
+		_forward_plus = 1 if RenderingServer.get_current_rendering_method() == "forward_plus" else 0
+	return _forward_plus == 1
 
 
 static func knob(key: String, level: int = -1):
