@@ -245,27 +245,27 @@ func show_beat(r: BeatResolution) -> void:
 	var before := _last_state
 	match r.outcome:
 		BeatResolution.Outcome.PERFECT:
-			feedback.popup("PERFECT", UIStyle.GOLD, p + Vector2(0, -100), 36)
+			feedback.popup("PERFECT", UIStyle.GOLD, p + Vector2(0, -100), 36, 46.0, 0.6, 0.0, ColourMarks.Mark.STAR)
 			big_moment.emit(0.045)
 			feedback.burst(p + Vector2(0, -30), UIStyle.GOLD, 22)
 			feedback.popup("+%d" % r.points_awarded, UIStyle.CREAM, p + Vector2(0, -60), 26, 46.0, 0.6, 0.12)
 		BeatResolution.Outcome.SUCCESS:
 			feedback.popup("+%d" % r.points_awarded, UIStyle.CREAM, p + Vector2(0, -70), 28)
 		BeatResolution.Outcome.SLIP:
-			feedback.popup("SLIP!", UIStyle.BAD, p + Vector2(0, -100), 38)
+			feedback.popup("SLIP!", UIStyle.BAD, p + Vector2(0, -100), 38, 46.0, 0.6, 0.0, ColourMarks.Mark.DOWN)
 			feedback.popup("%d Grip" % r.grip_delta, Color("ff9a7a"), p + Vector2(0, -60), 22, 40.0, 0.7, 0.12)
 			feedback.burst(p, Color("a07a5a"), 14, 160.0, 5.0)
 		BeatResolution.Outcome.FALL:
-			feedback.popup("FALL!", UIStyle.BAD, p + Vector2(0, -100), 44, 30.0, 1.2)
+			feedback.popup("FALL!", UIStyle.BAD, p + Vector2(0, -100), 44, 30.0, 1.2, 0.0, ColourMarks.Mark.CROSS)
 		BeatResolution.Outcome.REST:
 			feedback.popup("+%d Stamina" % r.stamina_delta, UIStyle.STAMINA.lightened(0.3), p + Vector2(0, -90), 24)
 			if r.grip_delta > 0:
 				feedback.popup("+%d Grip" % r.grip_delta, UIStyle.GRIP.lightened(0.3), p + Vector2(0, -60), 20, 40.0, 0.6, 0.15)
 		BeatResolution.Outcome.SAFE:
-			feedback.popup("SAFER ROUTE  +%d" % r.points_awarded, UIStyle.COOL, p + Vector2(0, -80), 24)
+			feedback.popup("SAFER ROUTE  +%d" % r.points_awarded, UIStyle.COOL, p + Vector2(0, -80), 24, 46.0, 0.6, 0.0, ColourMarks.Mark.DIAMOND)
 	if r.hazard_avoided and r.outcome != BeatResolution.Outcome.SAFE:
 		feedback.ring(p, UIStyle.card_accent(&"calculated_risk").lightened(0.3), 110.0, 0.7)
-		feedback.popup("HAZARD BLOCKED", UIStyle.COOL, p + Vector2(0, -135), 24, 40.0, 0.7, 0.1)
+		feedback.popup("HAZARD BLOCKED", UIStyle.COOL, p + Vector2(0, -135), 24, 40.0, 0.7, 0.1, ColourMarks.Mark.TICK)
 	var after := r.state_after
 	if int(after.momentum) > int(before.get("momentum", 0)):
 		feedback.orb(p, top.momentum.anchor(), UIStyle.MOMENTUM, 0.55, func() -> void: feedback.burst(top.momentum.anchor(), UIStyle.MOMENTUM, 10, 120.0, 3.0))

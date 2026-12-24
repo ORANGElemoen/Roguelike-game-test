@@ -18,8 +18,17 @@ func _ready() -> void:
 
 
 ## Floating text that pops in, rises and fades.
-func popup(text: String, color: Color, at: Vector2, font_size: int = 26, rise: float = 46.0, hold: float = 0.6, delay: float = 0.0) -> void:
+func popup(text: String, color: Color, at: Vector2, font_size: int = 26, rise: float = 46.0, hold: float = 0.6, delay: float = 0.0, mark: int = ColourMarks.Mark.NONE) -> void:
 	var l := UIStyle.label(self, text, font_size, color, UIStyle.display_font(900), 9)
+	if mark != ColourMarks.Mark.NONE and ColourMarks.on():
+		# Colour-blind help: the outcome's shape just left of the word.
+		var tw := UIStyle.display_font(900).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		var m := Control.new()
+		m.name = "ColourMark"
+		m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var r := font_size * 0.36
+		m.draw.connect(func() -> void: ColourMarks.draw(m, mark, Vector2(210.0 - tw * 0.5 - r - 10.0, (font_size + 12) * 0.5), r, color))
+		l.add_child(m)
 	# A soft dark shadow under the outline so the words read on bright rock too.
 	l.add_theme_color_override("font_shadow_color", Color(0.05, 0.03, 0.02, 0.7))
 	l.add_theme_constant_override("shadow_offset_x", 0)

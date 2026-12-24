@@ -31,6 +31,7 @@ var _tween: Tween
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(200, 44)
+	add_to_group(&"colour_listeners")
 	_chip = UIStyle.label(self, "", 16, UIStyle.CREAM, UIStyle.body_heavy(), 5)
 	_chip.modulate.a = 0.0
 
@@ -90,6 +91,9 @@ func _draw() -> void:
 	if preview >= 0 and preview != value:
 		var arrow := "→ %d" % preview
 		var col := UIStyle.BAD if preview < value else UIStyle.GOOD
+		if ColourMarks.on():
+			# Colour-blind help: the arrow says which way, not only its colour.
+			arrow = ("▼ " if preview < value else "▲ ") + arrow
 		var aw := f.get_string_size(arrow, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		draw_string(f, Vector2(vx - aw - 6, 15), arrow, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, col)
 	# Track.
@@ -101,6 +105,8 @@ func _draw() -> void:
 	if fill.size.x > 1.0:
 		UIStyle.draw_vgradient(self, fill, fill_color.lightened(0.25), deep_color)
 		draw_line(fill.position + Vector2(2, 2), Vector2(fill.end.x - 2, fill.position.y + 2), Color(1, 1, 1, 0.35), 1.5)
+		if ColourMarks.on():
+			ColourMarks.draw_bar_pattern(self, fill.grow(-1.0), icon == HudIcon.Kind.STAMINA)
 	# Preview ghost.
 	if preview >= 0 and preview != value:
 		var pulse := 0.55 + 0.45 * sin(_time * 6.0)

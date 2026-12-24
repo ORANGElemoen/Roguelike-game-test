@@ -48,6 +48,7 @@ const ROW_H := 24.0
 
 
 func _ready() -> void:
+	add_to_group(&"colour_listeners")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_art = CardArt.new()
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -195,10 +196,15 @@ func _draw() -> void:
 		if kind >= 0:
 			HudIcon.paint(self, kind, Vector2(26, cy), 16, _icon_color(kind, value_col))
 		var lx := 42.0 if kind >= 0 else 20.0
-		var fit := fit_row(String(row[1]), String(row[2]), W - 24.0 - lx)
+		# Colour-blind help: an outcome row's shape before its word.
+		var mark: int = int(row[4]) if row.size() > 4 and ColourMarks.on() else ColourMarks.Mark.NONE
+		var mark_w := 20.0 if mark != ColourMarks.Mark.NONE else 0.0
+		var fit := fit_row(String(row[1]), String(row[2]), W - 24.0 - lx - mark_w)
 		var vw: float = fit.value_w
 		draw_string(UIStyle.body_bold(), Vector2(lx, cy + 5), fit.label, HORIZONTAL_ALIGNMENT_LEFT, -1, fit.label_size, UIStyle.CREAM)
 		draw_string(UIStyle.body_heavy(), Vector2(W - 16 - vw, cy + 5), fit.value, HORIZONTAL_ALIGNMENT_LEFT, -1, fit.value_size, value_col)
+		if mark != ColourMarks.Mark.NONE:
+			ColourMarks.draw(self, mark, Vector2(W - 16 - vw - 11, cy), 6.5, value_col)
 
 
 ## Fits a row's label and value into [param room] pixels (label, gap, value)

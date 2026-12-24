@@ -41,7 +41,7 @@ func show_summary(options: Array, forecasts: Dictionary, acted: bool) -> void:
 				rows.append([icon, label, "can't now", Color(UIStyle.CREAM_DIM, 0.8)])
 			elif f.next_move != null:
 				var g := int(f.after_next().grip) - int(f.now.grip)
-				rows.append([icon, label, "%s, %s Grip" % [outcome_word(f.next_move), UIStyle.signed(g)], outcome_color(f.next_move)])
+				rows.append([icon, label, "%s, %s Grip" % [outcome_word(f.next_move), UIStyle.signed(g)], outcome_color(f.next_move), outcome_mark(f.next_move)])
 		footer = "Next move only. Hover an option for its full outcome, cost and score."
 	refresh()
 
@@ -98,7 +98,7 @@ static func rows_for(f: EncounterForecast, base: EncounterForecast, with_cost: b
 	if nm == null:
 		out.append([-1, "No moves left", "", UIStyle.CREAM])
 		return out
-	out.append([outcome_icon(nm), nm.beat.display_name, outcome_word(nm), outcome_color(nm)])
+	out.append([outcome_icon(nm), nm.beat.display_name, outcome_word(nm), outcome_color(nm), outcome_mark(nm)])
 	var now := f.now
 	var after := f.after_next()
 	out.append(delta_row(HudIcon.Kind.GRIP, "Grip", int(now.grip), int(after.grip)))
@@ -171,6 +171,11 @@ static func outcome_word(r: BeatResolution) -> String:
 		BeatResolution.Outcome.SAFE:
 			return "safe, half points"
 	return ""
+
+
+## The outcome's shape for colour-blind help (ColourMarks).
+static func outcome_mark(r: BeatResolution) -> int:
+	return ColourMarks.for_outcome(r.outcome)
 
 
 static func outcome_color(r: BeatResolution) -> Color:
