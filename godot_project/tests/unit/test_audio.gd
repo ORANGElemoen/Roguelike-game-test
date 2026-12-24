@@ -71,3 +71,24 @@ func test_real_file_replaces_placeholder_and_loops() -> void:
 	AudioManager.root = old
 	for f in ["sfx/grab_rock_01.wav", "sfx/grab_rock_02.wav", "music/menu_theme.wav"]:
 		DirAccess.remove_absolute(dir + f)
+
+
+## Each act's climb track and its percussion layer load as real files, loop,
+## and are the same length, so the layer stays on the beat loop after loop.
+func test_climb_layers_match_their_tracks() -> void:
+	var a := AudioManager.new()
+	for act in [1, 2, 3]:
+		var key := "music/climb_act%d" % act
+		assert_true(a.has_real(key), key + " is a real file")
+		assert_true(a.has_real(key + "_layer"), key + "_layer is a real file")
+		if not (a.has_real(key) and a.has_real(key + "_layer")):
+			continue
+		var track: AudioStream = a.streams(key)[0]
+		var layer: AudioStream = a.streams(key + "_layer")[0]
+		assert_true(absf(track.get_length() - layer.get_length()) < 0.05, "%s and its layer are the same length (%.3f s, %.3f s)" % [key, track.get_length(), layer.get_length()])
+		assert_true(track.get("loop") == true and layer.get("loop") == true, key + " and its layer loop")
+	for key in ["music/map_act2_glacier", "music/map_act3_summit_ridge", "music/challenge_act2", "music/challenge_act3"]:
+		assert_true(a.has_real(key), key + " is a real file")
+		if a.has_real(key):
+			assert_true(a.streams(key)[0].get_length() > 20.0, key + " is a full loop")
+	a.free()
