@@ -139,6 +139,15 @@ func _ready() -> void:
 		_autoplay.call_deferred()
 
 
+## The map is taken out of the tree while a climb is on screen. Quitting to
+## the menu mid-climb (or from the reward) frees the game then, and the map,
+## no longer a child, would stay behind: about 70 nodes and their looping
+## tweens leaked on every such quit (perf playtest, 24 Dec 2026).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(map_screen) and map_screen.get_parent() == null:
+		map_screen.free()
+
+
 func new_expedition(seed: int = -1) -> void:
 	if seed < 0:
 		seed = randi() % 1000000
@@ -247,6 +256,8 @@ func _climb(node: MapNode) -> void:
 	await loading.frame_step("Drawing the climb")
 	await loading.finish()
 	while out.is_empty():
+		if not is_inside_tree():
+			return  # quit to the menu mid-climb: the game is being freed
 		await get_tree().process_frame
 	var result: EncounterResult = out[0]
 	var state: RunState = out[1]
