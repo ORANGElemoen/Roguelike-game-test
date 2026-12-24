@@ -256,6 +256,8 @@ func _climb(node: MapNode) -> void:
 	await loading.frame_step("Drawing the climb")
 	await loading.finish()
 	while out.is_empty():
+		if not is_inside_tree():
+			return  # quit to the menu mid-climb: the game is being freed
 		await get_tree().process_frame
 	var result: EncounterResult = out[0]
 	var state: RunState = out[1]
