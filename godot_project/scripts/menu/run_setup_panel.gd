@@ -313,7 +313,9 @@ func _layout() -> void:
 	_kit_text.position = Vector2(r.position.x, below + 46.0 * k)
 	_kit_text.size = Vector2(r.size.x, 0)
 	_kit_text.add_theme_font_size_override("font_size", int(15 * k))
-	_deck_text.position = Vector2(r.position.x, _kit_text.position.y + UIStyle.text_height(_kit_text.text, UIStyle.body_bold(), int(15 * k), r.size.x) + 8.0 * k)
+	# Measured as the label lays it out (its line spacing too): the font's
+	# own estimate came up short, and the deck line sat on the last line.
+	_deck_text.position = Vector2(r.position.x, _kit_text.position.y + _kit_text.get_minimum_size().y + 10.0 * k)
 	_deck_text.size = Vector2(r.size.x, 0)
 	_deck_text.add_theme_font_size_override("font_size", int(13 * k))
 	_locked_text.position = Vector2(r.position.x, sy + sr * 2.0 + 30.0 * k)
