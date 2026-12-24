@@ -98,6 +98,12 @@ var grade: int = 0
 var kit: StringName = &"starter"
 ## The name the player gave this run on the Saved runs screen ("" = "Run N").
 var run_name: String = ""
+## Stage 9 (SpecialRuns): "" for a run from Choose your climb, &"daily" for
+## the Daily Climb, or a challenge route's id. Saved with the run, so its
+## rules are rebuilt on load. daily_date: the Daily Climb's date
+## ("YYYY-MM-DD"), so a run started before midnight counts for its own day.
+var special: StringName = &""
+var daily_date: String = ""
 ## The config before the grade's rules (null = config itself).
 var base_config: ExpeditionConfig = null
 ## Each map event as met, by route point id (not saved: the run saves at the

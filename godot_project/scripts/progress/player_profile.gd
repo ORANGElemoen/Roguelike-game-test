@@ -96,6 +96,17 @@ var lifetime_score: int = 0
 var last_chalk_before: int = -1
 ## Mags's guidebook (Guidebook): the goals ticked, by id.
 var goals_done: Array[String] = []
+## The Daily Climb (Stage 9, DailyClimb): the best score of each day's
+## climb, as {"YYYY-MM-DD": score}, and how many Daily Climbs were finished
+## in all. Never "days in a row": missing a day costs nothing.
+var daily_best: Dictionary = {}
+var daily_played: int = 0
+## Challenge routes summited (ChallengeRoutes), by id. Each opens the next.
+var challenges_done: Array[String] = []
+## The last Daily Climb recorded since loading, for the end screen:
+## {"date", "score", "before" (-1 = first today), "best" (a new best for
+## that day)}. Not saved.
+var last_daily: Dictionary = {}
 ## How the profile shows on the menus (ProfileEditPanel): a name ("" =
 ## "Profile N"), a colour (ProfileLook.COLORS) and a picture
 ## (ProfileLook.AVATARS, by id); -1 and "" mean the profile slot's default.
@@ -202,6 +213,9 @@ func to_dict() -> Dictionary:
 		"gerald_summits": gerald_summits,
 		"lifetime_score": lifetime_score,
 		"goals_done": Array(goals_done),
+		"daily_best": daily_best,
+		"daily_played": daily_played,
+		"challenges_done": Array(challenges_done),
 		"display_name": display_name,
 		"color_index": color_index,
 		"avatar_id": avatar_id,
@@ -255,6 +269,17 @@ func from_dict(d: Dictionary) -> void:
 	for id in d.get("goals_done", []):
 		if not goals_done.has(String(id)) and not Guidebook.goal(StringName(id)).is_empty():
 			goals_done.append(String(id))
+	daily_best = {}
+	var db: Variant = d.get("daily_best", {})
+	if db is Dictionary:
+		for k in db:
+			if DailyClimb.day_number(str(k)) >= 0:
+				daily_best[str(k)] = maxi(int(db[k]), 0)
+	daily_played = maxi(int(d.get("daily_played", 0)), 0)
+	challenges_done.clear()
+	for id in d.get("challenges_done", []):
+		if not challenges_done.has(String(id)) and ChallengeRoutes.is_route(StringName(id)):
+			challenges_done.append(String(id))
 	board.clear()
 	for id in d.get("board", []):
 		if not board.has(String(id)):
@@ -268,14 +293,15 @@ func from_dict(d: Dictionary) -> void:
 	if r is Array:
 		for run in r:
 			if run is Dictionary:
-				recent.append({"result": String(run.get("result", "")), "grade": int(run.get("grade", 0)), "kit": String(run.get("kit", "starter")), "score": int(run.get("score", 0)), "sections": int(run.get("sections", 0)), "seed": int(run.get("seed", 0)), "acts": int(run.get("acts", 0)), "new_page": bool(run.get("new_page", false))})
+				recent.append({"result": String(run.get("result", "")), "grade": int(run.get("grade", 0)), "kit": String(run.get("kit", "starter")), "score": int(run.get("score", 0)), "sections": int(run.get("sections", 0)), "seed": int(run.get("seed", 0)), "acts": int(run.get("acts", 0)), "new_page": bool(run.get("new_page", false)), "special": String(run.get("special", ""))})
 	if not d.has("kit_summits"):
 		# From before Stage 8: the summits in the last few runs say which kit
 		# summited at which grade, so those ticks are true. Older summits
 		# didn't keep their kit, so they get no tick (their grades stay open).
 		for run in recent:
 			if String(run.result) == "summit":
-				_tick_summit(String(run.kit), int(run.grade))
+				# A Daily Climb or challenge route counts as Grade 0 (Stage 9).
+				_tick_summit(String(run.kit), 0 if String(run.get("special", "")) != "" else int(run.grade))
 
 
 ## Reads the kit ladders and card marks from [param d]. A profile from
@@ -474,6 +500,8 @@ static func summarize(e: ExpeditionState) -> Dictionary:
 		"grade": e.grade,
 		"kit": String(e.kit),
 		"seed": e.seed,
+		"special": String(e.special),
+		"daily_date": e.daily_date,
 	}
 
 
@@ -486,19 +514,25 @@ func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
 	runs_finished += 1
 	# A run started some other way (a test, an old save) still has its mark.
 	runs_started = maxi(runs_started, runs_finished)
+	# A Daily Climb or a challenge route (Stage 9) counts like any run, but
+	# on the grade ladders, for card marks and June's pages it's a Grade 0
+	# climb with its kit: its rules aren't a grade's, so Big Wall Only
+	# (Grade 3 rules) can't open Grade 4 early.
+	var special := StringName(r.special)
+	var ladder_grade := ladder_grade_of(e)
 	if r.won:
 		summits += 1
-		var key := str(int(r.grade))
+		var key := str(ladder_grade)
 		summits_by_grade[key] = int(summits_by_grade.get(key, 0)) + 1
-		best_summit_grade = maxi(best_summit_grade, int(r.grade))
-		_tick_summit(String(r.kit), int(r.grade))
+		best_summit_grade = maxi(best_summit_grade, ladder_grade)
+		_tick_summit(String(r.kit), ladder_grade)
 		# Every card in the deck at the summit keeps the grade, in chalk.
 		if e.deck != null:
 			for c in e.deck.owned:
 				if c == null:
 					continue
 				var f := String(c.family_id())
-				card_grades[f] = maxi(int(card_grades.get(f, -1)), int(r.grade))
+				card_grades[f] = maxi(int(card_grades.get(f, -1)), ladder_grade)
 		if TallyBoard.is_gerald(display_name):
 			gerald_summits += 1
 	else:
@@ -510,7 +544,7 @@ func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
 	traders_visited += int(r.traders)
 	if r.upgraded:
 		upgraded_runs += 1
-	recent.push_front({"result": "summit" if r.won else "fall", "grade": int(r.grade), "kit": r.kit, "score": int(r.score), "sections": int(r.sections), "seed": int(r.seed), "acts": int(r.acts_cleared), "new_page": false})
+	recent.push_front({"result": "summit" if r.won else "fall", "grade": int(r.grade), "kit": r.kit, "score": int(r.score), "sections": int(r.sections), "seed": int(r.seed), "acts": int(r.acts_cleared), "new_page": false, "special": String(special)})
 	if recent.size() > RECENT_MAX:
 		recent.resize(RECENT_MAX)
 	last_chalk_before = lifetime_score
@@ -521,13 +555,21 @@ func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
 			unlocked.append(String(m.id))
 			var gift: String = LoreText.milestone_gift(m.id)
 			news.append({"kind": "milestone", "id": m.id, "text": ("%s: %s is unlocked." % [m.done, Unlocks.reward_text(m)]) + ((" " + gift) if gift != "" else "")})
+	if SpecialRuns.is_daily(special):
+		record_daily(String(r.daily_date), int(r.score), false)
+	elif r.won and ChallengeRoutes.is_route(special) and finish_challenge(special, false):
+		var cr := ChallengeRoutes.route(special)
+		var nxt := ChallengeRoutes.next_after(special)
+		var opened := (" %s is open." % String(nxt.name)) if not nxt.is_empty() else " That's every route on the board."
+		news.append({"kind": "challenge", "id": special, "text": "Challenge route: %s, done.%s" % [String(cr.name), opened]})
 	# A summit at the kit's highest open grade opens that kit's next grade
-	# (Stage 8: each kit climbs its own ladder).
+	# (Stage 8: each kit climbs its own ladder; a Daily Climb or challenge
+	# route counts as Grade 0 with its kit).
 	var kit := StringName(r.kit)
 	if r.won and Unlocks.KITS.has(kit):
 		var top := kit_top_grade(kit)
-		if int(r.grade) >= top and top < DifficultyGrades.MAX:
-			var next := int(r.grade) + 1
+		if ladder_grade >= top and top < DifficultyGrades.MAX:
+			var next := ladder_grade + 1
 			kit_grades[String(kit)] = next
 			var kit_name := Unlocks.kit_preset(kit).display_name
 			news.append({"kind": "grade", "id": next, "kit": String(kit), "text": "%s is open for the %s kit. %s" % [DifficultyGrades.label(next), kit_name, DifficultyGrades.rule_text(next, e.config_base())]})
@@ -544,6 +586,55 @@ func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
 	if save_now:
 		save()
 	return news
+
+
+## The grade [param e] counts as on the grade ladder (and for June's
+## pages): its own, or 0 for a Daily Climb or a challenge route.
+static func ladder_grade_of(e: ExpeditionState) -> int:
+	if e == null or e.special != &"":
+		return 0
+	return e.grade
+
+
+## A Daily Climb on [param date] finished with [param score]: one more
+## played, and the day's best kept. Returns (and keeps in last_daily)
+## {"date", "score", "before" (the day's best before, -1 if none),
+## "best" (true when it beat it, or was the day's first)}.
+func record_daily(date: String, score: int, save_now: bool = true) -> Dictionary:
+	if date == "":
+		date = DailyClimb.today()
+	daily_played += 1
+	var before := best_daily(date)
+	var best := score > before
+	if best:
+		daily_best[date] = maxi(score, 0)
+	last_daily = {"date": date, "score": score, "before": before, "best": best}
+	if save_now:
+		save()
+	return last_daily
+
+
+## The best Daily Climb score on [param date] (-1 if none was finished).
+func best_daily(date: String) -> int:
+	return int(daily_best.get(date, -1))
+
+
+## The best Daily Climb score on any day (-1 if none was finished).
+func best_daily_ever() -> int:
+	var out := -1
+	for k in daily_best:
+		out = maxi(out, int(daily_best[k]))
+	return out
+
+
+## Ticks challenge route [param id] as summited. Returns true if it's new.
+func finish_challenge(id: StringName, save_now: bool = true) -> bool:
+	if not ChallengeRoutes.is_route(id) or challenges_done.has(String(id)):
+		return false
+	challenges_done.append(String(id))
+	if save_now:
+		save()
+	return true
 
 
 ## Remembers the setup picked for the next Start run.

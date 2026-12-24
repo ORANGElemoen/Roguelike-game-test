@@ -88,6 +88,11 @@ var _runs_started: int = 0
 var launch_beat: LaunchBeat
 ## Mags's guidebook from the pause menu (Stage 7); Progress has its own.
 var guidebook: GuidebookPanel
+## The Daily Climb and the challenge routes (Stage 9), from the main menu.
+var daily_screen: DailyScreen
+## A Daily Climb or challenge route waiting for a run slot (every slot was
+## full, so the run slots opened to pick one to replace).
+var _pending_special: StringName = &""
 
 
 func _ready() -> void:
@@ -112,6 +117,7 @@ func _ready() -> void:
 	menu.settings_requested.connect(func() -> void: open_settings(false))
 	menu.how_to_play_requested.connect(func() -> void: open_how_to(false))
 	menu.progress_requested.connect(open_progress)
+	menu.daily_requested.connect(open_daily)
 	menu.quit_requested.connect(func() -> void: get_tree().quit())
 	menu_layer.add_child(menu)
 	overlay = CanvasLayer.new()
@@ -148,6 +154,10 @@ func _ready() -> void:
 	run_setup.closed.connect(_on_menu_panel_closed)
 	run_setup.start_confirmed.connect(_on_run_setup_confirmed)
 	overlay.add_child(run_setup)
+	daily_screen = DailyScreen.new()
+	daily_screen.closed.connect(_on_menu_panel_closed)
+	daily_screen.start_requested.connect(_on_special_chosen)
+	overlay.add_child(daily_screen)
 	progress = ProgressPanel.new()
 	progress.closed.connect(_on_menu_panel_closed)
 	progress.register_requested.connect(open_register)
@@ -236,6 +246,10 @@ func _ready() -> void:
 				if b.begins_with("--stage8-prefix="):
 					s8cap.set("prefix", b.trim_prefix("--stage8-prefix="))
 			add_child(s8cap)
+		elif a.begins_with("--capture-daily="):
+			var dcap: Node = load("res://scripts/debug/daily_capture.gd").new()
+			dcap.set("out_dir", a.trim_prefix("--capture-daily="))
+			add_child(dcap)
 		elif a.begins_with("--capture-stakes="):
 			var scap: Node = load("res://scripts/debug/stakes_capture.gd").new()
 			scap.set("out_dir", a.trim_prefix("--capture-stakes="))
@@ -296,6 +310,7 @@ func refresh_menu() -> void:
 			summary = "%d saved runs · newest: %s" % [used.size(), summary]
 	menu.set_save_summary(summary)
 	menu.set_profile_summary(profile_line(SaveProfiles.active, profile))
+	menu.set_daily_summary(daily_line(profile, config), DailyScreen.daily_open(profile))
 
 
 ## "Profile 2 · Grade 3 open · 4 summits" (its own name if it has one), or
@@ -310,6 +325,19 @@ static func profile_line(n: int, p: PlayerProfile) -> String:
 	bits.append("%d summit%s" % [p.summits, "" if p.summits == 1 else "s"])
 	bits.append("%d run%s" % [p.runs_finished, "" if p.runs_finished == 1 else "s"])
 	return " · ".join(bits)
+
+
+## The Daily Climb plaque's line: today's twists and today's best, or what
+## opens it.
+static func daily_line(p: PlayerProfile, base: ExpeditionConfig) -> String:
+	if not DailyScreen.daily_open(p):
+		return DailyScreen.LOCKED_LINE
+	var today := DailyClimb.today()
+	var best := p.best_daily(today)
+	var line := "Today: %s" % DailyClimb.twist_names(today)
+	if best >= 0:
+		line += " · best %s" % UIStyle.thousands(best)
+	return line
 
 
 func _hide_menu() -> void:
@@ -369,6 +397,59 @@ func open_run_setup() -> void:
 func _on_run_setup_confirmed(grade: int, kit: StringName) -> void:
 	profile.remember_setup(grade, kit)
 	start_new_run(-1, grade, kit)
+
+
+## The Daily Climb and the challenge routes (Stage 9).
+func open_daily() -> void:
+	MenuSounds.play(&"click")
+	menu.accepting_input = false
+	daily_screen.open_for(profile, config)
+
+
+## Today's climb or a challenge route was picked: it starts in the first
+## free run slot, or, with every slot full, the run slots open so the
+## player picks one to replace (like Start run).
+func _on_special_chosen(special: StringName) -> void:
+	var slot := SaveProfiles.free_slot()
+	if slot < 0:
+		_pending_special = special
+		open_runs(true)
+		return
+	SaveProfiles.active_slot = slot
+	await start_special_run(special)
+
+
+## Starts today's Daily Climb (&"daily") or challenge route [param special]
+## in SaveProfiles.active_slot. Only ever on the player's choice. Await it.
+func start_special_run(special: StringName) -> void:
+	var date := DailyClimb.today() if SpecialRuns.is_daily(special) else ""
+	await _begin_game(null, null, -1, 0, Unlocks.STARTER_KIT, true, special, date)
+
+
+## The end screen's line for a Daily Climb or a challenge route ("" for a
+## normal run): which it was, and for a Daily Climb whether it beat the
+## day's best.
+func special_end_note(e: ExpeditionState) -> String:
+	if e == null or e.special == &"":
+		return ""
+	if SpecialRuns.is_daily(e.special):
+		var day := DailyClimb.pretty(e.daily_date)
+		var head := "Today's Daily Climb" if e.daily_date == DailyClimb.today() else "The Daily Climb for %s" % day
+		var d := profile.last_daily
+		if d.is_empty() or String(d.get("date", "")) != e.daily_date:
+			return head + "."
+		var before := int(d.get("before", -1))
+		if before < 0:
+			return "%s: your first score for %s, %s." % [head, day, UIStyle.thousands(e.score)]
+		if bool(d.get("best", false)):
+			return "%s: a new best for %s, %s (was %s)." % [head, day, UIStyle.thousands(e.score), UIStyle.thousands(before)]
+		return "%s: your best for %s stands at %s." % [head, day, UIStyle.thousands(before)]
+	var r := ChallengeRoutes.route(e.special)
+	if r.is_empty():
+		return ""
+	if e.status == ExpeditionState.Status.WON:
+		return "Challenge route: %s, summited. %s ticks it on the board." % [String(r.name), String(r.who)]
+	return "Challenge route: %s. It's on the board whenever you want another go." % String(r.name)
 
 
 ## June's register pages, from the Progress screen.
@@ -438,9 +519,12 @@ func _on_run_slot_chosen(i: int) -> void:
 			return
 		SaveProfiles.active_slot = slot
 		var guided := _slot_for_guided
+		var special := _pending_special
 		_leave_runs()
 		if guided:
 			start_guided_run()
+		elif special != &"":
+			start_special_run(special)
 		else:
 			_start_in_active_slot()
 		return
@@ -470,12 +554,14 @@ func _on_run_slot_delete(i: int) -> void:
 ## Closes the run slots to start or load a run (the menu stays waiting).
 func _leave_runs() -> void:
 	_slot_for_guided = false
+	_pending_special = &""
 	runs_screen.closed.disconnect(_on_runs_closed)
 	runs_screen.close()
 	runs_screen.closed.connect(_on_runs_closed)
 
 
 func _on_runs_closed() -> void:
+	_pending_special = &""
 	if _slot_for_guided:
 		_slot_for_guided = false
 		how_to.visible = true
@@ -646,7 +732,9 @@ func load_saved_run(slot: int = 0) -> bool:
 ## [param morning]: a new run from Start run, so the morning at the inn
 ## plays (RunOpening) as the loading screen fades, then the map camera glides
 ## from the inn to base camp.
-func _begin_game(state: ExpeditionState, p_stats: RunStats, seed: int = -1, grade: int = 0, kit: StringName = Unlocks.STARTER_KIT, morning: bool = false) -> void:
+## [param special] and [param date]: a Daily Climb or challenge route
+## (Stage 9, SpecialRuns) in place of [param grade] and [param kit].
+func _begin_game(state: ExpeditionState, p_stats: RunStats, seed: int = -1, grade: int = 0, kit: StringName = Unlocks.STARTER_KIT, morning: bool = false, special: StringName = &"", date: String = "") -> void:
 	if _starting:
 		return
 	_starting = true
@@ -655,17 +743,17 @@ func _begin_game(state: ExpeditionState, p_stats: RunStats, seed: int = -1, grad
 	coach.stop()
 	MenuSounds.play(&"click")
 	menu.accepting_input = false
-	_begin_loading(state, grade)
+	_begin_loading(state, grade, special, date)
 	var files := await loading.load_files()
 	var packed: PackedScene = files.get(EXPEDITION_SCENE)
 	if packed == null:
 		packed = load(EXPEDITION_SCENE)
 	_hide_menu()
-	await loading.run_step("Building the mountain", _make_game.bind(packed, state, p_stats, seed, grade, kit))
+	await loading.run_step("Building the mountain", _make_game.bind(packed, state, p_stats, seed, grade, kit, special, date))
 	await loading.frame_step("Drawing the mountain")
 	var panels: Array = []
 	if morning and game != null:
-		panels = _morning_panels(grade, kit)
+		panels = _morning_panels(grade, kit if special == &"" else game.expedition.kit)
 		if not panels.is_empty():
 			# Under the loading screen, so it fades straight into the inn.
 			game.map_screen.accepting_input = false
@@ -686,6 +774,10 @@ func _morning_panels(grade: int, kit: StringName) -> Array:
 	var grade_line := ""
 	if grade > 0:
 		grade_line = "%s: %s" % [DifficultyGrades.label(grade), DifficultyGrades.rule_text(grade, config)]
+	# A Daily Climb or a challenge route: its rules where a grade's go.
+	var special_line := _special_morning_line(e)
+	if special_line != "":
+		grade_line = special_line
 	var panels := RunOpening.panels(profile, grade, kit, GameSettings.run_opening, where, grade_line)
 	# The walk out of the inn shows the mountain this run climbs.
 	for p: Dictionary in panels:
@@ -696,6 +788,17 @@ func _morning_panels(grade: int, kit: StringName) -> Array:
 	else:
 		profile.start_run(String(panels[0].get("line_id", "")), bool(panels[0].get("once", false)))
 	return panels
+
+
+## The rules of a Daily Climb or challenge route, for the morning ("" for
+## a normal run).
+func _special_morning_line(e: ExpeditionState) -> String:
+	if e == null or e.special == &"":
+		return ""
+	if SpecialRuns.is_daily(e.special):
+		return "Today's Daily Climb. " + " ".join(DailyClimb.rules_text(config, e.daily_date))
+	var r := ChallengeRoutes.route(e.special)
+	return "Challenge route, %s: %s" % [String(r.name), ChallengeRoutes.rule_text(r)] if not r.is_empty() else ""
 
 
 ## After the morning: the camera glides from the inn to base camp, then the
@@ -715,7 +818,7 @@ func _after_morning(panels: Array) -> void:
 
 ## The loading screen for a run: a loading picture (or the key art), where
 ## the run starts, and a line of story or a tip.
-func _begin_loading(state: ExpeditionState, grade: int) -> void:
+func _begin_loading(state: ExpeditionState, grade: int, special: StringName = &"", date: String = "") -> void:
 	# The loading pictures and the key art take turns.
 	var pictures := ScreenArt.loading_pictures()
 	var key := ScreenArt.key_art()
@@ -730,6 +833,12 @@ func _begin_loading(state: ExpeditionState, grade: int) -> void:
 		var act := state.current_act()
 		if state.current() != null and act < config.acts.size():
 			title = "%s · %s" % [state.act_label(act), config.acts[act].display_name]
+	elif SpecialRuns.is_daily(special):
+		kicker = "SETTING OUT  ·  DAILY CLIMB"
+		title = "%s · %s" % [DailyClimb.pretty(date), DailyClimb.twist_names(date)]
+	elif ChallengeRoutes.is_route(special):
+		kicker = "SETTING OUT  ·  CHALLENGE ROUTE"
+		title = String(ChallengeRoutes.route(special).name)
 	elif grade > 0:
 		kicker = "SETTING OUT  ·  GRADE %d" % grade
 	loading.begin(&"run", kicker, title, LoadingScreen.next_line(), picture, [EXPEDITION_SCENE], 2)
@@ -737,7 +846,7 @@ func _begin_loading(state: ExpeditionState, grade: int) -> void:
 	loading.backdrop = ScreenArt.act_backdrop(state.current_act() if state != null else 0)
 
 
-func _make_game(packed: PackedScene, state: ExpeditionState, p_stats: RunStats, seed: int, grade: int, kit: StringName) -> void:
+func _make_game(packed: PackedScene, state: ExpeditionState, p_stats: RunStats, seed: int, grade: int, kit: StringName, special: StringName = &"", date: String = "") -> void:
 	game = packed.instantiate()
 	game.menu_mode = true
 	game.loading = loading
@@ -745,7 +854,10 @@ func _make_game(packed: PackedScene, state: ExpeditionState, p_stats: RunStats, 
 	# N on the map starts the next mountain with the same grade and kit.
 	game.run_grade = state.grade if state != null else grade
 	game.run_kit = state.kit if state != null else kit
-	game.card_pool = Unlocks.filter_pool(CardPool.load_all(), profile)
+	# A Daily Climb or challenge route: N on the map climbs it again.
+	game.run_special = state.special if state != null else special
+	game.run_daily_date = state.daily_date if state != null else date
+	game.card_pool = SpecialRuns.card_pool(CardPool.load_all(), profile, game.run_special)
 	stats = p_stats
 	_loading = state != null
 	game.expedition_started.connect(_on_expedition_started)
@@ -789,15 +901,17 @@ func _on_expedition_ended(e: ExpeditionState) -> void:
 	var run_stats := stats if stats != null else RunStats.begin(e)
 	if e.status == ExpeditionState.Status.WON:
 		var first := profile.pages_read.is_empty()
-		var new_page := profile.read_page(e.grade)
+		# A Daily Climb or challenge route counts as Grade 0 for June's pages.
+		var page_grade := PlayerProfile.ladder_grade_of(e)
+		var new_page := profile.read_page(page_grade)
 		if new_page:
 			profile.mark_last_run_new_page()
-		await story.play(LoreText.summit_panels(e.grade, new_page, first))
+		await story.play(LoreText.summit_panels(page_grade, new_page, first))
 	else:
 		await story.play([LoreText.SENT_DOWN])
 	if game == null or game.expedition != e:
 		return
-	end_screen.show_run(e, run_stats, unlocked, profile.last_chalk_before, profile.lifetime_score)
+	end_screen.show_run(e, run_stats, unlocked, profile.last_chalk_before, profile.lifetime_score, special_end_note(e))
 
 
 ## Writes the run (on every stop on the map).
@@ -819,7 +933,13 @@ func back_to_menu() -> void:
 ## to pick (Esc there goes back to the menu), otherwise a new run at once.
 ## Only ever on the player's press.
 func climb_again() -> void:
+	# After a Daily Climb or challenge route: the same climb again (today's
+	# Daily Climb if the day has turned), still only on the player's press.
+	var special: StringName = game.expedition.special if game != null and game.expedition != null else &""
 	back_to_menu()
+	if special != &"":
+		await _on_special_chosen(special)
+		return
 	await _on_start()
 
 
@@ -897,7 +1017,9 @@ func open_pause() -> void:
 	var e := game.expedition
 	var cur := e.current()
 	var where := "Base camp" if cur == null else "%s · %s" % [e.act_label(cur.act), e.section_label(cur)]
-	if e.grade > 0:
+	if e.special != &"":
+		where = "%s · %s" % [SpecialRuns.label(e), where]
+	elif e.grade > 0:
 		where = "Grade %d · %s" % [e.grade, where]
 	var info := "%s · Grip %d · Stamina %d · Supplies %d · Score %s" % [where, e.grip, e.stamina, e.deck.supplies, UIStyle.thousands(e.score)]
 	pause_menu.set_context(info, _quit_note(), at_map_stop())

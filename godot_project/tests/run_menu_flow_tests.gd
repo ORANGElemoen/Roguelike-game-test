@@ -56,6 +56,8 @@ func _run() -> void:
 		"the_guidebook_opens_from_progress_and_the_pause_menu",
 		"each_kit_picks_its_own_grade_in_run_setup",
 		"kit_ladders_open_from_progress",
+		"the_daily_climb_starts_from_the_menu_and_keeps_the_best",
+		"a_challenge_route_opens_after_a_summit_and_starts",
 	]:
 		_total += 1
 		_scenario = name
@@ -740,6 +742,133 @@ func climb_again_goes_straight_to_the_next_run() -> void:
 	shell.run_setup.handle_key(KEY_ESCAPE)
 	await _frames(3)
 	_check(not shell.run_setup.is_open() and shell.menu_layer.visible and shell.menu.accepting_input, "Esc there goes back to the main menu")
+
+
+## Stage 9: the Daily Climb, from its plaque on the main menu. Shut on a
+## new profile; after a run, Enter on it shows today's twists, and Enter
+## again climbs today's mountain (nothing starts by itself). A fall records
+## the day's best and the end screen says so; Climb again climbs today's
+## mountain again.
+func the_daily_climb_starts_from_the_menu_and_keeps_the_best() -> void:
+	var menu := shell.menu
+	_check(menu.daily_button.disabled, "Daily Climb is shut on a new profile")
+	_check(menu.daily_button.subtitle == DailyScreen.LOCKED_LINE, "and says what opens it")
+	shell.profile.runs_finished = 1
+	shell.refresh_menu()
+	_check(not menu.daily_button.disabled, "after a run it's open")
+	_check(menu.daily_button.subtitle.contains(DailyClimb.twist_names(DailyClimb.today())), "and names today's twists: %s" % menu.daily_button.subtitle)
+	menu._set_focus(menu.buttons.find(menu.daily_button))
+	menu.handle_key(KEY_ENTER)
+	await _frames(3)
+	var ds := shell.daily_screen
+	_check(ds.is_open() and shell.game == null, "Enter opens the Daily Climb, no run yet")
+	_check(ds.date() == DailyClimb.today() and ds.focus_index() == 0, "on today's climb")
+	await _frames(60)
+	_check(ds.is_open() and shell.game == null, "nothing starts by itself")
+	ds.handle_key(KEY_ESCAPE)
+	await _frames(2)
+	_check(not ds.is_open() and menu.accepting_input, "Esc goes back to the menu")
+	menu.handle_key(KEY_ENTER)
+	await _frames(2)
+	ds.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(shell.game != null, "Enter climbs today's mountain")
+	if shell.game == null:
+		return
+	var e := shell.game.expedition
+	var today := DailyClimb.today()
+	_check(e.special == SpecialRuns.DAILY and e.daily_date == today, "it's today's Daily Climb")
+	_check(e.seed == DailyClimb.seed_for(today), "on today's mountain")
+	_check(e.kit == DailyClimb.kit_for(today) and e.grade == 0, "with today's kit at Grade 0")
+	var data := RunSave.load_run(shell.config)
+	_check(not data.is_empty() and data.expedition.special == SpecialRuns.DAILY, "the save knows it's the Daily Climb")
+	e.fingertips_used = true
+	e.grip = 1
+	e.stamina = 1
+	await _enter_first_climb()
+	await _play_until(func() -> bool: return shell.end_screen.is_open())
+	var es := shell.end_screen
+	_check(es.is_open(), "the fall ends it")
+	_check(shell.profile.best_daily(today) == e.score, "today's best is kept (%d, %d)" % [shell.profile.best_daily(today), e.score])
+	_check(shell.profile.daily_played == 1, "one Daily Climb played")
+	_check(es.special_note.begins_with("Today's Daily Climb") and es.special_note.contains("first score"), "the end screen says it was today's Daily Climb: %s" % es.special_note)
+	_check(es.again_button.subtitle.contains("today's climb"), "Climb again climbs it again")
+	es.handle_key(KEY_N)
+	await _frames(3)
+	_check(shell.game != null and shell.game.expedition != e, "N starts it again")
+	if shell.game == null:
+		return
+	var e2 := shell.game.expedition
+	_check(e2.special == SpecialRuns.DAILY and e2.seed == e.seed, "on the same mountain")
+	e2.fingertips_used = true
+	e2.grip = 1
+	e2.stamina = 1
+	e2.score = maxi(e.score - 1, 0)
+	await _enter_first_climb()
+	await _play_until(func() -> bool: return shell.end_screen.is_open())
+	_check(shell.profile.daily_played == 2, "two played")
+	_check(shell.profile.best_daily(today) >= e.score, "the best stands or rises")
+	_check(es.special_note.contains("Daily Climb"), "the end screen says so again: %s" % es.special_note)
+	es.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(shell.menu_layer.visible and shell.menu.daily_button.subtitle.contains("best"), "the plaque shows today's best: %s" % shell.menu.daily_button.subtitle)
+
+
+## Stage 9: the challenge routes open with the first summit; the first one
+## starts from the Daily Climb screen with its own kit and mountain; the
+## locked ones won't start.
+func a_challenge_route_opens_after_a_summit_and_starts() -> void:
+	shell.profile.runs_finished = 1
+	shell.refresh_menu()
+	shell.open_daily()
+	await _frames(3)
+	var ds := shell.daily_screen
+	ds.handle_key(KEY_DOWN)
+	_check(ds.focused_route().get("id", &"") == ChallengeRoutes.ROUTES[0].id, "↓ picks the first route")
+	_check(ds.route_button.disabled, "it's shut before a summit")
+	ds.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(ds.is_open() and shell.game == null, "a shut route doesn't start")
+	ds.handle_key(KEY_ESCAPE)
+	await _frames(2)
+	shell.profile.summits = 1
+	shell.open_daily()
+	await _frames(3)
+	ds.handle_key(KEY_DOWN)
+	ds.handle_key(KEY_DOWN)
+	_check(ds.route_button.disabled, "the second route waits for the first")
+	ds.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(shell.game == null, "and won't start")
+	ds.handle_key(KEY_UP)
+	_check(not ds.route_button.disabled, "the first is open after a summit")
+	ds.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(shell.game != null and not ds.is_open(), "Enter climbs it")
+	if shell.game == null:
+		return
+	var e := shell.game.expedition
+	var r: Dictionary = ChallengeRoutes.ROUTES[0]
+	_check(e.special == StringName(r.id), "it's the route")
+	_check(e.seed == int(r.seed) and e.kit == StringName(r.kit), "on its mountain with its kit")
+	_check(RunSave.describe(e).begins_with("Challenge"), "Load save would say so: %s" % RunSave.describe(e))
+	# Every slot full: the run slots open to pick one to replace.
+	RunSave.save(e, shell.stats)
+	shell.back_to_menu()
+	await _frames(2)
+	for slot in range(1, SaveProfiles.RUN_SLOTS + 1):
+		SaveProfiles.active_slot = slot
+		RunSave.save(e, RunStats.begin(e))
+	shell.refresh_menu()
+	shell.open_daily()
+	await _frames(3)
+	ds.handle_key(KEY_DOWN)
+	ds.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(shell.runs_screen.is_open() and shell.runs_screen.replacing, "with every slot full it asks which run to replace")
+	shell.runs_screen.handle_key(KEY_ESCAPE)
+	await _frames(3)
+	_check(shell.game == null and shell.menu.accepting_input, "Esc there keeps every run and starts nothing")
 
 
 ## Stage 7: Mags's guidebook opens from Progress (G) and from the pause
