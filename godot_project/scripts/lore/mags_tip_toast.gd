@@ -183,12 +183,24 @@ func show_tip(id: StringName) -> void:
 	_text.text = MagsTips.caption(id)
 	_text.add_theme_font_size_override("font_size", roundi(BASE_TEXT * s))
 	_time = 0.0
-	_hold = HOLD_BASE + HOLD_PER_CHAR * MagsTips.line(id).length()
+	_hold = maxf(HOLD_BASE + HOLD_PER_CHAR * MagsTips.line(id).length(), voice_seconds(id) + 1.0)
 	modulate.a = 0.0
 	visible = true
 	_layout()
 	shown.emit(id)
 	spoke.emit(MagsTips.voice_id(id))
+
+
+## How long Mags's recorded line for [param id] plays (0 when it won't be
+## heard), so the note stays up until she has finished speaking.
+static func voice_seconds(id: StringName) -> float:
+	if GameSettings.voices == 0:
+		return 0.0
+	var path := VoiceDirector._file(MagsTips.voice_id(id))
+	if path == "":
+		return 0.0
+	var stream := VoiceDirector._load_any(path)
+	return stream.get_length() if stream != null else 0.0
 
 
 func close() -> void:
