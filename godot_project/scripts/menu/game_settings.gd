@@ -49,6 +49,11 @@ static var text_size: int = 0
 static var screen_shake: bool = true
 ## Softer flashes and glows (card flashes, combo flashes).
 static var reduce_flashes: bool = false
+## Colour-blind help (v0.2): shapes beside outcome words (PERFECT, SLIP,
+## FALL...) and patterns on the Grip and Stamina bars (ColourMarks).
+static var colour_blind: bool = false
+## The frame-rate counter in the top right corner (FpsCounter; F3 toggles it).
+static var show_fps: bool = false
 ## Spoken lines (VoiceDirector): 0 off, 1 recorded only, 2 recorded plus
 ## the computer's own voice for lines not recorded yet.
 static var voices: int = 2
@@ -90,6 +95,8 @@ static func load_settings() -> void:
 	text_size = clampi(int(cfg.get_value("ui", "text_size", text_size)), 0, TEXT_SCALES.size() - 1)
 	screen_shake = bool(cfg.get_value("ui", "screen_shake", screen_shake))
 	reduce_flashes = bool(cfg.get_value("ui", "reduce_flashes", reduce_flashes))
+	colour_blind = bool(cfg.get_value("ui", "colour_blind", colour_blind))
+	show_fps = bool(cfg.get_value("ui", "show_fps", show_fps))
 	voices = clampi(int(cfg.get_value("audio", "voices", voices)), 0, VOICES_NAMES.size() - 1)
 	run_opening = clampi(int(cfg.get_value("ui", "run_opening", run_opening)), 0, RunOpening.MODE_NAMES.size() - 1)
 	jeff_voice = bool(cfg.get_value("audio", "jeff_voice", jeff_voice))
@@ -118,6 +125,8 @@ static func save_settings() -> void:
 	cfg.set_value("ui", "text_size", text_size)
 	cfg.set_value("ui", "screen_shake", screen_shake)
 	cfg.set_value("ui", "reduce_flashes", reduce_flashes)
+	cfg.set_value("ui", "colour_blind", colour_blind)
+	cfg.set_value("ui", "show_fps", show_fps)
 	cfg.set_value("audio", "voices", voices)
 	cfg.set_value("ui", "run_opening", run_opening)
 	cfg.set_value("audio", "jeff_voice", jeff_voice)
@@ -140,6 +149,8 @@ static func reset_to_defaults() -> void:
 	text_size = 0
 	screen_shake = true
 	reduce_flashes = false
+	colour_blind = false
+	show_fps = false
 	voices = 2
 	run_opening = 0
 	jeff_voice = true
@@ -207,6 +218,20 @@ static func set_voices(mode: int) -> void:
 
 static func set_reduce_flashes(on: bool) -> void:
 	reduce_flashes = on
+	apply()
+
+
+static func set_colour_blind(on: bool) -> void:
+	colour_blind = on
+	apply()
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree:
+		# Bars and panels already on screen redraw with or without patterns.
+		tree.call_group(&"colour_listeners", &"queue_redraw")
+
+
+static func set_show_fps(on: bool) -> void:
+	show_fps = on
 	apply()
 
 

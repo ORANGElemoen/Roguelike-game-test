@@ -4,11 +4,12 @@ extends MenuPanel
 ##
 ## Left, Sound: Master, Music, Sound effects, Ambience and Voices volume.
 ## Left, Comfort: Text size (hints, tooltips and story text grow), Screen
-## shake on or off, Reduce flashes, Card tooltips.
+## shake on or off, Reduce flashes, Colour-blind help (ColourMarks), Card
+## tooltips.
 ## Right, Picture: Brightness with its test picture, Graphics (Low, Medium,
 ## High, see GraphicsQuality), Display (Windowed, Borderless, Fullscreen;
-## F11 also toggles fullscreen) and Resolution (the window size, greyed
-## while the game fills the screen).
+## F11 also toggles fullscreen), Resolution (the window size, greyed
+## while the game fills the screen) and Frame rate (the counter; F3 too).
 ## Named choices are ◀ ▶ pickers; volumes and brightness are sliders.
 ## Changes apply at once and save when the panel closes.
 ##
@@ -28,7 +29,9 @@ var voice_mode: SettingSlider
 var text_size: SettingSlider
 var shake: SettingSlider
 var flashes: SettingSlider
+var colour_blind: SettingSlider
 var tips: SettingSlider
+var fps: SettingSlider
 var brightness: SettingSlider
 var graphics: SettingSlider
 var display: SettingSlider
@@ -42,7 +45,8 @@ var _rows: Array = []
 var _focus: int = 0
 
 const COL_W := 500.0
-const ROW_STEP := 46.0
+const ROW_STEP := 42.0
+const ROW_H := 40.0
 
 
 func _build() -> void:
@@ -76,6 +80,8 @@ func _build() -> void:
 	shake.value_changed.connect(func(v: float) -> void: GameSettings.set_screen_shake(roundi(v) == 1))
 	flashes = _picker("Reduce flashes", 2, func(v: float) -> String: return "On" if roundi(v) == 1 else "Off")
 	flashes.value_changed.connect(func(v: float) -> void: GameSettings.set_reduce_flashes(roundi(v) == 1))
+	colour_blind = _picker("Colour-blind help", 2, func(v: float) -> String: return "On" if roundi(v) == 1 else "Off")
+	colour_blind.value_changed.connect(func(v: float) -> void: GameSettings.set_colour_blind(roundi(v) == 1))
 	tips = _picker("Card tooltips", 2, func(v: float) -> String: return "On" if roundi(v) == 1 else "Off")
 	tips.value_changed.connect(func(v: float) -> void: GameSettings.set_card_tips(roundi(v) == 1))
 	run_opening = _picker("Run opening", RunOpening.MODE_NAMES.size(), func(v: float) -> String: return RunOpening.MODE_NAMES[clampi(roundi(v), 0, RunOpening.MODE_NAMES.size() - 1)])
@@ -95,9 +101,11 @@ func _build() -> void:
 	resolution.value_changed.connect(func(v: float) -> void:
 		var list := GameSettings.resolutions()
 		GameSettings.set_resolution(list[clampi(roundi(v), 0, list.size() - 1)]))
+	fps = _picker("Frame rate (F3)", 2, func(v: float) -> String: return "On" if roundi(v) == 1 else "Off")
+	fps.value_changed.connect(func(v: float) -> void: GameSettings.set_show_fps(roundi(v) == 1))
 	test = BrightnessTest.new()
 	body.add_child(test)
-	_hint = UIStyle.label(body, "Brightness test: raise or lower it until the middle mountain is just visible and the left one is hidden.", 14, UIStyle.CREAM_DIM, UIStyle.body_bold(), 0, COL_W)
+	_hint = UIStyle.label(body, "Raise or lower it until the middle mountain just shows and the left one is hidden.", 14, UIStyle.CREAM_DIM, UIStyle.body_bold(), 0, COL_W)
 	reset_button = MenuPlaque.new()
 	reset_button.text = "DEFAULTS"
 	reset_button.pressed.connect(_reset)
@@ -107,7 +115,7 @@ func _build() -> void:
 	back_button.primary = true
 	back_button.pressed.connect(close)
 	body.add_child(back_button)
-	_rows = [master, music, sfx, ambience, voices, voice_mode, text_size, shake, flashes, tips, brightness, graphics, display, resolution, run_opening, jeff_voice, jeff_bubbles, reset_button, back_button]
+	_rows = [master, music, sfx, ambience, voices, voice_mode, text_size, shake, flashes, colour_blind, tips, brightness, graphics, display, resolution, fps, run_opening, jeff_voice, jeff_bubbles, reset_button, back_button]
 	for i in _rows.size():
 		var idx := i
 		_rows[i].hovered.connect(func() -> void: _set_focus(idx))
@@ -148,7 +156,7 @@ func _layout_body() -> void:
 	y += 6.0
 	_headings[1].position = Vector2(lx, y)
 	y += 24.0
-	for s in [text_size, shake, flashes, tips]:
+	for s in [text_size, shake, flashes, colour_blind, tips]:
 		_place(s, lx, y)
 		y += ROW_STEP
 	y = top
@@ -157,11 +165,11 @@ func _layout_body() -> void:
 	_place(brightness, rx, y)
 	y += ROW_STEP + 4.0
 	test.position = Vector2(rx, y)
-	test.size = Vector2(COL_W, 70)
-	_hint.position = Vector2(rx, y + 76)
-	_hint.size = Vector2(COL_W, 40)
-	y += 124.0
-	for s in [graphics, display, resolution]:
+	test.size = Vector2(COL_W, 52)
+	_hint.position = Vector2(rx, y + 56)
+	_hint.size = Vector2(COL_W, 20)
+	y += 86.0
+	for s in [graphics, display, resolution, fps]:
 		_place(s, rx, y)
 		y += ROW_STEP
 	y += 6.0
@@ -172,16 +180,16 @@ func _layout_body() -> void:
 	_place(jeff_voice, rx, y)
 	y += ROW_STEP
 	_place(jeff_bubbles, rx, y)
-	var by := panel_size.y - 74.0
-	reset_button.size = Vector2(220, 50)
-	back_button.size = Vector2(220, 50)
+	var by := panel_size.y - 62.0
+	reset_button.size = Vector2(220, 46)
+	back_button.size = Vector2(220, 46)
 	reset_button.position = Vector2(panel_size.x * 0.5 - 230, by)
 	back_button.position = Vector2(panel_size.x * 0.5 + 10, by)
 
 
 func _place(s: SettingSlider, x: float, y: float) -> void:
 	s.position = Vector2(x, y)
-	s.size = Vector2(COL_W, 44)
+	s.size = Vector2(COL_W, ROW_H)
 
 
 func open() -> void:
@@ -216,6 +224,8 @@ func _read_values() -> void:
 	text_size.value = GameSettings.text_size
 	shake.value = 1.0 if GameSettings.screen_shake else 0.0
 	flashes.value = 1.0 if GameSettings.reduce_flashes else 0.0
+	colour_blind.value = 1.0 if GameSettings.colour_blind else 0.0
+	fps.value = 1.0 if GameSettings.show_fps else 0.0
 	tips.value = 1.0 if GameSettings.card_tips else 0.0
 	brightness.value = GameSettings.brightness
 	graphics.value = GameSettings.graphics

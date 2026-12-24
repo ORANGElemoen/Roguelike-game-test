@@ -59,7 +59,7 @@ func _short_rows(f: EncounterForecast) -> Array:
 		return out
 	var nm := f.next_move
 	var after := f.after_next()
-	out.append([OutcomePreview.outcome_icon(nm), nm.beat.display_name, OutcomePreview.outcome_word(nm), OutcomePreview.outcome_color(nm)])
+	out.append([OutcomePreview.outcome_icon(nm), nm.beat.display_name, OutcomePreview.outcome_word(nm), OutcomePreview.outcome_color(nm), OutcomePreview.outcome_mark(nm)])
 	out.append(OutcomePreview.delta_row(HudIcon.Kind.GRIP, "Grip", int(f.now.grip), int(after.grip)))
 	out.append(OutcomePreview.combo_row(float(f.now.multiplier), float(after.multiplier)))
 	out.append([HudIcon.Kind.SCORE, "Points", "+%d" % nm.points_awarded, UIStyle.GOOD if nm.points_awarded > 0 else UIStyle.CREAM_DIM])
