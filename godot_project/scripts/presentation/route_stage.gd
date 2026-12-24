@@ -75,6 +75,10 @@ static func build(scene: Node3D, route: RouteDefinition, act: ActDefinition) -> 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(route.id))
 	var curve := Curve3D.new()
+	# The climber's PathFollow3D doesn't rotate (ROTATION_NONE), so the
+	# curve needs no up vectors; baking them could fail on a sharp kink
+	# ("axis must be normalized", seed 20 in the perf sweep).
+	curve.up_vector_enabled = false
 	var p := Vector3(-1.6, 0.0, 1.3)
 	curve.add_point(p)
 	var side := 1.0 if rng.randf() < 0.5 else -1.0
@@ -637,6 +641,7 @@ static func settle_on_ground(scene: Node3D) -> void:
 	if path == null or path.curve == null or path.curve.point_count < 3 or terrain == null or not path.is_inside_tree():
 		return
 	var curve := path.curve
+	curve.up_vector_enabled = false  # see build(): the climber doesn't rotate with the path
 	var first := curve.get_point_position(0)
 	var y0 := ground_y(terrain, path, first, 1.2)
 	if not is_nan(y0):
