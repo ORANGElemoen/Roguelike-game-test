@@ -259,7 +259,8 @@ static func take_random_reward(e: ExpeditionState, node: MapNode, result: Encoun
 	return "Supplies"
 
 
-## At a trader: a hot meal when low, then the first card it can pay for.
+## At a trader: a hot meal when low, then the first card it can pay for,
+## then a sharpened card when 60 Supplies are left (TraderStock.SHARPEN_PRICE).
 static func shop(e: ExpeditionState, stock: TraderStock) -> String:
 	var bought: PackedStringArray = []
 	if (e.grip < 60 or e.stamina < 40) and stock.buy_meal(e) == "":
@@ -274,7 +275,31 @@ static func shop(e: ExpeditionState, stock: TraderStock) -> String:
 		if stock.buy_card(e.deck, i, true) == "":
 			bought.append(stock.cards[i].display_name)
 			break
+	# Supplies to spare: have Prue sharpen the best card in the loadout.
+	var sharp := best_to_sharpen(e, stock)
+	if sharp != null and stock.sharpen_card(e, sharp) == "":
+		bought.append("sharpened %s" % sharp.display_name)
 	return ", ".join(bought) if not bought.is_empty() else "nothing"
+
+
+## The loadout card most worth sharpening (rarest, the passive row before
+## the climbing deck), or null when Prue can't sharpen one now.
+static func best_to_sharpen(e: ExpeditionState, stock: TraderStock) -> CardDefinition:
+	if stock.why_not_sharpen(e) != "":
+		return null
+	var best: CardDefinition = null
+	var best_rank := -1
+	var loadout: Array[CardDefinition] = []
+	loadout.append_array(e.deck.build)
+	loadout.append_array(e.deck.actives)
+	for c in loadout:
+		if stock.why_not_sharpen_card(e, c) != "":
+			continue
+		var rank := c.rarity * 10 + (2 if not c.is_active() else 0)
+		if rank > best_rank:
+			best = c
+			best_rank = rank
+	return best
 
 
 ## At a map event: the choice worth most right now (a gamble counts both

@@ -16,6 +16,9 @@ extends RefCounted
 ##   one card off you per visit, for 50 Supplies, +25 for each card already
 ##   removed this run. A thinner deck draws its best cards more often. The
 ##   climbing deck keeps at least a full hand (PlayerDeck.HAND_SIZE).
+## - Sharpen a card (v0.2, 24 Dec 2026): Prue upgrades one card you own to
+##   its "+" version (CardUpgrades), for 60 Supplies, once per visit. A
+##   place to spend the Supplies that playtests ended runs with.
 
 const CARD_PRICES := [50, 75, 110]
 const PER_KIND := 2
@@ -25,6 +28,7 @@ const MEAL_GRIP := 25
 const MEAL_STAMINA := 40
 const REMOVE_PRICE := 50
 const REMOVE_STEP := 25
+const SHARPEN_PRICE := 60
 
 var cards: Array[CardDefinition] = []
 var sold: Array[bool] = []
@@ -34,6 +38,8 @@ var sale_percent: int = 0
 var meal_eaten: bool = false
 ## Prue took a card off you at this stall (one per visit).
 var card_removed: bool = false
+## Prue sharpened a card at this stall (one per visit).
+var card_sharpened: bool = false
 
 
 static func make(deck: PlayerDeck, pool: CardPool, seed: int) -> TraderStock:
@@ -149,6 +155,40 @@ func remove_card(e: ExpeditionState, card: CardDefinition) -> String:
 	e.deck.remove_card(card)
 	e.cards_removed += 1
 	card_removed = true
+	e.changed.emit()
+	return ""
+
+
+## Why Prue can't sharpen a card now (before picking one), or "".
+func why_not_sharpen(e: ExpeditionState) -> String:
+	if card_sharpened:
+		return "Prue sharpens one card a visit."
+	if e.deck.supplies < SHARPEN_PRICE:
+		return "Needs %d Supplies (you have %d)." % [SHARPEN_PRICE, e.deck.supplies]
+	return ""
+
+
+## Why [param card] can't be sharpened, or "".
+func why_not_sharpen_card(e: ExpeditionState, card: CardDefinition) -> String:
+	if card == null or not e.deck.owns(card):
+		return "That card isn't in your pack."
+	if card.is_plus:
+		return "%s is already sharpened." % card.display_name
+	if card.category == CardDefinition.Category.RELIC:
+		return "Relics can't be sharpened."
+	return why_not_sharpen(e)
+
+
+## Upgrades [param card] to its "+" version where it sits, for
+## SHARPEN_PRICE. Returns "" or why not.
+func sharpen_card(e: ExpeditionState, card: CardDefinition) -> String:
+	var why := why_not_sharpen_card(e, card)
+	if why != "":
+		return why
+	if e.deck.upgrade_card(card) == null:
+		return "Prue can't sharpen that one."
+	e.deck.add_supplies(-SHARPEN_PRICE)
+	card_sharpened = true
 	e.changed.emit()
 	return ""
 

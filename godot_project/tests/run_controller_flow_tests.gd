@@ -342,6 +342,12 @@ func arrows_then_enter_buy_at_the_trader() -> void:
 	_check(ts.stock.sold[2], "A buys what the D-pad is on")
 	_check(e.deck.supplies < before, "it was paid for")
 	_check(ts.is_open(), "and the stall stays open")
+	# LT opens Sharpen a card; B backs out of it.
+	await _trigger(JOY_AXIS_TRIGGER_LEFT)
+	_check(ts.pack_open() and ts.pack_picker().mode == PackPicker.Mode.SHARPEN, "LT opens Sharpen a card")
+	await _pad(JOY_BUTTON_B)
+	_check(not ts.pack_open() and ts.is_open(), "B goes back to the stall")
+	_check(ts._selected < 0, "nothing picked after the purchase")
 	await _pad(JOY_BUTTON_A)
 	await _until(func() -> bool: return not ts.is_open(), 300)
 	_check(not ts.is_open(), "A with nothing picked leaves")

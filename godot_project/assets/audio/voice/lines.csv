@@ -76,6 +76,8 @@ prue_buy_03,prue,voice/prue/prue_buy_03.ogg,"At her stall (buy)","Sold. Keep it 
 prue_buy_04,prue,voice/prue/prue_buy_04.ogg,"At her stall (buy)","That'll see you up the next pitch."
 prue_meal_01,prue,voice/prue/prue_meal_01.ogg,"At her stall (meal)","Stew's hot, spoon's clean. Mostly."
 prue_meal_02,prue,voice/prue/prue_meal_02.ogg,"At her stall (meal)","Eat it all. The mountain won't wait, but it'll pause for stew."
+prue_sharpen_01,prue,voice/prue/prue_sharpen_01.ogg,"At her stall (sharpen)","There. Filed it the way my mum filed June's crampons."
+prue_sharpen_02,prue,voice/prue/prue_sharpen_02.ogg,"At her stall (sharpen)","Sharper than it was. Don't cut yourself, I don't do plasters."
 prue_broke_01,prue,voice/prue/prue_broke_01.ogg,"At her stall (broke)","Bit short there, love. Come back with more tins."
 prue_broke_02,prue,voice/prue/prue_broke_02.ogg,"At her stall (broke)","Not enough Supplies. I'm a trader, not a charity. Mostly."
 prue_broke_03,prue,voice/prue/prue_broke_03.ogg,"At her stall (broke)","Biscuit says no credit, and I never argue with a mule."

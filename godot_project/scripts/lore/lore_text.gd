@@ -48,6 +48,10 @@ const PRUE_LINES := {
 		"Stew's hot, spoon's clean. Mostly.",
 		"Eat it all. The mountain won't wait, but it'll pause for stew.",
 	],
+	&"sharpen": [
+		"There. Filed it the way my mum filed June's crampons.",
+		"Sharper than it was. Don't cut yourself, I don't do plasters.",
+	],
 	&"broke": [
 		"Bit short there, love. Come back with more tins.",
 		"Not enough Supplies. I'm a trader, not a charity. Mostly.",

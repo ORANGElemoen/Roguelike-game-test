@@ -271,9 +271,24 @@ func _show_weather() -> void:
 		rows.append([HudIcon.Kind.REST, "Resting ledges", "%s Stamina" % UIStyle.signed(w.rest_stamina_add), UIStyle.COOL])
 	if rows.is_empty():
 		rows.append([HudIcon.Kind.FLAG, "No change to the climbs", "", UIStyle.CREAM])
+	rows.append_array(crux_rows(act))
 	weather_panel.rows = rows
 	weather_panel.footer = ""
 	weather_panel.refresh()
+
+
+## The act's major challenge for the act panel, from the act's first stop,
+## so you can build toward it: a heading with its name, then each special
+## rule in a few words ("One Way Up  ·  No safer route").
+static func crux_rows(act: ActDefinition) -> Array:
+	var rows: Array = []
+	if act == null or act.crux_name == "":
+		return rows
+	rows.append([-2, "AT THE TOP: %s" % act.crux_name.to_upper(), "", UIStyle.GOLD])
+	for rule in act.crux_rules:
+		if rule != null:
+			rows.append([HudIcon.Kind.FLAG, rule.display_name, rule.short_text, UIStyle.GOLD])
+	return rows
 
 
 ## Shows the hovered route point, else the selected one, else a prompt.
@@ -512,6 +527,7 @@ func _trader_panel(n: MapNode) -> void:
 		[HudIcon.Kind.SCORE, "Common, uncommon, rare", "%d / %d / %d" % TraderStock.CARD_PRICES, UIStyle.GOLD],
 		[HudIcon.Kind.SCORE, "One card on sale", "-%d to -%d%%" % [TraderStock.SALE_DISCOUNTS[0], TraderStock.SALE_DISCOUNTS[2]], UIStyle.BAD.lightened(0.3)],
 		[HudIcon.Kind.GRIP, "Hot meal: Grip and Stamina", "%d Supplies" % TraderStock.MEAL_PRICE, UIStyle.GRIP],
+		[HudIcon.Kind.SCORE, "Sharpen a card to its +", "%d Supplies" % TraderStock.SHARPEN_PRICE, UIStyle.GOLD],
 		[HudIcon.Kind.SCORE, "Your Supplies", "%d" % expedition.deck.supplies, UIStyle.GOLD],
 	]
 

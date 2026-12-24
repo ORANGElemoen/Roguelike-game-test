@@ -232,6 +232,7 @@ From Orange's ask for money to spend "at a shop, a local vendor or a travelling 
 | Sale | One card per trader is on sale at 30, 40 or 50% off (rounded to 5), with a SALE ribbon and the old price shown. |
 | Buying | Click or press a number to pick, click or press again (or Buy) to buy, Next or Enter to leave. A bought card goes into your build, hand or bench like a reward. |
 | Lighten your pack | (24 Dec 2026, Stage 3 of the builds plan) R, the controller's X or the plaque opens every card you own; Prue takes one off you per visit for 50 Supplies, 25 more for each card already removed this run. The climbing deck keeps at least a full hand (6). |
+| Sharpen a card | (24 Dec 2026, v0.2) S, the controller's LT or the plaque opens the same picker: Prue turns one card into its "+" version (the same upgrade as a merge, in the same place) for 60 Supplies (`TraderStock.SHARPEN_PRICE`), once per visit. "+" cards are listed but dimmed with the reason. Playtests ended runs with about 395 Supplies unspent; this gives them a use. The autopilot sharpens its rarest loadout card when it has 60 left after shopping. |
 
 ## Map events (built 22 December 2026)
 
@@ -330,6 +331,7 @@ Other changes for major challenges:
 - **Harder hazards:** +4 Grip on every crux hazard (`ExpeditionConfig.crux_hazard_add`), on top of the act's and the weather's.
 - **A boss's test climb:** every generated section must survive a test climb before it's offered. Ordinary sections still do it with no cards and no choices. A crux now only has to be survivable for a climber who answers every hazard, from the act's test Grip and Stamina +15 (`crux_test_bonus`; it was +20 with hazards ignored). So ignoring its hazards can kill you, which is what makes it a boss.
 - **Boss loot:** a crux's reward is one tier better (Steady → Strong → Outstanding).
+- **Shown from the act's first stop** (v0.2, 24 Dec 2026): the map's act panel on the left names the act's major challenge under its weather ("AT THE TOP: THE OLD BUTTRESS") with each rule in a few words, so you can build toward it from the start of the act (`MapScreen.crux_rows`).
 - **Shown everywhere:** the map's route panel lists the rules under SPECIAL RULES and says the reward is a tier better; the climbing view opens on a "MAJOR CHALLENGE" window with each rule in full; a gold plate under the next move lists the rules during the climb, and adds "Hazards now hit N harder" once the seracs shift. Every preview stays exact: the rules built into the moves change the move list itself, and the runner applies the others in forecasts too.
 
 Screenshots: `documentation/previews/act_cruxes` (remake with `scripts/debug/crux_capture.gd`).
