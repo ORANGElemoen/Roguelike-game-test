@@ -32,6 +32,7 @@ var buttons: Array = []
 var _shade: Control
 var _title: Control
 var _hint: Label
+var _version: Label
 var _focus: int = 0
 ## Whether keys go to the menu (false while a panel is open on top).
 var accepting_input: bool = true
@@ -64,6 +65,9 @@ func _ready() -> void:
 	settings_button = _button("SETTINGS", settings_requested)
 	quit_button = _button("QUIT", quit_requested)
 	_hint = UIStyle.label(self, "↑ ↓ choose   ·   Enter select", UIStyle.hint_size(), UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_version = UIStyle.label(self, GameVersion.label(), UIStyle.hint_size(), UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_version.name = "VersionLabel"
+	_version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	resized.connect(_layout)
 	_layout()
 	_set_focus(0)
@@ -118,6 +122,8 @@ func _layout() -> void:
 	_title.position = Vector2(x, h * 0.12)
 	_title.size = Vector2(w * 0.5, h * 0.26)
 	_hint.position = Vector2(x, h - 34)
+	_version.size = Vector2(320, 24)
+	_version.position = Vector2(w - 320 - 24, h - 34)
 	_shade.queue_redraw()
 	_title.queue_redraw()
 
