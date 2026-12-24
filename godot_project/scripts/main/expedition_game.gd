@@ -124,6 +124,10 @@ func _ready() -> void:
 			var bcap: Node = load("res://scripts/debug/builds_capture.gd").new()
 			bcap.set("out_dir", a.trim_prefix("--capture-builds="))
 			add_child(bcap)
+		if a.begins_with("--capture-stage5="):
+			var s5cap: Node = load("res://scripts/debug/stage5_capture.gd").new()
+			s5cap.set("out_dir", a.trim_prefix("--capture-stage5="))
+			add_child(s5cap)
 		if a.begins_with("--capture-stage4="):
 			var s4cap: Node = load("res://scripts/debug/stage4_capture.gd").new()
 			s4cap.set("out_dir", a.trim_prefix("--capture-stage4="))
@@ -252,6 +256,7 @@ func _climb(node: MapNode) -> void:
 	enc.target_slip_grip = node.slip_grip
 	enc.streak = expedition.streak
 	enc.fingertips_ready = expedition.fingertips_ready()
+	enc.stakes_allowed = not TutorialProgress.is_guided(expedition.seed)
 	enc.act = act_def
 	enc.summit_climb = node == expedition.map.summit()
 	enc.act_text = "%s · %s" % [expedition.act_label(node.act), act_def.display_name]
@@ -310,24 +315,42 @@ func reward_step(node: MapNode, result: EncounterResult) -> void:
 	if _smoke:
 		print("  reward: %s" % ExpeditionAutopilot.take_first_reward(expedition, node, result, _pool))
 		return
-	reward_screen.show_rewards(expedition.deck, result, hash([expedition.seed, node.id]), _pool)
-	if not reward_screen.is_open():
-		return
-	# The climb's result panel, build row and hints would show through the
-	# reward's dimmed backdrop; the reward says everything they did.
-	var climb_hud: Node = encounter.get("hud") if encounter != null and is_instance_valid(encounter) else null
-	if climb_hud != null:
-		climb_hud.set("visible", false)
-	var choice: Dictionary = await reward_screen.finished
-	if reward_screen.offer != null:
-		var ids: Array = []
-		for c in reward_screen.offer.cards:
-			ids.append(String(c.id))
-		var picked: CardDefinition = choice.get("card")
-		expedition.log_offer(ids, String(picked.id) if picked != null else "")
-	if climb_hud != null and is_instance_valid(climb_hud):
-		climb_hud.set("visible", true)
-	_reward_text = String(choice.get("text", ""))
+	# Stage 5: a technical climb that met its target offers a rare card,
+	# and a climb whose stakes were raised and met gives a second pick.
+	var rare_pick := node.kind == MapNode.Kind.TECHNICAL and result.target_points > 0 and result.target_met
+	var picks := 2 if result.stakes_raised and result.target_met else 1
+	var texts: PackedStringArray = []
+	for pick in picks:
+		reward_screen.heading = ""
+		reward_screen.subheading = ""
+		if rare_pick and pick == 0:
+			reward_screen.heading = "TECHNICAL CLIMB DONE"
+			reward_screen.subheading = "You met a technical climb's target: a rare card is in this pick."
+		if pick == 1:
+			reward_screen.heading = "STAKES WON"
+			reward_screen.subheading = "You raised the stakes and met the target: one more pick."
+		reward_screen.show_rewards(expedition.deck, result, hash([expedition.seed, node.id, pick]), _pool, expedition.rare_pity, rare_pick and pick == 0)
+		if not reward_screen.is_open():
+			break
+		expedition.rare_pity = RewardGenerator.next_pity(expedition.rare_pity, reward_screen.offer)
+		# The climb's result panel, build row and hints would show through the
+		# reward's dimmed backdrop; the reward says everything they did.
+		var climb_hud: Node = encounter.get("hud") if encounter != null and is_instance_valid(encounter) else null
+		if climb_hud != null:
+			climb_hud.set("visible", false)
+		var choice: Dictionary = await reward_screen.finished
+		if reward_screen.offer != null:
+			var ids: Array = []
+			for c in reward_screen.offer.cards:
+				ids.append(String(c.id))
+			var picked: CardDefinition = choice.get("card")
+			expedition.log_offer(ids, String(picked.id) if picked != null else "")
+		if climb_hud != null and is_instance_valid(climb_hud):
+			climb_hud.set("visible", true)
+		texts.append(String(choice.get("text", "")))
+	reward_screen.heading = ""
+	reward_screen.subheading = ""
+	_reward_text = "  ".join(texts)
 
 
 ## The trader's stall (see "Traders" in DESIGN_DECISIONS.md): buy cards or a meal for Supplies,

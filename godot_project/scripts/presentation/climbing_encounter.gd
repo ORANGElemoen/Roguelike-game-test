@@ -87,6 +87,9 @@ var streak: int = 0
 ## Expedition mode: Fingertips can still save this run (Stage 4), so a fall
 ## here hangs on instead of ending it.
 var fingertips_ready: bool = false
+## Expedition mode: the stakes can be raised before this climb (Stage 5;
+## not on the guided first climb).
+var stakes_allowed: bool = true
 ## Play through without input (expedition smoke run): windows use the
 ## smoke choices and the result is reported at once.
 var auto_play: bool = false
@@ -148,6 +151,7 @@ func _ready() -> void:
 	_smoke_safer = "--safer" in args
 	hud.option_confirmed.connect(_on_option_confirmed)
 	hud.option_dropped.connect(_on_option_dropped)
+	hud.stakes_requested.connect(_on_stakes_requested)
 	hud.reorder_requested.connect(_reorder)
 	hud.passive_clicked.connect(_toggle_passive)
 	hud.next_pressed.connect(func() -> void: handle_key(KEY_ENTER))
@@ -237,6 +241,7 @@ func play() -> void:
 	runner = EncounterRunner.new(state, route, manager, active_cards)
 	runner.target_points = target_points
 	runner.target_slip_grip = target_slip_grip
+	runner.stakes_allowed = stakes_allowed and expedition_mode
 	runner.start()
 
 	presenter.reset_to_start()
@@ -412,6 +417,15 @@ func _on_option_confirmed(opt: Dictionary) -> void:
 					hud.refresh_window())
 			elif runner.safer_route_blocked():
 				hud.toast(runner.why_no_safer_route(), Color("ff9a7a"))
+
+
+## Raise the stakes (Stage 5): a higher target for a second reward pick.
+func _on_stakes_requested() -> void:
+	if runner == null or not runner.raise_stakes():
+		return
+	hud.set_target(runner.target_points, runner.state.score, target_slip_grip)
+	hud.toast("Stakes raised: the target is %s. Meet it for a second card pick." % UIStyle.thousands(runner.target_points), UIStyle.GOLD, 2.6)
+	hud.refresh_window()
 
 
 ## A hand card dropped for Stamina (Stage 4): the simulation applies it,
@@ -650,6 +664,9 @@ func handle_key(keycode: Key) -> void:
 		KEY_C:
 			if window:
 				hud.decision.key_drop()
+		KEY_B:
+			if window:
+				hud.decision.key_stakes()
 		KEY_ENTER, KEY_KP_ENTER:
 			if window:
 				hud.decision.key_enter()
@@ -698,7 +715,10 @@ func handle_key(keycode: Key) -> void:
 			else:
 				_move_selected(dir)
 		KEY_TAB:
-			# The passive row is under the hand during a pause.
+			# The passive row is under the hand during a pause. Before a
+			# climb, the controller's RB raises the stakes (Stage 5).
+			if window and InputMode.using_pad() and not _shift_tab and hud.decision.stakes_offered():
+				hud.decision.key_stakes()
 			if not window:
 				_cycle_passive(-1 if _shift_tab else 1)
 		KEY_F9:

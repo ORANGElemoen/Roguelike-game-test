@@ -28,6 +28,8 @@ signal preview_changed(state: Dictionary)
 signal message(text: String)
 ## The selected hand card is to be dropped for Stamina.
 signal dropped(option: Dictionary)
+## The player raised the stakes before the climb (Stage 5).
+signal stakes_requested
 
 const KEYS := ["Q", "W", "E", "R", "T", "Y"]
 const IDS := ["q", "w", "e", "r", "t", "y"]
@@ -57,6 +59,7 @@ var _ahead: HazardPanel
 var _preview: OutcomePreview
 var _confirm: PlaqueButton
 var _drop: PlaqueButton
+var _stakes: PlaqueButton
 var _hand: Control
 var _is_open: bool = false
 var _busy: bool = false
@@ -96,6 +99,10 @@ func _ready() -> void:
 	_drop.pressed.connect(func() -> void: key_drop())
 	add_child(_drop)
 	_drop.visible = false
+	_stakes = PlaqueButton.new()
+	_stakes.pressed.connect(func() -> void: key_stakes())
+	add_child(_stakes)
+	_stakes.visible = false
 	_hand = Control.new()
 	_hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hand)
@@ -198,6 +205,22 @@ func key_drop() -> void:
 		_shake(opt.view)
 		return
 	dropped.emit(opt)
+
+
+## B (the controller's RB before a climb): raise the stakes.
+func key_stakes() -> void:
+	if not _is_open or _busy:
+		return
+	var why := runner.why_not_raise_stakes()
+	if why != "":
+		message.emit(why)
+		return
+	stakes_requested.emit()
+
+
+## True when the stakes plaque is showing (tests).
+func stakes_offered() -> bool:
+	return _stakes.visible
 
 
 ## True when the selected card can be dropped now (for tests and hints).
@@ -572,6 +595,12 @@ func _update_preview() -> void:
 
 ## The Drop plaque shows under the preview while a droppable card is selected.
 func _update_drop() -> void:
+	_stakes.visible = false
+	if runner != null and _is_open and runner.why_not_raise_stakes() == "":
+		_stakes.text = "RAISE THE STAKES: TARGET %s, +1 PICK" % UIStyle.thousands(runner.raised_target())
+		_stakes.key_text = "RB" if InputMode.using_pad() else KeyBindings.label(KEY_B)
+		_stakes.color = UIStyle.BURNT_DEEP
+		_stakes.visible = true
 	_drop.visible = false
 	if runner == null or not _is_open:
 		return
@@ -612,6 +641,9 @@ func _layout() -> void:
 		v.set("home", Vector2(x, h - v.size.y - 14))
 		_hand_top = minf(_hand_top, h - v.size.y - 14)
 		x += v.size.x + gap
+	# The stakes plaque sits under the pause's header ribbon.
+	if _stakes.visible:
+		_stakes.position = Vector2(w * 0.5 - _stakes.size.x * 0.5, 166)
 	# The Drop plaque floats over the middle of the hand, above the cards.
 	if _drop.visible:
 		_drop.position = Vector2(w * 0.5 - _drop.size.x * 0.5, _hand_top - _drop.size.y - 40)

@@ -199,6 +199,18 @@ Orange picked Stage 4 from "Summit Tally fun and replayability plan" (24 Dec), a
 | What got you | After a fall, the end screen lists the climbs that cost the most Grip, the fatal one first, with the honest numbers ("missing the target by 635 points (175 of 810)"). From `ExpeditionState.climb_log`. |
 | Run log | Every finished run writes a JSON file to user://run_logs/ (`RunLog`): seed, grade, kit, result, score, build, the deck, every climb's Grip in and out, slips, targets, drops, and every reward offer with what was taken. For playtesters to send back; nothing is sent anywhere. The newest 300 are kept. |
 
+## Risk you choose (Stage 5 of the fun plan, 24 December 2026)
+
+Claude's pick, after Orange handed v0.2's design over. Choices on the route and before a climb where the player bets on their build, and a fairer stream of rare cards.
+
+| Rule | Detail |
+| --- | --- |
+| Technical climbs pay | A technical climb (harder, more points) whose target is met offers its reward at the best tier with at least one rare card (`RewardGenerator.make_offer(..., rare_pick)`). The reward screen says TECHNICAL CLIMB DONE. Before this, technical climbs were only harder. |
+| Rarity pity | Every common card offered without a rare adds 2 to the rare weight of later offers (from the commons), up to 30; an offer with a rare resets it (`RewardGenerator.PITY_STEP`, `PITY_MAX`, `ExpeditionState.rare_pity`, saved with the run). From Slay the Spire's card rewards. |
+| Raise the stakes | Before the first move of a climb with a target (not a major challenge, not the guided climb), B (rebindable), the controller's RB or the plaque under the header raises the target by a quarter, rounded to 10 (`EncounterRunner.STAKES_FACTOR`). Meet it and a second reward pick follows (STAKES WON); miss it and the bigger shortfall means a bigger slip. |
+| The act's major challenge, shown | From an act's first stop the map's act panel names its major challenge and rules (PR #130). |
+| Prue sharpens a card | 60 Supplies at her stall upgrades one card to its "+" version, once a visit (PR #130). Runs ended with about 395 unspent Supplies. |
+
 ## The v0.2 balance pass (24 December 2026)
 
 Orange handed v0.2's design to Claude. After Stage 4, a study bot (200 seeds per version) found that sticking to one build summited less often (37 to 49%) than mixing cards (57%), and that Grade 4 dropped a skilled player from 44% to 9% in one step. Changes:
