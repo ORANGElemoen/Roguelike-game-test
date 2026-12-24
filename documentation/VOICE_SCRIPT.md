@@ -9,7 +9,7 @@ Every line a character says, with the file name the game looks for. Written by `
 3. Save it under the exact name in the File column, inside `godot_project/assets/audio/voice/`. `.ogg` is best; `.wav` and `.mp3` work too.
 4. Press F5. The game plays your file in place of the placeholder voice. Lines you haven't recorded keep the placeholder (Settings > Spoken lines: With placeholders), or stay silent (Recorded only).
 
-The words are always on screen as well, so a missing file never breaks anything. Total: 156 lines.
+The words are always on screen as well, so a missing file never breaks anything. Total: 158 lines.
 
 ## Jeff (43 lines)
 
@@ -153,7 +153,7 @@ Mags, landlady of the Sent-Down Inn. Dry, warm, unflappable; tea solves everythi
 | `mags/mags_morning_any_09.ogg` | Morning at the inn: any other morning | Prue's on the glacier this week. Take some beans to trade. |
 | `mags/mags_morning_any_10.ogg` | Morning at the inn: any other morning | Pack's lighter than you think. So's the mountain, some days. |
 
-## Prue (22 lines)
+## Prue (24 lines)
 
 Prue Aldana, travelling trader with Biscuit the mule. Brisk, cheerful haggler. The sale is always "a mistake".
 
@@ -174,6 +174,8 @@ Prue Aldana, travelling trader with Biscuit the mule. Brisk, cheerful haggler. T
 | `prue/prue_buy_04.ogg` | At her stall (buy) | That'll see you up the next pitch. |
 | `prue/prue_meal_01.ogg` | At her stall (meal) | Stew's hot, spoon's clean. Mostly. |
 | `prue/prue_meal_02.ogg` | At her stall (meal) | Eat it all. The mountain won't wait, but it'll pause for stew. |
+| `prue/prue_sharpen_01.ogg` | At her stall (sharpen) | There. Filed it the way my mum filed June's crampons. |
+| `prue/prue_sharpen_02.ogg` | At her stall (sharpen) | Sharper than it was. Don't cut yourself, I don't do plasters. |
 | `prue/prue_broke_01.ogg` | At her stall (broke) | Bit short there, love. Come back with more tins. |
 | `prue/prue_broke_02.ogg` | At her stall (broke) | Not enough Supplies. I'm a trader, not a charity. Mostly. |
 | `prue/prue_broke_03.ogg` | At her stall (broke) | Biscuit says no credit, and I never argue with a mule. |

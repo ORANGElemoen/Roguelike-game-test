@@ -10,8 +10,14 @@ extends Control
 ##
 ## Keys: ← → ↑ ↓ choose, Enter takes the chosen card, Esc back.
 ## Mouse: click a card to choose it, click again (or the plaque) to take it.
+##
+## The same picker sharpens a card (v0.2): open(expedition, stock,
+## PackPicker.Mode.SHARPEN) lists every card, dims the ones already "+"
+## with the reason, and shows the chosen card's "+" version on the right.
 
 signal picked(card: CardDefinition)
+
+enum Mode { REMOVE, SHARPEN }
 
 const COLS := 7
 const GAP := 10.0
@@ -19,6 +25,7 @@ const SIDE_W := 200.0
 
 var expedition: ExpeditionState
 var stock: TraderStock
+var mode: Mode = Mode.REMOVE
 var _cards: Array[CardDefinition] = []
 var _views: Array[CardView] = []
 var _focus: int = -1
@@ -61,17 +68,21 @@ static func cards_of(deck: PlayerDeck) -> Array[CardDefinition]:
 	return out
 
 
-func open(p_expedition: ExpeditionState, p_stock: TraderStock) -> void:
+func open(p_expedition: ExpeditionState, p_stock: TraderStock, p_mode: Mode = Mode.REMOVE) -> void:
 	expedition = p_expedition
 	stock = p_stock
+	mode = p_mode
 	for child in get_children():
 		child.queue_free()
 	_views.clear()
 	_cards = cards_of(expedition.deck)
-	var price := TraderStock.remove_price(expedition)
-	_title = UIStyle.label(self, "LIGHTEN YOUR PACK", 28, UIStyle.CREAM, UIStyle.display_font(900), 6)
+	var sharpen := mode == Mode.SHARPEN
+	_title = UIStyle.label(self, "SHARPEN A CARD" if sharpen else "LIGHTEN YOUR PACK", 28, UIStyle.CREAM, UIStyle.display_font(900), 6)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_sub = UIStyle.label(self, "Prue takes one card off you for %d Supplies. A thinner deck draws its best cards more often." % price, 16, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	var sub := "Prue takes one card off you for %d Supplies. A thinner deck draws its best cards more often." % TraderStock.remove_price(expedition)
+	if sharpen:
+		sub = "Prue turns one card into its + version for %d Supplies. It stays where it is in your pack." % TraderStock.SHARPEN_PRICE
+	_sub = UIStyle.label(self, sub, 16, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for i in _cards.size():
 		var v := CardView.new()
@@ -81,7 +92,7 @@ func open(p_expedition: ExpeditionState, p_stock: TraderStock) -> void:
 		v.hover_changed.connect(func(_view: CardView, on: bool) -> void:
 			if on:
 				_set_focus(i))
-		var why := stock.why_not_remove_card(expedition, _cards[i])
+		var why := _why_for(_cards[i])
 		if why != "":
 			v.modulate = Color(0.6, 0.56, 0.52)
 		add_child(v)
@@ -93,9 +104,9 @@ func open(p_expedition: ExpeditionState, p_stock: TraderStock) -> void:
 	_status = UIStyle.label(self, "", 15, UIStyle.CREAM_DIM, UIStyle.body_heavy(), 3)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_take = PlaqueButton.new()
-	_take.text = "REMOVE"
+	_take.text = "SHARPEN" if sharpen else "REMOVE"
 	_take.key_text = "Enter"
-	_take.color = UIStyle.BAD.darkened(0.2)
+	_take.color = UIStyle.EARTH if sharpen else UIStyle.BAD.darkened(0.2)
 	_take.pressed.connect(_confirm)
 	add_child(_take)
 	_back = PlaqueButton.new()
@@ -104,7 +115,7 @@ func open(p_expedition: ExpeditionState, p_stock: TraderStock) -> void:
 	_back.color = UIStyle.EARTH
 	_back.pressed.connect(func() -> void: _finish(null))
 	add_child(_back)
-	_hint = UIStyle.label(self, "Arrow keys choose  ·  Enter removes it  ·  Esc back", UIStyle.hint_size(), UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_hint = UIStyle.label(self, "Arrow keys choose  ·  Enter %s  ·  Esc back" % ("sharpens it" if sharpen else "removes it"), UIStyle.hint_size(), UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_open = true
 	visible = true
@@ -151,15 +162,23 @@ func _refresh() -> void:
 	for i in _views.size():
 		_views[i].selected = i == _focus
 	_detail.visible = _focus >= 0
-	if _focus >= 0:
-		_detail.setup(_cards[_focus], CardView.Layout.FULL, 0)
-		_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var why := _why()
+	if _focus >= 0:
+		# Sharpening: show what the card becomes.
+		var shown := _cards[_focus]
+		if mode == Mode.SHARPEN and why == "":
+			shown = CardUpgrades.upgraded(shown)
+		_detail.setup(shown, CardView.Layout.FULL, 0)
+		_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_take.visible = _focus >= 0 and why == ""
 	if _focus < 0:
-		_set_status("Pick a card for Prue to take, or Back.", UIStyle.CREAM_DIM)
+		_set_status("Pick a card for Prue to sharpen, or Back." if mode == Mode.SHARPEN else "Pick a card for Prue to take, or Back.", UIStyle.CREAM_DIM)
 	elif why != "":
 		_set_status(why, Color("ff9a7a"))
+	elif mode == Mode.SHARPEN:
+		var up := CardUpgrades.upgraded(_cards[_focus]).display_name
+		_take.text = "SHARPEN %s" % _cards[_focus].display_name.to_upper()
+		_set_status("Sharpen %s into %s for %d Supplies? (shown on the right)" % [_cards[_focus].display_name, up, TraderStock.SHARPEN_PRICE], UIStyle.GOLD)
 	else:
 		_take.text = "REMOVE %s" % _cards[_focus].display_name.to_upper()
 		_set_status("Remove %s for %d Supplies? It's gone for the rest of this run." % [_cards[_focus].display_name, TraderStock.remove_price(expedition)], UIStyle.GOLD)
@@ -169,7 +188,14 @@ func _refresh() -> void:
 func _why() -> String:
 	if _focus < 0:
 		return ""
-	return stock.why_not_remove_card(expedition, _cards[_focus])
+	return _why_for(_cards[_focus])
+
+
+## Why [param card] can't be picked in this mode, or "".
+func _why_for(card: CardDefinition) -> String:
+	if mode == Mode.SHARPEN:
+		return stock.why_not_sharpen_card(expedition, card)
+	return stock.why_not_remove_card(expedition, card)
 
 
 func _set_status(text: String, col: Color) -> void:

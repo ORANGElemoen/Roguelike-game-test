@@ -102,7 +102,7 @@ func test_target_chip_warns_when_a_miss_would_end_the_run() -> void:
 # ---- 7. Prue's lines and stall ---------------------------------------------------------
 
 func test_prue_has_lines_for_every_moment_at_her_stall() -> void:
-	for moment in [&"greet", &"sale", &"buy", &"meal", &"broke", &"leave"]:
+	for moment in [&"greet", &"sale", &"buy", &"meal", &"sharpen", &"broke", &"leave"]:
 		var lines: Array = LoreText.PRUE_LINES.get(moment, [])
 		assert_true(lines.size() >= 2, "Prue has lines for %s" % moment)
 		assert_eq(LoreText.prue_line(moment, 0), lines[0], "line 0 of %s" % moment)

@@ -35,6 +35,8 @@ func _run() -> void:
 		"the_first_fall_hangs_on_by_the_fingertips",
 		"trader_sells_and_next_returns_to_map",
 		"lighten_your_pack_by_key_at_the_trader",
+		"sharpen_a_card_by_key_at_the_trader",
+		"the_act_panel_names_the_major_challenge",
 		"an_event_offers_choices_and_next_returns_to_map",
 		"continuing_into_a_fall_asks_for_a_second_press",
 		"the_last_moves_words_fade_when_a_pause_opens",
@@ -491,6 +493,67 @@ func lighten_your_pack_by_key_at_the_trader() -> void:
 	_press(KEY_ENTER)
 	await _until(func() -> bool: return game.map_screen.accepting_input, 300)
 	_check(not ts.is_open(), "Enter (Next) leaves the stall")
+
+
+## Sharpen a card by key: S opens the picker in sharpen mode, a "+" card
+## can't be taken, → and Enter sharpen the first plain card for 60
+## Supplies, and a second S at the same stall is refused.
+func sharpen_a_card_by_key_at_the_trader() -> void:
+	var e := game.expedition
+	var trader: MapNode = null
+	for n in e.map.nodes:
+		if n.kind == MapNode.Kind.SHOP and not n.prev.is_empty():
+			trader = n
+			break
+	if trader == null:
+		_check(false, "this mountain has a trader")
+		return
+	e.current_id = trader.prev[0]
+	e.deck.add_supplies(300)
+	game.map_screen.refresh(false)
+	game.map_screen.select(trader.id)
+	game.map_screen.handle_key(KEY_ENTER)
+	await _until(func() -> bool: return game.trader_screen.is_open(), 300)
+	var ts := game.trader_screen
+	_check(ts._hint.text.contains("sharpen a card"), "the stall's hint names sharpening: %s" % ts._hint.text)
+	_press(KEY_S)
+	await _frames(2)
+	_check(ts.pack_open(), "S opens Sharpen a card")
+	_check(ts.pack_picker().mode == PackPicker.Mode.SHARPEN, "in sharpen mode")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(not ts.pack_open() and ts.is_open(), "Esc goes back to the stall")
+	_check(e.deck.supplies == 300, "backing out costs nothing")
+	var first: CardDefinition = PackPicker.cards_of(e.deck)[0]
+	var up := CardUpgrades.upgraded(first)
+	_press(KEY_S)
+	await _frames(2)
+	_press(KEY_RIGHT)
+	await _frames(1)
+	_press(KEY_ENTER)
+	await _frames(2)
+	_check(not ts.pack_open(), "Enter sharpens the focused card and closes the picker")
+	_check(e.deck.owns(up) and not e.deck.owns(first), "%s became %s" % [first.display_name, up.display_name])
+	_check(e.deck.supplies == 300 - TraderStock.SHARPEN_PRICE, "Prue's price was paid: %d" % e.deck.supplies)
+	_press(KEY_S)
+	await _frames(2)
+	_check(not ts.pack_open(), "one sharpening a visit")
+	_check(ts._status.text == "Prue sharpens one card a visit.", "and the stall says why: %s" % ts._status.text)
+	_press(KEY_ENTER)
+	await _until(func() -> bool: return game.map_screen.accepting_input, 300)
+	_check(not ts.is_open(), "Enter (Next) leaves the stall")
+
+
+## The map's act panel names the act's major challenge and its rules from
+## the act's first stop.
+func the_act_panel_names_the_major_challenge() -> void:
+	var act := game.expedition.map.act(game.expedition.current_act())
+	var text := ""
+	for r in game.map_screen.weather_panel.rows:
+		text += "%s %s | " % [r[1], r[2]]
+	_check(text.contains(act.crux_name.to_upper()), "the act panel names %s: %s" % [act.crux_name, text])
+	for rule in act.crux_rules:
+		_check(text.contains(rule.display_name), "and its rule %s" % rule.display_name)
 
 
 ## Regression (24 Dec 2026 playtest): the last move's floating words

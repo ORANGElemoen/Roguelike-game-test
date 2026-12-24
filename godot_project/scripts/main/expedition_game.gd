@@ -132,6 +132,10 @@ func _ready() -> void:
 			var ccap: Node = load("res://scripts/debug/colour_capture.gd").new()
 			ccap.set("out_dir", a.trim_prefix("--capture-colour="))
 			add_child(ccap)
+		if a.begins_with("--capture-crux-sharpen="):
+			var cscap: Node = load("res://scripts/debug/crux_sharpen_capture.gd").new()
+			cscap.set("out_dir", a.trim_prefix("--capture-crux-sharpen="))
+			add_child(cscap)
 		if a == "--probe-hitch":
 			add_child(load("res://scripts/debug/hitch_probe.gd").new())
 		if a.begins_with("--capture-events="):
