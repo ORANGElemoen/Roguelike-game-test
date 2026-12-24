@@ -13,7 +13,7 @@ const METRES_PER_MOVE := 12
 ## Card ids the run started with (to count cards gained).
 var start_cards: PackedStringArray = []
 ## One entry per section played: {"title", "act", "kind", "moves",
-## "score", "completed", "peak_multiplier", "triggers"}.
+## "score", "completed", "peak_multiplier", "triggers", "smashed"}.
 var sections: Array[Dictionary] = []
 ## Seconds spent in the run (map and climbs), counted by GameShell.
 var play_seconds: float = 0.0
@@ -37,6 +37,7 @@ func record_section(expedition: ExpeditionState, node: MapNode, result: Encounte
 		"completed": result.completed,
 		"peak_multiplier": result.peak_multiplier,
 		"triggers": result.trigger_count,
+		"smashed": result.smashed,
 	})
 
 
@@ -81,6 +82,16 @@ func peak_multiplier() -> float:
 	for s in sections:
 		m = maxf(m, float(s.peak_multiplier))
 	return m
+
+
+## Climbs whose points reached twice their target (Stage 6). Sections
+## saved before Stage 6 have no "smashed" and count as not.
+func smashed_count() -> int:
+	var n := 0
+	for s in sections:
+		if bool(s.get("smashed", false)):
+			n += 1
+	return n
 
 
 func card_triggers() -> int:

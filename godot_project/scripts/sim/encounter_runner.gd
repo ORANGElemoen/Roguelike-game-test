@@ -59,6 +59,11 @@ const TARGET_MET_GRIP := 4
 ## Grip back instead for beating it by a quarter
 ## (RewardGenerator.OUTSTANDING_TARGET_RATIO).
 const TARGET_BEATEN_GRIP := 12
+## Stage 6 ("the big moment", 24 Dec 2026): a climb whose points reach this
+## many times its target is SMASHED: a banner and the biggest sound, once a
+## climb, logged and counted on the end screen. Presentation and records
+## only: it changes no reward, Grip or score.
+const SMASHED_TARGET_RATIO := 2.0
 ## A missed target's slip grows with how far it was missed: the act's slip
 ## times (1 + SLIP_SCALING x the share missed), so missing by half costs
 ## double and a total miss three times.
@@ -414,6 +419,13 @@ func _apply_target() -> void:
 		result.slip_grip_lost = -state.change_grip(-slip_for(target_points, result.target_score, target_slip_grip))
 	elif target_points > 0:
 		result.target_grip_back = state.change_grip(grip_back_for(target_points, result.target_score))
+	result.smashed = is_smashed(target_points, result.target_score)
+
+
+## True when [param got] points reach SMASHED_TARGET_RATIO times [param target]
+## (never without a target).
+static func is_smashed(target: int, got: int) -> bool:
+	return target > 0 and got >= ceili(target * SMASHED_TARGET_RATIO)
 
 
 ## Grip a missed target costs: [param slip] grown by the share missed.

@@ -23,12 +23,28 @@ signal reorder_requested(from: int, to: int)
 signal passive_clicked(index: int)
 ## The result panel's Next plaque was pressed.
 signal next_pressed
+## A card in the chain was shown (Stage 6): its place in the build, its id
+## and the score chips it lifted (empty for a card that only flashed).
+signal card_nudged(index: int, card_id: StringName, chips: Array)
+## SMASHED (twice the target, Stage 6): the camera gives a short shake
+## (the camera itself honours the Screen shake setting).
+signal shake_requested(amount: float)
+
+## The climb's playback speed (set by the encounter before each move's
+## feedback). At NUDGE_SKIP_SPEED and above (skipping with F) the build
+## row's chips and hops are left out; cards only flash.
+var playback_speed: float = 1.0
+const NUDGE_SKIP_SPEED := 8.0
 
 ## The run-ending miss warning was shown this section (polish item 6).
 var _miss_warned := false
 ## The goal panel opened by itself at the start of a climb (it fades on the
 ## first move; one the player opens with P stays).
 var _goal_auto := false
+## The ON FIRE! word while it is up (SMASHED replaces it), and the SMASHED
+## banner while it is up (TOPPED OUT! gives way to it).
+var _fire_popup: Label = null
+var _smash_banner: Control = null
 ## The flame colours of the on-fire moment.
 const FIRE := Color("ff7a2a")
 ## Callable() -> Vector2: the climber's screen position.
@@ -321,10 +337,12 @@ func _on_target_crossed(level: int) -> void:
 		feedback.popup("TARGET MET", UIStyle.GOLD, at + Vector2(-60, 46), 26, 34.0, 0.9, 0.0, ColourMarks.Mark.TICK)
 		feedback.burst(at, UIStyle.GOLD, 20, 200.0, 4.0)
 		feedback.ring(at, UIStyle.GOLD, 60.0, 0.5)
+	elif level == 3:
+		_smashed(at)
 	else:
 		var c: Vector2 = climber_screen_pos.call()
 		var screen := feedback.get_viewport_rect().size
-		feedback.popup("ON FIRE!", FIRE.lightened(0.25), banner_at(c + Vector2(0, -150), screen), 52, 50.0, 1.1, 0.0, ColourMarks.Mark.STAR)
+		_fire_popup = feedback.popup("ON FIRE!", FIRE.lightened(0.25), banner_at(c + Vector2(0, -150), screen), 52, 50.0, 1.1, 0.0, ColourMarks.Mark.STAR)
 		feedback.edge_flash(FIRE, 0.4, 0.9)
 		feedback.burst(at, FIRE, 34, 280.0, 5.0)
 		feedback.burst(at, UIStyle.GOLD, 20, 180.0, 3.0)
@@ -332,15 +350,37 @@ func _on_target_crossed(level: int) -> void:
 		big_moment.emit(0.09)
 
 
+## Twice the target (Stage 6): SMASHED IT on a chalk plaque, a gold glow
+## round the edges (softer with Reduce flashes), sparks off the tally bar, a
+## short freeze and a small camera shake (each skipped where the settings
+## or the speed say so). Once a climb (TopHud).
+func _smashed(at: Vector2) -> void:
+	var c: Vector2 = climber_screen_pos.call()
+	var screen := feedback.get_viewport_rect().size
+	# ON FIRE! may still be up when one count-up passes both: SMASHED takes its place.
+	feedback.fade_out(_fire_popup)
+	_smash_banner = feedback.smash_banner("SMASHED IT", "DOUBLE THE TARGET", banner_at(c + Vector2(0, -160), screen))
+	feedback.edge_flash(UIStyle.GOLD, 0.4, 0.9)
+	feedback.burst(at, UIStyle.GOLD, 40, 320.0, 5.0)
+	feedback.burst(at, FIRE, 24, 220.0, 4.0)
+	feedback.ring(at, UIStyle.GOLD.lightened(0.2), 110.0, 0.6)
+	big_moment.emit(0.12)
+	shake_requested.emit(0.22)
+
+
 ## Card triggers in resolution order: the card flashes, an orb carries
-## its effect to the climber, and the ticker lists the chain.
+## its effect to the climber, and the ticker lists the chain. A card that
+## changed the move's score also hops and lifts a chip ("+30", "x2 mult")
+## off itself (Stage 6), in the same left-to-right order.
 func show_triggers(records: Array[TriggerRecord]) -> void:
 	if records.is_empty():
 		return
+	var gap := nudge_gap(playback_speed)
+	var chips_on := playback_speed < NUDGE_SKIP_SPEED
 	# A chain of four or more cards: a banner and a gold glow (polish item 8).
 	var real := records.filter(func(r: TriggerRecord) -> bool: return not r.is_limit_note).size()
 	if real >= 4:
-		_later(0.2 * real, func() -> void:
+		_later(gap * real, func() -> void:
 			var c: Vector2 = climber_screen_pos.call()
 			feedback.popup("%d-CARD COMBO!" % real, UIStyle.GOLD, c + Vector2(0, -170), 34, 50.0, 0.9)
 			feedback.edge_flash(UIStyle.GOLD, 0.3, 0.7)
@@ -348,22 +388,53 @@ func show_triggers(records: Array[TriggerRecord]) -> void:
 	ticker.clear()
 	ticker.add_records(records)
 	var p: Vector2 = climber_screen_pos.call()
-	var i := 0
-	for record in records:
-		if record.is_limit_note:
-			continue
-		var rec := record
-		var n := i
-		_later(0.2 * n, func() -> void:
-			var from := row.flash(rec.card_id)
+	for step in nudge_plan(records, gap):
+		var rec: TriggerRecord = step.record
+		var n: int = step.order
+		var chips: Array = step.chips if chips_on else []
+		_later(float(step.delay), func() -> void:
+			var from: Vector2
+			if chips.is_empty():
+				from = row.flash(rec.card_id)
+			else:
+				var top_at := row.nudge(rec.card_index, rec.card_id)
+				for k in chips.size():
+					var c: Dictionary = chips[k]
+					feedback.chip(String(c.text), nudge_color(c), top_at + Vector2(0, -54 - 24 * k), 0.05 * k)
+				from = top_at + Vector2(0, CardView.COMPACT_SIZE.y * 0.5) if top_at.x >= 0.0 else Vector2(-1, -1)
 			var col := UIStyle.card_accent(rec.card_id)
 			var text := _short_effect(rec.effect_text)
 			if from.x >= 0.0:
 				feedback.orb(from, p + Vector2(0, -20), col.lightened(0.2), 0.4, func() -> void:
 					feedback.popup(text, col.lightened(0.45), p + Vector2(205, 18 + 28 * n), 17, 8.0, 1.0))
 			else:
-				feedback.popup(text, col.lightened(0.45), p + Vector2(205, 18 + 28 * n), 17, 8.0, 1.0))
-		i += 1
+				feedback.popup(text, col.lightened(0.45), p + Vector2(205, 18 + 28 * n), 17, 8.0, 1.0)
+			card_nudged.emit(rec.card_index, rec.card_id, chips))
+
+
+## Seconds between one card's nudge and the next: 0.2 at x1, shorter at x2
+## and x4 so the chain keeps up with the climb.
+static func nudge_gap(speed: float) -> float:
+	return 0.2 / clampf(speed, 1.0, 4.0)
+
+
+## The chain as it will be shown: one step per card that fired (limit notes
+## left out), in firing order (strict left to right, then follow-ups), each
+## {record, order, delay, chips}, chips being that card's ScoreNudge
+## dictionaries.
+static func nudge_plan(records: Array[TriggerRecord], gap: float = 0.2) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for r in records:
+		if r.is_limit_note:
+			continue
+		var n := out.size()
+		out.append({"record": r, "order": n, "delay": gap * n, "chips": r.nudges.duplicate()})
+	return out
+
+
+## Points chips in cream gold, multiplier chips in the flame plaque's orange.
+static func nudge_color(n: Dictionary) -> Color:
+	return UIStyle.BURNT.lightened(0.35) if StringName(n.get("kind", &"")) == &"mult" else UIStyle.GOLD.lightened(0.2)
 
 
 static func _short_effect(effect_text: String) -> String:
@@ -519,6 +590,8 @@ func show_result(result: EncounterResult, footer_text: String = "", next_text: S
 		result_panel.rows.insert(0, [HudIcon.Kind.FLAG, "Points target", "%s / %s" % [UIStyle.thousands(result.target_score), UIStyle.thousands(result.target_points)], UIStyle.GOLD if met else Color("ff9a7a")])
 		if not met:
 			result_panel.rows.insert(1, [HudIcon.Kind.GRIP, "Missed by %s: slipped near the top" % UIStyle.thousands(result.target_points - result.target_score), "-%d Grip" % result.slip_grip_lost, UIStyle.BAD.lightened(0.25)])
+		elif result.smashed:
+			result_panel.rows.insert(1, [HudIcon.Kind.SCORE, "Smashed it: double the target", "+%d Grip" % result.target_grip_back, UIStyle.GOLD])
 		elif result.target_ratio() >= RewardGenerator.OUTSTANDING_TARGET_RATIO:
 			result_panel.rows.insert(1, [HudIcon.Kind.SCORE, "On fire: beat it by a quarter", "+%d Grip" % result.target_grip_back, UIStyle.GOLD])
 		else:
@@ -545,7 +618,11 @@ func show_result(result: EncounterResult, footer_text: String = "", next_text: S
 	if result.completed and not result.target_met:
 		feedback.popup("MISSED BY %s  -%d GRIP" % [UIStyle.thousands(result.target_points - result.target_score), result.slip_grip_lost], Color("ff9a7a"), banner_at(p + Vector2(0, -110), feedback.get_viewport_rect().size), 34, 40.0, 1.6)
 	elif result.completed:
-		feedback.popup("TOPPED OUT!", UIStyle.GOLD, banner_at(p + Vector2(0, -110), feedback.get_viewport_rect().size), 44, 40.0, 1.4)
+		# SMASHED IT stands in for the word when it is up, or about to come
+		# with the completion bonus's count-up (two banners in one place).
+		var smash_up := _smash_banner != null and is_instance_valid(_smash_banner) and not _smash_banner.has_meta(&"fading")
+		if not smash_up and not (result.smashed and not top.smashed_shown()):
+			feedback.popup("TOPPED OUT!", UIStyle.GOLD, banner_at(p + Vector2(0, -110), feedback.get_viewport_rect().size), 44, 40.0, 1.4)
 		feedback.burst(p + Vector2(0, -40), UIStyle.GOLD, 36, 280.0, 5.0)
 
 

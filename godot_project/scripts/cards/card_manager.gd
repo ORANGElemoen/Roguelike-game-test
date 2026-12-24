@@ -28,7 +28,8 @@ const MAX_TRIGGERS_PER_CHAIN := 64
 
 var cards: Array[CardDefinition] = []
 var _label: String = "section"
-## event type -> Array of [CardDefinition, CardTrigger] pairs, in build order.
+## event type -> Array of [CardDefinition, CardTrigger, index in the build],
+## in build order.
 var _listeners: Dictionary = {}
 
 
@@ -136,14 +137,24 @@ func handle_event(event: ClimbEvent, state: RunState, resolution: BeatResolution
 			if not trigger.conditions_met(ctx):
 				continue
 			var texts: PackedStringArray = []
+			var nudges: Array[Dictionary] = []
 			for effect in trigger.effects:
 				if effect == null:
 					continue
+				# Measured around each effect for the build row's chips (Stage 6).
+				var p0 := resolution.pending_points if resolution != null else 0
+				var m0 := state.score_multiplier
 				var text := effect.apply(ctx)
 				if text != "":
 					texts.append(text)
+				var p1 := resolution.pending_points if resolution != null else 0
+				if p1 != p0 or m0 != state.score_multiplier:
+					nudges.append_array(ScoreNudge.of_effect(effect, p0, p1, m0, state.score_multiplier))
 			fired += 1
-			_record(trigger_log, resolution, TriggerRecord.new(current.beat_index, _beat_name(resolution), current.type, card.id, card.display_name, ", ".join(texts), depth))
+			var record := TriggerRecord.new(current.beat_index, _beat_name(resolution), current.type, card.id, card.display_name, ", ".join(texts), depth)
+			record.card_index = int(pair[2]) if pair.size() > 2 else -1
+			record.nudges = nudges
+			_record(trigger_log, resolution, record)
 			for raised in ctx.take_raised():
 				if depth + 1 > MAX_CHAIN_DEPTH:
 					if not depth_noted:
@@ -202,4 +213,4 @@ func _rebuild_index() -> void:
 				continue
 			if not _listeners.has(trigger.event_type):
 				_listeners[trigger.event_type] = []
-			_listeners[trigger.event_type].append([card, trigger])
+			_listeners[trigger.event_type].append([card, trigger, index])

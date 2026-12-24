@@ -15,6 +15,12 @@ var effect_text: String
 var depth: int = 0
 ## True for a note that a chain was cut short by a safeguard.
 var is_limit_note: bool = false
+## The card's place in the build (0 = leftmost; -1 = unknown), so the HUD
+## nudges the right copy when a build holds the same card twice.
+var card_index: int = -1
+## What the card did to the move's score, for the chips over the build row
+## (ScoreNudge dictionaries, in the order its effects applied).
+var nudges: Array[Dictionary] = []
 
 
 func _init(p_beat_index: int, p_beat_name: String, p_event_type: int, p_card_id: StringName, p_card_name: String, p_effect_text: String, p_depth: int = 0) -> void:

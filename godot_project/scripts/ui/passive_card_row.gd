@@ -116,6 +116,31 @@ func flash(card_id: StringName) -> Vector2:
 	return Vector2(-1, -1)
 
 
+## The view for the card at [param index] in the build (falling back to the
+## first with [param card_id] when the index doesn't match), or null.
+func view_for(index: int, card_id: StringName) -> CardView:
+	if index >= 0 and index < views.size() and views[index].card != null and views[index].card.id == card_id:
+		return views[index]
+	for v in views:
+		if v.card != null and v.card.id == card_id:
+			return v
+	return null
+
+
+## A scoring card's nudge (Stage 6): it flashes and, with [param bump],
+## hops up a little. Returns the screen point just above the card's top
+## centre, where its chip rises from ((-1, -1) when it isn't in the row).
+func nudge(index: int, card_id: StringName, bump: bool = true) -> Vector2:
+	var v := view_for(index, card_id)
+	if v == null or not visible:
+		return Vector2(-1, -1)
+	if bump:
+		v.bump()
+	else:
+		v.flash()
+	return v.global_position + Vector2(v.size.x * 0.5 * v.scale.x, -6.0)
+
+
 func _place() -> void:
 	var drop := 0.0
 	for i in views.size():

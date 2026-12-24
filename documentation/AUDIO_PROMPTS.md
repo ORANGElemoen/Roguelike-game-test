@@ -59,7 +59,7 @@ These should sound like wood, canvas, chalk and brass rather than glossy UI blip
 | `sfx/card_shuffle.mp3` | 0.9 s | No | A small deck of thick cards riffle-shuffled and squared on a table, quick and tidy, close and dry. |
 | `sfx/trigger_tick.mp3` | 0.12 s | No | A single bright wooden marimba knock with a tiny brass shimmer, clean attack, short decay, pitched around D5. The game raises its pitch with each card in a chain, so keep it neutral and tonal. |
 | `sfx/score_tick.mp3` | 0.06 s | No | A tiny soft wooden click like an abacus bead, very short, used many times in quick succession as points count up. |
-| `sfx/score_mult_hit.mp3` | 0.4 s | No | A punchy brass bell strike layered with a deep wooden thump, a multiplier being applied, bright and satisfying. |
+| `sfx/score_mult_hit.mp3` | 0.4 s | No | A punchy brass bell strike layered with a deep wooden thump, a multiplier being applied, bright and satisfying. The game also plays it a semitone higher for each rise of the multiplier in a climb (up to an octave), so keep it clearly pitched, around D. |
 | `sfx/momentum_gain.mp3` | 0.6 s | No | A rising whoosh of wind with a short upward plucked-string arpeggio, energy building, hopeful. |
 | `sfx/combo_big.mp3` | 1.2 s | No | A big satisfying combo: layered bell chime, rising string swell and a warm drum hit, ending in a sparkling ring-out. Celebratory but short. |
 | `sfx/target_reached.mp3` | 1.0 s | No | A warm two-note rising horn call with a soft cymbal swell, a points goal met, confident and clean. |
@@ -149,3 +149,9 @@ Ambience plays quietly under the music, one bed per act, with weather laid on to
 ## How the game uses them
 
 See the Audio section of documentation/ARCHITECTURE.md for which event plays which sound.
+
+**The big moment (Stage 6, 24 Dec 2026)** uses no new files, only pitch:
+
+- Each rise of the score multiplier in a climb plays `sfx/score_mult_hit` one semitone higher than the last (`MultiplierSteps.pitch_for`: 1.0, 1.06, 1.12... up to 2.0, an octave), back to the first note when a slip breaks the combo or a new climb starts. That move's flat multiplier hit is left out so the two don't ring together.
+- Twice the points target (SMASHED IT, once a climb): `sfx/combo_big` at pitch 0.94 and +2 dB, `sfx/target_reached` an octave up (pitch 2.0), and three coin drops (`coins_02`, `coins_01` at 1.15, `coins_02` at 1.3). No music sting: those stop the climbing music.
+- All on the SFX bus, so the SFX volume setting covers them; quiet while skipping (F).
