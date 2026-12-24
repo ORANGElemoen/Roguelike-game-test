@@ -33,8 +33,10 @@ func _run() -> void:
 		"section_complete_opens_rewards_and_next_returns_to_map",
 		"a_fall_has_a_next_button_to_the_end_screen",
 		"trader_sells_and_next_returns_to_map",
+		"lighten_your_pack_by_key_at_the_trader",
 		"an_event_offers_choices_and_next_returns_to_map",
 		"continuing_into_a_fall_asks_for_a_second_press",
+		"the_last_moves_words_fade_when_a_pause_opens",
 		"speed_carries_over_and_f_skips_to_the_next_choice",
 		"enter_on_the_map_with_nothing_picked_picks_a_point",
 		"a_duplicate_reward_asks_merge_or_keep_both",
@@ -410,6 +412,82 @@ func trader_sells_and_next_returns_to_map() -> void:
 	_check(not game.trader_screen.is_open(), "Enter (Next) leaves the stall")
 	_check(game.map_screen.accepting_input, "back on the map")
 	_check(e.current_id == trader.id, "the climber is at the trader")
+
+
+## Lighten your pack by key: R opens the picker over the stall (the stall's
+## own key hint hides so the two hints don't print over each other), → and
+## Enter remove a card, Esc in the picker goes back without pausing.
+## Regression (24 Dec 2026 playtest): the stall's hint showed through under
+## the picker's hint.
+func lighten_your_pack_by_key_at_the_trader() -> void:
+	var e := game.expedition
+	var trader: MapNode = null
+	for n in e.map.nodes:
+		if n.kind == MapNode.Kind.SHOP and not n.prev.is_empty():
+			trader = n
+			break
+	if trader == null:
+		_check(false, "this mountain has a trader")
+		return
+	e.current_id = trader.prev[0]
+	e.deck.add_supplies(300)
+	game.map_screen.refresh(false)
+	game.map_screen.select(trader.id)
+	game.map_screen.handle_key(KEY_ENTER)
+	await _until(func() -> bool: return game.trader_screen.is_open(), 300)
+	var ts := game.trader_screen
+	_press(KEY_R)
+	await _frames(2)
+	_check(ts.pack_open(), "R opens Lighten your pack")
+	_check(not ts._hint.visible, "the stall's key hint hides under the picker")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(not ts.pack_open(), "Esc closes the picker")
+	_check(ts.is_open(), "and stays at the stall")
+	_check(ts._hint.visible, "the stall's hint is back")
+	_check(e.deck.supplies == 300, "backing out costs nothing")
+	_press(KEY_R)
+	await _frames(2)
+	var first: CardDefinition = PackPicker.cards_of(e.deck)[0]
+	_press(KEY_RIGHT)
+	await _frames(1)
+	_press(KEY_ENTER)
+	await _frames(2)
+	_check(not ts.pack_open(), "Enter removes the focused card and closes the picker")
+	_check(not e.deck.owns(first), "the card is gone: %s" % first.display_name)
+	_check(e.deck.supplies == 300 - 50, "Prue's price was paid: %d" % e.deck.supplies)
+	_check(ts._hint.visible, "the stall's hint is back after removing")
+	_press(KEY_ENTER)
+	await _until(func() -> bool: return game.map_screen.accepting_input, 300)
+	_check(not ts.is_open(), "Enter (Next) leaves the stall")
+
+
+## Regression (24 Dec 2026 playtest): the last move's floating words
+## ("PERFECT +113") stayed up over the pause's banner. When a decision
+## window opens after a move, every word already up fades out.
+func the_last_moves_words_fade_when_a_pause_opens() -> void:
+	await _enter_first_climb()
+	var enc = game.encounter
+	if enc == null:
+		_check(false, "the climb opened")
+		return
+	enc.presenter.playback_speed = 4.0
+	var saw_words := false
+	for i in 6:
+		# Continue past each pause until one opens after a move.
+		await _until(func() -> bool: return enc.hud.window_open() or enc.is_section_over(), 3000)
+		if not enc.hud.window_open():
+			break
+		if enc.runner.has_started_climbing():
+			for c in enc.hud.feedback.get_children():
+				if c is Label and not c.is_queued_for_deletion():
+					saw_words = true
+					_check(c.has_meta(&"fading"), "\"%s\" fades as the pause opens" % c.text)
+			break
+		enc.handle_key(KEY_ENTER)
+		enc.handle_key(KEY_ENTER)
+		await _frames(2)
+	_check(saw_words, "a pause opened while the last move's words were up")
 
 
 ## A map event: the screen opens, 1 picks and 1 again takes the choice,

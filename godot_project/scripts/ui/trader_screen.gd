@@ -465,8 +465,11 @@ func open_pack() -> void:
 			_refresh()
 		_set_status(why, Color("ff9a7a"))
 		return
+	# The picker has its own key hint; the stall's hint would print under it.
+	_hint.visible = false
 	_picker.open(expedition, stock)
 	var card: CardDefinition = await _picker.picked
+	_hint.visible = true
 	if card == null or not _open:
 		return
 	var err := stock.remove_card(expedition, card)
