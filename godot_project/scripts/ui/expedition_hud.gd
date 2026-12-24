@@ -204,6 +204,7 @@ func open_window(runner: EncounterRunner) -> void:
 	rules_plate.visible = false
 	ticker.visible = false
 	row.collapse(true)
+	feedback.fade_popups()  # the last move's words never sit on the pause's banner
 	decision.open(runner)
 
 

@@ -50,6 +50,19 @@ func popup(text: String, color: Color, at: Vector2, font_size: int = 26, rise: f
 	t.tween_callback(l.queue_free)
 
 
+## Fades out every floating word already up (a decision window is opening
+## over them). Words popped after this call are left alone.
+## Fix (24 Dec 2026 playtest): the last move's "PERFECT +113" sat on top of
+## the pause's banner ("HAZARD AHEAD"), worst at x2 and x4 speed.
+func fade_popups(time: float = 0.15) -> void:
+	for c in get_children():
+		if c is Label and not c.is_queued_for_deletion() and not c.has_meta(&"fading"):
+			c.set_meta(&"fading", true)
+			var t := c.create_tween()
+			t.tween_property(c, "modulate:a", 0.0, time)
+			t.tween_callback(c.queue_free)
+
+
 ## A ring of sparks.
 func burst(at: Vector2, color: Color, count: int = 18, speed: float = 220.0, spark_size: float = 4.0) -> void:
 	for i in count:
