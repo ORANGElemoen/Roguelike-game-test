@@ -445,7 +445,32 @@ const EVENT_CHARACTERS := {
 	&"fixed_rope": &"june",
 	&"practice_boulder": &"june",
 	&"ice_cave": &"june",
+	&"gerald_revenge": &"gerald",
+	&"biscuit_runs_off": &"prue",
+	&"apex_drone": &"kasia",
+	&"letter_in_tin": &"june",
+	&"mags_old_route": &"mags",
 }
+
+## What someone says at one particular event (v0.2's new events), shown and
+## spoken in place of the character's usual greeting. Voice ids are
+## <speaker>_event_<event id> (VoiceLines). Jeff's lines here follow the
+## Jeff's voice setting.
+const EVENT_LINES := {
+	&"gerald_revenge": ["jeff", "Jeff: \"That's my biscuit. That's my other biscuit. Gerald, that's Kevin!\""],
+	&"biscuit_runs_off": ["prue", "Prue: \"Biscuit! You absolute pudding! Grab his halter, love, he likes you.\""],
+	&"apex_drone": ["kasia", "Kasia: \"Is it still recording? Please tell me it's still recording.\""],
+	&"letter_in_tin": ["jeff", "Jeff: \"That's Grandad's writing.\""],
+	&"mags_old_route": ["jeff", "Jeff: \"'Left foot. No, the other left.' Thanks, Mags.\""],
+}
+
+
+## The line under an event's story: its own line if it has one
+## (EVENT_LINES), else the met character's greeting ("" if none).
+static func event_line(event_id: StringName, n: int) -> String:
+	if EVENT_LINES.has(event_id):
+		return String(EVENT_LINES[event_id][1])
+	return event_greeting(event_character(event_id), n)
 
 
 static func event_character(event_id: StringName) -> StringName:

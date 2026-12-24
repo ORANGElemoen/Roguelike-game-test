@@ -296,6 +296,11 @@ Save in `concept_art/ui/events/`. 16:9. These replace the code-drawn pictures on
 | An Ice Cave | `event_ice_cave.png` | A glowing blue ice cave mouth in a glacier wall, something glinting deep inside, gentle humming light |
 | A Snow Bridge | `event_snow_bridge.png` | A thin arch of old snow over a deep blue crevasse, footprints leading onto it, the long way round snaking off into the distance |
 | The View from the Ridge | `event_view_from_ridge.png` | Clouds parting on a knife-edge summit ridge to reveal the whole range below and a tiny town in the valley, a climber sitting quietly on the ridge |
+| Gerald's Revenge | `event_gerald_revenge.png` | Gerald the marmot on a sunlit sandstone boulder above the trail, cheeks stuffed, a biscuit in both paws, glaring at the viewer, Kevin the round chalk bag dangling from the rock beside him, Jeff's rucksack spilled open on the trail below, pines, warm afternoon light |
+| Biscuit Runs Off | `event_biscuit_runs_off.png` | Biscuit the mule trotting off along a rocky trail with his bell swinging and saddlebags flapping, tins bouncing out, Prue in her wide-brimmed hat and orange waistcoat running after him far behind holding a halter, dust in golden light |
+| The Apex Drone Crashes | `event_apex_drone.png` | The Apex expedition's camera drone crashed nose-first in glacier snow, one propeller still spinning, while Kasia in her teal Apex jacket waves both arms further up the slope, ice towers and a navy sky behind |
+| A Letter in a Tin | `event_letter_in_tin.png` | A small rusted tin stamped with a juniper sprig wedged in a crack of orange sandstone, lid open, an old cream envelope inside addressed in careful capitals (no readable letters), soft afternoon light, quiet and tender |
+| Mags's Old Route | `event_mags_old_route.png` | Looking up a steep sandstone wall at Mags's forgotten old route: a line of rusty bolts, each with a small chalk mark and faded chalk scribbles beside it (no readable letters), an old frayed sling on one bolt, the main trail winding away below |
 
 ### Card pictures with a story
 

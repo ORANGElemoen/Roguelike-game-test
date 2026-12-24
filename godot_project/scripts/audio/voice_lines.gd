@@ -170,6 +170,12 @@ static func _build() -> void:
 		var lines: Array = LoreText.EVENT_GREETINGS[who]
 		for i in lines.size():
 			_add("%s_greet_%s" % [who, _n(i)], String(who), quoted(lines[i]), lines[i], "Greeting at their event")
+	# Lines said at one particular event (v0.2's new events).
+	for ev in LoreText.EVENT_LINES:
+		var who := String(LoreText.EVENT_LINES[ev][0])
+		var shown := String(LoreText.EVENT_LINES[ev][1])
+		var title := MapEventLibrary.get_event(ev).title if MapEventLibrary.get_event(ev) != null else String(ev)
+		_add("%s_event_%s" % [who, ev], who, quoted(shown), shown, "At the event: %s" % title)
 	# The morning at the inn (RunOpening): Mags, and Jeff's answer after a page.
 	for l in LoreText.morning_lines():
 		_add(String(l.id), String(l.speaker), String(l.text), "", String(l.when))

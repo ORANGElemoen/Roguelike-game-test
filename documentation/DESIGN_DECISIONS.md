@@ -195,7 +195,7 @@ From Orange's pick of "map events" on 22 December 2026: "?" stops on the route m
 | Controls | 1-3 pick a choice, the same key again (or Enter, or Choose) takes it, Esc clears the pick, Enter or Next leaves, D opens the deck. |
 | Saving | Like a trader: the run saves at the stop before, so quitting mid-event undoes it and the event plays out the same way again. Events met count in the run's stats ("Camps, traders, events"). |
 
-The twelve events, all in `scripts/events/map_event_library.gd` (add one there and the map starts using it):
+The seventeen events (five added for v0.2, see [V0_2_STORY.md](V0_2_STORY.md)), all in `scripts/events/map_event_library.gd` (add one there and the map starts using it):
 
 | Event | Acts | Choices |
 | --- | --- | --- |
@@ -211,6 +211,11 @@ The twelve events, all in `scripts/events/map_event_library.gd` (add one there a
 | An Ice Cave | II | +30 Stamina · 50%: a rare card, else -15 Grip, -10 Stamina · nothing |
 | A Snow Bridge | II, III | 65%: +300 points, else -20 Grip · -25 Stamina |
 | The View from the Ridge | III | +20 Grip · +500 points · +30 Stamina |
+| Gerald's Revenge | I | 10 Supplies for +10 Grip · 50%: +30 Supplies, +200 points, else -15 Grip, -10 Stamina · +10 Stamina |
+| Biscuit Runs Off | I, II | -25 Stamina, an uncommon card · 50%: +40 Supplies, else -15 Grip · +10 Supplies |
+| The Apex Drone Crashes | II, III | -25 Stamina, an uncommon card · 60%: +400 points, else -20 Stamina, -5 Grip · nothing |
+| A Letter in a Tin | all | +15 Grip · -15 Stamina, +300 points · nothing |
+| Mags's Old Route | I, II | 65%: +350 points, +15 Stamina, else -18 Grip · -20 Stamina, upgrade a card · nothing |
 
 Pictures are code-drawn placeholders (`scripts/ui/event_art.gd`) in the act's colours, to swap for painted art later.
 

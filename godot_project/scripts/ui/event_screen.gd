@@ -131,7 +131,7 @@ func _build() -> void:
 	var right_w := FRAME.x - RIGHT_X - 30
 	var story := visit.event.story if visit.event != null else ""
 	# The character you meet says hello (polish item 9; VoiceDirector speaks it).
-	greeting = LoreText.event_greeting(LoreText.event_character(visit.event.id), visit.seed) if visit.event != null else ""
+	greeting = LoreText.event_line(visit.event.id, visit.seed) if visit.event != null else ""
 	if greeting != "":
 		story += "\n\n" + greeting
 	_story = UIStyle.label(self, story, 17, UIStyle.CREAM, UIStyle.body_bold(), 0, right_w)

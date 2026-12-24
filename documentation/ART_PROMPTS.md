@@ -1,6 +1,6 @@
 # Climbing roguelike art prompts
 
-Prompts for the pictures that are still drawn in code: the 12 map event pictures and the 4 starting kit emblems. Card and hazard pictures (`cards/` and `hazards/`) have their own prompts in [NEW_CARD_ART_PROMPTS.md](NEW_CARD_ART_PROMPTS.md) and the "Card art prompts for Forge" doc. Each one has the file name the game looks for. Written for Forge, but any image tool works.
+Prompts for the pictures that are still drawn in code: the 17 map event pictures and the 4 starting kit emblems. Card and hazard pictures (`cards/` and `hazards/`) have their own prompts in [NEW_CARD_ART_PROMPTS.md](NEW_CARD_ART_PROMPTS.md) and the "Card art prompts for Forge" doc. Each one has the file name the game looks for. Written for Forge, but any image tool works.
 
 ## How to use these prompts
 
@@ -40,6 +40,11 @@ Put this in Forge's style field, or at the start of each prompt, so every pictur
 | `events/ice_cave.webp` | An Ice Cave (cave) | II | The mouth of a glowing blue ice cave in a glacier, smooth turquoise walls, icicles hanging at the entrance, something small glinting gold deep inside. Wind-blown snow outside the entrance. Cold, still and a little magical. Here the palette turns cool: turquoise and deep blue, with the gold glint as the warm accent. |
 | `events/snow_bridge.webp` | A Snow Bridge (crevasse) | II, III | A narrow bridge of old snow spanning a deep blue crevasse in a glacier, sagging in the middle, dark depths below, a faint line of boot prints leading onto it. Jagged ice towers on both sides. Tense and quiet, cool blues with warm light on the far side. |
 | `events/high_view.webp` | The View from the Ridge (view) | III | The view from a high summit ridge as the clouds part: the whole mountain range lies below in layers of warm haze, a sea of clouds with peaks poking through. A lone climber in an orange jacket sits on a rock in the foreground with their back to us. Peaceful and vast. |
+| `events/gerald_revenge.webp` | Gerald's Revenge (camp) | I | A plump, furious marmot sitting on a sunlit sandstone boulder above a mountain trail, cheeks stuffed, holding a biscuit in both paws and glaring straight at us. A small round chalk bag dangles from the rock beside him, an open rucksack lies spilled on the trail below. Pines and warm afternoon light. |
+| `events/biscuit_runs_off.webp` | Biscuit Runs Off (climber) | I, II | A sturdy brown mule with a brass bell and flapping saddlebags trotting away along a rocky mountain trail, tins bouncing out of one bag. Far behind, a trader in a wide-brimmed hat runs after it holding a halter. Dust kicked up, warm golden light, funny and lively. |
+| `events/apex_drone.webp` | The Apex Drone Crashes (climber) | II, III | A small camera drone crashed nose-first in the snow of a glacier, one propeller still spinning, a strip of tape on its arm. Further up the slope a climber in a bright teal expedition jacket waves both arms. Leaning ice towers and a deep blue sky behind. Cool blues with a warm accent on the drone. |
+| `events/letter_in_tin.webp` | A Letter in a Tin (cache) | All | A small rusted tin wedged in a crack of warm orange rock, its lid open and stamped with a faded sprig of juniper. Inside lies an old cream envelope, a little yellowed, addressed in careful handwriting (no readable letters). Soft afternoon light on the stone, quiet and tender. |
+| `events/mags_old_route.webp` | Mags's Old Route (rope) | I, II | Looking up a steep sandstone wall at an old forgotten climbing line: a row of rusty bolts climbing the rock, each with faded white chalk marks and little chalk scribbles beside it (no readable letters), an old frayed sling hanging from one bolt. The main trail winds away below. Inviting and a bit cheeky. |
 
 The prompts leave room for the lore's cast if you want them in: the stranded climber can be Dez, the hut keeper Hennie, the other expedition Kasia's Apex team, and the marmot Gerald.
 
