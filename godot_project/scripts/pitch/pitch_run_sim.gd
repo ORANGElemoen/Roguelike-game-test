@@ -27,6 +27,8 @@ var won: bool = false
 var turns: Array[int] = []
 var metres_per_turn := [[], [], []]
 var rng := RandomNumberGenerator.new()
+## One row per pitch climbed: act, turns, damage, hits, blocked, pace, topped.
+var pitch_log: Array[Dictionary] = []
 
 
 func _init(p_style: PitchBot.Style, p_seed: int, p_focus: StringName = &"", p_grade: int = 0) -> void:
@@ -51,10 +53,18 @@ func _climb(p: PitchDefinition, act: int) -> bool:
 	var r := PitchRunner.new()
 	r.setup(p, deck, gear, grip, max_grip, fingertips_ready, topped)
 	r.start()
+	var row := {"act": act, "crux": p.is_crux, "dmg": 0, "hits": 0, "blocked": 0, "pace": 0, "grip_in": grip}
 	while not r.is_over():
 		var h0 := r.height
-		bot.play_turn(r)
+		var t := bot.play_turn(r)
 		metres_per_turn[act].append(r.height - h0)
+		row.dmg += int(t.get("damage", 0))
+		row.blocked += int(t.get("blocked", 0))
+		row.hits += int((t.get("intent", {}) as Dictionary).get("damage", 0))
+		row.pace = maxi(row.pace, r.pace)
+	row.turns = r.turn
+	row.topped = r.topped
+	pitch_log.append(row)
 	grip = r.grip
 	if r.fingertips_used:
 		fingertips_ready = false
