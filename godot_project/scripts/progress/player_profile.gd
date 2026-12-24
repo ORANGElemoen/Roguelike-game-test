@@ -33,8 +33,31 @@ var sections_climbed: int = 0
 var traders_visited: int = 0
 ## Runs that finished with at least one "+" card in the deck.
 var upgraded_runs: int = 0
-## The highest grade open (0 until the first summit).
-var highest_grade: int = 0
+## Kits and ladders (Stage 8): each starting kit climbs its own grade
+## ladder. kit_grades is kit id -> the highest grade open for that kit (a
+## kit not listed has only grade 0); a summit with a kit at its highest open
+## grade opens the next grade for that kit alone.
+var kit_grades: Dictionary = {}
+## Kit id -> the grades that kit has reached the summit at, lowest first
+## (the ticks on the Progress screen's ladder grid).
+var kit_summits: Dictionary = {}
+## Card family id -> the highest grade a summit was reached at with that
+## card in the deck (the chalk mark on its face; Stage 8).
+var card_grades: Dictionary = {}
+## The highest grade open on any kit (0 until the first summit). Setting
+## it opens grades 0 to [param value] on every kit, which is what a profile
+## from before Stage 8 had (and what tests and captures use as a shortcut).
+var highest_grade: int:
+	get:
+		var top := 0
+		for k in kit_grades:
+			top = maxi(top, int(kit_grades[k]))
+		return top
+	set(value):
+		value = DifficultyGrades.clamp_grade(value)
+		kit_grades = {}
+		for k in Unlocks.KITS:
+			kit_grades[String(k)] = value
 ## The highest grade a summit was reached at (-1 = no summit yet).
 var best_summit_grade: int = -1
 ## Summits at each grade, as {"0": n, ...}.
@@ -158,7 +181,11 @@ func to_dict() -> Dictionary:
 		"sections_climbed": sections_climbed,
 		"traders_visited": traders_visited,
 		"upgraded_runs": upgraded_runs,
+		# Kept so a build from before Stage 8 can still read the profile.
 		"highest_grade": highest_grade,
+		"kit_grades": kit_grades.duplicate(),
+		"kit_summits": kit_summits.duplicate(true),
+		"card_grades": card_grades.duplicate(),
 		"best_summit_grade": best_summit_grade,
 		"summits_by_grade": summits_by_grade,
 		"unlocked": Array(unlocked),
@@ -191,7 +218,7 @@ func from_dict(d: Dictionary) -> void:
 	sections_climbed = int(d.get("sections_climbed", 0))
 	traders_visited = int(d.get("traders_visited", 0))
 	upgraded_runs = int(d.get("upgraded_runs", 0))
-	highest_grade = DifficultyGrades.clamp_grade(int(d.get("highest_grade", 0)))
+	_read_ladders(d)
 	best_summit_grade = int(d.get("best_summit_grade", -1))
 	summits_by_grade = {}
 	var sbg: Variant = d.get("summits_by_grade", {})
@@ -242,6 +269,41 @@ func from_dict(d: Dictionary) -> void:
 		for run in r:
 			if run is Dictionary:
 				recent.append({"result": String(run.get("result", "")), "grade": int(run.get("grade", 0)), "kit": String(run.get("kit", "starter")), "score": int(run.get("score", 0)), "sections": int(run.get("sections", 0)), "seed": int(run.get("seed", 0)), "acts": int(run.get("acts", 0)), "new_page": bool(run.get("new_page", false))})
+	if not d.has("kit_summits"):
+		# From before Stage 8: the summits in the last few runs say which kit
+		# summited at which grade, so those ticks are true. Older summits
+		# didn't keep their kit, so they get no tick (their grades stay open).
+		for run in recent:
+			if String(run.result) == "summit":
+				_tick_summit(String(run.kit), int(run.grade))
+
+
+## Reads the kit ladders and card marks from [param d]. A profile from
+## before Stage 8 has one "highest_grade" for every kit. Migration: every
+## kit keeps that grade open. Under the old rule a summit opened the grade
+## for every kit, so the player earned it on every kit; opening it on the
+## starter alone would take away grades a player was already climbing with
+## another kit, and nothing earned is ever taken back.
+func _read_ladders(d: Dictionary) -> void:
+	kit_grades = {}
+	var kg: Variant = d.get("kit_grades", null)
+	if kg is Dictionary:
+		for k in kg:
+			kit_grades[str(k)] = DifficultyGrades.clamp_grade(int(kg[k]))
+	else:
+		highest_grade = int(d.get("highest_grade", 0))
+	kit_summits = {}
+	var ks: Variant = d.get("kit_summits", {})
+	if ks is Dictionary:
+		for k in ks:
+			if ks[k] is Array:
+				for g in ks[k]:
+					_tick_summit(str(k), int(g))
+	card_grades = {}
+	var cg: Variant = d.get("card_grades", {})
+	if cg is Dictionary:
+		for k in cg:
+			card_grades[str(k)] = DifficultyGrades.clamp_grade(int(cg[k]))
 
 
 ## The name shown for this profile in slot [param n]: its own, or "Profile N".
@@ -321,9 +383,57 @@ func has_unlocked(milestone_id: StringName) -> bool:
 	return unlocked.has(String(milestone_id))
 
 
-## Grades open to pick: 0 to highest_grade.
-func grade_open(grade: int) -> bool:
-	return grade >= 0 and grade <= highest_grade
+## Grades open to pick with [param kit] (any kit when empty): 0 to that
+## kit's highest open grade.
+func grade_open(grade: int, kit: StringName = &"") -> bool:
+	return grade >= 0 and grade <= (highest_grade if kit == &"" else kit_top_grade(kit))
+
+
+## The highest grade open for [param kit] (0 until it summits).
+func kit_top_grade(kit: StringName) -> int:
+	return DifficultyGrades.clamp_grade(int(kit_grades.get(String(kit), 0)))
+
+
+## The grades [param kit] has reached the summit at, lowest first.
+func kit_summit_grades(kit: StringName) -> Array[int]:
+	var out: Array[int] = []
+	for g in kit_summits.get(String(kit), []):
+		out.append(int(g))
+	return out
+
+
+## Whether [param kit] has reached the summit at [param grade].
+func kit_summited(kit: StringName, grade: int) -> bool:
+	return kit_summits.get(String(kit), []).has(grade)
+
+
+## The highest grade [param kit] has summited at (-1 = never).
+func kit_best_grade(kit: StringName) -> int:
+	var best := -1
+	for g in kit_summit_grades(kit):
+		best = maxi(best, g)
+	return best
+
+
+## The highest grade a summit was reached at with a card of [param family]
+## in the deck (-1 = none yet). Takes a card id or a family id.
+func card_grade(family: StringName) -> int:
+	var f := String(CardUpgrades.family_id(family))
+	return int(card_grades.get(f, -1)) if card_grades.has(f) else -1
+
+
+## How many card families carry a chalk mark.
+func cards_marked() -> int:
+	return card_grades.size()
+
+
+func _tick_summit(kit: String, grade: int) -> void:
+	grade = DifficultyGrades.clamp_grade(grade)
+	var list: Array = kit_summits.get(kit, [])
+	if not list.has(grade):
+		list.append(grade)
+		list.sort()
+	kit_summits[kit] = list
 
 
 ## Whether Start run should show the setup screen: once there is a choice
@@ -381,6 +491,14 @@ func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
 		var key := str(int(r.grade))
 		summits_by_grade[key] = int(summits_by_grade.get(key, 0)) + 1
 		best_summit_grade = maxi(best_summit_grade, int(r.grade))
+		_tick_summit(String(r.kit), int(r.grade))
+		# Every card in the deck at the summit keeps the grade, in chalk.
+		if e.deck != null:
+			for c in e.deck.owned:
+				if c == null:
+					continue
+				var f := String(c.family_id())
+				card_grades[f] = maxi(int(card_grades.get(f, -1)), int(r.grade))
 		if TallyBoard.is_gerald(display_name):
 			gerald_summits += 1
 	else:
@@ -403,10 +521,16 @@ func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
 			unlocked.append(String(m.id))
 			var gift: String = LoreText.milestone_gift(m.id)
 			news.append({"kind": "milestone", "id": m.id, "text": ("%s: %s is unlocked." % [m.done, Unlocks.reward_text(m)]) + ((" " + gift) if gift != "" else "")})
-	# A summit at the highest open grade opens the next one.
-	if r.won and int(r.grade) >= highest_grade and highest_grade < DifficultyGrades.MAX:
-		highest_grade = int(r.grade) + 1
-		news.append({"kind": "grade", "id": highest_grade, "text": "%s is open. %s" % [DifficultyGrades.label(highest_grade), DifficultyGrades.rule_text(highest_grade, e.config_base())]})
+	# A summit at the kit's highest open grade opens that kit's next grade
+	# (Stage 8: each kit climbs its own ladder).
+	var kit := StringName(r.kit)
+	if r.won and Unlocks.KITS.has(kit):
+		var top := kit_top_grade(kit)
+		if int(r.grade) >= top and top < DifficultyGrades.MAX:
+			var next := int(r.grade) + 1
+			kit_grades[String(kit)] = next
+			var kit_name := Unlocks.kit_preset(kit).display_name
+			news.append({"kind": "grade", "id": next, "kit": String(kit), "text": "%s is open for the %s kit. %s" % [DifficultyGrades.label(next), kit_name, DifficultyGrades.rule_text(next, e.config_base())]})
 	# The chalk line's marks this run passed (Stage 7).
 	for i in ChalkLine.STEPS.size():
 		var st: Dictionary = ChalkLine.STEPS[i]

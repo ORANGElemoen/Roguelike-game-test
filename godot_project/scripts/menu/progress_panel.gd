@@ -19,8 +19,12 @@ extends ArtScreen
 ## points on Mags's line, the bar to the next mark and what it opens. G or
 ## its plaque opens Mags's guidebook (GuidebookPanel).
 ##
+## Kits and ladders (Stage 8): the fourth total is the kit ladders, a
+## small 4 x 9 chalk grid (kits by grades) with the ticks counted; L or a
+## click on it opens the full grid (LadderPanel), with the card marks.
+##
 ## Keys: ← → (or ↑ ↓) step through the flags and stars, R June's pages,
-## B the tally board, G the guidebook, Esc or Enter back.
+## B the tally board, G the guidebook, L the kit ladders, Esc or Enter back.
 
 signal register_requested
 
@@ -32,6 +36,9 @@ var board_button: MenuPlaque
 var board_panel: TallyBoardPanel
 var guide_button: MenuPlaque
 var guide_panel: GuidebookPanel
+var ladder_panel: LadderPanel
+## Where the mini ladder grid sits (click it to open the kit ladders).
+var _ladder_rect: Rect2
 ## [goal, reward, reached] for each milestone, in Unlocks order.
 var rows: Array = []
 ## [label, value, HudIcon.Kind] down the left side.
@@ -100,7 +107,7 @@ func _build() -> void:
 	_reward_holder = Control.new()
 	_reward_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_note.add_child(_reward_holder)
-	_hint = UIStyle.label(self, "Point at a flag or a star   ·   ← → step through   ·   R June's pages   ·   B the tally board   ·   G the guidebook   ·   Esc back", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_hint = UIStyle.label(self, "Point at a flag or a star   ·   ← → step through   ·   R June's pages   ·   B the tally board   ·   G the guidebook   ·   L kit ladders   ·   Esc back", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	back_button = MenuPlaque.new()
 	back_button.text = "BACK"
 	back_button.subtitle = "Esc"
@@ -136,6 +143,8 @@ func _build() -> void:
 	add_child(board_panel)
 	guide_panel = GuidebookPanel.new()
 	add_child(guide_panel)
+	ladder_panel = LadderPanel.new()
+	add_child(ladder_panel)
 	for m in Unlocks.MILESTONES:
 		if m.id == &"summit_grade_3":
 			_star_milestone = m
@@ -150,7 +159,7 @@ func _update_hints() -> void:
 		_hint.text = "%s step through the flags and stars   ·   %s back" % [InputMode.pad_name("dpad"), InputMode.pad_name("back")]
 		back_button.subtitle = InputMode.pad_name("back")
 	else:
-		_hint.text = "Point at a flag or a star   ·   ← → step through   ·   R June's pages   ·   B the tally board   ·   G the guidebook   ·   Esc back"
+		_hint.text = "Point at a flag or a star   ·   ← → step through   ·   R June's pages   ·   B the tally board   ·   G the guidebook   ·   L kit ladders   ·   Esc back"
 		back_button.subtitle = "Esc"
 
 
@@ -161,7 +170,7 @@ func open_for(p: PlayerProfile) -> void:
 		["RUNS FINISHED", str(p.runs_finished), HudIcon.Kind.MOVE],
 		["SUMMITS", str(p.summits), HudIcon.Kind.FLAG],
 		["BEST SCORE", UIStyle.thousands(p.best_score), HudIcon.Kind.SCORE],
-		["GRADES OPEN", ("I to %s" % ROMAN[p.highest_grade]) if p.highest_grade > 1 else ("I" if p.highest_grade == 1 else "None yet"), HudIcon.Kind.DIFFICULT],
+		["KIT LADDERS  ·  L", "%d of %d" % [LadderPanel.ticked_count(p), LadderPanel.cell_count()], HudIcon.Kind.DIFFICULT],
 	]
 	rows = []
 	for m in Unlocks.MILESTONES:
@@ -515,6 +524,10 @@ func _draw_left() -> void:
 			# Summit Tally: the summits chalked up beside the number.
 			var nw := UIStyle.display_font(800).get_string_size(chips[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, int(27 * k)).x
 			StoryArt.draw_tally(_left, Vector2(x + 52 * k + nw + dx, cy + 18 * k), 20 * k, k * 0.6, mini(profile.summits, 20), appear)
+		if chips[i][0].begins_with("KIT LADDERS") and profile != null:
+			var nw := UIStyle.display_font(800).get_string_size(chips[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, int(27 * k)).x
+			_ladder_rect = Rect2(Vector2(x + 52 * k + maxf(nw, 80 * k), cy + 2 * k), Vector2(9 * 11 * k, 4 * 11 * k))
+			_draw_mini_ladders(_ladder_rect.position + Vector2(dx, 0), k, appear)
 	y += chips.size() * 50 * k + 12 * k
 	# Milestones reached, as a bar that fills.
 	var n := reached_count()
@@ -537,6 +550,27 @@ func _draw_left() -> void:
 		if lines > 0:
 			StoryArt.draw_tally(_left, Vector2(x + 10 * k, by + 18 * k), 18 * k, k * 0.55, lines, clampf(intro * 1.5, 0.0, 1.0))
 		_draw_chalk_line(x, y + 96 * k, k)
+
+
+## The kit ladders in small: a row of chalk dots per kit, one per grade
+## (ticked = filled, next = gold ring, open = faint ring, locked = dim).
+func _draw_mini_ladders(at: Vector2, k: float, appear: float) -> void:
+	var step := 11.0 * k
+	var ids: Array = Unlocks.KITS.keys()
+	var chalk := Color(0.96, 0.95, 0.9)
+	for row in ids.size():
+		var kit := StringName(ids[row])
+		for g in DifficultyGrades.MAX + 1:
+			var c := at + Vector2(g * step + step * 0.5, row * step + step * 0.5)
+			match LadderPanel.cell_state(profile, kit, g):
+				"tick":
+					_left.draw_circle(c, 3.6 * k, Color(chalk, appear))
+				"next":
+					_left.draw_arc(c, 3.4 * k, 0, TAU, 12, Color(UIStyle.GOLD, appear), 1.6 * k, true)
+				"open":
+					_left.draw_arc(c, 3.0 * k, 0, TAU, 12, Color(chalk, 0.45 * appear), 1.0 * k, true)
+				_:
+					_left.draw_circle(c, 1.4 * k, Color(chalk, 0.22 * appear))
 
 
 ## The chalk line: lifetime points, the bar to the next mark, what it opens.
@@ -752,7 +786,11 @@ func _gui_input(event: InputEvent) -> void:
 		if hit >= 0:
 			select(hit)
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		select(_hit(event.position))
+		if _ladder_rect.size.x > 0.0 and _ladder_rect.grow(8).has_point(event.position):
+			MenuSounds.play(&"click")
+			open_ladders()
+		else:
+			select(_hit(event.position))
 	if event is InputEventMouseButton:
 		accept_event()
 
@@ -785,12 +823,19 @@ func open_guidebook() -> void:
 	guide_panel.open_for(profile)
 
 
+func open_ladders() -> void:
+	ladder_panel.open_for(profile)
+
+
 func handle_key(keycode: Key) -> void:
 	if board_panel.is_open():
 		board_panel.handle_key(keycode)
 		return
 	if guide_panel.is_open():
 		guide_panel.handle_key(keycode)
+		return
+	if ladder_panel.is_open():
+		ladder_panel.handle_key(keycode)
 		return
 	match keycode:
 		KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
@@ -801,6 +846,9 @@ func handle_key(keycode: Key) -> void:
 			board_button.press()
 		KEY_G:
 			guide_button.press()
+		KEY_L:
+			MenuSounds.play(&"click")
+			open_ladders()
 		KEY_RIGHT, KEY_DOWN:
 			select(posmod(selected + 1, _item_count()))
 		KEY_LEFT, KEY_UP:

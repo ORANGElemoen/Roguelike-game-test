@@ -11,6 +11,9 @@ extends ArtScreen
 ## falling from Grade III, the wind picks up from Grade VI and the storm
 ## flashes at Grade VII and up. Switching kits deals the new cards in.
 ## The last picks are offered again (PlayerProfile.last_grade / last_kit).
+## Each kit climbs its own grade ladder (Stage 8): the tablets open up to
+## the chosen kit's next grade, and carry a chalk tick where that kit has
+## reached the summit; switching kits brings the grade down to fit.
 ##
 ## Keys: ↑ ↓ choose a row, ← → change the grade or the kit, Enter starts
 ## (from any row but Back), Esc goes back to the main menu.
@@ -109,8 +112,8 @@ func open_for(p: PlayerProfile, base: ExpeditionConfig) -> void:
 	profile = p
 	config = base
 	_kits = Unlocks.open_kits(p)
-	_grade = clampi(p.last_grade, 0, p.highest_grade)
 	_kit_i = maxi(_kits.find(StringName(p.last_kit)), 0)
+	_grade = clampi(p.last_grade, 0, _top())
 	_mood_v = float(_grade)
 	_refresh_grade(false)
 	open()
@@ -119,7 +122,12 @@ func open_for(p: PlayerProfile, base: ExpeditionConfig) -> void:
 
 
 func chosen_grade() -> int:
-	return clampi(_grade, 0, profile.highest_grade if profile else 0)
+	return clampi(_grade, 0, _top())
+
+
+## The highest grade open for the chosen kit (its own ladder, Stage 8).
+func _top() -> int:
+	return profile.kit_top_grade(chosen_kit()) if profile else 0
 
 
 func chosen_kit() -> StringName:
@@ -142,7 +150,7 @@ func confirm() -> void:
 func set_grade(g: int) -> void:
 	if profile == null:
 		return
-	g = clampi(g, 0, profile.highest_grade)
+	g = clampi(g, 0, _top())
 	if g == _grade:
 		return
 	var up := g > _grade
@@ -160,15 +168,20 @@ func set_kit(i: int) -> void:
 	if i == _kit_i:
 		return
 	_kit_i = i
+	# Each kit has its own ladder: come down to this kit's highest grade.
+	var g := mini(_grade, _top())
+	if g != _grade:
+		_grade = g
+	_refresh_grade(true)
 	_deal_kit(false)
 
 
 func _refresh_grade(animate: bool) -> void:
 	var g := chosen_grade()
-	var lines: PackedStringArray = []
+	var lines: PackedStringArray = [ladder_text()]
 	if g == 0:
 		lines.append("The mountain as it is.")
-		if profile.highest_grade == 0:
+		if _top() == 0:
 			lines.append("Reach the summit to open Grade I.")
 		else:
 			lines.append("Each grade above adds one rule to the ones below it.")
@@ -176,14 +189,26 @@ func _refresh_grade(animate: bool) -> void:
 		var rules := DifficultyGrades.rules_at(g, config)
 		for i in rules.size():
 			lines.append(("+  " if i == rules.size() - 1 else "•  ") + rules[i])
-		if g == profile.highest_grade and g < DifficultyGrades.MAX:
-			lines.append("Reach the summit at this grade to open Grade %s." % ROMAN[g + 1])
+		if g == _top() and g < DifficultyGrades.MAX:
+			lines.append("Reach the summit at this grade to open Grade %s for this kit." % ROMAN[g + 1])
 	lines.append("Summit at this grade for %s." % LoreText.page_label(g))
 	_grade_rules.text = "\n".join(lines)
 	if animate:
 		_grade_rules.modulate.a = 0.0
 		create_tween().tween_property(_grade_rules, "modulate:a", 1.0, 0.25)
 	_ui.queue_redraw()
+
+
+## The chosen kit's ladder in words: "Alpinist ladder: summited up to
+## Grade II · Grade III is open."
+func ladder_text() -> String:
+	var kit := chosen_kit()
+	var name := Unlocks.kit_preset(kit).display_name
+	var best := profile.kit_best_grade(kit) if profile else -1
+	var top := _top()
+	var summited := "no summit yet" if best < 0 else ("summited at Standard" if best == 0 else "summited up to Grade %s" % ROMAN[best])
+	var open := "Standard only" if top == 0 else ("up to Grade %s open" % ROMAN[top])
+	return "%s ladder: %s  ·  %s." % [name, summited, open]
 
 
 func _refresh_kit_text() -> void:
@@ -427,7 +452,7 @@ func _draw_ui() -> void:
 		_ui.draw_string(f, pos, word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIStyle.CREAM if word != "CLIMB" else UIStyle.SANDSTONE_LIGHT)
 		y += fs * 1.02
 	# The grade row.
-	_row_heading(Vector2(x, _tablet_rects[0].position.y - 12 * k), "GRADE", _focus == ROW_GRADE)
+	_row_heading(Vector2(x, _tablet_rects[0].position.y - 12 * k), "GRADE  ·  %s LADDER" % Unlocks.kit_preset(chosen_kit()).display_name.to_upper(), _focus == ROW_GRADE)
 	for i in _tablet_rects.size():
 		_draw_tablet(i, _tablet_rects[i], k)
 	var g := chosen_grade()
@@ -467,7 +492,7 @@ func _row_heading(p: Vector2, text: String, focused: bool, centered: bool = fals
 
 
 func _draw_tablet(i: int, r: Rect2, k: float) -> void:
-	var open := i <= profile.highest_grade
+	var open := i <= _top()
 	var sel := i == chosen_grade()
 	var appear := clampf(intro * 3.0 - i * 0.12, 0.0, 1.0)
 	if appear <= 0.0:
@@ -498,6 +523,12 @@ func _draw_tablet(i: int, r: Rect2, k: float) -> void:
 		UIStyle.draw_text_centered(_ui, UIStyle.display_font(800), c, label, fs, Color(UIStyle.CREAM if sel else UIStyle.INK, appear))
 	else:
 		HudIcon.paint(_ui, HudIcon.Kind.LOCK, c, 16 * k, Color(UIStyle.CREAM_DIM, 0.7 * appear))
+	# This kit reached the summit here: a chalk tick over the tablet's corner.
+	if open and profile.kit_summited(chosen_kit(), i):
+		var b := Vector2(r.end.x - 4 * k, r.position.y + top * 0.6)
+		var tick := PackedVector2Array([b + Vector2(-5, -1) * k, b + Vector2(-1.5, 3) * k, b + Vector2(6, -6) * k])
+		_ui.draw_polyline(tick, Color(0.08, 0.05, 0.04, 0.6 * appear), 4.5 * k, true)
+		_ui.draw_polyline(tick, Color(0.97, 0.96, 0.9, appear), 2.4 * k, true)
 
 
 func _draw_seal(id: StringName, r: Rect2, k: float) -> void:
@@ -547,7 +578,7 @@ func _gui_input(event: InputEvent) -> void:
 		for i in _tablet_rects.size():
 			if (_tablet_rects[i] as Rect2).grow(4).has_point(event.position):
 				_set_focus(ROW_GRADE)
-				if i <= profile.highest_grade:
+				if i <= _top():
 					set_grade(i)
 				else:
 					MenuSounds.play(&"back")

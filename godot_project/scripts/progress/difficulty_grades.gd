@@ -10,7 +10,8 @@ extends RefCounted
 ## the camps all follow it with no other code. The seed still makes the
 ## mountain; the grade makes it harsher.
 ##
-## Reaching the summit at grade N opens grade N + 1 (PlayerProfile).
+## Reaching the summit at grade N with a starting kit opens grade N + 1 for
+## that kit (Stage 8: each kit climbs its own ladder; PlayerProfile).
 
 ## The highest grade.
 const MAX := 8

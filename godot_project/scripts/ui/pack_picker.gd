@@ -86,6 +86,7 @@ func open(p_expedition: ExpeditionState, p_stock: TraderStock, p_mode: Mode = Mo
 	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for i in _cards.size():
 		var v := CardView.new()
+		v.show_chalk = true
 		v.setup(_cards[i], CardView.Layout.COMPACT, i)
 		v.lift_height = 8.0
 		v.pressed.connect(func(_view: CardView) -> void: _click(i))
@@ -98,6 +99,7 @@ func open(p_expedition: ExpeditionState, p_stock: TraderStock, p_mode: Mode = Mo
 		add_child(v)
 		_views.append(v)
 	_detail = CardView.new()
+	_detail.show_chalk = true
 	_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_detail.visible = false
 	add_child(_detail)

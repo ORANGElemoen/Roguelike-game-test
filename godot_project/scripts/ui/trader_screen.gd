@@ -137,6 +137,7 @@ func _build() -> void:
 	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for i in stock.cards.size():
 		var v := CardView.new()
+		v.show_chalk = true
 		v.setup(stock.cards[i], CardView.Layout.COMPACT, i, str(i + 1))
 		v.lift_height = 10.0
 		v.pressed.connect(func(_view: CardView) -> void: _click(i))
@@ -160,6 +161,7 @@ func _build() -> void:
 		note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_notes.append(note)
 	_detail = CardView.new()
+	_detail.show_chalk = true
 	_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_detail.visible = false
 	add_child(_detail)

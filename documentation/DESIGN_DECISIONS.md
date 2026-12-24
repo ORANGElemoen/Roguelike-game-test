@@ -224,6 +224,19 @@ Claude's pick, after Orange handed v0.2's design over. The pull to play one more
 | Celebrations to scale | A mark or a milestone turns over with its light burst; a goal is a small chalk tick with a soft sound. |
 | Left out | Kits and June's pages don't open on the line (kits come from milestones early; pages are the summit's, one per grade). No streaks, daily rewards or timers of any kind. |
 
+## Kits and ladders (Stage 8, 24 December 2026)
+
+Claude's pick, after Orange handed v0.2's design over. Long-term goals for players who have summited, the healthy way. From the replayability research's per-character ladders (Slay the Spire's Ascension per character, Balatro's stakes per deck and stake stickers on Jokers) and its ethics section. Details in [PROGRESSION.md](PROGRESSION.md).
+
+| Rule | Detail |
+| --- | --- |
+| A ladder per kit | Each starting kit keeps its own grade ladder (`PlayerProfile.kit_grades`). A summit with a kit at its highest open grade opens the next grade for that kit alone. Grade rules and numbers are unchanged. |
+| Moving in | Profiles from before keep their open grades on every kit (the old rule opened them for every kit, so they were earned on every kit; nothing earned is taken back). Only the last 8 runs' summits, which kept their kit, are ticked; nothing is made up. |
+| The grid | Progress shows a small 4 x 9 chalk grid with the ticks counted; L opens Kit ladders, the full grid with a tick per kit and grade and a NEXT box on each kit's next grade. Run setup's grade row is the chosen kit's ladder, with ticks. |
+| Chalk marks on cards | Every card in the deck at a summit keeps the highest grade it has been up (`card_grades`, by card family), shown as a small chalk tag in the deck editor, rewards and Prue's stall, and counted ("Cards summited with: 18 of 59"). A fall marks nothing. |
+| Healthy | No streaks, timers or decay; marks and ticks are only ever added, and each shows exactly what was done. The grid gives many next steps instead of one wall. |
+| Left out | Kit rule changes (Big Wall's extra slot, Trader's Purse's every-second-stop Prue) from the same research: they change balance, so they wait for a playtest. No reward for a full row or column yet. |
+
 ## The v0.2 balance pass (24 December 2026)
 
 Orange handed v0.2's design to Claude. After Stage 4, a study bot (200 seeds per version) found that sticking to one build summited less often (37 to 49%) than mixing cards (57%), and that Grade 4 dropped a skilled player from 44% to 9% in one step. Changes:

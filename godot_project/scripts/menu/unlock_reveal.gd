@@ -62,7 +62,12 @@ func set_items(unlocked: Array) -> void:
 			continue
 		if String(u.get("kind", "")) == "grade":
 			var g := int(u.get("id", 0))
-			items.append(["grade", [], "Grade %s" % ROMAN[clampi(g, 0, 8)], String(DifficultyGrades.NAMES[clampi(g, 0, 8)]), g])
+			# Since Stage 8 a grade opens for one kit: name the kit under it.
+			var why := String(DifficultyGrades.NAMES[clampi(g, 0, 8)])
+			var kit := StringName(u.get("kit", ""))
+			if Unlocks.KITS.has(kit):
+				why = "%s kit" % Unlocks.kit_preset(kit).display_name
+			items.append(["grade", [], "Grade %s" % ROMAN[clampi(g, 0, 8)], why, g])
 			continue
 		var m := Unlocks.milestone(StringName(u.get("id", "")))
 		if m.is_empty():

@@ -167,6 +167,7 @@ func _rebuild() -> void:
 	var side := Rect2(Vector2(_frame.end.x - SIDE_W - 14, _frame.position.y + 14), Vector2(SIDE_W, _frame.size.y - 28))
 	_rows["side"] = side
 	_detail = CardView.new()
+	_detail.show_chalk = true
 	_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_detail)
 	_detail.visible = false
@@ -209,6 +210,7 @@ func _place(card: CardDefinition, list: String, index: int, at: Vector2, parent:
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	(parent if parent != null else self).add_child(holder)
 	var v := CardView.new()
+	v.show_chalk = true
 	v.setup(card, CardView.Layout.COMPACT, index)
 	v.lift_height = 8.0
 	v.hover_scale = 0.04

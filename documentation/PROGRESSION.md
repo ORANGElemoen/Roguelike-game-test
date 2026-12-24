@@ -5,7 +5,7 @@ Built 22 December 2026 (Orange chose "Do all five" from the list of next steps; 
 Two things carry from run to run, and neither makes you stronger on its own (decision 42: no power carries between runs):
 
 1. **Unlocks:** milestones you reach on the mountain open new cards (they join rewards and traders) and new **starting kits** (other decks to start a run with).
-2. **Grades:** harder ways to climb, like Slay the Spire's Ascension. Reaching the summit opens Grade 1; reaching it at Grade N opens Grade N + 1, up to Grade 8. Each grade keeps every rule below it and adds one.
+2. **Grades:** harder ways to climb, like Slay the Spire's Ascension. Since Stage 8 each starting kit climbs its own ladder: reaching the summit with a kit opens Grade 1 for that kit; reaching it at Grade N with a kit opens Grade N + 1 for that kit, up to Grade 8. Each grade keeps every rule below it and adds one. See Kits and ladders below.
 
 ## Where it lives
 
@@ -16,6 +16,7 @@ Two things carry from run to run, and neither makes you stronger on its own (dec
 | Grades and their rules | `scripts/progress/difficulty_grades.gd` |
 | Milestones, locked cards, kits | `scripts/progress/unlocks.gd`; kits are `DeckPreset`s in `resources/decks/` |
 | Making a run from a grade and kit | `scripts/progress/run_setup.gd` |
+| Kit ladders and card marks (Stage 8) | `PlayerProfile.kit_grades`, `kit_summits`, `card_grades`; grid in `scripts/menu/ladder_panel.gd` |
 | Screens | `scripts/menu/progress_panel.gd` (the Summit Log), `scripts/menu/run_setup_panel.gd` (Choose your climb), both on `scripts/menu/art_screen.gd` (the painting, fades, sounds); `scripts/menu/unlock_reveal.gd` on the end screen |
 
 - Only **finished** runs count (a summit or a fall). A run that is replaced or deleted, or still saved, adds nothing yet.
@@ -83,7 +84,7 @@ Screenshots: `documentation/previews/profiles/` (remake with `godot --resolution
 | Clear Act II | Precision Crampons (equipment) and Ice in the Veins (technique) |
 | Climb 25 sections, over any number of runs | Big Wall starting kit |
 | Score 30,000 in one run | All In and Send It (actives) |
-| Reach the summit (also opens Grade 1) | Unstoppable Pace and Mirror Move (techniques) |
+| Reach the summit (also opens Grade 1 for that kit) | Unstoppable Pace and Mirror Move (techniques) |
 | Reach the summit at Grade 3 or higher | Crux Master (technique) |
 
 Locked cards stay in the game's card pool, so a saved run, a kit or an upgrade can still hold them; rewards and traders just don't offer them until their milestone (`Unlocks.filter_pool`). Every other card, and any card added later, is open from the start unless it's listed here. The ten locked cards are rare or niche ones, so the early pool keeps all the hazard answers. Two more (Bold Line and Big Reach) open on the chalk line since Stage 7; see Every run counts below. Four of them came with card batch 3 (22 December 2026, Orange's ask): Patient Line, Ice in the Veins, Send It and Mirror Move open alongside a milestone's first card (the milestone's `also` list), so the Progress trail keeps its flags. The new hazard answers (Climbing Helmet, Down Mittens, Insulated Boots, Locking Carabiner, Grit, Warm Hands, Dig Deep) stay open.
@@ -147,6 +148,31 @@ New tracking: `ExpeditionState.cards_sharpened` (Prue's sharpening, saved with t
 ### Climb again
 
 The end screen has three plaques: Show stats, **Climb again** and Done. Climb again (N, or ← then Enter, which a controller's D-pad and A do too) goes straight to Choose your climb, with the last grade and kit picked, or straight into a new run when there's nothing to choose yet. Esc on Choose your climb goes back to the main menu. Done still goes to the main menu and has focus when the screen opens, so Enter is still Done. Nothing starts by itself.
+
+## Kits and ladders (Stage 8, 24 December 2026)
+
+Long-term goals for players who have summited, the healthy way: honest progress, no streaks, no timers. From the replayability research (Balatro's stakes per deck and stake stickers on Jokers; Slay the Spire's Ascension per character): one global ladder becomes a grid with many next steps.
+
+### Each kit climbs its own ladder
+
+- `PlayerProfile.kit_grades` keeps, per kit, the highest grade open (a kit not listed has only Grade 0). A summit with a kit at that kit's highest open grade opens the next grade **for that kit only**; the end screen says so ("Grade 2 · Cold hands is open for the Alpinist kit") and the turned-over star names the kit.
+- `PlayerProfile.kit_summits` keeps, per kit, the grades it has reached the summit at (the ticks).
+- `highest_grade` is now the highest grade open on any kit (the main menu's Profile plaque, the Progress stars, Start run's "is there a choice" check). Setting it opens grades 0 to N on every kit (what an old profile had; tests and captures use it as a shortcut).
+- **Moving in:** a profile from before Stage 8 keeps its open grades on **every** kit. Under the old rule a summit opened the grade for every kit, so the player earned it on every kit; giving it to the starter alone would take away grades a player was already climbing with another kit, and nothing earned is taken back. Ticks are honest: the summits in the profile's last 8 runs kept their kit, so those are ticked; older summits didn't, so they get no tick (their grades stay open, shown as open boxes).
+- June's pages are unchanged: the page for Grade N comes with the first summit at Grade N, with any kit.
+
+**Choose your climb.** The grade row is the chosen kit's ladder ("GRADE · ALPINIST LADDER"): tablets open up to that kit's highest grade, a chalk tick on the corner of each grade that kit has summited, and a line under the grade name ("Alpinist ladder: summited at Standard · up to Grade I open"). Switching to a kit with fewer grades open brings the grade down to that kit's top. The last kit and grade are offered again, the grade clamped to that kit's ladder.
+
+**Progress (the Summit Log).** The fourth total is now **KIT LADDERS · L**: the ticks counted ("3 of 36") beside a small chalk grid, a row of dots per kit (filled: summited; gold ring: next; faint ring: open; dot: not yet). **L** (or a click on the small grid) opens **Kit ladders**, a chalkboard: the four kits down the side (seal, name, best grade) by the nine grades across, a chalk tick where that kit summited at that grade, a dashed gold NEXT box on each kit's next grade, faint boxes for open grades not yet summited (old profiles), a lock and the milestone on a locked kit's row. Under the grid, the card marks.
+
+### Chalk grade marks on cards
+
+- On a summit, every card in the deck (`deck.owned`, by card family, so a "+" card counts for its card) keeps the grade in `PlayerProfile.card_grades`, raised if higher, never lowered. A fall marks nothing.
+- `CardView.show_chalk` (set by the deck editor, the rewards, Prue's stall and her "lighten your pack" picker) draws a small slate tag over the art's top-left corner: a chalk peak and the grade's number. Cards with no summit show nothing. The cards on the climb itself (hand, passive row) don't show it.
+- Kit ladders shows the count: "Cards summited with: 18 of 59" (59 card families today).
+- A summit at Grade 0 counts as a mark of 0, so the mark says "this card has been up the mountain" from the first summit.
+
+Files: `scripts/progress/player_profile.gd` (ladders, ticks, marks, moving in), `scripts/menu/ladder_panel.gd`, `scripts/menu/run_setup_panel.gd`, `scripts/menu/progress_panel.gd`, `scripts/ui/card_view.gd` (`draw_chalk_mark`). Tests: `tests/unit/test_kits_and_ladders.gd`; menu flows `each_kit_picks_its_own_grade_in_run_setup`, `kit_ladders_open_from_progress`. Screenshots: `godot --resolution 1280x720 -- --capture-stage8=DIR` (Progress, Kit ladders, Choose your climb per kit, a reward and the deck with marks; uses a throwaway profile).
 
 ## Starting kits
 
