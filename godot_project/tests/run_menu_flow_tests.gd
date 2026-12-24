@@ -51,6 +51,7 @@ func _run() -> void:
 		"the_morning_plays_before_every_run",
 		"a_fall_is_sent_down_before_the_end_screen",
 		"junes_pages_open_from_progress",
+		"mags_tips_show_once_per_profile",
 	]:
 		_total += 1
 		_scenario = name
@@ -766,6 +767,64 @@ func rename_a_run_and_edit_a_profile() -> void:
 	await _start()
 	_check(SaveProfiles.active == 2 and shell.profile.display_name == "Second Climber", "after a restart Second Climber is played")
 	_check(shell.profile.color_in_slot(2) == picked_color and shell.profile.avatar_in_slot(2) == picked_avatar, "with its colour and picture")
+
+
+## Mags's first-time tips (polish item 17): her note shows at the first
+## hazard and the first slip, once per profile, and never comes back.
+func mags_tips_show_once_per_profile() -> void:
+	var tips: MagsTipToast = shell.mags_tips
+	_check(tips != null, "the shell has Mags's tips")
+	if tips == null:
+		return
+	tips.settle = 0.05
+	shell.menu.handle_key(KEY_ENTER)
+	await _play_until(func() -> bool: return _map_idle())
+	await _enter_first_climb()
+	var enc = shell.game.encounter
+	_check(enc != null, "the climb opened")
+	if enc == null:
+		return
+	enc.presenter.playback_speed = 20.0
+	var frames := 0
+	while frames < MAX_FRAMES and shell.game.encounter != null:
+		await process_frame
+		frames += 1
+		if enc.hud.window_open():
+			if enc.runner.window != null and enc.runner.window.kind == DecisionWindow.Kind.HAZARD:
+				break
+			enc.handle_key(KEY_ENTER)
+	_check(enc.hud.window_open(), "reached a hazard")
+	await _until_frames(func() -> bool: return tips.moment == &"hazard", 120)
+	_check(tips.moment == &"hazard" and tips.visible, "Mags's tip shows at the first hazard")
+	_check(tips._text.text == MagsTips.caption(&"hazard"), "her line, in her words")
+	_check(MagsTips.has_seen(&"hazard"), "kept as seen for this profile")
+	_check(not paused, "the tip doesn't pause the game")
+	tips.close()
+	# Climb on into the hazard: it hits, a slip, and her slip tip.
+	if enc.runner.window != null and enc.runner.window.kind == DecisionWindow.Kind.HAZARD and enc.runner.safer_route_blocked() == false:
+		enc.handle_key(KEY_ENTER)
+		enc.handle_key(KEY_ENTER)
+	frames = 0
+	while frames < 3000 and tips.moment != &"slip" and shell.game.encounter != null:
+		await process_frame
+		frames += 1
+		if enc.hud.window_open() and not tips.is_showing():
+			enc.handle_key(KEY_ENTER)
+	_check(tips.moment == &"slip", "the first slip gets her slip tip")
+	_check(MagsTips.has_seen(&"slip"), "the slip tip is kept too")
+	tips.close()
+	_check(tips.current_moment() != &"hazard" and tips.current_moment() != &"slip", "a tip never comes back on the same profile")
+	SaveProfiles.switch_to(2)
+	_check(not MagsTips.has_seen(&"hazard"), "another profile hears them fresh")
+	SaveProfiles.switch_to(1)
+	_check(MagsTips.has_seen(&"hazard"), "and profile 1 still remembers")
+
+
+func _until_frames(cond: Callable, n: int) -> void:
+	var i := 0
+	while not cond.call() and i < n:
+		await process_frame
+		i += 1
 
 
 func _clear_legacy() -> void:

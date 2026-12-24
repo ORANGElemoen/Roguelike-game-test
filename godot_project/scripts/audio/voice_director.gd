@@ -11,6 +11,7 @@ extends Node
 ## - Prue at her stall (TraderScreen.prue_spoke)
 ## - the character you meet at an event (EventScreen.greeting)
 ## - Mags or Jeff on the end screen (RunEndScreen.lore_line)
+## - Mags's first-time tips (MagsTipToast.spoke)
 ##
 ## A line plays its recorded file, res://assets/audio/voice/<speaker>/<id>
 ## (.ogg, .wav or .mp3; ids in VoiceLines and VOICE_SCRIPT.md). With the
@@ -69,6 +70,8 @@ func _on_node_added(n: Node) -> void:
 						say_ids(VoiceLines.ids_for_text(g))
 				else:
 					stop())
+		"MagsTipToast":
+			n.connect("spoke", func(id: String) -> void: say_ids([id]))
 		"RunEndScreen":
 			n.connect("visibility_changed", func() -> void:
 				if n.visible:

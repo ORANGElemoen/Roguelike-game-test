@@ -9,7 +9,7 @@ Every line a character says, with the file name the game looks for. Written by `
 3. Save it under the exact name in the File column, inside `godot_project/assets/audio/voice/`. `.ogg` is best; `.wav` and `.mp3` work too.
 4. Press F5. The game plays your file in place of the placeholder voice. Lines you haven't recorded keep the placeholder (Settings > Spoken lines: With placeholders), or stay silent (Recorded only).
 
-The words are always on screen as well, so a missing file never breaks anything. Total: 147 lines.
+The words are always on screen as well, so a missing file never breaks anything. Total: 151 lines.
 
 ## Jeff (40 lines)
 
@@ -90,7 +90,7 @@ Lily Morrow, Jeff's mum, in her fifties; grew up in Tallyford, now runs a dive s
 | --- | --- | --- |
 | `lily/lily_reply_3.ogg` | Juniper House, after Jeff reads her grade 3 page | She never told me she climbed it with me in mind. |
 
-## Mags (49 lines)
+## Mags (53 lines)
 
 Mags, landlady of the Sent-Down Inn. Dry, warm, unflappable; tea solves everything. Sent down 212 times herself.
 
@@ -105,6 +105,10 @@ Mags, landlady of the Sent-Down Inn. Dry, warm, unflappable; tea solves everythi
 | `mags/mags_fall_act3_01.ogg` | End screen after a fall in Act 3 | So close you could see the register. Get some sleep. |
 | `mags/mags_fall_act3_02.ogg` | End screen after a fall in Act 3 | The ridge throws everyone off once. June too, if you can believe it. |
 | `mags/mags_fall_act3_03.ogg` | End screen after a fall in Act 3 | Thin air does that. You'll get there. |
+| `mags/mags_tip_hazard.ogg` | Mags's tip: the first hazard on a profile | That's the mountain asking you a question, love. Answer it with a card, take the long way round, or take the knock. Best have your answer before it lands. |
+| `mags/mags_tip_slip.ogg` | Mags's tip: the first slip on a profile | A slip's not a fall, love. June's words. It costs you Grip and breaks the hum, that's all. Run out of Grip, though, and it's my doorstep. |
+| `mags/mags_tip_trader.ogg` | Mags's tip: the first trader on a profile | That's Prue and Biscuit. She takes Supplies, not money. Whatever's on sale, she'll tell you it's a mistake. Buy it anyway. |
+| `mags/mags_tip_major.ogg` | Mags's tip: the first major challenge on a profile | This is one of the big three, love. Each one plays by its own rules, so read them before you start. And breathe. |
 | `mags/mags_morning_first.ogg` | Morning at the inn: the first run on a profile | Your name's on the board now, love. Let's see how long it stays short. |
 | `mags/mags_morning_grade_1.ogg` | Morning at the inn: the first run at Grade 1 | Grade one. The mountain wants a bigger tally now. Don't think. Hum. |
 | `mags/mags_morning_grade_2.ogg` | Morning at the inn: the first run at Grade 2 | Grade two. Cold hands. June wore Arthur's awful gloves for this one. |

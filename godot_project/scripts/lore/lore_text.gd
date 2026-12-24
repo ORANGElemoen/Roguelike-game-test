@@ -432,6 +432,7 @@ const CHARACTERS := {
 	&"gerald": {"name": "GERALD", "coat": Color("8b6a45"), "skin": Color("8b6a45"), "hat": false},
 	&"kasia": {"name": "KASIA", "coat": Color("1f8a8a"), "skin": Color("e6bf9b"), "hat": false},
 	&"june": {"name": "JUNE", "coat": Color("4d6b45"), "skin": Color("efe2c4"), "hat": false},
+	&"mags": {"name": "MAGS", "coat": Color("5f6a70"), "skin": Color("b07c58"), "hat": false},
 }
 
 ## Which character each map event belongs to ("june" is her crest).

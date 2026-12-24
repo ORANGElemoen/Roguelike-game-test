@@ -52,6 +52,8 @@ var menu_plaque: PlaqueButton
 ## How to play (main menu and pause menu) and the guided climb's coach.
 var how_to: HowToPlayPanel
 var coach: TutorialCoach
+## Mags's first-time tips (a hazard, a slip, a trader, a major challenge).
+var mags_tips: MagsTipToast
 ## Unlocks and grades between runs, the run setup and the Progress screen.
 var profile: PlayerProfile
 var run_setup: RunSetupPanel
@@ -174,6 +176,9 @@ func _ready() -> void:
 	coach = TutorialCoach.new()
 	coach.shell = self
 	overlay.add_child(coach)
+	mags_tips = MagsTipToast.new()
+	mags_tips.shell = self
+	overlay.add_child(mags_tips)
 	story = StoryScene.new()
 	overlay.add_child(story)
 	loading = LoadingScreen.new()
