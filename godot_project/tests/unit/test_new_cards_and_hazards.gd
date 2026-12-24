@@ -279,9 +279,10 @@ func test_send_it_turns_momentum_into_multiplier() -> void:
 	runner.step()
 	assert_true(runner.has_open_window(), "rest window")
 	assert_eq(runner.play_active(card), "")
-	# 45 + 5 from the first move = 50 Momentum: all spent, +0.2 x 5.
+	# 45 + 5 from the first move = 50 Momentum: all spent, +0.5 x 5
+	# (raised from +0.2 in the v0.2 balance pass, for The Hum).
 	assert_eq(s.momentum, 0)
-	assert_true(is_equal_approx(s.score_multiplier, 2.0), "x%s" % s.score_multiplier)
+	assert_true(is_equal_approx(s.score_multiplier, 3.5), "x%s" % s.score_multiplier)
 
 
 func test_warm_hands_clears_numb() -> void:

@@ -9,12 +9,12 @@
 
 [sub_resource type="Resource" id="Resource_5gtwh"]
 script = ExtResource("5_5bsrl")
-threshold = 80
+threshold = 75
 below = false
 
 [sub_resource type="Resource" id="Resource_ugmsv"]
 script = ExtResource("6_ag4xo")
-amount = 0.25
+amount = 0.4
 
 [sub_resource type="Resource" id="Resource_2ii44"]
 script = ExtResource("3_jvm5y")
@@ -25,6 +25,6 @@ effects = Array[ExtResource("1_8yokd")]([SubResource("Resource_ugmsv")])
 script = ExtResource("2_dmyac")
 id = &"iron_grip"
 display_name = "Iron Grip"
-description = "A success with 80+ Grip: +0.25 multiplier."
+description = "A success with 75+ Grip: +0.4 multiplier."
 rarity = 1
 triggers = Array[ExtResource("3_jvm5y")]([SubResource("Resource_2ii44")])

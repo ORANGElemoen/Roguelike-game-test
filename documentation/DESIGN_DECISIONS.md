@@ -199,6 +199,26 @@ Orange picked Stage 4 from "Summit Tally fun and replayability plan" (24 Dec), a
 | What got you | After a fall, the end screen lists the climbs that cost the most Grip, the fatal one first, with the honest numbers ("missing the target by 635 points (175 of 810)"). From `ExpeditionState.climb_log`. |
 | Run log | Every finished run writes a JSON file to user://run_logs/ (`RunLog`): seed, grade, kit, result, score, build, the deck, every climb's Grip in and out, slips, targets, drops, and every reward offer with what was taken. For playtesters to send back; nothing is sent anywhere. The newest 300 are kept. |
 
+## The v0.2 balance pass (24 December 2026)
+
+Orange handed v0.2's design to Claude. After Stage 4, a study bot (200 seeds per version) found that sticking to one build summited less often (37 to 49%) than mixing cards (57%), and that Grade 4 dropped a skilled player from 44% to 9% in one step. Changes:
+
+| Build | Card | Was | Now |
+| --- | --- | --- | --- |
+| Iron Grip | Iron Grip | 80+ Grip: +0.25 multiplier | 75+ Grip: +0.4 |
+| Iron Grip | White Knuckles | 90+ Grip: +0.5 | 85+ Grip: +0.75 |
+| Long Haul | Long Haul | 50+ Stamina: +0.5 | +0.75 |
+| Long Haul | Second Lungs | +8 Momentum | +10 |
+| Long Haul | Grind | 25 Stamina for +15 Grip | 20 Stamina |
+| Long Haul | Big Push | 30 Stamina for +1 multiplier | 25 Stamina |
+| The Hum | Ride It Out | +2 Grip per 5 Momentum left | per 3 |
+| The Hum | Unstoppable Pace | 50+ Momentum: +0.5 | 30+ Momentum: +0.75 |
+| The Hum | Send It | +0.2 multiplier per 10 Momentum | +0.5 per 10 |
+| The Hum | All In | 30 Momentum | 15 Momentum |
+| The Hum | Quick Thinking | +6 Momentum per active card | +10 |
+
+Results (Grade 0, skilled bot): Iron Grip 42% to 54%, Long Haul 44% to 54%, The Hum 37% to 44%, On the Edge 49%, mixing 57% to 62%. The Hum stays the hardest build: its cards and the survival top-ups want the same Momentum. Grades: see PROGRESSION.md (Grades 3 to 6 softened).
+
 ## The four builds (Stage 3 of the builds plan, 24 December 2026)
 
 Orange picked Stage 3: four builds, each turning one resource into points or into another resource, like a Slay the Spire archetype. Eleven new cards (card batch 4, `scripts/tools/build_card_batch_4.gd`), the build named on every card face (`CardBuilds`), rewards that lean toward a build you've started, and card removal at traders (see Traders). Cards can now cost Grip (`CardDefinition.cost_grip`); a Grip cost can't take your last Grip.

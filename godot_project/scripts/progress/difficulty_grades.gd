@@ -35,13 +35,17 @@ const TARGET_SCALE := 1.1
 ## Grade 2: start (and top out) with this much less Grip.
 const GRIP_LOSS := 10
 ## Grade 3: the walk between route points restores this share of its Stamina.
-const TRAIL_SCALE := 0.5
+## Balance pass, 24 Dec 2026 (after Stage 4): grades 3 to 6 were softened
+## (trail 0.5, slips x1.5, camps 0.67, caches 0.5 before) so each grade is a
+## step, not a cliff: a skilled bot summits about 62/54/52/46/36/25/22/19/12%
+## at grades 0 to 8.
+const TRAIL_SCALE := 0.65
 ## Grade 4: a missed target's slip costs this much more Grip.
-const SLIP_SCALE := 1.5
+const SLIP_SCALE := 1.1
 ## Grade 5: rest camps restore this share.
-const CAMP_SCALE := 0.67
+const CAMP_SCALE := 0.6
 ## Grade 6: supply caches give this share.
-const CACHE_SCALE := 0.5
+const CACHE_SCALE := 0.35
 ## Grade 7: every hazard hits for this much more Grip.
 const HAZARD_ADD := 4
 ## Grade 7: the test climb's starting Grip goes up by this (see apply()).
@@ -79,7 +83,7 @@ static func rule_text(grade: int, base: ExpeditionConfig) -> String:
 		3:
 			return "Walks between route points restore %d Stamina, not %d." % [roundi(base.trail_stamina * TRAIL_SCALE), base.trail_stamina]
 		4:
-			return "Missing a points target costs half as much Grip again."
+			return "Missing a points target costs %d%% more Grip." % roundi((SLIP_SCALE - 1.0) * 100.0)
 		5:
 			return "Rest camps restore %d Grip and %d Stamina, not %d and %d." % [roundi(base.rest_camp_grip * CAMP_SCALE), roundi(base.rest_camp_stamina * CAMP_SCALE), base.rest_camp_grip, base.rest_camp_stamina]
 		6:

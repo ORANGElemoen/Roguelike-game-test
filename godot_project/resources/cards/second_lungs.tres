@@ -15,7 +15,7 @@ below = false
 
 [sub_resource type="Resource" id="Resource_x5lm6"]
 script = ExtResource("6_7pe03")
-amount = 8
+amount = 10
 
 [sub_resource type="Resource" id="Resource_n2geu"]
 script = ExtResource("3_wxr5l")
@@ -26,5 +26,5 @@ effects = Array[ExtResource("1_fwu7c")]([SubResource("Resource_x5lm6")])
 script = ExtResource("2_sxg5i")
 id = &"second_lungs"
 display_name = "Second Lungs"
-description = "A success with 60+ Stamina: +8 Momentum."
+description = "A success with 60+ Stamina: +10 Momentum."
 triggers = Array[ExtResource("3_wxr5l")]([SubResource("Resource_n2geu")])
