@@ -39,6 +39,11 @@ func _ready() -> void:
 	# No keyword tips over the cards: the capture's pointer rests on them.
 	# Not saved, so the player's own setting stays as it is.
 	GameSettings.card_tips = false
+	# No first-time notes from Mags over the pictures either (v0.2): she
+	# has her own capture.
+	if shell.mags_tips != null:
+		shell.mags_tips.set_process(false)
+		shell.mags_tips.visible = false
 	_run.call_deferred()
 
 
