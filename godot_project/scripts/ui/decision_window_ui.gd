@@ -234,18 +234,18 @@ func _build_options() -> void:
 	for i in runner.active_cards.size():
 		var card := runner.active_cards[i]
 		var view := ActiveCard.new()
-		view.setup_active(card, i, KEYS[i])
+		view.setup_active(card, i, KeyBindings.label(KeyBindings.CARD_KEYS[i]))
 		view.option_id = IDS[i]
 		view.play_drag_enabled = true
 		view.play_drag_started.connect(_on_drag_started)
 		view.play_drag_ended.connect(_on_drag_ended)
 		_hand.add_child(view)
-		_options.append({"id": IDS[i], "choice": C.ACTIVE_CARD, "card": card, "index": i, "key": KEYS[i], "view": view})
+		_options.append({"id": IDS[i], "choice": C.ACTIVE_CARD, "card": card, "index": i, "key": KeyBindings.label(KeyBindings.CARD_KEYS[i]), "view": view})
 	if runner.window.kind == DecisionWindow.Kind.HAZARD:
 		var post := SignpostView.new()
-		post.key_text = "S"
+		post.key_text = KeyBindings.label(KEY_S)
 		_hand.add_child(post)
-		_options.append({"id": "s", "choice": C.SAFER_ROUTE, "card": null, "index": -1, "key": "S", "view": post})
+		_options.append({"id": "s", "choice": C.SAFER_ROUTE, "card": null, "index": -1, "key": KeyBindings.label(KEY_S), "view": post})
 	var seal := ContinueSeal.new()
 	seal.key_text = "Enter"
 	_hand.add_child(seal)

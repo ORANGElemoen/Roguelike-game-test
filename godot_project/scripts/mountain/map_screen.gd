@@ -40,7 +40,7 @@ const NEW_CONFIRM_MS := 3000
 func _hint_text() -> String:
 	if InputMode.using_pad():
 		return "← → choose a point   ·   %s go   ·   ↑ ↓ look   ·   %s back to you   ·   %s deck   ·   %s pause" % [InputMode.pad_name("accept"), InputMode.pad_name("select"), InputMode.pad_name("y"), InputMode.pad_name("start")]
-	return "Hover to inspect   ·   click a glowing point, then again or Enter   ·   ← → choose   ·   wheel / ↑ ↓ look   ·   Home back to you   ·   D deck   ·   N new expedition"
+	return "Hover to inspect   ·   click a glowing point, then again or Enter   ·   ← → choose   ·   wheel / ↑ ↓ look   ·   Home back to you   ·   %s deck   ·   %s new expedition" % [KeyBindings.label(KEY_D), KeyBindings.label(KEY_N)]
 
 
 func on_input_device_changed() -> void:

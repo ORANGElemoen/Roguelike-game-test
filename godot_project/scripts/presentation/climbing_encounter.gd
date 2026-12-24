@@ -670,18 +670,19 @@ func _update_hint() -> void:
 		else:
 			hud.set_hint("%s%s%s" % [pad_cards, pad_speed, pad_deck])
 		return
-	var deck_hint := "   ·   D deck" if deck != null else ""
+	var K := KeyBindings.label
+	var deck_hint := "   ·   %s deck" % K.call(KEY_D) if deck != null else ""
 	if _in_window:
 		# Time stands still in a pause, so speed and skip don't apply, and the
 		# window's own hint is centred under the hand: keep this one short.
 		if expedition_mode:
-			hud.set_hint("D deck   ·   H panels   ·   P target%s" % ("   ·   Esc pause" if pause_hint else ""))
+			hud.set_hint("%s deck   ·   %s panels   ·   %s target%s" % [K.call(KEY_D), K.call(KEY_H), K.call(KEY_P), "   ·   Esc pause" if pause_hint else ""])
 		else:
 			hud.set_hint("R restart%s" % deck_hint)
 		return
-	var speed := "Space speed x%d   ·   F %s" % [int(SPEEDS[_speed_index]), "skipping to the next choice" if _skipping else "skip to the next choice"]
+	var speed := "%s speed x%d   ·   %s %s" % [K.call(KEY_SPACE), int(SPEEDS[_speed_index]), K.call(KEY_F), "skipping to the next choice" if _skipping else "skip to the next choice"]
 	if expedition_mode:
-		hud.set_hint("%s%s   ·   H panels   ·   P target%s" % [speed, deck_hint, "   ·   Esc pause" if pause_hint else ""])
+		hud.set_hint("%s%s   ·   %s panels   ·   %s target%s" % [speed, deck_hint, K.call(KEY_H), K.call(KEY_P), "   ·   Esc pause" if pause_hint else ""])
 	else:
 		hud.set_hint("R restart   ·   %s%s" % [speed, deck_hint])
 

@@ -107,6 +107,7 @@ static func load_settings() -> void:
 	resolution = parse_resolution(String(cfg.get_value("video", "resolution", resolution_text(resolution))))
 	card_tips = bool(cfg.get_value("ui", "card_tips", card_tips))
 	collapsed_panels = PackedStringArray(cfg.get_value("ui", "collapsed_panels", collapsed_panels))
+	KeyBindings.load_from(cfg)
 	apply()
 
 
@@ -137,6 +138,7 @@ static func save_settings() -> void:
 	cfg.set_value("video", "resolution", resolution_text(resolution))
 	cfg.set_value("ui", "card_tips", card_tips)
 	cfg.set_value("ui", "collapsed_panels", collapsed_panels)
+	KeyBindings.save_to(cfg)
 	cfg.save(path)
 
 

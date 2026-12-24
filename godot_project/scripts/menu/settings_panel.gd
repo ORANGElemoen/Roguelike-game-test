@@ -11,6 +11,7 @@ extends MenuPanel
 ## F11 also toggles fullscreen), Resolution (the window size, greyed
 ## while the game fills the screen) and Frame rate (the counter; F3 too).
 ## Named choices are ◀ ▶ pickers; volumes and brightness are sliders.
+## Controls opens ControlsPanel: rebinding keys and the controller check.
 ## Changes apply at once and save when the panel closes.
 ##
 ## Keys: ↑ ↓ choose a row, ← → change it, Enter on a button, Esc closes.
@@ -38,7 +39,9 @@ var display: SettingSlider
 var resolution: SettingSlider
 var test: BrightnessTest
 var reset_button: MenuPlaque
+var controls_button: MenuPlaque
 var back_button: MenuPlaque
+var controls: ControlsPanel
 var _hint: Label
 var _headings: Array[Label] = []
 var _rows: Array = []
@@ -110,12 +113,19 @@ func _build() -> void:
 	reset_button.text = "DEFAULTS"
 	reset_button.pressed.connect(_reset)
 	body.add_child(reset_button)
+	controls_button = MenuPlaque.new()
+	controls_button.text = "CONTROLS"
+	controls_button.pressed.connect(open_controls)
+	body.add_child(controls_button)
+	controls = ControlsPanel.new()
+	controls.closed.connect(func() -> void: _set_focus(_rows.find(controls_button)))
+	add_child(controls)
 	back_button = MenuPlaque.new()
 	back_button.text = "BACK"
 	back_button.primary = true
 	back_button.pressed.connect(close)
 	body.add_child(back_button)
-	_rows = [master, music, sfx, ambience, voices, voice_mode, text_size, shake, flashes, colour_blind, tips, brightness, graphics, display, resolution, fps, run_opening, jeff_voice, jeff_bubbles, reset_button, back_button]
+	_rows = [master, music, sfx, ambience, voices, voice_mode, text_size, shake, flashes, colour_blind, tips, brightness, graphics, display, resolution, fps, run_opening, jeff_voice, jeff_bubbles, reset_button, controls_button, back_button]
 	for i in _rows.size():
 		var idx := i
 		_rows[i].hovered.connect(func() -> void: _set_focus(idx))
@@ -181,10 +191,11 @@ func _layout_body() -> void:
 	y += ROW_STEP
 	_place(jeff_bubbles, rx, y)
 	var by := panel_size.y - 62.0
-	reset_button.size = Vector2(220, 46)
-	back_button.size = Vector2(220, 46)
-	reset_button.position = Vector2(panel_size.x * 0.5 - 230, by)
-	back_button.position = Vector2(panel_size.x * 0.5 + 10, by)
+	for b in [reset_button, controls_button, back_button]:
+		b.size = Vector2(220, 46)
+	reset_button.position = Vector2(panel_size.x * 0.5 - 340, by)
+	controls_button.position = Vector2(panel_size.x * 0.5 - 110, by)
+	back_button.position = Vector2(panel_size.x * 0.5 + 120, by)
 
 
 func _place(s: SettingSlider, x: float, y: float) -> void:
@@ -199,7 +210,13 @@ func open() -> void:
 	_set_focus(0)
 
 
+func open_controls() -> void:
+	controls.open()
+
+
 func close() -> void:
+	if controls != null and controls.is_open():
+		controls.close()
 	if is_open():
 		GameSettings.save_settings()
 	super.close()
@@ -250,7 +267,7 @@ func _set_focus(i: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_open() or not is_visible_in_tree():
+	if not is_open() or not is_visible_in_tree() or controls.is_open():
 		return
 	if event is InputEventKey and event.pressed:
 		handle_key(event.keycode)
@@ -258,6 +275,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func handle_key(keycode: Key) -> void:
+	if controls.is_open():
+		controls.handle_key(keycode)
+		return
 	match keycode:
 		KEY_ESCAPE:
 			MenuSounds.play(&"click")
@@ -273,7 +293,8 @@ func handle_key(keycode: Key) -> void:
 			if _rows[_focus] is SettingSlider:
 				_rows[_focus].nudge(dir)
 			elif _rows[_focus] is MenuPlaque:
-				_set_focus(_rows.find(reset_button) if dir < 0 else _rows.find(back_button))
+				var plaques := [reset_button, controls_button, back_button]
+				_set_focus(_rows.find(plaques[clampi(plaques.find(_rows[_focus]) + dir, 0, 2)]))
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			if _rows[_focus] is MenuPlaque:
 				_rows[_focus].press()
