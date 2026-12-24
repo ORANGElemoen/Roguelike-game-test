@@ -86,6 +86,8 @@ var _starting: bool = false
 var _runs_started: int = 0
 ## The beat when the game launches (LaunchBeat), while it shows.
 var launch_beat: LaunchBeat
+## Mags's guidebook from the pause menu (Stage 7); Progress has its own.
+var guidebook: GuidebookPanel
 
 
 func _ready() -> void:
@@ -129,9 +131,14 @@ func _ready() -> void:
 	pause_menu.settings_requested.connect(func() -> void: open_settings(true))
 	pause_menu.how_to_play_requested.connect(func() -> void: open_how_to(true))
 	pause_menu.quit_to_menu_requested.connect(save_and_quit_to_menu)
+	pause_menu.guidebook_requested.connect(open_guidebook)
 	overlay.add_child(pause_menu)
+	guidebook = GuidebookPanel.new()
+	guidebook.closed.connect(_on_guidebook_closed)
+	overlay.add_child(guidebook)
 	end_screen = RunEndScreen.new()
 	end_screen.done.connect(back_to_menu)
+	end_screen.again.connect(climb_again)
 	overlay.add_child(end_screen)
 	how_to = HowToPlayPanel.new()
 	how_to.guided_requested.connect(_on_guided)
@@ -218,6 +225,10 @@ func _ready() -> void:
 			var prcap: Node = load("res://scripts/debug/progress_capture.gd").new()
 			prcap.set("out_dir", a.trim_prefix("--capture-progress="))
 			add_child(prcap)
+		elif a.begins_with("--capture-stage7="):
+			var s7cap: Node = load("res://scripts/debug/stage7_capture.gd").new()
+			s7cap.set("out_dir", a.trim_prefix("--capture-stage7="))
+			add_child(s7cap)
 		elif a.begins_with("--capture-stakes="):
 			var scap: Node = load("res://scripts/debug/stakes_capture.gd").new()
 			scap.set("out_dir", a.trim_prefix("--capture-stakes="))
@@ -507,6 +518,7 @@ func _on_profile_edit(i: int) -> void:
 	_editing_profile = n
 	_editing_run = 0
 	profiles_screen.accepting_input = false
+	edit_panel.profile = p
 	edit_panel.open_profile("PROFILE %d" % n, p.display_name, "Profile %d" % n, p.color_in_slot(n), p.avatar_in_slot(n))
 
 
@@ -778,7 +790,7 @@ func _on_expedition_ended(e: ExpeditionState) -> void:
 		await story.play([LoreText.SENT_DOWN])
 	if game == null or game.expedition != e:
 		return
-	end_screen.show_run(e, run_stats, unlocked)
+	end_screen.show_run(e, run_stats, unlocked, profile.last_chalk_before, profile.lifetime_score)
 
 
 ## Writes the run (on every stop on the map).
@@ -793,6 +805,15 @@ func back_to_menu() -> void:
 	_end_game()
 	stats = null
 	show_menu()
+
+
+## Climb again, from the end screen (Stage 7): straight on to the next
+## run, past the main menu: the run setup when there is a grade or a kit
+## to pick (Esc there goes back to the menu), otherwise a new run at once.
+## Only ever on the player's press.
+func climb_again() -> void:
+	back_to_menu()
+	await _on_start()
 
 
 ## Quits to the main menu from the pause menu. On the map the run saves as it
@@ -913,6 +934,18 @@ func open_how_to(from_pause: bool) -> void:
 	else:
 		menu.accepting_input = false
 	how_to.open_guide(not from_pause)
+
+
+## Mags's guidebook, from the pause menu: the goals, with this run's counts.
+func open_guidebook() -> void:
+	MenuSounds.play(&"click")
+	pause_menu.visible = false
+	guidebook.open_for(profile, game.expedition if game != null else null)
+
+
+func _on_guidebook_closed() -> void:
+	if pause_menu.is_open():
+		pause_menu.visible = true
 
 
 func _on_how_to_closed() -> void:

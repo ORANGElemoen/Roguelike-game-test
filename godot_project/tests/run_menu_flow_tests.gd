@@ -52,6 +52,8 @@ func _run() -> void:
 		"a_fall_is_sent_down_before_the_end_screen",
 		"junes_pages_open_from_progress",
 		"mags_tips_show_once_per_profile",
+		"climb_again_goes_straight_to_the_next_run",
+		"the_guidebook_opens_from_progress_and_the_pause_menu",
 	]:
 		_total += 1
 		_scenario = name
@@ -684,6 +686,101 @@ func a_finished_run_is_recorded_and_the_end_screen_lists_unlocks() -> void:
 	_check(PlayerProfile.current().runs_finished == 3, "it's on disk")
 
 
+## Stage 7: after a fall the end screen fills the chalk line with the run's
+## score and offers Climb again beside Done. Nothing starts by itself; N
+## (or ← then Enter, as a controller would) starts the next run with no
+## stop on the main menu, or opens the run setup once there's a choice,
+## where Esc goes back to the menu.
+func climb_again_goes_straight_to_the_next_run() -> void:
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(3)
+	if shell.game == null:
+		_check(false, "the run starts")
+		return
+	var e := shell.game.expedition
+	e.fingertips_used = true
+	e.grip = 1
+	e.stamina = 1
+	await _enter_first_climb()
+	await _play_until(func() -> bool: return shell.end_screen.is_open())
+	var es := shell.end_screen
+	_check(es.is_open(), "the fall ends the run")
+	_check(shell.profile.lifetime_score == e.score, "the fall's score went on the chalk line (%d, %d)" % [shell.profile.lifetime_score, e.score])
+	_check(es.chalk_before == 0 and es.chalk_after == e.score, "the end screen fills the line from 0 to the run's score")
+	_check(es.again_button.visible and es.again_button.text == "CLIMB AGAIN", "Climb again sits beside Done")
+	_check(es.focus() == 2, "Done has focus to start with")
+	await _frames(90)
+	_check(es.is_open() and shell.game != null and shell.game.expedition == e, "nothing starts by itself")
+	es.handle_key(KEY_N)
+	await _frames(3)
+	_check(not es.is_open(), "N leaves the end screen")
+	_check(shell.game != null and shell.game.expedition != e, "and a new run starts")
+	_check(not shell.run_setup.is_open(), "with no choices there's no setup to pass")
+	_check(not shell.menu_layer.visible, "the main menu isn't in the way")
+	_check(RunSave.exists(), "the new run is saved")
+	if shell.game == null:
+		return
+	# With a grade open, Climb again opens the run setup.
+	shell.profile.highest_grade = 1
+	var e2 := shell.game.expedition
+	e2.fingertips_used = true
+	e2.grip = 1
+	e2.stamina = 1
+	await _enter_first_climb()
+	await _play_until(func() -> bool: return shell.end_screen.is_open())
+	_check(es.chalk_before == e.score, "the line carries on from the last run's total")
+	es.handle_key(KEY_LEFT)
+	_check(es.focus() == 1, "← moves to Climb again")
+	es.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(shell.run_setup.is_open(), "with a choice, Climb again opens the run setup")
+	_check(shell.game == null, "the finished run is put away")
+	shell.run_setup.handle_key(KEY_ESCAPE)
+	await _frames(3)
+	_check(not shell.run_setup.is_open() and shell.menu_layer.visible and shell.menu.accepting_input, "Esc there goes back to the main menu")
+
+
+## Stage 7: Mags's guidebook opens from Progress (G) and from the pause
+## menu, and closes back to where it came from.
+func the_guidebook_opens_from_progress_and_the_pause_menu() -> void:
+	shell.profile.goals_done.append("technical")
+	shell.open_progress()
+	await _frames(2)
+	shell.progress.handle_key(KEY_G)
+	await _frames(1)
+	var gp := shell.progress.guide_panel
+	_check(gp.is_open(), "G opens the guidebook")
+	_check(gp.done_count() == 1, "one goal ticked")
+	_check(gp.row_text(1).begins_with("[x]") and gp.row_text(1).contains("Dez"), "the ticked goal shows its writer's line: %s" % gp.row_text(1))
+	_check(gp.row_text(0).begins_with("[ ]"), "the rest say what to do")
+	shell.progress.handle_key(KEY_ESCAPE)
+	await _frames(1)
+	_check(not gp.is_open() and shell.progress.is_open(), "Esc closes it back to Progress")
+	shell.progress.handle_key(KEY_ESCAPE)
+	await _frames(2)
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(3)
+	if shell.game == null:
+		_check(false, "the run starts")
+		return
+	shell.open_pause()
+	await _frames(1)
+	_check(shell.pause_menu.buttons[3].text == "MAGS'S GUIDEBOOK", "the guidebook is in the pause menu")
+	for i in 3:
+		shell.pause_menu.handle_key(KEY_DOWN)
+	shell.pause_menu.handle_key(KEY_ENTER)
+	await _frames(1)
+	_check(shell.guidebook.is_open() and not shell.pause_menu.visible, "it opens over the paused run")
+	_check(shell.guidebook.expedition == shell.game.expedition, "with this run's counts")
+	_check(shell.guidebook.row_text(3).contains("0 of 10 this run"), "a counted goal says how this run stands: %s" % shell.guidebook.row_text(3))
+	shell.guidebook.handle_key(KEY_ESCAPE)
+	await _frames(1)
+	_check(not shell.guidebook.is_open() and shell.pause_menu.is_open() and shell.pause_menu.visible, "Esc goes back to the pause menu")
+	shell.pause_menu.handle_key(KEY_ESCAPE)
+	await _frames(1)
+	_check(not get_root().get_tree().paused, "and on to the run")
+
+
 # ---- Helpers ---------------------------------------------------------------------------
 
 ## Rename beside a run names it; Edit beside a profile names it and picks
@@ -749,7 +846,7 @@ func rename_a_run_and_edit_a_profile() -> void:
 	var a0 := ep.avatar_index
 	ep.handle_key(KEY_LEFT)
 	_check(ep.avatar_index == posmod(a0 - 1, ProfileLook.AVATARS.size()), "← picks the picture before")
-	_check(ProfileLook.AVATARS.size() == 12, "there are 12 pictures")
+	_check(ProfileLook.AVATARS.size() == 18, "there are 18 pictures (6 open on the chalk line)")
 	var picked_color := ep.color_index
 	var picked_avatar := ep.avatar_index
 	ep.handle_key(KEY_ENTER)

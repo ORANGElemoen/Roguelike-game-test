@@ -80,21 +80,24 @@ func _draw_board() -> void:
 	board.draw_line(slate.position + Vector2(24, 54), Vector2(slate.end.x - 24, slate.position.y + 52), Color(chalk, 0.35), 1.5)
 	var per_col := ceili(TallyBoard.LINES.size() / float(COLS))
 	var col_w := (slate.size.x - 48) / COLS
+	# Rows shrink a little to fit the board as lines are added (Stage 7).
+	var row_h := minf(ROW_H, (slate.size.y - 70.0) / per_col)
+	var big := int(clampf(row_h * 0.45, 20.0, 27.0))
 	for i in TallyBoard.LINES.size():
 		var l: Array = TallyBoard.LINES[i]
 		var got := profile != null and profile.board.has(String(l[0]))
 		var col := i / per_col
 		var row := i % per_col
-		var p := slate.position + Vector2(24 + col * col_w, 66 + row * ROW_H)
+		var p := slate.position + Vector2(24 + col * col_w, 66 + row * row_h)
 		var a := 1.0 if got else 0.3
 		# A chalk tick for an earned line, a faint dash for the rest.
 		if got:
 			StoryArt.draw_tally(board, p + Vector2(10, 18), 22, 0.6, 1)
 		else:
 			board.draw_line(p + Vector2(2, 18), p + Vector2(18, 18), Color(chalk, 0.25), 2.0)
-		board.draw_string(hand, p + Vector2(32, 26), l[1], HORIZONTAL_ALIGNMENT_LEFT, col_w - 40, 27, Color(chalk, a))
+		board.draw_string(hand, p + Vector2(32, row_h * 0.43), l[1], HORIZONTAL_ALIGNMENT_LEFT, col_w - 40, big, Color(chalk, a))
 		var under: String = l[2] if got else l[3]
-		board.draw_string(UIStyle.body_bold(), p + Vector2(34, 48), under, HORIZONTAL_ALIGNMENT_LEFT, col_w - 44, 14, Color(UIStyle.GOLD, 0.85) if got else Color(chalk, 0.4))
+		board.draw_string(UIStyle.body_bold(), p + Vector2(34, row_h * 0.8), under, HORIZONTAL_ALIGNMENT_LEFT, col_w - 44, 13 if row_h < ROW_H else 14, Color(UIStyle.GOLD, 0.85) if got else Color(chalk, 0.4))
 
 
 func _unhandled_input(event: InputEvent) -> void:

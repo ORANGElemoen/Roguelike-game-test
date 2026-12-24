@@ -211,6 +211,19 @@ Claude's pick, after Orange handed v0.2's design over. Choices on the route and 
 | The act's major challenge, shown | From an act's first stop the map's act panel names its major challenge and rules (PR #130). |
 | Prue sharpens a card | 60 Supplies at her stall upgrades one card to its "+" version, once a visit (PR #130). Runs ended with about 395 unspent Supplies. |
 
+## Every run counts (Stage 7, 24 December 2026)
+
+Claude's pick, after Orange handed v0.2's design over. The pull to play one more run, the healthy way: every run, a fall too, leaves something to show for it and a visible next thing to reach for. From the replayability research's top ten (items 2, 6 and 10) and its ethics section. Details and the full lists in [PROGRESSION.md](PROGRESSION.md).
+
+| Rule | Detail |
+| --- | --- |
+| The chalk line | Every finished run adds its score to a lifetime total (`PlayerProfile.lifetime_score`; old profiles start from their best score). Eleven marks from 12,000 to 1,000,000 open two cards (Bold Line, Big Reach, uncommon cards that were open before), six profile pictures and three tally board lines (`ChalkLine.STEPS`). About one mark a run early, the last after about 40 runs of a decent player. |
+| Shown honestly | The end screen fills the bar from the old total to the new one with the run's points and names the next mark; the Summit Log shows the bar and the next mark. The numbers are always shown; nothing decays, nothing is timed, and the gaps between marks never shrink, so no mark is a cheap pop. |
+| Mags's guidebook | Nineteen short goals that point at different ways to play (the stakes, technical climbs, drops, Prue, the four builds, the three kits, no rest camps), each written in by someone at the inn, ticked once with their line as the reward (`Guidebook`). Readable from Progress and from the pause menu, with this run's counts. |
+| Climb again | A plaque on the end screen beside Done goes straight to Choose your climb (or a new run when there's nothing to choose). Done keeps focus, so the next run only starts on a press. |
+| Celebrations to scale | A mark or a milestone turns over with its light burst; a goal is a small chalk tick with a soft sound. |
+| Left out | Kits and June's pages don't open on the line (kits come from milestones early; pages are the summit's, one per grade). No streaks, daily rewards or timers of any kind. |
+
 ## The v0.2 balance pass (24 December 2026)
 
 Orange handed v0.2's design to Claude. After Stage 4, a study bot (200 seeds per version) found that sticking to one build summited less often (37 to 49%) than mixing cards (57%), and that Grade 4 dropped a skilled player from 44% to 9% in one step. Changes:

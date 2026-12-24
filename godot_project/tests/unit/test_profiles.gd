@@ -216,8 +216,10 @@ func test_a_profile_keeps_its_name_colour_and_picture() -> void:
 	_done()
 
 
-func test_the_twelve_pictures_are_real_art() -> void:
-	assert_eq(ProfileLook.AVATARS.size(), 12, "12 pictures")
+## Stage 7: twelve pictures open from the start, six more on the chalk line.
+func test_the_pictures_are_real_art() -> void:
+	assert_eq(ProfileLook.AVATARS.size(), 18, "18 pictures")
+	assert_eq(ProfileLook.OPEN_AVATARS, 12, "12 open from the start")
 	var ids := {}
 	for i in ProfileLook.AVATARS.size():
 		var a: Dictionary = ProfileLook.AVATARS[i]

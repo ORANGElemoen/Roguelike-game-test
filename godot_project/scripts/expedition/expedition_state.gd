@@ -66,6 +66,8 @@ const STREAK_CAP := 4
 var events_seen: int = 0
 ## Cards Prue took off you this run (the next one costs more).
 var cards_removed: int = 0
+## Cards Prue sharpened this run (Stage 7: Mags's guidebook counts them).
+var cards_sharpened: int = 0
 ## Fingertips (Stage 4 of the fun plan, Orange's pick, 24 Dec 2026): the
 ## first time Grip runs out in a run, the climber hangs on instead of
 ## falling, back on the mountain with FINGERTIPS_GRIP Grip. The climb
@@ -79,7 +81,9 @@ var fingertips_just_now: bool = false
 const FINGERTIPS_GRIP := 5
 ## One line per climb, oldest first, for the run-end screen's "why you
 ## fell" and the run log: {title, act, kind, grip_before, grip_after,
-## hazard_grip, slip, grip_back, target, got, completed, fingertips}.
+## hazard_grip, slip, grip_back, target, got, completed, fingertips}, and
+## (Stage 7, for Mags's guidebook) technical, stakes and peak (the climb's
+## highest multiplier).
 var climb_log: Array = []
 ## Rarity pity (Stage 5): rare weight added to the next reward offers
 ## (RewardGenerator.next_pity). Saved with the run.
@@ -283,6 +287,9 @@ func _log_climb(node: MapNode, result: EncounterResult, run_state: RunState) -> 
 		"fingertips": false,
 		"drops": result.drops,
 		"streak": streak,
+		"technical": node.kind == MapNode.Kind.TECHNICAL,
+		"stakes": result.stakes_raised,
+		"peak": snappedf(result.peak_multiplier, 0.01),
 	})
 
 
