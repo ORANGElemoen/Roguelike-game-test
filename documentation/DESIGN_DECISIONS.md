@@ -176,8 +176,8 @@ Orange picked Stages 1 and 2 after their father's playtest (the goal wasn't clea
 | --- | --- |
 | Grip back | Meeting the target gives +4 Grip back; beating it by a quarter gives +12 (`EncounterRunner.TARGET_MET_GRIP`, `TARGET_BEATEN_GRIP`). Good scoring now keeps you on the wall. |
 | Bigger misses cost more | The slip is the act's slip times (1 + 2 × the share of the target missed): a near miss in Act I costs about 10 Grip, scoring nothing costs 30 (`EncounterRunner.slip_for`). The tally bar's warning and the goal panel use the same sum. |
-| Streak | A clean climb (target met, no slip) adds one to the streak; the next climb starts at x1.2 per streak step (x1.2, x1.44, x1.73...). A miss or a slip resets it. Saved with the run (`ExpeditionState.streak`). |
-| Steeper acts | Target factors Act I x1.8, Act II x2.6, Act III x3.6 (were 1.4, 2.0, 2.5). |
+| Streak | A clean climb (target met, no slip) adds one to the streak; the next climb starts at x1.2 per streak step (x1.2, x1.44, x1.73, x2.07), capped at four steps (`ExpeditionState.STREAK_CAP`, added in Stage 4 after the v0.2 playtest found Act III starting near x3). A miss or a slip resets it. Saved with the run (`ExpeditionState.streak`). |
+| Steeper acts | Target factors Act I x1.8, Act II x3.0, Act III x5.0 (were 1.4, 2.0, 2.5; Act II and III were 2.6 and 3.6 until Stage 4). |
 | Top-ups cost more | Chalk Pause 12 Momentum (was 5), Deep Breath 10 (5), Emergency Supplies 15 (10), Rest Step 5 (free), Bolt Anchor 25 (20). Crux Master is x1.3 (was x1.5). Survival is still there, but it now costs the Momentum a score build wants. |
 | The goal, shown | Each climb opens with a YOUR GOAL panel (target, what meeting and beating it give, the slip range, the streak); it fades on the first move and P brings it back. Esc and the keys pass through it. |
 | Tally bar | Under the score: the climb's points fill a bar toward the target mark and a quarter-past mark, the streak sits on the right, and past the quarter mark it catches fire. |
@@ -185,6 +185,19 @@ Orange picked Stages 1 and 2 after their father's playtest (the goal wasn't clea
 | First run | A new profile's first Start run is the guided climb, after the opening and the morning at the inn. |
 
 Study numbers (local bot, 200 seeds each; documentation/ROUTE_MAP.md has the details): a skilled player summits 64% (was 86%), someone picking at random 24% (was 63%), a novice clears Act I 64% and doesn't summit (was 3%).
+
+## Every hand counts (Stage 4 of the fun plan, 24 December 2026)
+
+Orange picked Stage 4 from "Summit Tally fun and replayability plan" (24 Dec), after a study of 22 deck-builders and 200 simulated runs per version. Today's measures: in 28% of pauses the best play barely beat doing nothing, only 15% of runs that dropped below 30 Grip came back, and one fall in four came right after a climb started on 60+ Grip.
+
+| Rule | Detail |
+| --- | --- |
+| Drop a card | Once per pause, before its plays are used up, a hand card can be dropped for +5 Stamina (`EncounterRunner.DROP_STAMINA`, `drop_card`). It's spent for the climb like a played card and fires nothing. It works on cards that can't be played there, which is the point. Pick the card, then C (rebindable), the controller's X, or the DROP IT plaque over the hand. Not when Stamina is full. Study: close choices 33% to 72% of pauses; +10 was too strong. |
+| Fingertips | The first time Grip runs out in a run, the climber hangs on with 5 Grip (`ExpeditionState.FINGERTIPS_GRIP`) instead of falling. The climb still fails (no reward, the streak ends). A fall on a major challenge puts the climber back on the stop below it to try again. The result panel says FINGERTIPS! and its plaque HANG ON; the map says the next fall ends the run. Saved with the run (`fingertips_used`). |
+| Steeper later acts | Act II x3.0, Act III x5.0 (see the table above). With the drop and Fingertips, this keeps a good player's summit rate near where it was while the runs get closer. |
+| Streak cap | x2.07 (four steps), Orange's yes, so Act III is the hardest act again. |
+| What got you | After a fall, the end screen lists the climbs that cost the most Grip, the fatal one first, with the honest numbers ("missing the target by 635 points (175 of 810)"). From `ExpeditionState.climb_log`. |
+| Run log | Every finished run writes a JSON file to user://run_logs/ (`RunLog`): seed, grade, kit, result, score, build, the deck, every climb's Grip in and out, slips, targets, drops, and every reward offer with what was taken. For playtesters to send back; nothing is sent anywhere. The newest 300 are kept. |
 
 ## The four builds (Stage 3 of the builds plan, 24 December 2026)
 
