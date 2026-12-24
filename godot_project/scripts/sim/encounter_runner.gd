@@ -75,6 +75,15 @@ var _dropped: Array[StringName] = []
 ## turned a third of hands into real choices (close calls 33% to 72%);
 ## +10 was too generous.
 const DROP_STAMINA := 5
+
+## Stage 5: before the first move of a climb with a points target (not a
+## major challenge), the player can raise the stakes: the target goes up by
+## this factor, and meeting it earns a second reward pick. Study (24 Dec):
+## a skilled player raised them about 3 times a run and won 3 in 4.
+const STAKES_FACTOR := 1.25
+var stakes_raised: bool = false
+## False on the guided first climb, which keeps its choices simple.
+var stakes_allowed: bool = true
 var _safer_route_next: bool = false
 
 
@@ -203,6 +212,35 @@ func was_dropped(card: CardDefinition) -> bool:
 	return _dropped.has(card.id)
 
 
+## Why the stakes can't be raised now, or "" if they can.
+func why_not_raise_stakes() -> String:
+	if not stakes_allowed:
+		return "Not on the guided climb."
+	if stakes_raised:
+		return "The stakes are already raised."
+	if target_points <= 0:
+		return "This climb has no points target."
+	if route.is_major_challenge():
+		return "A major challenge's stakes are high enough."
+	if window == null or window.kind != DecisionWindow.Kind.BEFORE_CLIMB or has_started_climbing():
+		return "Raise the stakes before the first move."
+	return ""
+
+
+## The target if the stakes were raised now.
+func raised_target() -> int:
+	return roundi(target_points * STAKES_FACTOR / 10.0) * 10
+
+
+## Raises the points target by STAKES_FACTOR for a second reward pick.
+func raise_stakes() -> bool:
+	if why_not_raise_stakes() != "":
+		return false
+	target_points = raised_target()
+	stakes_raised = true
+	return true
+
+
 ## Why [param card] can't be dropped for Stamina now, or "" if it can.
 func why_not_drop(card: CardDefinition) -> String:
 	if window == null:
@@ -265,6 +303,7 @@ func fork() -> EncounterRunner:
 	f._score_at_start = _score_at_start
 	f._used_actives = _used_actives.duplicate()
 	f._dropped = _dropped.duplicate()
+	f.stakes_raised = stakes_raised
 	f._safer_route_next = _safer_route_next
 	f.target_points = target_points
 	f.target_slip_grip = target_slip_grip
@@ -336,6 +375,7 @@ func _finish(completed: bool, reason: String) -> void:
 	result.beats_resolved = resolutions.size()
 	result.major_challenge = route.is_major_challenge()
 	result.drops = _dropped.size()
+	result.stakes_raised = stakes_raised
 	if completed:
 		status = Status.COMPLETED
 		# PROPOSAL: completion points also use the current multiplier.

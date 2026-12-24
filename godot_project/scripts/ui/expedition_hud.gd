@@ -17,6 +17,8 @@ signal big_moment(seconds: float)
 signal option_confirmed(option: Dictionary)
 ## A hand card is to be dropped for Stamina (Stage 4).
 signal option_dropped(option: Dictionary)
+## The stakes are to be raised (Stage 5).
+signal stakes_requested
 signal reorder_requested(from: int, to: int)
 signal passive_clicked(index: int)
 ## The result panel's Next plaque was pressed.
@@ -108,6 +110,7 @@ func _ready() -> void:
 	decision.climber_screen_pos = func() -> Vector2: return climber_screen_pos.call()
 	decision.confirmed.connect(func(opt: Dictionary) -> void: option_confirmed.emit(opt))
 	decision.dropped.connect(func(opt: Dictionary) -> void: option_dropped.emit(opt))
+	decision.stakes_requested.connect(func() -> void: stakes_requested.emit())
 	decision.preview_changed.connect(func(s: Dictionary) -> void: top.set_preview(s))
 	decision.message.connect(func(t: String) -> void: toast(t, Color("ff9a7a")))
 	root.add_child(decision)

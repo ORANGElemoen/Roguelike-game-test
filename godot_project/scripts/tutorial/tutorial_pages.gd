@@ -69,7 +69,7 @@ static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 		[
 			"[b]Hover a point[/b] to see what it is. For a climb: its moves, hazards, costs, points target, and the Grip you'd end on if you played no cards.",
 			"[b]Click it[/b] to select it, then click it again, press Enter or press the plaque to go. ← → cycle the points in reach.",
-			"[b]Kinds of stop:[/b] Climb, Technical climb (harder, more points), Rest camp, Supply cache, Trader, Event (?), and each act's major challenge at the top.",
+			"[b]Kinds of stop:[/b] Climb, Technical climb (harder, more points, and a rare card when you meet its target), Rest camp, Supply cache, Trader, Event (?), and each act's major challenge at the top.",
 			"[b]The walk[/b] to any point gives back %d Stamina." % n.trail,
 			"[b]Look around[/b] with the mouse wheel or ↑ ↓. Home jumps back to your climber.",
 		]))
@@ -106,6 +106,7 @@ static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 			"[b]Up to %d cards per pause.[/b] Each costs Momentum or Stamina, shown top left on the card." % n.plays,
 			"[b]Play a card:[/b] drag it onto the climb, or press its key (Q W E R T Y) to select it and the same key or Enter to play it.",
 			"[b]Previews:[/b] hover a card to see exactly what it changes. A greyed card says why it can't be played now.",
+			"[b]Raise the stakes:[/b] before the first move of a climb, press %s (RB on a controller) or the plaque to make the target a quarter higher. Meet it and you get a second reward pick; miss it and the slip is bigger." % KeyBindings.label(KEY_B),
 			"[b]Drop a card:[/b] once per pause, pick a card and press %s (X on a controller) or the Drop plaque to drop it for +%d Stamina. It works on cards you can't play right now, and it's spent for the climb." % [KeyBindings.label(KEY_C), EncounterRunner.DROP_STAMINA],
 			"[b]Continue:[/b] Enter with nothing selected climbs on. If that would make the next move a fall, it asks you to press again.",
 		]))

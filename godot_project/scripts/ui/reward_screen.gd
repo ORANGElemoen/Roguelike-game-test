@@ -47,6 +47,10 @@ var _done: bool = false
 var _frame: Rect2
 ## Merge or keep both, when the picked card is one you already have.
 var _choice: DuplicateChoice
+## The big title and the line under it ("" = the usual words). Set before
+## show_rewards (Stage 5: a technical climb's rare pick, a won bet).
+var heading: String = ""
+var subheading: String = ""
 
 
 func _ready() -> void:
@@ -59,11 +63,11 @@ func _ready() -> void:
 
 ## Shows the offer for [param result]. [param p_pool] defaults to every card
 ## in the game.
-func show_rewards(p_deck: PlayerDeck, result: EncounterResult, seed: int, p_pool: CardPool = null) -> void:
+func show_rewards(p_deck: PlayerDeck, result: EncounterResult, seed: int, p_pool: CardPool = null, pity: int = 0, rare_pick: bool = false) -> void:
 	deck = p_deck
 	pool = p_pool if p_pool != null else CardPool.load_all()
 	_result = result
-	show_offer(RewardGenerator.make_offer(deck, result, pool, seed))
+	show_offer(RewardGenerator.make_offer(deck, result, pool, seed, pity, rare_pick))
 
 
 ## Shows a ready-made offer (tests, shops later).
@@ -110,11 +114,11 @@ func _build() -> void:
 		child.queue_free()
 	_views.clear()
 	_notes.clear()
-	_title = UIStyle.label(self, "SECTION COMPLETE", 30, UIStyle.CREAM, UIStyle.display_font(900), 6)
+	_title = UIStyle.label(self, heading if heading != "" else "SECTION COMPLETE", 30, UIStyle.CREAM, UIStyle.display_font(900), 6)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sub = UIStyle.label(self, "", 17, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_sub.text = "Choose one card for your deck, or take Supplies to spend at a trader."
+	_sub.text = subheading if subheading != "" else "Choose one card for your deck, or take Supplies to spend at a trader."
 	for i in offer.cards.size():
 		var v := CardView.new()
 		v.setup(offer.cards[i], CardView.Layout.FULL, i, str(i + 1))

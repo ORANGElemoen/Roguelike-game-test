@@ -43,6 +43,7 @@ func _run() -> void:
 		"side_panels_minimise_and_stay_minimised",
 		"the_target_chip_opens_its_details_and_supplies_show",
 		"the_pad_drops_a_card_for_stamina",
+		"rb_raises_the_stakes_before_a_climb",
 		"a_and_enter_explain_an_unplayable_card",
 		"the_pad_walks_the_summit_log_and_picks_a_climb",
 		"keys_rebind_in_controls_and_work_on_the_map",
@@ -540,6 +541,29 @@ func side_panels_minimise_and_stay_minimised() -> void:
 
 ## Stage 4: in a pause, pick a card on the D-pad and X drops it for +5
 ## Stamina; a second drop in the same pause is refused; C does it on keys.
+## Stage 5: before the first move, RB (B on keys) raises the stakes: the
+## target goes up a quarter, once.
+func rb_raises_the_stakes_before_a_climb() -> void:
+	await shell.start_new_run(5)
+	await _frames(3)
+	var game := shell.game
+	await _enter_first_climb(game)
+	var enc = game.encounter
+	_check(enc != null, "a climb opened")
+	if enc == null:
+		return
+	await _until(func() -> bool: return enc.hud.window_open(), MAX_FRAMES)
+	await _frames(15)
+	var runner: EncounterRunner = enc.runner
+	var before := runner.target_points
+	_check(enc.hud.decision.stakes_offered(), "the stakes plaque shows before the climb")
+	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
+	await _frames(4)
+	_check(runner.stakes_raised, "RB raised the stakes")
+	_check(runner.target_points == roundi(before * EncounterRunner.STAKES_FACTOR / 10.0) * 10, "the target went up a quarter (%d to %d)" % [before, runner.target_points])
+	_check(not enc.hud.decision.stakes_offered(), "and the plaque goes")
+
+
 func the_pad_drops_a_card_for_stamina() -> void:
 	await shell.start_new_run(5)
 	await _frames(3)

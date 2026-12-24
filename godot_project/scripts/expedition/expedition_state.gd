@@ -81,6 +81,9 @@ const FINGERTIPS_GRIP := 5
 ## fell" and the run log: {title, act, kind, grip_before, grip_after,
 ## hazard_grip, slip, grip_back, target, got, completed, fingertips}.
 var climb_log: Array = []
+## Rarity pity (Stage 5): rare weight added to the next reward offers
+## (RewardGenerator.next_pity). Saved with the run.
+var rare_pity: int = 0
 ## Reward offers this run: {act, offered: [card ids], picked: id or ""}.
 var offers: Array = []
 ## Each trader's stock by route point id, made on the first visit.

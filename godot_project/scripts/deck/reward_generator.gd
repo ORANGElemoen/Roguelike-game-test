@@ -41,6 +41,12 @@ const SUPPLIES_TIER_BONUS := {
 	RewardOffer.Tier.STRONG: 10,
 	RewardOffer.Tier.OUTSTANDING: 25,
 }
+## Rarity pity (Stage 5, 24 Dec 2026, from Slay the Spire's card rewards):
+## every common card offered without a rare adds this much to the rare
+## weight of the next offers (taken from the commons), up to PITY_MAX; an
+## offer with a rare in it resets it (ExpeditionState.rare_pity).
+const PITY_STEP := 2
+const PITY_MAX := 30
 ## Most cards of each kind in one offer: technique, active, equipment
 ## (indexed by _kind()). Falls back to any card when the pool runs short.
 const MAX_PER_KIND := [1, 2, 1]
@@ -87,20 +93,36 @@ static func supplies_for(score: int, tier: RewardOffer.Tier) -> int:
 
 ## The offer for [param result], drawn from [param pool] minus what
 ## [param deck] already owns.
-static func make_offer(deck: PlayerDeck, result: EncounterResult, pool: CardPool, seed: int) -> RewardOffer:
+## [param pity]: the rare weight added by rarity pity. [param rare_pick]:
+## a technical climb that met its target (Stage 5): the best tier and at
+## least one rare card.
+static func make_offer(deck: PlayerDeck, result: EncounterResult, pool: CardPool, seed: int, pity: int = 0, rare_pick: bool = false) -> RewardOffer:
 	var offer := RewardOffer.new()
 	if result == null or not result.completed:
 		return offer
 	offer.score_gained = result.score_gained
-	offer.tier = tier_for_result(result)
+	offer.tier = RewardOffer.Tier.OUTSTANDING if rare_pick else tier_for_result(result)
 	offer.supplies = supplies_for(result.score_gained, offer.tier)
-	offer.cards = draw_cards(deck, pool, offer.tier, seed, CardBuilds.leading(deck))
+	offer.cards = draw_cards(deck, pool, offer.tier, seed, CardBuilds.leading(deck), pity, rare_pick)
 	return offer
+
+
+## The rarity pity after [param offer] was shown, from [param pity] before.
+static func next_pity(pity: int, offer: RewardOffer) -> int:
+	if offer == null or offer.cards.is_empty():
+		return pity
+	var commons := 0
+	for c in offer.cards:
+		if c.rarity == CardDefinition.Rarity.RARE:
+			return 0
+		if c.rarity == CardDefinition.Rarity.COMMON:
+			commons += 1
+	return mini(pity + PITY_STEP * commons, PITY_MAX)
 
 
 ## [param lean]: a build (CardBuilds) the first card is drawn from, when the
 ## pool has one of its cards; &"" draws them all freely.
-static func draw_cards(deck: PlayerDeck, pool: CardPool, tier: RewardOffer.Tier, seed: int, lean: StringName = &"") -> Array[CardDefinition]:
+static func draw_cards(deck: PlayerDeck, pool: CardPool, tier: RewardOffer.Tier, seed: int, lean: StringName = &"", pity: int = 0, want_rare: bool = false) -> Array[CardDefinition]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var candidates: Array[CardDefinition] = []
@@ -109,7 +131,11 @@ static func draw_cards(deck: PlayerDeck, pool: CardPool, tier: RewardOffer.Tier,
 			continue  # relics come from their own rewards later
 		candidates.append(card)
 	var picked: Array[CardDefinition] = []
-	var weights: Array = RARITY_WEIGHTS[tier]
+	var weights: Array = (RARITY_WEIGHTS[tier] as Array).duplicate()
+	if pity > 0:
+		var add := mini(pity, int(weights[0]))
+		weights[0] = int(weights[0]) - add
+		weights[2] = int(weights[2]) + add
 	while picked.size() < CARDS_OFFERED:
 		var allowed := candidates.filter(func(c: CardDefinition) -> bool:
 			return not picked.has(c) and _kind_count(picked, c) < int(MAX_PER_KIND[_kind(c)]))
@@ -127,6 +153,11 @@ static func draw_cards(deck: PlayerDeck, pool: CardPool, tier: RewardOffer.Tier,
 			var better := allowed.filter(func(c: CardDefinition) -> bool: return c.rarity != CardDefinition.Rarity.COMMON)
 			if not better.is_empty():
 				allowed = better
+		if want_rare and picked.size() == CARDS_OFFERED - 1 \
+				and not picked.any(func(c: CardDefinition) -> bool: return c.rarity == CardDefinition.Rarity.RARE):
+			var rares := allowed.filter(func(c: CardDefinition) -> bool: return c.rarity == CardDefinition.Rarity.RARE)
+			if not rares.is_empty():
+				allowed = rares
 		var rarity := _roll_rarity(rng, weights, allowed)
 		var of_rarity := allowed.filter(func(c: CardDefinition) -> bool: return c.rarity == rarity)
 		picked.append(of_rarity[rng.randi_range(0, of_rarity.size() - 1)])
