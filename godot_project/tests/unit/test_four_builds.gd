@@ -42,9 +42,9 @@ func test_the_eleven_cards_are_in_the_pool_and_in_their_builds() -> void:
 func test_iron_grip_pays_only_high_on_grip() -> void:
 	var card := _pool().get_card(&"iron_grip")
 	var s := RunState.new()
-	s.grip = 85
+	s.grip = 78
 	_fire(card, s, ClimbEvent.Type.MOVEMENT_SUCCEEDED)
-	assert_true(absf(s.score_multiplier - 1.25) < 0.001, "85 Grip: +0.25")
+	assert_true(absf(s.score_multiplier - 1.4) < 0.001, "78 Grip: +0.4")
 	var low := RunState.new()
 	low.grip = 70
 	_fire(card, low, ClimbEvent.Type.MOVEMENT_SUCCEEDED)
@@ -68,7 +68,7 @@ func test_long_haul_reads_stamina() -> void:
 	var s := RunState.new()
 	s.stamina = 70
 	_fire(card, s, ClimbEvent.Type.MOVEMENT_SUCCEEDED)
-	assert_true(absf(s.score_multiplier - 1.5) < 0.001)
+	assert_true(absf(s.score_multiplier - 1.75) < 0.001, "70 Stamina: +0.75")
 
 
 func test_ride_it_out_turns_spare_momentum_into_grip() -> void:
@@ -77,7 +77,7 @@ func test_ride_it_out_turns_spare_momentum_into_grip() -> void:
 	s.grip = 40
 	s.momentum = 35
 	_fire(card, s, ClimbEvent.Type.SECTION_COMPLETED)
-	assert_eq(s.grip, 54, "35 Momentum is seven steps of 5: +14 Grip")
+	assert_eq(s.grip, 62, "35 Momentum is eleven steps of 3: +22 Grip")
 	assert_eq(s.momentum, 35, "the Momentum isn't spent")
 
 

@@ -9,11 +9,12 @@
 
 [sub_resource type="Resource" id="Resource_mo5uc"]
 script = ExtResource("5_g2aug")
-threshold = 90
+threshold = 85
 below = false
 
 [sub_resource type="Resource" id="Resource_eagls"]
 script = ExtResource("6_fninw")
+amount = 0.75
 
 [sub_resource type="Resource" id="Resource_ysa0a"]
 script = ExtResource("3_bk2ma")
@@ -24,6 +25,6 @@ effects = Array[ExtResource("1_qmyt5")]([SubResource("Resource_eagls")])
 script = ExtResource("2_g076x")
 id = &"white_knuckles"
 display_name = "White Knuckles"
-description = "A success with 90+ Grip: +0.5 multiplier."
+description = "A success with 85+ Grip: +0.75 multiplier."
 rarity = 2
 triggers = Array[ExtResource("3_bk2ma")]([SubResource("Resource_ysa0a")])

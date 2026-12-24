@@ -149,11 +149,11 @@ func _cards() -> Array[CardDefinition]:
 	dig.play_effects = [into_grip]
 	out.append(dig)
 
-	var send := _card("send_it", "Send It", "Spend all Momentum: +0.2 multiplier per 10 spent.", CAT.ACTIVE, RAR.UNCOMMON)
+	var send := _card("send_it", "Send It", "Spend all Momentum: +0.5 multiplier per 10 spent.", CAT.ACTIVE, RAR.UNCOMMON)
 	send.play_windows = HAZARD | REST
 	var into_mult := SpendMomentumEffect.new()
 	into_mult.into = SpendMomentumEffect.Into.MULTIPLIER
-	into_mult.amount = 0.2
+	into_mult.amount = 0.5
 	into_mult.step = 10
 	send.play_effects = [into_mult]
 	out.append(send)

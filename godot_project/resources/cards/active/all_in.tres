@@ -17,5 +17,5 @@ description = "x2 the score multiplier. A slip still resets it."
 category = 1
 rarity = 2
 play_windows = 2
-cost_momentum = 30
+cost_momentum = 15
 play_effects = Array[ExtResource("1_o7x0f")]([SubResource("Resource_ice78")])

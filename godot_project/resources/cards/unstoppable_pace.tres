@@ -10,11 +10,12 @@
 [sub_resource type="Resource" id="Resource_p0uaw"]
 script = ExtResource("5_5lsoq")
 resource = 2
-threshold = 50
+threshold = 30
 below = false
 
 [sub_resource type="Resource" id="Resource_w81qj"]
 script = ExtResource("6_65kke")
+amount = 0.75
 
 [sub_resource type="Resource" id="Resource_lg5f5"]
 script = ExtResource("3_asrsn")
@@ -25,6 +26,6 @@ effects = Array[ExtResource("1_tydvj")]([SubResource("Resource_w81qj")])
 script = ExtResource("2_76tfq")
 id = &"unstoppable_pace"
 display_name = "Unstoppable Pace"
-description = "A success with 50+ Momentum: +0.5 score multiplier."
+description = "A success with 30+ Momentum: +0.75 score multiplier."
 rarity = 2
 triggers = Array[ExtResource("3_asrsn")]([SubResource("Resource_lg5f5")])

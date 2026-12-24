@@ -107,19 +107,19 @@ These aren't the three specialities of decision 33 (Speed Climber, Technical Cli
 
 Each grade changes only numbers in a copy of the expedition config, so the map, the sections' test climbs, the points targets and the camps all follow with no other code. The same seed makes the same mountain shape; the grade makes it harsher.
 
-| Grade | Name | Adds | Summit (careful, best card) | Summit (sloppy) |
-| --- | --- | --- | --- | --- |
-| 0 | Standard | The game as it is | 50% | 19% |
-| 1 | Thin air | Points targets 10% higher | 43% | 17% |
-| 2 | Cold hands | Start with 90 Grip, not 100 | 34% | 15% |
-| 3 | Short trails | Walks restore 10 Stamina, not 20 | 21% | 9% |
-| 4 | Hard slips | A missed target costs half as much Grip again | 17% | 2% |
-| 5 | Cold camps | Rest camps restore 20 Grip and 40 Stamina, not 30 and 60 | 10% | 2% |
-| 6 | Scarce caches | Supply caches give 10 Supplies, 8 Grip and 15 Stamina, not 20, 15 and 30 | 9% | 2% |
-| 7 | Storm season | Every hazard hits for 4 more Grip | 9% | 2% |
-| 8 | Heavy packs | Every move costs 10% more Stamina and Grip | 5% | 0% |
+| Grade | Name | Adds | Summit, skilled player |
+| --- | --- | --- | --- |
+| 0 | Standard | The game as it is | 62% |
+| 1 | Thin air | Points targets 10% higher | 54% |
+| 2 | Cold hands | Start with 90 Grip, not 100 | 52% |
+| 3 | Short trails | Walks restore 13 Stamina, not 20 | 46% |
+| 4 | Hard slips | A missed target costs 10% more Grip | 36% |
+| 5 | Cold camps | Rest camps restore 60% of their Grip and Stamina | 25% |
+| 6 | Scarce caches | Supply caches give 35% of their Supplies, Grip and Stamina | 22% |
+| 7 | Storm season | Every hazard hits for 4 more Grip | about 19% |
+| 8 | Heavy packs | Every move costs 10% more Stamina and Grip | 12% |
 
-Autopilot, 100 runs each, `balance_report.gd -- --quick --grade=N`, measured again on 22 December 2026 after map events and the major challenges' special rules landed (both made every grade harder; Grade 0 sloppy play went from 30% to 19%). Storm season also raises the Grip each section's test climb starts from by 15, because otherwise the generator rebuilds stormy sections into gentler ones and the rule does nothing (it measured no harder before that).
+Measured on 24 December 2026 after Stage 4 and the v0.2 balance pass, with the study bot (looks ahead inside each climb, drops cards for Stamina, picks rewards sensibly; 200 seeds each; Grade 7 interpolated from an earlier pass at 24%). Grades 3 to 6 were softened in that pass (trails 0.5, slips x1.5, camps 0.67 and caches 0.5 before), because with Stage 4's steeper targets Grade 4 fell from 44% to 9% in one step. Storm season also raises the Grip each section's test climb starts from by 15, because otherwise the generator rebuilds stormy sections into gentler ones and the rule does nothing.
 
 ## Checking it
 
