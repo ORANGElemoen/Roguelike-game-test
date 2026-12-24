@@ -67,7 +67,12 @@ func _on_node_added(n: Node) -> void:
 				if n.visible:
 					var g := String(n.get("greeting"))
 					if g != "":
-						say_ids(VoiceLines.ids_for_text(g))
+						var ids := []
+						for id in VoiceLines.ids_for_text(g):
+							# Jeff's own lines follow the Jeff's voice setting.
+							if String(VoiceLines.line(id).get("speaker", "")) != "jeff" or GameSettings.jeff_voice:
+								ids.append(id)
+						say_ids(ids)
 				else:
 					stop())
 		"MagsTipToast":

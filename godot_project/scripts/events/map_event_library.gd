@@ -187,4 +187,63 @@ static func _build() -> Array[MapEventDefinition]:
 			C.make("Push on while the light is good", {"stamina": 30},
 				"You make good time in the calm. The register is waiting."),
 		]))
+	# ---- v0.2: five new story events (polish item 21, from the lore bible) ----
+	list.append(_event(&"gerald_revenge", "Gerald's Revenge", &"camp", [ACT_I],
+		"Your pack is open and your biscuits are gone. On a boulder above the trail, Gerald the marmot is eating them one at a time, looking straight at you. He has also got Kevin.",
+		[
+			C.make("Swap him your lunch for Kevin (10 Supplies)", {"supplies": -10, "grip": 10},
+				"Gerald takes the lunch, thinks it over and drops Kevin at your feet. Kevin is dusty but fine, and your hands are dry again.", 10),
+			C.gamble("Chase him up the boulder", 0.5,
+				{"supplies": 30, "score": 200}, "You corner him in a crack and he drops the lot: your biscuits, Kevin and somebody else's chocolate. You have never beaten Gerald before.",
+				{"grip": -15, "stamina": -10}, "He bites the same hand as last time. Kevin is last seen heading uphill, then thrown back down out of spite."),
+			C.make("Let him have them", {"stamina": 10},
+				"You finish your tea while he finishes your biscuits, then write it in the notebook: Gerald, one more."),
+		]))
+
+	list.append(_event(&"biscuit_runs_off", "Biscuit Runs Off", &"climber", [ACT_I, ACT_II],
+		"A mule clatters past you at a trot, bell ringing and saddlebags flapping. It's Biscuit, Prue's mule. Far down the trail, Prue is running after him with a halter.",
+		[
+			C.make("Catch Biscuit and walk him back", {"stamina": -25, "gain_card_rarity": 1},
+				"It takes a while and most of an apple. Prue says it's a mistake to give you {gain} for nothing, then gives it to you anyway."),
+			C.gamble("Grab a saddlebag as he passes", 0.5,
+				{"supplies": 40}, "A bag of tins comes off in your hand. \"Keep it,\" Prue shouts. \"Call it a sale!\"",
+				{"grip": -15}, "Biscuit doesn't stop. You go ten metres along the trail on your stomach before you let go."),
+			C.make("Point Prue the right way", {"supplies": 10},
+				"Prue thanks you with a tin of beans, then charges you for the spoon."),
+		]))
+
+	list.append(_event(&"apex_drone", "The Apex Drone Crashes", &"climber", [ACT_II, ACT_III],
+		"A whine, a crunch, and the Apex expedition's camera drone lands in the snow at your feet, one propeller still spinning. Up the slope, Kasia is waving both arms.",
+		[
+			C.make("Carry it back up to Kasia", {"stamina": -25, "gain_card_rarity": 1},
+				"Kasia is so relieved she gives you {gain} from the sponsor's crate, and makes you say the sponsor's name to camera."),
+			C.gamble("Fix it with tape and a bootlace", 0.6,
+				{"score": 400}, "It flies! It films you all the way up the next pitch, and the Apex channel calls it the Accountant's comeback.",
+				{"stamina": -20, "grip": -5}, "It flies about a metre, then into a rock. Kasia films that instead."),
+			C.make("Leave it for her team", {},
+				"Her team will be down for it soon. You climb on before anyone asks you to do a piece to camera."),
+		]))
+
+	list.append(_event(&"letter_in_tin", "A Letter in a Tin", &"cache", [],
+		"Wedged in a crack is a small tin with a juniper sprig on the lid. There's no food inside, just an envelope addressed in careful capitals: TO JUNE, AT THE TOP. It's Grandad Arthur's handwriting. It was never delivered.",
+		[
+			C.make("Read it", {"grip": 15},
+				"It's about the kettle, and the stew, and how proud he is of her. You read it twice, and your hands stop shaking."),
+			C.make("Carry it up to the register", {"stamina": -15, "score": 300},
+				"You tuck it inside your jacket, next to the watch. Nana should have this too. The mountain seems to approve."),
+			C.make("Put the lid back on", {},
+				"Some letters are only for the person they're addressed to. You put it back the way you found it."),
+		]))
+
+	list.append(_event(&"mags_old_route", "Mags's Old Route", &"rope", [ACT_I, ACT_II],
+		"Rusty old bolts lead off the trail up a line nobody uses any more, each one with a small chalk M beside it. It's Mags's old route, from before she and the mountain agreed to see other people. Her chalk notes are still on the rock.",
+		[
+			C.gamble("Follow her line", 0.65,
+				{"score": 350, "stamina": 15}, "Her notes are rude and completely right. You top out ahead of time.",
+				{"grip": -18}, "One bolt has a note beside it that just says NOT THIS ONE. You read it a moment too late."),
+			C.make("Copy her notes into your notebook", {"stamina": -20, "upgrade_card": true},
+				"An hour of squinting at old chalk. {upgrade} becomes {upgraded}."),
+			C.make("Stick to the trail", {},
+				"You'll ask her about it over tea. She won't tell you."),
+		]))
 	return list

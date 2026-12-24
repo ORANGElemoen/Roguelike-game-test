@@ -9,9 +9,9 @@ Every line a character says, with the file name the game looks for. Written by `
 3. Save it under the exact name in the File column, inside `godot_project/assets/audio/voice/`. `.ogg` is best; `.wav` and `.mp3` work too.
 4. Press F5. The game plays your file in place of the placeholder voice. Lines you haven't recorded keep the placeholder (Settings > Spoken lines: With placeholders), or stay silent (Recorded only).
 
-The words are always on screen as well, so a missing file never breaks anything. Total: 151 lines.
+The words are always on screen as well, so a missing file never breaks anything. Total: 156 lines.
 
-## Jeff (40 lines)
+## Jeff (43 lines)
 
 Jeff Morrow, 36, a rates-office clerk on his first mountain. Polite to a fault, nervous, funny; apologises to rocks. Talks to Kevin, his chalk bag.
 
@@ -48,6 +48,9 @@ Jeff Morrow, 36, a rates-office clerk on his first mountain. Polite to a fault, 
 | `jeff/jeff_reads_page_8.ogg` | Summit: Jeff reads the opening line of June's page before her voice takes over | 1990. Jeffrey. |
 | `jeff/jeff_reply_8.ogg` | Juniper House, after Jeff reads her grade 8 page | Mostly 'here to fetch her'. |
 | `jeff/jeff_fall_act2_01.ogg` | End screen after a fall in Act 2 | Seracs. |
+| `jeff/jeff_event_gerald_revenge.ogg` | At the event: Gerald's Revenge | That's my biscuit. That's my other biscuit. Gerald, that's Kevin! |
+| `jeff/jeff_event_letter_in_tin.ogg` | At the event: A Letter in a Tin | That's Grandad's writing. |
+| `jeff/jeff_event_mags_old_route.ogg` | At the event: Mags's Old Route | 'Left foot. No, the other left.' Thanks, Mags. |
 | `jeff/jeff_morning_page_0.ogg` | Morning at the inn: Jeff answers Mags after reading the grade 0 page | She remembered the sandwich. Cheese and pickle. |
 | `jeff/jeff_morning_page_1.ogg` | Morning at the inn: Jeff answers Mags after reading the grade 1 page | She told me not to think. Just hum. |
 | `jeff/jeff_morning_page_2.ogg` | Morning at the inn: Jeff answers Mags after reading the grade 2 page | Twenty minutes on Grandad's stew. The nurses came in to see. |
@@ -150,7 +153,7 @@ Mags, landlady of the Sent-Down Inn. Dry, warm, unflappable; tea solves everythi
 | `mags/mags_morning_any_09.ogg` | Morning at the inn: any other morning | Prue's on the glacier this week. Take some beans to trade. |
 | `mags/mags_morning_any_10.ogg` | Morning at the inn: any other morning | Pack's lighter than you think. So's the mountain, some days. |
 
-## Prue (21 lines)
+## Prue (22 lines)
 
 Prue Aldana, travelling trader with Biscuit the mule. Brisk, cheerful haggler. The sale is always "a mistake".
 
@@ -177,6 +180,7 @@ Prue Aldana, travelling trader with Biscuit the mule. Brisk, cheerful haggler. T
 | `prue/prue_leave_01.ogg` | At her stall (leave) | Mind how you go. And mind the snow bridges. |
 | `prue/prue_leave_02.ogg` | At her stall (leave) | Biscuit will miss you. He won't show it. |
 | `prue/prue_leave_03.ogg` | At her stall (leave) | Same time next mountain. |
+| `prue/prue_event_biscuit_runs_off.ogg` | At the event: Biscuit Runs Off | Biscuit! You absolute pudding! Grab his halter, love, he likes you. |
 
 ## Dez (3 lines)
 
@@ -198,7 +202,7 @@ Hennie, keeper of the stone hut under the Icefall. Slow, gruff, kind; quotes Art
 | `hennie/hennie_greet_02.ogg` | Greeting at their event | You'll be June's grandson. Sit. Stew first, questions after. |
 | `hennie/hennie_greet_03.ogg` | Greeting at their event | Arthur used to say the mountain's patient. Be more patient. |
 
-## Kasia (3 lines)
+## Kasia (4 lines)
 
 Kasia, leader of the sponsored Apex expedition. Confident, camera-ready, competitive but friendly.
 
@@ -207,6 +211,7 @@ Kasia, leader of the sponsored Apex expedition. Confident, camera-ready, competi
 | `kasia/kasia_greet_01.ogg` | Greeting at their event | Smile, you're on the Apex channel! No? Fine. Want some chalk? |
 | `kasia/kasia_greet_02.ogg` | Greeting at their event | The accountant! We've got a bet on you. I said summit. |
 | `kasia/kasia_greet_03.ogg` | Greeting at their event | Drone's down, sponsor's furious, and you look like you need a map. |
+| `kasia/kasia_event_apex_drone.ogg` | At the event: The Apex Drone Crashes | Is it still recording? Please tell me it's still recording. |
 
 ## Narrator (10 lines)
 

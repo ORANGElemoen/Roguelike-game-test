@@ -32,7 +32,22 @@ const LORE_NAMES := {&"cairn": "event_old_cairn", &"high_view": "event_view_from
 ## ("event_storm"), then the shared scene ("climber").
 func painted() -> Texture2D:
 	var names: Array = [event_id, "event_%s" % event_id, LORE_NAMES.get(event_id, ""), art]
-	return ArtSlots.texture("events", names)
+	var tex := ArtSlots.texture("events", names)
+	if tex == null and STAND_INS.has(event_id):
+		tex = ArtSlots.texture(STAND_INS[event_id][0], [STAND_INS[event_id][1]])
+	return tex
+
+
+## v0.2's new events borrow a painting that fits until their own is painted
+## (folder under assets/ui/, file name). Their own picture, saved as
+## events/event_<id>.webp, takes over by itself.
+const STAND_INS := {
+	&"gerald_revenge": ["events", "event_abandoned_camp"],
+	&"biscuit_runs_off": ["panels", "map_trader"],
+	&"apex_drone": ["events", "event_other_expedition"],
+	&"letter_in_tin": ["events", "event_buried_cache"],
+	&"mags_old_route": ["events", "event_fixed_rope"],
+}
 
 
 func _ready() -> void:
