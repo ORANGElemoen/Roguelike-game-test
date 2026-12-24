@@ -176,10 +176,15 @@ func _ready() -> void:
 		var local := path_xf.affine_inverse() * Vector3(x, y, 0.0)
 		var z := RouteStage.wall_z(walls, local.x, local.y)
 		return NAN if z == -INF else (path_xf * Vector3(local.x, local.y, z)).z
-	var terrain: Node3D = $Terrain
+	# The ground the hands and feet can find, gathered once: only near the
+	# climb line (a hold is never more than a body length off it).
+	var line := AABB(presenter.path.curve.get_baked_points()[0], Vector3.ZERO)
+	for p in presenter.path.curve.get_baked_points():
+		line = line.expand(p)
+	var floors := RouteStage.floor_faces($Terrain, presenter.path, line.grow(3.0))
 	ClimberHolds.floor_probe = func(x: float, y: float, z: float) -> float:
 		var local := path_xf.affine_inverse() * Vector3(x, y, z)
-		var g := RouteStage.ground_y(terrain, presenter.path, local, 0.5)
+		var g := RouteStage.ground_y_at(floors, local, 0.5)
 		return NAN if is_nan(g) else (path_xf * Vector3(local.x, g, local.z)).y
 	if not _smoke:
 		_speed_index = clampi(remembered_speed_index, 0, SPEEDS.size() - 1)
