@@ -21,6 +21,10 @@ var _target_focus: float = 4.0
 var _mountain: MeshInstance3D
 var _trails: MultiMeshInstance3D
 var _climber: Node3D
+var _walker: ClimberAnimator
+## The walk from the inn's door to base camp during the glide: from, to (world).
+var _walk_from := Vector3.INF
+var _walk_to := Vector3.INF
 ## The Sent-Down Inn at base camp (Blender model plan, 22 Dec 2026): the
 ## lore makes the inn base camp, so it stands where a drawn tent used to.
 var _inn: Node3D
@@ -84,6 +88,13 @@ const INN_RADIUS := 1.0
 const GLIDE_TIME := 2.6
 const GLIDE_START_ZOOM := 0.3
 const GLIDE_INN_AIM := Vector3(0.0, 0.7, 0.0)
+## The climber's size on the map.
+const CLIMBER_SCALE := 0.55
+## The inn's doorstep, in the inn model's own space (its door faces +Z).
+const INN_DOORSTEP := Vector3(0.0, 0.0, 3.0)
+## Share of the glide before Jeff steps out, and where he arrives.
+const WALK_START := 0.08
+const WALK_END := 0.9
 
 
 func _ready() -> void:
@@ -140,9 +151,15 @@ func _ready() -> void:
 	add_child(_inn)
 	Grounding.mark(_inn, 0.01)
 	var climber_scene: PackedScene = load("res://assets/characters/climber_placeholder.glb")
-	_climber = climber_scene.instantiate()
-	_climber.scale = Vector3.ONE * 0.55
+	# Jeff stands still on the map, but walks from the inn to base camp in
+	# the glide at the start of a run (v0.2), so his animator rides along.
+	_walker = ClimberAnimator.new()
+	_walker.name = "Climber"
+	_walker.add_child(climber_scene.instantiate())
+	_climber = _walker
+	_climber.scale = Vector3.ONE * CLIMBER_SCALE
 	add_child(_climber)
+	_walker.hold_still()
 	Grounding.mark(_climber, 0.0, 0.25)
 
 
@@ -253,8 +270,50 @@ func _process(delta: float) -> void:
 	if absf(focus_y - _target_focus) > 0.001:
 		focus_y = lerpf(focus_y, _target_focus, clampf(delta * 6.0, 0.0, 1.0))
 	_place_camera()
-	if _climber:
+	if _walk_from != Vector3.INF:
+		_update_walk()
+	elif _climber:
 		_climber.rotation.y = _climber_yaw + sin(_time * 1.3) * 0.25
+
+
+## The glide at the start of a run: Jeff steps out of the inn's door and
+## walks to his place at base camp while the camera pulls back.
+func _begin_walk() -> void:
+	if _walker == null or expedition == null or expedition.current_id >= 0:
+		return
+	_walk_to = _climber.position
+	_walk_from = _inn.position + Basis(Vector3.UP, _inn.rotation.y) * (INN_DOORSTEP * INN_SCALE)
+	_walk_from.y = _walk_to.y
+	_walker.wake()
+	_update_walk()
+
+
+func _update_walk() -> void:
+	var u := clampf((_glide - WALK_START) / (WALK_END - WALK_START), 0.0, 1.0)
+	var e := u * u * (3.0 - 2.0 * u)
+	var span := _walk_to - _walk_from
+	_climber.position = _walk_from + span * e
+	if u < 1.0:
+		_climber.rotation.y = atan2(span.x, span.z)
+		_walker.drive(ClimberAnimator.State.WALK, span.length() * e / (ClimberAnimator.WALK_STRIDE * CLIMBER_SCALE))
+	else:
+		# There: he turns to face the camera and stands still.
+		_end_walk()
+
+
+func _end_walk() -> void:
+	if _walk_from == Vector3.INF:
+		return
+	_climber.position = _walk_to
+	_climber.rotation.y = _climber_yaw
+	_walk_from = Vector3.INF
+	_walk_to = Vector3.INF
+	_walker.hold_still()
+
+
+## True while Jeff walks from the inn to base camp (tests and captures).
+func is_walking_out() -> bool:
+	return _walk_from != Vector3.INF
 
 
 func _place_camera() -> void:
@@ -280,6 +339,7 @@ func glide_from_inn(seconds: float = GLIDE_TIME) -> void:
 	if _inn == null or not is_inside_tree():
 		return
 	_glide = 0.0
+	_begin_walk()
 	_place_camera()
 	_glide_tween = create_tween()
 	_glide_tween.tween_property(self, "_glide", 1.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -300,6 +360,7 @@ func _end_glide() -> void:
 	if _glide_tween != null and _glide_tween.is_valid():
 		_glide_tween.kill()
 	_glide = 1.0
+	_end_walk()
 	_place_camera()
 	glide_finished.emit()
 
@@ -490,6 +551,12 @@ static func _inn_model() -> Node3D:
 		inn.scale = Vector3.ONE * INN_SCALE
 		return inn
 	return _tent_mesh()
+
+
+## Today's mountain (null before setup): the walk out of the inn at the
+## start of a run (WalkOutFilm) shows it far off.
+func mountain_mesh() -> Mesh:
+	return _mountain.mesh if _mountain else null
 
 
 ## The inn as it stands (null before setup), for checks and captures.

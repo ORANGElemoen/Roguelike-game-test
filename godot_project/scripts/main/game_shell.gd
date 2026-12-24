@@ -213,6 +213,10 @@ func _ready() -> void:
 			var ocap: Node = load("res://scripts/debug/opening_capture.gd").new()
 			ocap.set("out_dir", a.trim_prefix("--capture-opening="))
 			add_child(ocap)
+		elif a.begins_with("--capture-film="):
+			var fcap: Node = load("res://scripts/debug/film_capture.gd").new()
+			fcap.set("out_dir", a.trim_prefix("--capture-film="))
+			add_child(fcap)
 		elif a.begins_with("--capture-story="):
 			var scap: Node = load("res://scripts/debug/story_capture.gd").new()
 			scap.set("out_dir", a.trim_prefix("--capture-story="))
@@ -638,6 +642,10 @@ func _morning_panels(grade: int, kit: StringName) -> Array:
 	if grade > 0:
 		grade_line = "%s: %s" % [DifficultyGrades.label(grade), DifficultyGrades.rule_text(grade, config)]
 	var panels := RunOpening.panels(profile, grade, kit, GameSettings.run_opening, where, grade_line)
+	# The walk out of the inn shows the mountain this run climbs.
+	for p: Dictionary in panels:
+		if String(p.get("kind", "")) == "film":
+			p["mountain"] = game.map_screen.view.mountain_mesh()
 	if panels.is_empty():
 		profile.start_run()
 	else:

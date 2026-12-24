@@ -87,6 +87,9 @@ func _run() -> void:
 	await _story_shot("07_morning_watch_and_weather")
 	story.next()
 	await _frames(4)
+	# Jeff walks out of the inn (v0.2; stills in --capture-film), then the tally.
+	story.next()
+	await _frames(4)
 	await _tally_shots("07b_tally_first_mark")
 	story.skip()
 	await _frames(3)
@@ -136,6 +139,7 @@ func _run() -> void:
 	await _frames(4)
 	shell.story.next()
 	shell.story.next()
+	shell.story.next()  # past the short walk out of the inn
 	await _frames(3)
 	await _tally_shots("15b_tally_run_28")
 	shell.story.skip()

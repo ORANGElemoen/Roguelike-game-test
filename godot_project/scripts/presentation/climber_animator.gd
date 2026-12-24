@@ -38,7 +38,8 @@ enum State {
 	HANG,       ## on the wall between moves: breathes, shakes out a hand (time)
 	TOP_SLIP,   ## missed the points target: stumbles at the top, gets up tired (time)
 	DOWN,       ## after a fall: on his back, dazed, hand to his helmet (time)
-	WALK,       ## walking onto the top after the last pull (time)
+	WALK,       ## walking: onto the top after the last pull (time), or out of the inn (drive: phase in strides)
+	LOOK_UP,    ## standing, thumbs under his pack straps, looking up at the mountain (time)
 }
 
 ## How quickly joints catch up with the pose (higher is snappier).
@@ -52,6 +53,8 @@ var speed_scale: float = 1.0
 var lead: int = 1
 ## A grander celebration (beat the target well, or the summit).
 var grand: bool = false
+## While walking, 0 to 1: his head tips up at the mountain (WalkOutFilm).
+var look_up: float = 0.0
 ## Gives the rock's front (world z) at a world (x, y), or NAN where there is
 ## none: hands and feet go onto it (ClimbingEncounter sets it).
 var wall_probe: Callable
@@ -66,6 +69,8 @@ var _state_time: float = 0.0
 var _phase: float = 0.0
 var _driven: bool = false
 var _snap: bool = true
+## Each joint's rotation as the model was built (hold_still puts them back).
+var _rest: Dictionary = {}
 
 const JOINTS := [&"arm_l", &"arm_r", &"forearm_l", &"forearm_r", &"leg_l", &"leg_r", &"shin_l", &"shin_r", &"body", &"head"]
 
@@ -83,6 +88,12 @@ const SHIN_STEP := 1.85
 const THIGH := 0.36
 const SHIN := 0.46
 const HIP_H := 0.82
+## Walking: how far the body travels in one cycle (a step with each foot)
+## at the model's own scale, the share of a cycle each foot stands on the
+## ground, and cycles a second when nothing drives the walk.
+const WALK_STRIDE := 0.74
+const WALK_STANCE := 0.62
+const WALK_RATE := 1.4
 ## On the wall his hips sit this much lower (knees bent), so both feet can
 ## stand on holds a little apart in height.
 const WALL_HIPS := -0.16
@@ -112,6 +123,25 @@ func _ready() -> void:
 			n.get_parent().remove_child(n)
 			body.add_child(n)
 			n.transform = local
+	for j in JOINTS:
+		if _joints[j] != null:
+			_rest[j] = (_joints[j] as Node3D).rotation
+
+
+## Stands him as the model was built and stops animating (the route map,
+## where he only moves for the walk from the inn). [method wake] starts again.
+func hold_still() -> void:
+	set_process(false)
+	for j in _rest:
+		(_joints[j] as Node3D).rotation = _rest[j]
+	if _model:
+		_model.position = Vector3.ZERO
+	_snap = true
+
+
+func wake() -> void:
+	_snap = true
+	set_process(true)
 
 
 ## A state that runs on its own clock (idle, hang, rest, celebrate, ...).
@@ -329,7 +359,11 @@ func _pose_for_state() -> Dictionary:
 		State.DOWN:
 			return down_pose(_state_time)
 		State.WALK:
-			return walk_pose(_state_time)
+			# Driven (WalkOutFilm, the map): the phase is how far he has
+			# walked, in strides, so the feet keep up with the ground.
+			return walk_pose(_phase if _driven else _state_time * WALK_RATE, look_up)
+		State.LOOK_UP:
+			return look_up_pose(_state_time)
 	return idle_pose(_state_time)
 
 
@@ -586,18 +620,65 @@ static func top_slip_pose(t: float) -> Dictionary:
 	return p
 
 
-## Walking in onto the top after the last pull: legs swing, arms swing
-## against them, a little bob.
-static func walk_pose(t: float) -> Dictionary:
+## Walking (the top-out, and the walk out of the Sent-Down Inn at the start
+## of a run, WalkOutFilm). A real gait (walk pass, 24 Dec 2026): each foot
+## stays put on the ground for most of its stride while the body passes over
+## it (so the feet don't slide when the body moves at
+## [constant WALK_STRIDE] per cycle), then swings through with the knee
+## lifting. The hips dip as a foot lands and rise over the standing leg,
+## the arms swing against the legs with a little bend, the shoulders turn
+## with them and the head stays steady. [param t] is in walk cycles (one
+## step with each foot); [param look_up] (0 to 1) tips his head up at the
+## mountain and slows the swing.
+static func walk_pose(t: float, look_up: float = 0.0) -> Dictionary:
 	var p := {}
-	var ph := t * TAU * 1.6
-	var swing := sin(ph)
-	p[&"hips"] = Vector3(0, -0.03 + 0.02 * absf(cos(ph)), 0)
-	var h := HIP_H + (p[&"hips"] as Vector3).y
-	_plant(p, 1, h - 0.06 * maxf(swing, 0.0), 0.2 * swing)
-	_plant(p, -1, h - 0.06 * maxf(-swing, 0.0), -0.2 * swing)
-	_arm(p, 1, Vector3(0.25 * swing, 0, 0.12), -0.35)
-	_arm(p, -1, Vector3(-0.25 * swing, 0, 0.12), -0.35)
-	p[&"body"] = Vector3(0.08, 0, 0.03 * swing)
-	p[&"head"] = Vector3(-0.1, 0, 0)
+	var bob := 0.0
+	for s in [1, -1]:
+		# Each foot's own place in its stride: 0 lands, STANCE lifts off.
+		var u := fposmod(t + (0.0 if s > 0 else 0.5), 1.0)
+		var fwd: float
+		var lift := 0.0
+		if u < WALK_STANCE:
+			# On the ground: from in front of the hip to behind it, at the body's speed.
+			fwd = lerpf(0.5, -0.5, u / WALK_STANCE) * WALK_STRIDE * WALK_STANCE
+		else:
+			var v := (u - WALK_STANCE) / (1.0 - WALK_STANCE)
+			fwd = lerpf(-0.5, 0.5, _ease(v)) * WALK_STRIDE * WALK_STANCE
+			lift = sin(v * PI) * 0.09
+		# Over the standing foot the hips ride highest.
+		if u < WALK_STANCE:
+			bob = maxf(bob, sin(u / WALK_STANCE * PI))
+		p[&"_fwd" + str(s)] = fwd
+		p[&"_lift" + str(s)] = lift
+	var hips_y := -0.035 + 0.025 * bob
+	p[&"hips"] = Vector3(0, hips_y, 0)
+	var h := HIP_H + hips_y
+	for s in [1, -1]:
+		_plant(p, s, h - float(p[&"_lift" + str(s)]), float(p[&"_fwd" + str(s)]), 0.08)
+		p.erase(&"_fwd" + str(s))
+		p.erase(&"_lift" + str(s))
+	# Arms swing against the legs (the left arm with the right leg).
+	var swing := sin(t * TAU) * lerpf(1.0, 0.4, look_up)
+	for s in [1, -1]:
+		var a := -swing * float(s)
+		_arm(p, s, Vector3(0.32 * a - 0.05, 0, 0.1), -0.25 - 0.3 * maxf(-a, 0.0))
+	p[&"body"] = Vector3(lerpf(0.07, -0.04, look_up), 0.07 * swing, 0.02 * sin(t * TAU))
+	p[&"head"] = Vector3(lerpf(-0.06, -0.55, look_up), -0.06 * swing, 0)
+	return p
+
+
+## Standing still and looking up at the mountain (the end of the walk out
+## of the inn): weight on one leg, both thumbs hooked under the pack's
+## straps, a breath, and the head tipped up.
+static func look_up_pose(t: float) -> Dictionary:
+	var p := {}
+	var breathe := sin(t * 2.0)
+	var hitch := _ease(t / 0.5)
+	p[&"hips"] = Vector3(0.015, -0.01 + 0.006 * breathe, 0)
+	_plant_both(p, 0.1, -0.08)
+	for s in [1, -1]:
+		# Thumbs under the shoulder straps, elbows out.
+		_arm(p, s, Vector3(-0.2, 0, 0.12).lerp(Vector3(-0.75, 0, 0.42), hitch), lerpf(-0.3, -2.15, hitch))
+	p[&"body"] = Vector3(-0.06 + 0.015 * breathe, 0, 0.02)
+	p[&"head"] = Vector3(lerpf(-0.2, -0.6, _ease((t - 0.2) / 0.6)), 0.08 * sin(t * 0.6), 0)
 	return p

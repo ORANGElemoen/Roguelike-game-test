@@ -485,6 +485,17 @@ func _on_story_panel(i: int, p: Dictionary) -> void:
 	# The morning at the inn (RunOpening) names its own music.
 	if p.has("music"):
 		_override_music = String(p.music)
+	if String(p.get("kind", "")) == "film":
+		# Jeff walks out of the inn (WalkOutFilm): the door, his boots on
+		# the path, the mountain's wind as the camera rises. No page turn.
+		var full := bool(p.get("full", true))
+		if full:
+			audio.sfx_later(WalkOutFilm.DOOR_AT, "sfx/inn_door")
+		var steps := WalkOutFilm.WALK_FROM if full else 0.05
+		audio.sfx_later(steps, "sfx/trail_footsteps", 1.05, -6.0)
+		audio.sfx_later(steps + 2.2, "sfx/trail_footsteps", 1.0, -8.0)
+		audio.sfx_later(3.6 if full else 1.6, "sfx/gust_soft", 0.9, -10.0)
+		return
 	if String(p.get("kind", "")) == "tally":
 		# The run's new tally mark, chalked on.
 		audio.sfx_later(0.35, "sfx/slip_scrape", 1.9, -9.0)
