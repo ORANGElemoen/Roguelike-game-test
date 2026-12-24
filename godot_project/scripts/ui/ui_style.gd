@@ -78,6 +78,7 @@ static var _display: Dictionary = {}
 static var _body: Font
 static var _body_bold: Font
 static var _body_heavy: Font
+static var _hand: Font
 
 
 ## Cinzel at a given weight (400-900).
@@ -107,6 +108,18 @@ static func body_heavy() -> Font:
 	if _body_heavy == null:
 		_body_heavy = load("res://assets/ui/fonts/AlegreyaSans-ExtraBold.ttf")
 	return _body_heavy
+
+
+## June's handwriting on her register pages: Caveat (SIL Open Font
+## License, assets/ui/fonts/OFL-Caveat.txt) at a medium weight.
+static func hand_font() -> Font:
+	if _hand == null:
+		var base: FontFile = load("res://assets/ui/fonts/Caveat-Variable.ttf")
+		var v := FontVariation.new()
+		v.base_font = base
+		v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 500}
+		_hand = v
+	return _hand
 
 
 ## A Label with the given font, size and colour. With [param wrap_width],
