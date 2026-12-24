@@ -136,15 +136,19 @@ func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = []) -> void
 static func why_you_fell(e: ExpeditionState) -> PackedStringArray:
 	var out: PackedStringArray = []
 	for c in e.worst_climbs(3):
-		var line := "%s, %s: lost %d Grip" % [String(c.title), e.act_label(int(c.act)), int(c.lost)]
+		var where := "%s, %s" % [String(c.title), e.act_label(int(c.act))]
+		var line := "%s: lost %d Grip" % [where, int(c.lost)]
+		if not bool(c.get("completed", true)):
+			if bool(c.get("fingertips", false)):
+				line = "%s: lost %d Grip, and Fingertips caught you" % [where, int(c.lost)]
+			else:
+				line = "%s: fell after losing the last %d Grip" % [where, int(c.lost)]
 		var slip := int(c.get("slip", 0))
 		var target := int(c.get("target", 0))
 		var got := int(c.get("got", 0))
 		if slip > 0 and target > 0:
 			var short := target - got
 			line += ", %d of it from missing the target by %s point%s (%s of %s)" % [slip, UIStyle.thousands(short), "" if short == 1 else "s", UIStyle.thousands(got), UIStyle.thousands(target)]
-		if not bool(c.get("completed", true)):
-			line += ", and the fall" if not bool(c.get("fingertips", false)) else ", caught by Fingertips"
 		out.append("- " + line + ".")
 	return out
 

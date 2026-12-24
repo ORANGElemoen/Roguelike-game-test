@@ -285,7 +285,7 @@ func _climb(node: MapNode) -> void:
 		_reward_text = ""
 	if expedition.fingertips_just_now:
 		var again := " Climb %s again to go on." % node.title() if node.kind == MapNode.Kind.CRUX else ""
-		map_screen.toast("You hung on by your fingertips: %d Grip left. The next fall ends the run.%s" % [expedition.grip, again], UIStyle.STAMINA.lightened(0.3), 4.0)
+		map_screen.toast("You hung on by your fingertips: %d Grip left. The next fall ends the run.%s" % [expedition.grip, again], UIStyle.CREAM, 4.5)
 	if result.completed and not expedition.last_act_camp.is_empty():
 		var next_act := config.acts[node.act + 1]
 		var next_intro := LoreText.act_intro(node.act + 1)

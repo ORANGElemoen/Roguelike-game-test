@@ -110,7 +110,7 @@ func test_why_you_fell_names_the_climbs_that_cost_the_most_grip() -> void:
 	assert_eq(int(worst[0].lost), 60, "the fall took the last 60, and comes first")
 	assert_eq(int(worst[1].lost), 40)
 	var lines := RunEndScreen.why_you_fell(e)
-	assert_true("lost 60 Grip" in lines[0] and "the fall" in lines[0], lines[0])
+	assert_true("fell after losing the last 60 Grip" in lines[0], lines[0])
 	assert_true("missing the target by 300 points (500 of 800)" in lines[1], lines[1])
 
 

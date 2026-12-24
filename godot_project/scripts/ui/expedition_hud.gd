@@ -161,9 +161,9 @@ func show_state(s: Dictionary, animate: bool = true) -> void:
 	_last_state = s
 	# Once a section, when a missed target would end the run: say so before
 	# the top, not after (polish item 6).
-	if top.miss_would_fall() and not _miss_warned:
+	if top.miss_would_fall() and not _miss_warned and int(s.get("grip", 0)) > 0:
 		_miss_warned = true
-		toast("Careful: missing the points target now costs %d Grip, and you have %d. That would send you down." % [top.slip_grip, int(s.get("grip", 0))], Color("ff9a7a"), 3.2)
+		toast("Careful: missing the points target now costs %d Grip, and you have %d. That would be a fall." % [top.slip_grip, int(s.get("grip", 0))], Color("ff9a7a"), 3.2)
 	elif not top.miss_would_fall():
 		_miss_warned = false
 	if target_panel != null and target_panel.visible:
