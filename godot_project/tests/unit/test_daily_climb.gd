@@ -233,6 +233,13 @@ func test_challenge_routes_open_one_after_another() -> void:
 	assert_eq(PlayerProfile.current().challenges_done.size(), routes.size(), "the ticks are saved")
 	# Big Wall Only plays Grade 3's rules but counts as Grade 0 on the ladder.
 	assert_true(p.highest_grade <= 1, "no challenge summit opened a grade past Grade 1 (%d)" % p.highest_grade)
+	# Stage 8's kit ladders: a route counts as a Grade 0 summit with its kit.
+	for kit in [&"starter", &"traders_purse", &"big_wall", &"alpinist"]:
+		assert_true(p.kit_top_grade(kit) <= 1, "no route opened past Grade I for %s (%d)" % [kit, p.kit_top_grade(kit)])
+	assert_true(p.kit_summits.get("big_wall", []).has(0), "Big Wall Only ticks the Big Wall kit at Grade 0")
+	assert_false(p.kit_summits.get("big_wall", []).has(3), "not at Grade 3")
+	for f in p.card_grades:
+		assert_eq(int(p.card_grades[f]), 0, "route summits mark cards at Grade 0 (%s)" % f)
 	_done()
 
 
