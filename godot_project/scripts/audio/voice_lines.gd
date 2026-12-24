@@ -157,6 +157,9 @@ static func _build() -> void:
 		var lines: Array = LoreText.MAGS_FALL_LINES[a]
 		for i in lines.size():
 			_add("mags_fall_act%d_%s" % [a + 1, _n(i)], "mags", quoted(lines[i]), lines[i], "End screen after a fall in Act %d" % (a + 1))
+	# Mags's first-time tips (MagsTips).
+	for moment in MagsTips.ORDER:
+		_add(MagsTips.voice_id(moment), "mags", MagsTips.line(moment), "", String(MagsTips.WHEN[moment]))
 	# Prue.
 	for moment in LoreText.PRUE_LINES:
 		var lines: Array = LoreText.PRUE_LINES[moment]

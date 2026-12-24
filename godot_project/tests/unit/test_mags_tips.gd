@@ -1,0 +1,45 @@
+extends "res://tests/test_case.gd"
+## Mags's first-time tips (MagsTips, polish item 17): a line for each
+## moment, each in the voice script, and what showed is kept per profile.
+
+const FILE := "user://test_mags_tips.cfg"
+
+
+func test_every_moment_has_a_line_title_and_voice() -> void:
+	for m in MagsTips.ORDER:
+		assert_true(MagsTips.line(m).length() > 20, "%s has a line" % m)
+		assert_true(String(MagsTips.TITLES.get(m, "")) != "", "%s has a title" % m)
+		var l := VoiceLines.line(MagsTips.voice_id(m))
+		assert_eq(String(l.get("speaker", "")), "mags", "%s is Mags's line in the voice script" % m)
+		assert_eq(String(l.get("text", "")), MagsTips.line(m), "%s says what the screen shows" % m)
+		assert_true(MagsTips.caption(m).begins_with("Mags: \""), "%s shows as Mags's words" % m)
+
+
+func test_the_four_moments() -> void:
+	assert_eq(MagsTips.ORDER.size(), 4, "hazard, slip, trader, major challenge")
+	for m in [&"hazard", &"slip", &"trader", &"major"]:
+		assert_true(m in MagsTips.ORDER, "a tip for %s" % m)
+
+
+func test_seen_tips_are_saved_and_read_back() -> void:
+	MagsTips.path = FILE
+	MagsTips.reset()
+	assert_false(MagsTips.has_seen(&"hazard"), "nothing seen at first")
+	MagsTips.mark_seen(&"hazard")
+	assert_true(MagsTips.has_seen(&"hazard"), "marked")
+	assert_false(MagsTips.has_seen(&"trader"), "only the one")
+	# A fresh read of the file.
+	MagsTips.path = "user://test_mags_tips_other.cfg"
+	assert_false(MagsTips.has_seen(&"hazard"), "another profile's file starts empty")
+	MagsTips.path = FILE
+	assert_true(MagsTips.has_seen(&"hazard"), "read back from the file")
+	# The file going away (the profile deleted) forgets them.
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(FILE))
+	assert_false(MagsTips.has_seen(&"hazard"), "a deleted profile hears them again")
+	MagsTips.reset()
+	MagsTips.path = ""
+
+
+func test_mags_has_a_portrait() -> void:
+	assert_true(LoreText.CHARACTERS.has(&"mags"), "Mags has a portrait entry")
+	assert_true(ArtSlots.texture(LorePortrait.ART_FOLDER, [&"mags"]) != null, "her painted portrait is in assets/ui/portraits")
