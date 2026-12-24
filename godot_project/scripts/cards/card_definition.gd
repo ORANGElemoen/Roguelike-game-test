@@ -50,6 +50,9 @@ enum Rarity {
 @export_flags("Before climb", "Hazard", "Resting ledge") var play_windows: int = 0
 @export var cost_momentum: int = 0
 @export var cost_stamina: int = 0
+## Grip paid to play it (the builds plan's Iron Grip and On the Edge cards).
+## It can't take your last Grip: you need more than this to play it.
+@export var cost_grip: int = 0
 ## What happens when the card is played, in order.
 @export var play_effects: Array[CardEffect] = []
 @export_group("")
@@ -109,6 +112,8 @@ func cost_text() -> String:
 		parts.append("%d Momentum" % cost_momentum)
 	if cost_stamina > 0:
 		parts.append("%d Stamina" % cost_stamina)
+	if cost_grip > 0:
+		parts.append("%d Grip" % cost_grip)
 	return "free" if parts.is_empty() else " + ".join(parts)
 
 

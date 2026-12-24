@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_ajru7"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_stamina_effect.gd" id="2_h5ulx"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_momentum_effect.gd" id="3_etl7l"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="4_7c06d"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="5_wddn4"]
+
+[sub_resource type="Resource" id="Resource_lsa8x"]
+script = ExtResource("2_h5ulx")
+amount = 25
+
+[sub_resource type="Resource" id="Resource_h51sq"]
+script = ExtResource("3_etl7l")
+amount = 10
+
+[resource]
+script = ExtResource("4_7c06d")
+id = &"shake_out"
+display_name = "Shake Out"
+description = "Pay 10 Grip: +25 Stamina and +10 Momentum."
+category = 1
+play_windows = 7
+cost_grip = 10
+play_effects = Array[ExtResource("1_ajru7")]([SubResource("Resource_lsa8x"), SubResource("Resource_h51sq")])

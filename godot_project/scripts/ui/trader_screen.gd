@@ -15,7 +15,8 @@ extends Control
 ## the deck editor. ← → (D-pad on a controller) step through the stall,
 ## and then Enter (A) buys what they're on; Enter with nothing picked leaves.
 ## Mouse: click to pick, click
-## again to buy.
+## again to buy. R (or the Lighten pack plaque) opens the PackPicker: Prue
+## takes one card off you per visit (Stage 3 of the builds plan).
 
 ## Prue said line [param index] of [param moment] (LoreText.PRUE_LINES).
 signal prue_spoke(moment: StringName, index: int, line: String)
@@ -59,6 +60,9 @@ var _selected: int = -1  # 0..5 cards, MEAL the meal
 var _stepped: bool = false
 ## Merge or keep both, when buying a card you already have.
 var _choice: DuplicateChoice
+## Lighten your pack: the plaque and the card picker.
+var _pack: PlaqueButton
+var _picker: PackPicker
 var _frame: Rect2
 var _open: bool = false
 
@@ -175,8 +179,15 @@ func _build() -> void:
 	add_child(_next)
 	_hint = UIStyle.label(self, _hint_text(), UIStyle.hint_size(), UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pack = PlaqueButton.new()
+	_pack.key_text = "R"
+	_pack.color = UIStyle.EARTH
+	_pack.pressed.connect(open_pack)
+	add_child(_pack)
 	_choice = DuplicateChoice.new()
 	add_child(_choice)
+	_picker = PackPicker.new()
+	add_child(_picker)
 	_refresh()
 	_layout()
 
@@ -220,6 +231,7 @@ func _layout() -> void:
 	_next.position = Vector2(_buy.position.x + _buy.size.x + gap, _frame.end.y - 62)
 	_hint.size = Vector2(frame_w, 20)
 	_hint.position = Vector2(_frame.position.x, _frame.end.y + 12)
+	_pack.position = Vector2(_frame.position.x + 28, _frame.end.y - 62)
 	queue_redraw()
 
 
@@ -247,6 +259,11 @@ func _refresh() -> void:
 	_meal_note.text = "Eaten." if stock.meal_eaten else "+%d Grip, +%d Stamina (you have %d and %d)." % [TraderStock.MEAL_GRIP, TraderStock.MEAL_STAMINA, expedition.grip, expedition.stamina]
 	_refresh_detail()
 	queue_redraw()
+	if stock.card_removed:
+		_pack.text = "PACK LIGHTENED"
+	else:
+		_pack.text = "LIGHTEN PACK  %d" % TraderStock.remove_price(expedition)
+	_pack.modulate = Color(1, 1, 1, 0.5) if stock.why_not_remove(expedition) != "" else Color.WHITE
 	var why := _why_selected()
 	_buy.visible = _selected >= 0 and why == ""
 	if _selected < 0:
@@ -380,8 +397,8 @@ func _cycle(step: int) -> void:
 
 func _hint_text() -> String:
 	if InputMode.using_pad():
-		return "← → choose  ·  %s buy  ·  %s clear  ·  %s with nothing picked: next  ·  %s view your deck" % [InputMode.pad_name("accept"), InputMode.pad_name("back"), InputMode.pad_name("accept"), InputMode.pad_name("y")]
-	return "1-%d or ← → choose  ·  same key again buys  ·  Enter next  ·  D view your deck" % (stock.cards.size() + 1)
+		return "← → choose  ·  %s buy  ·  %s clear  ·  %s with nothing picked: next  ·  %s lighten your pack  ·  %s view your deck" % [InputMode.pad_name("accept"), InputMode.pad_name("back"), InputMode.pad_name("accept"), InputMode.pad_name("x"), InputMode.pad_name("y")]
+	return "1-%d or ← → choose  ·  same key again buys  ·  R lighten your pack  ·  Enter next  ·  D view your deck" % (stock.cards.size() + 1)
 
 
 func on_input_device_changed() -> void:
@@ -423,9 +440,43 @@ func _buy_selected() -> void:
 		_set_status("Bought %s. %d Supplies left." % [_item_name(i) if i != MEAL else "a hot meal", expedition.deck.supplies], UIStyle.GOLD)
 
 
-## True while the merge-or-keep-both choice is up.
+## True while the merge-or-keep-both choice or the pack picker is up.
 func choice_open() -> bool:
-	return _choice != null and _choice.is_open()
+	return (_choice != null and _choice.is_open()) or pack_open()
+
+
+func pack_open() -> bool:
+	return _picker != null and _picker.is_open()
+
+
+## The pack picker (tests and captures drive it).
+func pack_picker() -> PackPicker:
+	return _picker
+
+
+## Lighten your pack: pick a card for Prue to take (one per visit).
+func open_pack() -> void:
+	if not _open or choice_open():
+		return
+	var why := stock.why_not_remove(expedition)
+	if why != "":
+		if "Supplies" in why:
+			say(&"broke")
+			_refresh()
+		_set_status(why, Color("ff9a7a"))
+		return
+	_picker.open(expedition, stock)
+	var card: CardDefinition = await _picker.picked
+	if card == null or not _open:
+		return
+	var err := stock.remove_card(expedition, card)
+	if err != "":
+		_set_status(err, Color("ff9a7a"))
+		return
+	say(&"buy")
+	_selected = -1
+	_refresh()
+	_set_status("Prue took %s. %d Supplies left." % [card.display_name, expedition.deck.supplies], UIStyle.GOLD)
 
 
 ## The merge-or-keep-both panel (tests and captures answer it by key).
@@ -459,6 +510,8 @@ func _input(event: InputEvent) -> void:
 			_select(-1)
 		elif k == KEY_D:
 			deck_requested.emit()
+		elif k == KEY_R or k == KEY_SPACE:  # Space: the controller's X
+			open_pack()
 		get_viewport().set_input_as_handled()
 
 

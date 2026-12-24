@@ -87,6 +87,7 @@ static func upgraded(card: CardDefinition) -> CardDefinition:
 	if changes.is_empty():
 		up.cost_momentum = roundi(card.cost_momentum * CHEAPER)
 		up.cost_stamina = roundi(card.cost_stamina * CHEAPER)
+		up.cost_grip = roundi(card.cost_grip * CHEAPER)
 	var misses := []
 	up.description = rewrite_description(card.description, changes, misses)
 	if card.copies_left:

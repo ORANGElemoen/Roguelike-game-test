@@ -6,7 +6,10 @@ extends "res://tests/test_case.gd"
 const CARD_DIRS := ["res://resources/cards", "res://resources/cards/active", "res://resources/cards/equipment"]
 ## Cards added in batch 3 (22 Dec 2026): their pictures arrive separately.
 const NEW_CARDS := ["mirror_move", "ice_in_the_veins", "pitch_by_pitch", "grit", "patient_line", "climbing_helmet", "down_mittens",
-	"insulated_boots", "locking_carabiner", "dig_deep", "send_it", "warm_hands", "pace_yourself"]
+	"insulated_boots", "locking_carabiner", "dig_deep", "send_it", "warm_hands", "pace_yourself",
+	# Batch 4, the four builds (24 Dec 2026): prompts in NEW_CARD_ART_PROMPTS.md.
+	"iron_grip", "white_knuckles", "death_grip", "shake_out", "long_haul", "second_lungs", "grind",
+	"big_push", "ride_it_out", "hanging_on", "let_go"]
 
 
 func test_every_original_card_has_a_painting() -> void:

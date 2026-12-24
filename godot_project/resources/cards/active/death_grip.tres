@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_ma3jo"]
+[ext_resource type="Script" path="res://scripts/cards/effects/boost_next_movement_effect.gd" id="2_58bol"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="3_fybax"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="4_5h50p"]
+
+[sub_resource type="Resource" id="Resource_3opuv"]
+script = ExtResource("2_58bol")
+
+[resource]
+script = ExtResource("3_fybax")
+id = &"death_grip"
+display_name = "Death Grip"
+description = "Pay 12 Grip: your next movement scores x2."
+category = 1
+play_windows = 7
+cost_grip = 12
+play_effects = Array[ExtResource("1_ma3jo")]([SubResource("Resource_3opuv")])

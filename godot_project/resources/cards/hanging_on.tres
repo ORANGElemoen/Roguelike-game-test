@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_fhljy"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_h5kqm"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_tofvc"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_hhfld"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/resource_threshold_condition.gd" id="5_dsvvn"]
+[ext_resource type="Script" path="res://scripts/cards/effects/add_score_multiplier_effect.gd" id="6_8mn1r"]
+
+[sub_resource type="Resource" id="Resource_d0noq"]
+script = ExtResource("5_dsvvn")
+threshold = 55
+
+[sub_resource type="Resource" id="Resource_o4r3p"]
+script = ExtResource("6_8mn1r")
+amount = 1.0
+
+[sub_resource type="Resource" id="Resource_vkgni"]
+script = ExtResource("3_tofvc")
+conditions = Array[ExtResource("4_hhfld")]([SubResource("Resource_d0noq")])
+effects = Array[ExtResource("1_fhljy")]([SubResource("Resource_o4r3p")])
+
+[resource]
+script = ExtResource("2_h5kqm")
+id = &"hanging_on"
+display_name = "Hanging On"
+description = "A success with Grip below 55: +1 multiplier."
+rarity = 1
+triggers = Array[ExtResource("3_tofvc")]([SubResource("Resource_vkgni")])

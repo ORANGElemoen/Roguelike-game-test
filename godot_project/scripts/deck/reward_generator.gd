@@ -20,6 +20,9 @@ extends RefCounted
 ##   the passive row (Orange's playtest, 21 Dec 2026).
 ## - Supplies: 15 + 1 per 25 points scored, +10 Strong, +25 Outstanding.
 ## - A failed section offers nothing (a fall ends the expedition).
+## - Builds (Stage 3 of the builds plan, 24 Dec 2026): once you own a build's
+##   key card, the first card of every offer comes from that build
+##   (CardBuilds.leading), so a build you start is one you can grow.
 ## - An act's major challenge gives one tier better (Steady -> Strong ->
 ##   Outstanding), like a boss's loot.
 
@@ -91,11 +94,13 @@ static func make_offer(deck: PlayerDeck, result: EncounterResult, pool: CardPool
 	offer.score_gained = result.score_gained
 	offer.tier = tier_for_result(result)
 	offer.supplies = supplies_for(result.score_gained, offer.tier)
-	offer.cards = draw_cards(deck, pool, offer.tier, seed)
+	offer.cards = draw_cards(deck, pool, offer.tier, seed, CardBuilds.leading(deck))
 	return offer
 
 
-static func draw_cards(deck: PlayerDeck, pool: CardPool, tier: RewardOffer.Tier, seed: int) -> Array[CardDefinition]:
+## [param lean]: a build (CardBuilds) the first card is drawn from, when the
+## pool has one of its cards; &"" draws them all freely.
+static func draw_cards(deck: PlayerDeck, pool: CardPool, tier: RewardOffer.Tier, seed: int, lean: StringName = &"") -> Array[CardDefinition]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var candidates: Array[CardDefinition] = []
@@ -112,6 +117,10 @@ static func draw_cards(deck: PlayerDeck, pool: CardPool, tier: RewardOffer.Tier,
 			allowed = candidates.filter(func(c: CardDefinition) -> bool: return not picked.has(c))
 		if allowed.is_empty():
 			break
+		if picked.is_empty() and lean != &"":
+			var of_build := allowed.filter(func(c: CardDefinition) -> bool: return CardBuilds.in_build(c, lean))
+			if not of_build.is_empty():
+				allowed = of_build
 		var need_better := tier == RewardOffer.Tier.OUTSTANDING and picked.size() == CARDS_OFFERED - 1 \
 				and picked.all(func(c: CardDefinition) -> bool: return c.rarity == CardDefinition.Rarity.COMMON)
 		if need_better:

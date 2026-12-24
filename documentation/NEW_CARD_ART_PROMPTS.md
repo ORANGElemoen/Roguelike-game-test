@@ -129,6 +129,76 @@ climber in an orange jacket cupping their hands around a small stove flame on an
 climber in an orange jacket walking slowly and steadily up a long snow ridge, a neat even line of footprints behind, measured breathing, [COLD]
 ```
 
+## The four builds (card batch 4, 24 December 2026)
+
+Eleven cards for Stage 3 of the builds plan. Until they're painted, the game draws a placeholder.
+
+**Iron Grip** (`cards/iron_grip.png`)
+
+```
+close-up of a climber's chalked hand clamped firmly on a sandstone edge, knuckles white, forearm tendons standing out, calm and in control, [WARM]
+```
+
+**White Knuckles** (`cards/white_knuckles.png`)
+
+```
+climber in an orange jacket locked onto a steep overhang with both hands, white-knuckled grip, chalk dust drifting, a long drop below, [WARM]
+```
+
+**Death Grip** (`cards/death_grip.png`)
+
+```
+climber in an orange jacket hauling hard on a single small hold, face straining, chalk bursting from the fingers, rock flakes breaking off, [WARM]
+```
+
+**Shake Out** (`cards/shake_out.png`)
+
+```
+climber in an orange jacket hanging from one arm on a ledge, shaking out the other arm loosely, deep breath, a bright gap in the cloud, [WARM]
+```
+
+**Long Haul** (`cards/long_haul.png`)
+
+```
+lone climber in an orange jacket with a big pack on a very long ridge that winds into the distance, steady stride, [COLD]
+```
+
+**Second Lungs** (`cards/second_lungs.png`)
+
+```
+climber in an orange jacket pausing on a snowy ridge, breath steaming in a big cloud, chest open, sunrise behind the peaks, [COLD]
+```
+
+**Grind** (`cards/grind.png`)
+
+```
+climber in an orange jacket grinding up a long steep snow gully, head down, crampons biting, rope trailing behind, [COLD]
+```
+
+**Big Push** (`cards/big_push.png`)
+
+```
+climber in an orange jacket powering up a steep ice step with ice axes swinging, snow spraying, the summit glowing above, [COLD]
+```
+
+**Ride It Out** (`cards/ride_it_out.png`)
+
+```
+climber in an orange jacket topping out onto a sunlit ledge with a wide grin, arms spread, a warm golden wind lifting the dust, [WARM]
+```
+
+**Hanging On** (`cards/hanging_on.png`)
+
+```
+climber in an orange jacket dangling by the fingertips of one hand over a vast canyon, tense but smiling, frayed rope swinging, [WARM]
+```
+
+**Let Go** (`cards/let_go.png`)
+
+```
+climber in an orange jacket leaping off the wall mid-dyno into open air toward a distant hold, rope snaking behind, bold and reckless, [WARM]
+```
+
 ## Hazards
 
 **Midday Heat** (Draining, Act I: `hazards/midday_heat.png`)

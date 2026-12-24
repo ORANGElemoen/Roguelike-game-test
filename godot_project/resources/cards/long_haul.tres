@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_jcwbc"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="2_uwn12"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="3_mhsii"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/trigger_condition.gd" id="4_7lpuu"]
+[ext_resource type="Script" path="res://scripts/cards/conditions/resource_threshold_condition.gd" id="5_ntyre"]
+[ext_resource type="Script" path="res://scripts/cards/effects/add_score_multiplier_effect.gd" id="6_ynih2"]
+
+[sub_resource type="Resource" id="Resource_pcntm"]
+script = ExtResource("5_ntyre")
+resource = 1
+threshold = 50
+below = false
+
+[sub_resource type="Resource" id="Resource_ww174"]
+script = ExtResource("6_ynih2")
+
+[sub_resource type="Resource" id="Resource_1lrqd"]
+script = ExtResource("3_mhsii")
+conditions = Array[ExtResource("4_7lpuu")]([SubResource("Resource_pcntm")])
+effects = Array[ExtResource("1_jcwbc")]([SubResource("Resource_ww174")])
+
+[resource]
+script = ExtResource("2_uwn12")
+id = &"long_haul"
+display_name = "Long Haul"
+description = "A success with 50+ Stamina: +0.5 multiplier."
+rarity = 1
+triggers = Array[ExtResource("3_mhsii")]([SubResource("Resource_1lrqd")])

@@ -186,6 +186,27 @@ Orange picked Stages 1 and 2 after their father's playtest (the goal wasn't clea
 
 Study numbers (local bot, 200 seeds each; documentation/ROUTE_MAP.md has the details): a skilled player summits 64% (was 86%), someone picking at random 24% (was 63%), a novice clears Act I 64% and doesn't summit (was 3%).
 
+## The four builds (Stage 3 of the builds plan, 24 December 2026)
+
+Orange picked Stage 3: four builds, each turning one resource into points or into another resource, like a Slay the Spire archetype. Eleven new cards (card batch 4, `scripts/tools/build_card_batch_4.gd`), the build named on every card face (`CardBuilds`), rewards that lean toward a build you've started, and card removal at traders (see Traders). Cards can now cost Grip (`CardDefinition.cost_grip`); a Grip cost can't take your last Grip.
+
+| Build | How it wins | New cards | Other cards in it |
+| --- | --- | --- | --- |
+| Iron Grip | Stay high on Grip and turn the extra into points. | Iron Grip (success at 80+ Grip: +0.25 multiplier), White Knuckles (90+ Grip: +0.5), Death Grip (pay 12 Grip: next movement x2), Shake Out (pay 10 Grip: +25 Stamina, +10 Momentum) | Chalk Up, Chalk Bag |
+| Long Haul | Keep a big Stamina tank and spend it. | Long Haul (success at 50+ Stamina: +0.5 multiplier), Second Lungs (60+ Stamina: +8 Momentum), Grind (pay 25 Stamina: +15 Grip), Big Push (pay 30 Stamina: +1 multiplier) | Approach Shoes, Steady Breathing, Crimp Focus |
+| The Hum | Build Momentum, spend it on multiplier, bank the rest as Grip. | Ride It Out (top out: +2 Grip per 5 Momentum left) | Unstoppable Pace, Send It, All In, Flow State, Dynamic Climber, Quick Thinking |
+| On the Edge | Climb low on Grip for a big multiplier. | Hanging On (success with Grip below 55: +1 multiplier), Let Go (pay 10 Grip: +25 Momentum, +1 multiplier) | Nerves of Steel, Ice in the Veins, Grit, Sticky Gloves, Climbing Helmet |
+
+| Rule | Detail |
+| --- | --- |
+| Leaning | Each build has four key cards (its new cards; for The Hum, Ride It Out and its Momentum spenders). Own one and the first card of every reward comes from that build. Key cards of two builds: the one you have more of leads; a tie leans nowhere. The starter deck leans nowhere. |
+| Card face | The full card's kind ribbon names the build ("TECHNIQUE · IRON GRIP"). |
+| Pictures | The eleven new cards use the code-drawn placeholder until they're painted; prompts in NEW_CARD_ART_PROMPTS.md. |
+
+Simulated (study bot that looks ahead at every choice, starts with two of the build's cards and prefers its cards, 200 runs each): Grade 0 summit Iron Grip 74%, Long Haul 61%, good cards with no build 59%, The Hum 54%, On the Edge 48%, random picks 22%, a novice 0%. At Grade 4 the order flips: On the Edge 27%, Long Haul 22%, The Hum 17%, Iron Grip 13% (no build 24%), because the harsher grades keep Grip low. The bot values Grip highly, so it likely undersells On the Edge and The Hum for players who like risk.
+
+Research ideas looked at and left out for now (from the deck-builder research doc): cards that wear in (Griftlands) overlaps the merge upgrades, and dropping a card for Stamina needs a new choice in every decision window and would undo the pricier top-ups. Both are noted for a later stage.
+
 ## Traders (built 21 December 2026)
 
 From Orange's ask for money to spend "at a shop, a local vendor or a travelling merchant". The currency stays Supplies (rewards and caches already give it); it could be renamed later.
@@ -197,6 +218,7 @@ From Orange's ask for money to spend "at a shop, a local vendor or a travelling 
 | Prices | Common 50, uncommon 75, rare 110 Supplies. Hot meal: 40 Supplies for +25 Grip and +40 Stamina, once per visit. |
 | Sale | One card per trader is on sale at 30, 40 or 50% off (rounded to 5), with a SALE ribbon and the old price shown. |
 | Buying | Click or press a number to pick, click or press again (or Buy) to buy, Next or Enter to leave. A bought card goes into your build, hand or bench like a reward. |
+| Lighten your pack | (24 Dec 2026, Stage 3 of the builds plan) R, the controller's X or the plaque opens every card you own; Prue takes one off you per visit for 50 Supplies, 25 more for each card already removed this run. The climbing deck keeps at least a full hand (6). |
 
 ## Map events (built 22 December 2026)
 

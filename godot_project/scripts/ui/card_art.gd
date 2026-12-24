@@ -84,6 +84,18 @@ const SCENES := {
 	&"send_it": [Color("3e1a10"), Color("f8d080"), Color("f08a3a")],
 	&"warm_hands": [Color("3e2010"), Color("f8c890"), Color("f09a4a")],
 	&"pace_yourself": [Color("1a3030"), Color("b4e0d4"), Color("5aaa96")],
+	# Card batch 4: the four builds (24 Dec 2026).
+	&"iron_grip": [Color("3e2010"), Color("f2b278"), Color("e0803a")],
+	&"white_knuckles": [Color("3a2a20"), Color("f4e2c8"), Color("e0803a")],
+	&"death_grip": [Color("4a1414"), Color("f29b7a"), Color("d6493a")],
+	&"shake_out": [Color("1c2e3a"), Color("b8dcf4"), Color("e0803a")],
+	&"long_haul": [Color("16304a"), Color("b8dcf4"), Color("58ade0")],
+	&"second_lungs": [Color("163a3a"), Color("9fe0d6"), Color("4fb3a5")],
+	&"grind": [Color("26282c"), Color("c4ccd6"), Color("58ade0")],
+	&"big_push": [Color("1a2c4a"), Color("c0d8f4"), Color("e9a93b")],
+	&"ride_it_out": [Color("4a3010"), Color("f6d58a"), Color("f2b542")],
+	&"hanging_on": [Color("2a1630"), Color("e0a6c4"), Color("d6493a")],
+	&"let_go": [Color("3c1414"), Color("f6c58a"), Color("e9a93b")],
 }
 
 ## Emblems for cards without a hand-drawn scene: HudIcon kinds, drawn
@@ -130,6 +142,17 @@ const EMBLEMS := {
 	&"send_it": [HudIcon.Kind.MULTIPLIER, HudIcon.Kind.MOMENTUM],
 	&"warm_hands": [HudIcon.Kind.GRIP, HudIcon.Kind.REST],
 	&"pace_yourself": [HudIcon.Kind.STAMINA, HudIcon.Kind.MOVE],
+	&"iron_grip": [HudIcon.Kind.GRIP, HudIcon.Kind.MULTIPLIER],
+	&"white_knuckles": [HudIcon.Kind.GRIP, HudIcon.Kind.MULTIPLIER],
+	&"death_grip": [HudIcon.Kind.GRIP, HudIcon.Kind.SCORE],
+	&"shake_out": [HudIcon.Kind.STAMINA, HudIcon.Kind.MOMENTUM],
+	&"long_haul": [HudIcon.Kind.STAMINA, HudIcon.Kind.MULTIPLIER],
+	&"second_lungs": [HudIcon.Kind.STAMINA, HudIcon.Kind.MOMENTUM],
+	&"grind": [HudIcon.Kind.GRIP, HudIcon.Kind.STAMINA],
+	&"big_push": [HudIcon.Kind.MULTIPLIER, HudIcon.Kind.STAMINA],
+	&"ride_it_out": [HudIcon.Kind.MOMENTUM, HudIcon.Kind.GRIP],
+	&"hanging_on": [HudIcon.Kind.MULTIPLIER, HudIcon.Kind.GRIP],
+	&"let_go": [HudIcon.Kind.MOMENTUM, HudIcon.Kind.GRIP],
 }
 
 
