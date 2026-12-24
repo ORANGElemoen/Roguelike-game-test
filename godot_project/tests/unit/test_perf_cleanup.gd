@@ -35,3 +35,29 @@ func test_hit_stop_reset_leaves_full_speed() -> void:
 	assert_eq(Engine.time_scale, 1.0, "reset puts the speed back")
 	HitStop._end(token)
 	assert_eq(Engine.time_scale, 1.0, "the old freeze's end changes nothing")
+
+
+## The wall-depth cache (RouteStage._grids) keeps one grid per mesh. Climbs
+## make new meshes each time, so grids of meshes that are gone are dropped
+## when a new one is added, instead of growing with every climb.
+func test_wall_grid_cache_drops_freed_meshes() -> void:
+	var gone := ArrayMesh.new()
+	_add_quad(gone)
+	RouteStage._grid(gone)
+	var gone_id := gone.get_instance_id()
+	assert_true(RouteStage._grids.has(gone_id), "the grid is cached")
+	gone = null  # the mesh is freed
+	var live := ArrayMesh.new()
+	_add_quad(live)
+	RouteStage._grid(live)
+	assert_false(RouteStage._grids.has(gone_id), "the freed mesh's grid is dropped")
+	assert_true(RouteStage._grids.has(live.get_instance_id()), "the live mesh's grid stays")
+	RouteStage._grids.erase(live.get_instance_id())
+
+
+func _add_quad(mesh: ArrayMesh) -> void:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(0, 0, 0), Vector3(1, 0, 0.2), Vector3(0, 1, 0.1), Vector3(1, 1, 0.3)])
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 2, 1, 3])
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

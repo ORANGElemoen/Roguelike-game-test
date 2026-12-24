@@ -451,6 +451,11 @@ static func _grid(mesh: Mesh, laid: Transform3D = Transform3D.IDENTITY) -> Dicti
 					zs[gy * w + gx] = z
 	var g := {"x0": x0, "y0": y0, "w": w, "h": h, "z": zs}
 	if not own:
+		# Climbs build some meshes of their own; drop the grids of meshes
+		# that are gone, so the cache doesn't grow with every climb.
+		for k in _grids.keys():
+			if not is_instance_id_valid(k):
+				_grids.erase(k)
 		_grids[key] = g
 	return g
 
