@@ -110,6 +110,8 @@ func why_not_playable(card: CardDefinition) -> String:
 		return "Needs %d Momentum (you have %d)." % [card.cost_momentum, state.momentum]
 	if state.stamina < card.cost_stamina:
 		return "Needs %d Stamina (you have %d)." % [card.cost_stamina, state.stamina]
+	if card.cost_grip > 0 and state.grip <= card.cost_grip:
+		return "Needs more than %d Grip (you have %d)." % [card.cost_grip, state.grip]
 	return ""
 
 
@@ -122,6 +124,7 @@ func play_active(card: CardDefinition) -> String:
 		return why
 	state.change_momentum(-card.cost_momentum)
 	state.change_stamina(-card.cost_stamina)
+	state.change_grip(-card.cost_grip)
 	var label := _window_label()
 	var event := ClimbEvent.new(ClimbEvent.Type.ACTIVE_CARD_PLAYED, window.next_beat_index, {"card": String(card.id), "window": window.kind_name()})
 	var ctx := TriggerContext.new(state, event, null, card)

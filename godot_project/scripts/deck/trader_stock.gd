@@ -12,6 +12,10 @@ extends RefCounted
 ## - One card per trader is on sale at 30, 40 or 50% off (rounded to 5).
 ## - Hot meal: 40 Supplies for +25 Grip and +40 Stamina (capped).
 ## - Rarity per card is drawn like a Strong reward (55/35/10).
+## - Lighten your pack (Stage 3 of the builds plan, 24 Dec 2026): Prue takes
+##   one card off you per visit, for 50 Supplies, +25 for each card already
+##   removed this run. A thinner deck draws its best cards more often. The
+##   climbing deck keeps at least a full hand (PlayerDeck.HAND_SIZE).
 
 const CARD_PRICES := [50, 75, 110]
 const PER_KIND := 2
@@ -19,6 +23,8 @@ const SALE_DISCOUNTS := [30, 40, 50]
 const MEAL_PRICE := 40
 const MEAL_GRIP := 25
 const MEAL_STAMINA := 40
+const REMOVE_PRICE := 50
+const REMOVE_STEP := 25
 
 var cards: Array[CardDefinition] = []
 var sold: Array[bool] = []
@@ -26,6 +32,8 @@ var sold: Array[bool] = []
 var sale_index: int = -1
 var sale_percent: int = 0
 var meal_eaten: bool = false
+## Prue took a card off you at this stall (one per visit).
+var card_removed: bool = false
 
 
 static func make(deck: PlayerDeck, pool: CardPool, seed: int) -> TraderStock:
@@ -102,6 +110,46 @@ func buy_card(deck: PlayerDeck, i: int, merge: bool = false) -> String:
 	deck.add_supplies(-price_at(i))
 	deck.gain_card(cards[i], merge)
 	sold[i] = true
+	return ""
+
+
+## What lightening your pack costs here (it rises with each card removed).
+static func remove_price(e: ExpeditionState) -> int:
+	return REMOVE_PRICE + REMOVE_STEP * e.cards_removed
+
+
+## Why Prue can't take a card now (before picking one), or "".
+func why_not_remove(e: ExpeditionState) -> String:
+	if card_removed:
+		return "Prue takes one card a visit."
+	var price := remove_price(e)
+	if e.deck.supplies < price:
+		return "Needs %d Supplies (you have %d)." % [price, e.deck.supplies]
+	return ""
+
+
+## Why [param card] can't go, or "".
+func why_not_remove_card(e: ExpeditionState, card: CardDefinition) -> String:
+	var why := why_not_remove(e)
+	if why != "":
+		return why
+	if card == null or not e.deck.owns(card):
+		return "That card isn't in your pack."
+	if e.deck.actives.has(card) and e.deck.actives.size() <= PlayerDeck.HAND_SIZE:
+		return "Your climbing deck needs at least %d cards." % PlayerDeck.HAND_SIZE
+	return ""
+
+
+## Removes [param card] from the run for its price. Returns "" or why not.
+func remove_card(e: ExpeditionState, card: CardDefinition) -> String:
+	var why := why_not_remove_card(e, card)
+	if why != "":
+		return why
+	e.deck.add_supplies(-remove_price(e))
+	e.deck.remove_card(card)
+	e.cards_removed += 1
+	card_removed = true
+	e.changed.emit()
 	return ""
 
 

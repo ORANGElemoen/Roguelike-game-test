@@ -60,6 +60,8 @@ var streak_lost: int = 0
 const STREAK_FACTOR := 1.2
 ## Map events met on this expedition (stats).
 var events_seen: int = 0
+## Cards Prue took off you this run (the next one costs more).
+var cards_removed: int = 0
 ## Each trader's stock by route point id, made on the first visit.
 var _traders := {}
 ## The run's grade (DifficultyGrades: 0 = standard; config already has its

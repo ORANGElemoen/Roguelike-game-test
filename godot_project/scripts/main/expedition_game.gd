@@ -120,6 +120,10 @@ func _ready() -> void:
 			var ucap: Node = load("res://scripts/debug/polish_upgrades_capture.gd").new()
 			ucap.set("out_dir", a.trim_prefix("--capture-upgrades="))
 			add_child(ucap)
+		if a.begins_with("--capture-builds="):
+			var bcap: Node = load("res://scripts/debug/builds_capture.gd").new()
+			bcap.set("out_dir", a.trim_prefix("--capture-builds="))
+			add_child(bcap)
 		if a.begins_with("--capture-colour="):
 			var ccap: Node = load("res://scripts/debug/colour_capture.gd").new()
 			ccap.set("out_dir", a.trim_prefix("--capture-colour="))

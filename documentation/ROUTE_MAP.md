@@ -130,6 +130,22 @@ A study bot that looks ahead at every choice (fork and play out, like a careful 
 
 The old autopilots here only play cards that keep them alive, so they now summit rarely (balance_report, 200 seeds: careful + best card 10%, careful + first card 11%, careful + random card 10%, sloppy 2%, no rewards 6%, passive 0%). That's expected: the new rules reward score builds, which those autopilots don't make. A smarter autopilot is a job for a later pass.
 
+### The four builds (24 December 2026)
+
+Stage 3 added four builds, eleven cards, rewards that lean toward your build and card removal at traders (see "The four builds" in DESIGN_DECISIONS.md). Same study bot, 200 seeds:
+
+| Player | Grade 0 summit | Grade 4 summit |
+| --- | --- | --- |
+| Iron Grip build | **74%** | 13% |
+| Long Haul build | **61%** | 22% |
+| Good cards, no build | **59%** | 24% |
+| The Hum build | **54%** | 17% |
+| On the Edge build | **48%** | 27% |
+| Random card picks | 22% | |
+| Novice | 0% (clears Act I 63%) | |
+
+Tuning on the way: Iron Grip first summited 90% (+0.5 at 70+ Grip stacks every move while Grip back keeps you high), so it's +0.25 at 80+ now; On the Edge started at 30% and The Hum at 42%. Removing cards at traders changed the bot's results by under a point.
+
 ### Next steps (not built)
 
 - **Spending Supplies** beyond the trader: removing a card or a rescue (upgrades now come from duplicate cards).

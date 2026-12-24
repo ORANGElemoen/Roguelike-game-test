@@ -248,6 +248,15 @@ func _windows_text() -> String:
 
 
 func _type_text() -> String:
+	var kind := _kind_text()
+	# The build the card belongs to, on the full card (Stage 3 of the builds plan).
+	var b := CardBuilds.build_of(card)
+	if b != &"" and layout == Layout.FULL:
+		kind = "%s · %s" % [kind.trim_suffix(" CARD"), CardBuilds.name_of(b).to_upper()]
+	return kind
+
+
+func _kind_text() -> String:
 	if card.is_active():
 		return "ACTIVE CARD"
 	match card.category:
@@ -295,15 +304,25 @@ func _draw() -> void:
 	# Cost gem (active cards) — Momentum amber, Stamina blue.
 	if card.is_active() and full:
 		var gem_c := Vector2(20, 20)
-		if card.cost_stamina > 0:
-			UIStyle.draw_gem(self, gem_c, 15, UIStyle.STAMINA, UIStyle.STAMINA_DEEP)
-		else:
-			UIStyle.draw_gem(self, gem_c, 15, UIStyle.MOMENTUM, UIStyle.MOMENTUM_DEEP)
-		var cost := card.cost_stamina if card.cost_stamina > 0 else card.cost_momentum
+		# Grip first, then Stamina, then Momentum (one gem; the footer lists all).
+		var cost := card.cost_momentum
+		var icon_kind := HudIcon.Kind.MOMENTUM
+		var gem_col := UIStyle.MOMENTUM
+		var gem_deep := UIStyle.MOMENTUM_DEEP
+		if card.cost_grip > 0:
+			cost = card.cost_grip
+			icon_kind = HudIcon.Kind.GRIP
+			gem_col = UIStyle.GRIP
+			gem_deep = UIStyle.GRIP_DEEP
+		elif card.cost_stamina > 0:
+			cost = card.cost_stamina
+			icon_kind = HudIcon.Kind.STAMINA
+			gem_col = UIStyle.STAMINA
+			gem_deep = UIStyle.STAMINA_DEEP
+		UIStyle.draw_gem(self, gem_c, 15, gem_col, gem_deep)
 		UIStyle.draw_text_centered(self, UIStyle.display_font(900), gem_c + Vector2(0, -1), str(cost), 15, UIStyle.CREAM, 4)
-		var icon_kind := HudIcon.Kind.STAMINA if card.cost_stamina > 0 else HudIcon.Kind.MOMENTUM
 		draw_circle(gem_c + Vector2(13, 12), 7.5, UIStyle.INK)
-		HudIcon.paint(self, icon_kind, gem_c + Vector2(13, 12), 11, UIStyle.STAMINA if card.cost_stamina > 0 else UIStyle.MOMENTUM)
+		HudIcon.paint(self, icon_kind, gem_c + Vector2(13, 12), 11, gem_col)
 	# Footer: cost in words and the key.
 	if full:
 		var foot_y := size.y - 22

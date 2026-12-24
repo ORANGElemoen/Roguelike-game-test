@@ -34,7 +34,8 @@ func show_summary(options: Array, forecasts: Dictionary, acted: bool) -> void:
 			var label := "%s  %s" % [opt.key, option_name(opt)]
 			var icon := HudIcon.Kind.ARROW_UP
 			if opt.card != null:
-				icon = HudIcon.Kind.STAMINA if (opt.card as CardDefinition).cost_stamina > 0 else HudIcon.Kind.MOMENTUM
+				var oc := opt.card as CardDefinition
+				icon = HudIcon.Kind.GRIP if oc.cost_grip > 0 else (HudIcon.Kind.STAMINA if oc.cost_stamina > 0 else HudIcon.Kind.MOMENTUM)
 			elif int(opt.choice) == C.SAFER_ROUTE:
 				icon = HudIcon.Kind.FLAG
 			if f == null or not f.is_possible() or (int(opt.choice) != C.CONTINUE and not bool(opt.view.get("playable"))):
@@ -92,6 +93,8 @@ static func rows_for(f: EncounterForecast, base: EncounterForecast, with_cost: b
 					out.append([HudIcon.Kind.MOMENTUM, "Cost, paid now", "-%d Momentum" % f.card.cost_momentum, UIStyle.MOMENTUM])
 				if f.card.cost_stamina > 0:
 					out.append([HudIcon.Kind.STAMINA, "Cost, paid now", "-%d Stamina" % f.card.cost_stamina, UIStyle.STAMINA])
+				if f.card.cost_grip > 0:
+					out.append([HudIcon.Kind.GRIP, "Cost, paid now", "-%d Grip" % f.card.cost_grip, UIStyle.GRIP])
 			C.SAFER_ROUTE:
 				out.append([HudIcon.Kind.FLAG, "Cost", "free", UIStyle.GOOD])
 	var nm := f.next_move

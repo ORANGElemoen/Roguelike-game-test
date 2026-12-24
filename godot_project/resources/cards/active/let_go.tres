@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/effects/card_effect.gd" id="1_8d82e"]
+[ext_resource type="Script" path="res://scripts/cards/effects/change_momentum_effect.gd" id="2_e0ock"]
+[ext_resource type="Script" path="res://scripts/cards/effects/add_score_multiplier_effect.gd" id="3_q7iyw"]
+[ext_resource type="Script" path="res://scripts/cards/card_definition.gd" id="4_g0ijl"]
+[ext_resource type="Script" path="res://scripts/cards/card_trigger.gd" id="5_pbrkn"]
+
+[sub_resource type="Resource" id="Resource_igil5"]
+script = ExtResource("2_e0ock")
+amount = 25
+
+[sub_resource type="Resource" id="Resource_wiy32"]
+script = ExtResource("3_q7iyw")
+amount = 1.0
+
+[resource]
+script = ExtResource("4_g0ijl")
+id = &"let_go"
+display_name = "Let Go"
+description = "Pay 10 Grip: +25 Momentum and +1 score multiplier."
+category = 1
+play_windows = 6
+cost_grip = 10
+play_effects = Array[ExtResource("1_8d82e")]([SubResource("Resource_igil5"), SubResource("Resource_wiy32")])
