@@ -60,6 +60,12 @@ func set_items(unlocked: Array) -> void:
 			if not g.is_empty():
 				items.append(["goal", [], String(g.title), "Guidebook · %s" % String(g.who), 0])
 			continue
+		if String(u.get("kind", "")) == "challenge":
+			# A challenge route summited (Stage 9): a chalk tick, like a goal.
+			var cr := ChallengeRoutes.route(StringName(u.get("id", "")))
+			if not cr.is_empty():
+				items.append(["goal", [], String(cr.name), "Challenge route · %s" % String(cr.who), 0])
+			continue
 		if String(u.get("kind", "")) == "grade":
 			var g := int(u.get("id", 0))
 			# Since Stage 8 a grade opens for one kit: name the kit under it.

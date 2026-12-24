@@ -1,7 +1,8 @@
 class_name MainMenu
 extends Control
 ## The title screen: painted mountain backdrop (MenuArt), the game's name
-## and Start run, Load save, How to play, Progress, Profile, Settings and
+## and Start run, Load save, How to play, Daily Climb (Stage 9: today's
+## mountain and the challenge routes), Progress, Profile, Settings and
 ## Quit. Load save shows where the newest saved run of the profile stands
 ## (and how many there are), and is greyed out when there is none. Profile
 ## says which of the four profiles is being played.
@@ -13,6 +14,7 @@ signal load_requested
 signal settings_requested
 signal how_to_play_requested
 signal progress_requested
+signal daily_requested
 signal profile_requested
 signal quit_requested
 
@@ -24,6 +26,7 @@ var art: MenuArt
 var start_button: MenuPlaque
 var load_button: MenuPlaque
 var how_button: MenuPlaque
+var daily_button: MenuPlaque
 var progress_button: MenuPlaque
 var profile_button: MenuPlaque
 var settings_button: MenuPlaque
@@ -58,6 +61,8 @@ func _ready() -> void:
 	load_button = _button("LOAD SAVE", load_requested)
 	how_button = _button("HOW TO PLAY", how_to_play_requested)
 	how_button.subtitle = "Guided first climb and the full guide"
+	daily_button = _button("DAILY CLIMB", daily_requested)
+	daily_button.subtitle = "Today's mountain and the challenge routes"
 	progress_button = _button("PROGRESS", progress_requested)
 	progress_button.subtitle = LoreText.PROGRESS_SUBTITLE
 	profile_button = _button("PROFILE", profile_requested)
@@ -92,6 +97,15 @@ func set_profile_summary(summary: String) -> void:
 	profile_button.subtitle = summary
 
 
+## Updates Daily Climb: today's twists and best ([param open]), or what
+## opens it.
+func set_daily_summary(summary: String, open: bool) -> void:
+	daily_button.disabled = not open
+	daily_button.subtitle = summary
+	if daily_button.disabled and _focus == buttons.find(daily_button):
+		_set_focus(0)
+
+
 ## Updates Load save from the saved run's one-line summary ("" = no save).
 func set_save_summary(summary: String) -> void:
 	load_button.disabled = summary == ""
@@ -110,11 +124,11 @@ func _layout() -> void:
 	var h := size.y
 	var k := clampf(h / 720.0, 0.8, 1.6)
 	var bw := 340.0 * k
-	# Seven plaques fit under the title down to 720 px high.
-	var bh := 48.0 * k
-	var gap := 8.0 * k
+	# Eight plaques fit under the title down to 720 px high.
+	var bh := 44.0 * k
+	var gap := 6.0 * k
 	var x := maxf(48.0, w * 0.075)
-	var y := h * 0.39
+	var y := h * 0.385
 	for b in buttons:
 		b.size = Vector2(bw, bh)
 		b.position = Vector2(x, y)

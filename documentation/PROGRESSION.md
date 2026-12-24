@@ -174,6 +174,53 @@ Long-term goals for players who have summited, the healthy way: honest progress,
 
 Files: `scripts/progress/player_profile.gd` (ladders, ticks, marks, moving in), `scripts/menu/ladder_panel.gd`, `scripts/menu/run_setup_panel.gd`, `scripts/menu/progress_panel.gd`, `scripts/ui/card_view.gd` (`draw_chalk_mark`). Tests: `tests/unit/test_kits_and_ladders.gd`; menu flows `each_kit_picks_its_own_grade_in_run_setup`, `kit_ladders_open_from_progress`. Screenshots: `godot --resolution 1280x720 -- --capture-stage8=DIR` (Progress, Kit ladders, Choose your climb per kit, a reward and the deck with marks; uses a throwaway profile).
 
+## Daily Climb and challenge routes (Stage 9, 24 December 2026)
+
+The main menu's **Daily Climb** plaque (between How to play and Progress) shows today's two twists and your best today. It's greyed out, saying what opens it, until the profile has finished a run. It opens one screen on the menu's painting:
+
+- **Today's mountain** (left): the date, the mountain's number, the kit (the starter unless a twist lends one), Grade 0, the day's two twists in words with their numbers, and three numbers: best today, best Daily Climb ever, Daily Climbs played. **Climb today's mountain** starts it in a free run slot (with every slot full, the run slots open to pick one to replace, like Start run).
+- **Challenge routes** (right): seven rows, each with a chalk tick once summited, a padlock and what opens it until then, and under them the picked route's odd rule, mountain and the line of the regular who chalked it up. **Climb this route** starts it.
+- **↑ ↓** move between today's climb and the routes, **← →** jump between the two sides, **Enter** climbs, **Esc** goes back. Nothing starts by itself and nothing is timed.
+
+| Piece | Where |
+| --- | --- |
+| Date, seed, twists, gift card | `scripts/progress/daily_climb.gd` (`DailyClimb`) |
+| The routes, their rules and the chain | `scripts/progress/challenge_routes.gd` (`ChallengeRoutes`) |
+| Building the run, its card pool and its label | `scripts/progress/special_runs.gd` (`SpecialRuns`) |
+| The screen | `scripts/menu/daily_screen.gd` (`DailyScreen`) |
+| Bookkeeping | `PlayerProfile.daily_best` ({"YYYY-MM-DD": score}), `daily_played`, `challenges_done`, `record_daily`, `finish_challenge`, `ladder_grade_of` |
+| On the run | `ExpeditionState.special` (`""`, `daily` or a route id) and `daily_date`, saved with the run; `RunSave.from_dict` rebuilds the rules |
+
+Every twist and rule changes only a copy of the config (with its acts copied too) or the starting deck, like a grade. The only new rule is Free Solo's: rewards and traders offer no equipment (`SpecialRuns.filter_pool`).
+
+How hard each is (autopilot, careful, best card, 100 mountains each; a normal Grade 0 run is 15% with every card, 19% with a new profile's cards):
+
+| Daily twists | Summit | Avg score |
+| --- | --- | --- |
+| Prue's Purse + Rich Caches | 20% | 23,800 |
+| Prue's Day + A Gift from Mags | 20% | 22,500 |
+| Long Light + Borrowed Rack | 8% | 10,400 |
+| Full Pockets + Hard Rock | 17% | 23,200 |
+| Warm Camps + Cold Snap | 22% | 18,700 |
+| Curious Mountain + Prue's Purse | 25% | 25,200 |
+| Rich Caches + Prue's Day | 24% | 23,200 |
+| A Gift from Mags + Long Light | 17% | 23,000 |
+| Borrowed Rack + Full Pockets | 9% | 9,700 |
+| Hard Rock + Warm Camps | 18% | 24,900 |
+| Cold Snap + Curious Mountain | 18% | 16,700 |
+
+The two Borrowed Rack days measure harder, because the autopilot plays the Alpinist kit badly (see Starting kits); a person who plays to the kit should do better. Worth watching in playtests.
+
+| Route (in order) | Summit, any mountain | Own mountain |
+| --- | --- | --- |
+| Prue's Run | 15% | summited (41,900) |
+| Glass Grip | 27% | summited (48,400) |
+| The Long Haul | 14% | summited (58,600) |
+| Lean Season | 6% | summited (30,100) |
+| Free Solo | 4% | summited (35,400) |
+| Big Wall Only | 4% | summited (24,000) |
+| Storm Front | 2% | summited (41,500) |
+
 ## Starting kits
 
 All four are about as strong; they play differently (autopilot, 100 runs, Grade 0, careful play with the best card):
@@ -210,11 +257,13 @@ Measured on 24 December 2026 after Stage 4 and the v0.2 balance pass, with the s
 ## Checking it
 
 ```bash
-godot --headless --script res://tests/run_tests.gd               # test_progression.gd: grades, kits, milestones, profile, saves; test_every_run_counts.gd: the chalk line and the guidebook
+godot --headless --script res://tests/run_tests.gd               # test_progression.gd: grades, kits, milestones, profile, saves; test_every_run_counts.gd: the chalk line and the guidebook; test_daily_climb.gd: the Daily Climb and the routes
 godot --headless --script res://tests/run_menu_flow_tests.gd     # Progress, the run setup, a fall recorded with its unlock
 godot --headless --script res://scripts/tools/balance_report.gd -- --quick --grade=4 --kit=alpinist
 godot --resolution 1280x720 -- --capture-progress=/tmp/progress  # the screens (uses a throwaway profile)
 godot --resolution 1280x720 -- --capture-stage7=/tmp/stage7      # the chalk line, the guidebook, Climb again
+godot --headless --script res://scripts/tools/special_report.gd -- --runs=100   # the Daily twists and challenge routes (--routes: routes only)
+godot --resolution 1280x720 -- --capture-daily=/tmp/daily        # the Daily Climb screen, the menu plaque, the end screen
 ```
 
 ## Open for Orange

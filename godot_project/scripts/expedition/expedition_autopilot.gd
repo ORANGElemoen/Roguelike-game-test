@@ -41,10 +41,19 @@ static func play(config: ExpeditionConfig, seed: int, policy: Policy = Policy.CA
 ## Plays one expedition with a policy and a way of picking rewards.
 ## [param grade] and [param kit] set up the run as the run setup screen would.
 static func play_with(config: ExpeditionConfig, seed: int, policy: Policy, pick: RewardPick, grade: int = 0, kit: StringName = &"starter") -> ExpeditionState:
-	var e := RunSetup.make(config, seed, grade, kit)
-	var pool := CardPool.load_all() if pick != RewardPick.NONE else null
+	return play_from(RunSetup.make(config, seed, grade, kit), policy, pick)
+
+
+## Plays expedition [param e] (already set up, e.g. a Daily Climb or a
+## challenge route from SpecialRuns) to its end. [param pool]: the cards
+## rewards and traders offer (null = every card).
+static func play_from(e: ExpeditionState, policy: Policy, pick: RewardPick, p_pool: CardPool = null, rng_seed: int = -1) -> ExpeditionState:
+	var seed := e.seed
+	var pool := p_pool
+	if pool == null and pick != RewardPick.NONE:
+		pool = CardPool.load_all()
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([seed, "autopilot"])
+	rng.seed = hash([seed, "autopilot"]) if rng_seed < 0 else hash([rng_seed, "autopilot"])
 	var guard := 0
 	while e.status == ExpeditionState.Status.CLIMBING and guard < 200:
 		guard += 1
@@ -63,13 +72,13 @@ static func play_with(config: ExpeditionConfig, seed: int, policy: Policy, pick:
 					take_random_reward(e, node, result, pool, rng)
 		elif node.kind == MapNode.Kind.SHOP:
 			if pool == null:
-				pool = CardPool.load_all()
+				pool = p_pool if p_pool != null else CardPool.load_all()
 			shop(e, e.trader_stock(node, pool))
 			if pick == RewardPick.BEST:
 				_upgrade_build(e.deck)
 		elif node.kind == MapNode.Kind.EVENT:
 			if pool == null:
-				pool = CardPool.load_all()
+				pool = p_pool if p_pool != null else CardPool.load_all()
 			event(e, e.event_visit(node, pool), policy == Policy.PASSIVE)
 			if pick == RewardPick.BEST:
 				_upgrade_build(e.deck)

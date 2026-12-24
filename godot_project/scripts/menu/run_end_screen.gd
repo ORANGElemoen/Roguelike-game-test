@@ -41,6 +41,10 @@ var chalk_after: int = -1
 var chalk_now: float = 0.0
 var _chalk: Control
 var _sentence: Label
+## Stage 9: which Daily Climb or challenge route this was, and for a Daily
+## Climb whether it beat the day's best ("" for a normal run).
+var special_note: String = ""
+var _note: Label
 var _lore: Label
 var _cards: Label
 ## What the run unlocked, turning over one by one (UnlockReveal).
@@ -53,6 +57,7 @@ const W := 660.0
 const COLLAPSED_H := 326.0
 const ROW_H := 30.0
 const CHALK_H := 62.0
+const NOTE_H := 26.0
 ## Seconds the chalk line takes to fill with the run's points.
 const CHALK_FILL_TIME := 1.4
 
@@ -61,6 +66,8 @@ func _build() -> void:
 	dim = 0.7
 	title_centered = true
 	panel_size = Vector2(W, COLLAPSED_H)
+	_note = UIStyle.label(body, "", 15, UIStyle.GOLD, UIStyle.body_heavy(), 0, W - 60)
+	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sentence = UIStyle.label(body, "", 17, UIStyle.CREAM, UIStyle.body_bold(), 0, W - 60)
 	_sentence.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lore = UIStyle.label(body, "", 15, UIStyle.SANDSTONE_LIGHT, UIStyle.body_bold(), 0, W - 60)
@@ -107,7 +114,13 @@ func _build() -> void:
 ## [param unlocked] is what the run opened (PlayerProfile.record_run).
 ## [param p_before] and [param p_after]: the chalk line's lifetime totals
 ## before and after this run (-1 leaves the chalk line out).
-func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = [], p_before: int = -1, p_after: int = -1) -> void:
+## [param note]: a line for a Daily Climb or challenge route (Stage 9;
+## GameShell.special_end_note), shown in gold over the sentence.
+func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = [], p_before: int = -1, p_after: int = -1, note: String = "") -> void:
+	special_note = note
+	_note.text = note
+	var daily := SpecialRuns.is_daily(e.special)
+	again_button.subtitle = "N · today's climb again" if daily else ("N · this route again" if e.special != &"" else "N · a new mountain")
 	chalk_before = p_before
 	chalk_after = maxi(p_after, p_before)
 	chalk_now = float(maxi(p_before, 0))
@@ -215,6 +228,10 @@ func finish_chalk() -> void:
 		_chalk.queue_redraw()
 
 
+func _note_h() -> float:
+	return NOTE_H if special_note != "" else 0.0
+
+
 func _chalk_h() -> float:
 	return CHALK_H if chalk_before >= 0 else 0.0
 
@@ -233,7 +250,7 @@ func toggle_stats() -> void:
 func _apply_stats_shown() -> void:
 	stats_button.text = "HIDE STATS" if stats_shown else "SHOW STATS"
 	var rows := ceili(stat_rows.size() / 2.0)
-	panel_size = Vector2(W, COLLAPSED_H + _chalk_h() + _unlocks_h() + _why_h() + (rows * ROW_H + 70.0 if stats_shown else 0.0))
+	panel_size = Vector2(W, COLLAPSED_H + _note_h() + _chalk_h() + _unlocks_h() + _why_h() + (rows * ROW_H + 70.0 if stats_shown else 0.0))
 	_stats.visible = stats_shown
 	_cards.visible = stats_shown
 	_layout()
@@ -243,6 +260,10 @@ func _layout_body() -> void:
 	if _sentence == null:
 		return
 	var y := content_top() + 2.0
+	_note.visible = _note_h() > 0.0
+	_note.position = Vector2(30, y - 4)
+	_note.size = Vector2(W - 60, 22)
+	y += _note_h()
 	_sentence.position = Vector2(30, y)
 	_sentence.size = Vector2(W - 60, 26)
 	y += 28.0

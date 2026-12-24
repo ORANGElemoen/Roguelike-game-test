@@ -40,6 +40,10 @@ var start_state: ExpeditionState = null
 ## map). Set by GameShell from the run setup; 0 and the starter by default.
 var run_grade: int = 0
 var run_kit: StringName = Unlocks.STARTER_KIT
+## A Daily Climb or a challenge route (Stage 9, SpecialRuns): N on the map
+## climbs the same mountain with the same rules again. "" = a normal run.
+var run_special: StringName = &""
+var run_daily_date: String = ""
 ## The cards rewards and traders offer (GameShell holds back the cards not
 ## unlocked yet). Null = every card.
 var card_pool: CardPool = null
@@ -167,7 +171,14 @@ func new_expedition(seed: int = -1) -> void:
 		seed = randi() % 1000000
 	if deck_editor != null and deck_editor.is_open():
 		deck_editor.close()
-	use_expedition(RunSetup.make(config, seed, run_grade, run_kit))
+	var e: ExpeditionState = null
+	if run_special != &"":
+		e = SpecialRuns.make(config, run_special, run_daily_date)
+		if e != null:
+			seed = e.seed
+	if e == null:
+		e = RunSetup.make(config, seed, run_grade, run_kit)
+	use_expedition(e)
 	if not _smoke:
 		map_screen.toast(LoreText.NEW_MOUNTAIN % seed, UIStyle.SANDSTONE_LIGHT, 2.4)
 

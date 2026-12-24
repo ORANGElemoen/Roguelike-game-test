@@ -127,7 +127,12 @@ static func from_dict(data: Dictionary, config: ExpeditionConfig, pool: CardPool
 	var fields: Dictionary = data.get("fields", {})
 	# The grade's rules shape the mountain, so they go on before it's made.
 	var grade := DifficultyGrades.clamp_grade(int(fields.get("grade", 0)))
-	var e := ExpeditionState.create(DifficultyGrades.apply(config, grade), int(data.seed), deck)
+	var run_config := DifficultyGrades.apply(config, grade)
+	# A Daily Climb or a challenge route (Stage 9) brings its own rules.
+	var special := StringName(fields.get("special", ""))
+	if special != &"":
+		run_config = SpecialRuns.config_for(config, special, String(fields.get("daily_date", "")))
+	var e := ExpeditionState.create(run_config, int(data.seed), deck)
 	e.base_config = config
 	for p in e.get_property_list():
 		if not (p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE) or SKIP.has(p.name) or not fields.has(p.name):
@@ -157,6 +162,9 @@ static func describe(e: ExpeditionState) -> String:
 	var cur := e.current()
 	var where := "Base camp" if cur == null else "%s · %s" % [e.act_label(cur.act), e.section_label(cur)]
 	var line := "%s · Grip %d · score %s" % [where, e.grip, UIStyle.thousands(e.score)]
+	var special := SpecialRuns.label(e)
+	if special != "":
+		return special + " · " + line
 	return ("Grade %d · " % e.grade) + line if e.grade > 0 else line
 
 
