@@ -33,6 +33,10 @@ const INN_ART_FALLBACK := &"opening_4_inn_door"
 ## How long the tally on black stays up, in seconds (the newest mark takes
 ## about half a second to chalk on).
 const TALLY_TIME := 1.6
+## New tally board lines on that beat: at most this many, and this much
+## longer on screen for each.
+const BOARD_LINES_MAX := 3
+const BOARD_LINE_TIME := 1.3
 const WATCH_ART := &"opening_3_watch"
 ## The inn's music under the whole morning.
 const MUSIC := "music/sent_down_inn"
@@ -107,7 +111,8 @@ static func panels(profile: PlayerProfile, grade: int, kit: StringName, mode: in
 		if grade_line != "":
 			watch += "\n" + grade_line
 		out.append({"art": WATCH_ART, "text": watch.strip_edges(), "voices": [], "music": MUSIC, "auto": true})
-	out.append({"kind": "tally", "text": "", "voices": [], "tally": tally_facts(profile), "music": MUSIC, "auto": true, "auto_after": TALLY_TIME})
+	var tally := tally_facts(profile)
+	out.append({"kind": "tally", "text": "", "voices": [], "tally": tally, "music": MUSIC, "auto": true, "auto_after": TALLY_TIME + BOARD_LINE_TIME * (tally.board as Array).size()})
 	return out
 
 
@@ -122,9 +127,15 @@ static func is_full(profile: PlayerProfile, mode: int, special: bool) -> bool:
 	return profile.runs_started < FULL_RUNS or special
 
 
-## The tally this morning, counting the run about to start: {"runs"}.
+## The tally this morning, counting the run about to start: {"runs"},
+## and the tally board lines earned since the last morning, chalked on
+## under the marks: {"board": [line, ...]} (at most BOARD_LINES_MAX).
 static func tally_facts(profile: PlayerProfile) -> Dictionary:
-	return {"runs": profile.runs_started + 1}
+	var lines: Array = []
+	for id in profile.board_new:
+		if lines.size() < BOARD_LINES_MAX:
+			lines.append(TallyBoard.text(StringName(id)))
+	return {"runs": profile.runs_started + 1, "board": lines}
 
 
 ## A pool line: starts at a place set by the run number and skips the lines

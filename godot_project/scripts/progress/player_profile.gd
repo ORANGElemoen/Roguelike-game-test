@@ -57,6 +57,11 @@ var runs_started: int = 0
 var morning_seen: Array[String] = []
 var morning_recent: Array[String] = []
 var pages_read: Array[int] = []
+## The tally board (v0.2, TallyBoard): lines earned, the ones not yet
+## chalked on in a morning, and summits signed while named Gerald.
+var board: Array[String] = []
+var board_new: Array[String] = []
+var gerald_summits: int = 0
 ## How the profile shows on the menus (ProfileEditPanel): a name ("" =
 ## "Profile N"), a colour (ProfileLook.COLORS) and a picture
 ## (ProfileLook.AVATARS, by id); -1 and "" mean the profile slot's default.
@@ -113,6 +118,8 @@ static func load_from(p: String) -> PlayerProfile:
 	f.close()
 	if ok and json.data is Dictionary:
 		prof.from_dict(json.data)
+		# Profiles from before the tally board get the lines they've earned.
+		TallyBoard.update(prof)
 	return prof
 
 
@@ -152,6 +159,9 @@ func to_dict() -> Dictionary:
 		"morning_seen": Array(morning_seen),
 		"morning_recent": Array(morning_recent),
 		"pages_read": Array(pages_read),
+		"board": Array(board),
+		"board_new": Array(board_new),
+		"gerald_summits": gerald_summits,
 		"display_name": display_name,
 		"color_index": color_index,
 		"avatar_id": avatar_id,
@@ -198,6 +208,15 @@ func from_dict(d: Dictionary) -> void:
 	for g in d.get("pages_read", []):
 		if not pages_read.has(int(g)):
 			pages_read.append(int(g))
+	gerald_summits = int(d.get("gerald_summits", 0))
+	board.clear()
+	for id in d.get("board", []):
+		if not board.has(String(id)):
+			board.append(String(id))
+	board_new.clear()
+	for id in d.get("board_new", []):
+		if board.has(String(id)) and not board_new.has(String(id)):
+			board_new.append(String(id))
 	recent = []
 	var r: Variant = d.get("recent", [])
 	if r is Array:
@@ -241,6 +260,7 @@ func read_page(grade: int) -> bool:
 		return false
 	pages_read.append(grade)
 	pages_read.sort()
+	TallyBoard.update(self)
 	save()
 	return true
 
@@ -258,6 +278,8 @@ func mark_last_run_new_page() -> void:
 ## kept with the last few so the pools don't repeat). Saves.
 func start_run(line_id: String = "", once: bool = false) -> void:
 	runs_started += 1
+	# The morning before this run chalked the new board lines on.
+	board_new.clear()
 	if line_id != "":
 		if once:
 			if not morning_seen.has(line_id):
@@ -340,6 +362,8 @@ func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
 		var key := str(int(r.grade))
 		summits_by_grade[key] = int(summits_by_grade.get(key, 0)) + 1
 		best_summit_grade = maxi(best_summit_grade, int(r.grade))
+		if TallyBoard.is_gerald(display_name):
+			gerald_summits += 1
 	else:
 		falls += 1
 	best_score = maxi(best_score, int(r.score))
@@ -362,6 +386,7 @@ func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
 	if r.won and int(r.grade) >= highest_grade and highest_grade < DifficultyGrades.MAX:
 		highest_grade = int(r.grade) + 1
 		news.append({"kind": "grade", "id": highest_grade, "text": "%s is open. %s" % [DifficultyGrades.label(highest_grade), DifficultyGrades.rule_text(highest_grade, e.config_base())]})
+	TallyBoard.update(self)
 	if save_now:
 		save()
 	return news
