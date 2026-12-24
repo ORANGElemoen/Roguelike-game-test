@@ -63,6 +63,7 @@ static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 			"[b]Every run is new:[/b] the mountain, its routes and its climbs are generated from a seed.",
 			"[b]Win[/b] by reaching the summit. [b]Lose[/b] when Grip runs out: that's a fall, and it ends the run. The first time, Fingertips catches you with %d Grip; the second fall is the end." % ExpeditionState.FINGERTIPS_GRIP,
 			"[b]Score:[/b] every climb adds to your expedition score, the run's final result.",
+			"[b]Every run counts:[/b] a run's score, a fall's too, goes on Mags's chalk line, and its marks open new cards and pictures. Mags's guidebook (Progress, or the pause menu) lists small things to try.",
 		]))
 	pages.append(_page(&"map", "The route map",
 		"Pick your way up the mountain one route point at a time. You can only move to the points that glow.",

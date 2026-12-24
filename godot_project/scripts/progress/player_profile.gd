@@ -62,6 +62,17 @@ var pages_read: Array[int] = []
 var board: Array[String] = []
 var board_new: Array[String] = []
 var gerald_summits: int = 0
+## The chalk line (Stage 7, ChalkLine): every finished run's score, added
+## up. Profiles from before Stage 7 start from their best score, so a
+## player who already scored big has the first marks open at once (the
+## runs before were never added up, so that's the most that can be shown
+## honestly).
+var lifetime_score: int = 0
+## The lifetime total before the last recorded run (-1 = none recorded
+## since loading), for the end screen's chalk line. Not saved.
+var last_chalk_before: int = -1
+## Mags's guidebook (Guidebook): the goals ticked, by id.
+var goals_done: Array[String] = []
 ## How the profile shows on the menus (ProfileEditPanel): a name ("" =
 ## "Profile N"), a colour (ProfileLook.COLORS) and a picture
 ## (ProfileLook.AVATARS, by id); -1 and "" mean the profile slot's default.
@@ -162,6 +173,8 @@ func to_dict() -> Dictionary:
 		"board": Array(board),
 		"board_new": Array(board_new),
 		"gerald_summits": gerald_summits,
+		"lifetime_score": lifetime_score,
+		"goals_done": Array(goals_done),
 		"display_name": display_name,
 		"color_index": color_index,
 		"avatar_id": avatar_id,
@@ -209,6 +222,12 @@ func from_dict(d: Dictionary) -> void:
 		if not pages_read.has(int(g)):
 			pages_read.append(int(g))
 	gerald_summits = int(d.get("gerald_summits", 0))
+	# Before Stage 7 nothing added runs up: start from the best score.
+	lifetime_score = maxi(int(d.get("lifetime_score", best_score)), 0)
+	goals_done.clear()
+	for id in d.get("goals_done", []):
+		if not goals_done.has(String(id)) and not Guidebook.goal(StringName(id)).is_empty():
+			goals_done.append(String(id))
 	board.clear()
 	for id in d.get("board", []):
 		if not board.has(String(id)):
@@ -376,6 +395,8 @@ func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
 	recent.push_front({"result": "summit" if r.won else "fall", "grade": int(r.grade), "kit": r.kit, "score": int(r.score), "sections": int(r.sections), "seed": int(r.seed), "acts": int(r.acts_cleared), "new_page": false})
 	if recent.size() > RECENT_MAX:
 		recent.resize(RECENT_MAX)
+	last_chalk_before = lifetime_score
+	lifetime_score += maxi(int(r.score), 0)
 	var news := []
 	for m in Unlocks.MILESTONES:
 		if not has_unlocked(m.id) and Unlocks.met(m, self):
@@ -386,6 +407,15 @@ func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
 	if r.won and int(r.grade) >= highest_grade and highest_grade < DifficultyGrades.MAX:
 		highest_grade = int(r.grade) + 1
 		news.append({"kind": "grade", "id": highest_grade, "text": "%s is open. %s" % [DifficultyGrades.label(highest_grade), DifficultyGrades.rule_text(highest_grade, e.config_base())]})
+	# The chalk line's marks this run passed (Stage 7).
+	for i in ChalkLine.STEPS.size():
+		var st: Dictionary = ChalkLine.STEPS[i]
+		if last_chalk_before < int(st.at) and lifetime_score >= int(st.at):
+			news.append({"kind": "chalk", "id": i, "text": "Chalk line at %s: %s is unlocked." % [UIStyle.thousands(int(st.at)), ChalkLine.reward_text(st)]})
+	# Mags's guidebook: goals this run did for the first time.
+	for gid in Guidebook.tick(self, e):
+		var g := Guidebook.goal(StringName(gid))
+		news.append({"kind": "goal", "id": StringName(gid), "text": "Guidebook: %s. %s: \"%s\"" % [String(g.title), String(g.who), String(g.tick)]})
 	TallyBoard.update(self)
 	if save_now:
 		save()

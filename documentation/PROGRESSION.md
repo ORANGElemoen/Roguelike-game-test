@@ -86,7 +86,67 @@ Screenshots: `documentation/previews/profiles/` (remake with `godot --resolution
 | Reach the summit (also opens Grade 1) | Unstoppable Pace and Mirror Move (techniques) |
 | Reach the summit at Grade 3 or higher | Crux Master (technique) |
 
-Locked cards stay in the game's card pool, so a saved run, a kit or an upgrade can still hold them; rewards and traders just don't offer them until their milestone (`Unlocks.filter_pool`). Every other card, and any card added later, is open from the start unless it's listed here. The ten locked cards are rare or niche ones, so the early pool keeps all the hazard answers. Four of them came with card batch 3 (22 December 2026, Orange's ask): Patient Line, Ice in the Veins, Send It and Mirror Move open alongside a milestone's first card (the milestone's `also` list), so the Progress trail keeps its flags. The new hazard answers (Climbing Helmet, Down Mittens, Insulated Boots, Locking Carabiner, Grit, Warm Hands, Dig Deep) stay open.
+Locked cards stay in the game's card pool, so a saved run, a kit or an upgrade can still hold them; rewards and traders just don't offer them until their milestone (`Unlocks.filter_pool`). Every other card, and any card added later, is open from the start unless it's listed here. The ten locked cards are rare or niche ones, so the early pool keeps all the hazard answers. Two more (Bold Line and Big Reach) open on the chalk line since Stage 7; see Every run counts below. Four of them came with card batch 3 (22 December 2026, Orange's ask): Patient Line, Ice in the Veins, Send It and Mirror Move open alongside a milestone's first card (the milestone's `also` list), so the Progress trail keeps its flags. The new hazard answers (Climbing Helmet, Down Mittens, Insulated Boots, Locking Carabiner, Grit, Warm Hands, Dig Deep) stay open.
+
+## Every run counts: the chalk line and Mags's guidebook (Stage 7, 24 December 2026)
+
+Every run, a fall too, should leave something to show for it and a visible next thing to reach for. Built from the replayability research (Slay the Spire pays score toward unlocks from every run; Hades makes every run count; Balatro unlocks from discovery), within its ethics: no login rewards or streaks that break, no timers, nothing starts by itself, no fake near misses, bars that fill at an honest rate, and celebrations no bigger than the play behind them.
+
+### The chalk line
+
+Every finished run adds its score to the profile's lifetime total (`PlayerProfile.lifetime_score`, saved). Profiles from before Stage 7 start from their best score, since earlier runs were never added up. Mags chalks the total along a line on the tally board, and at marks along it something opens (`scripts/progress/chalk_line.gd`). Nothing on the line decays or is timed; the bar is the plain points total.
+
+| Mark | Opens | Runs to reach it: new player (7,000 a run) · decent (25,000) · skilled (33,000) |
+| --- | --- | --- |
+| 12,000 | Bold Line (card) | 2 · 1 · 1 |
+| 40,000 | Profile picture: Rockfall | 6 · 2 · 2 |
+| 70,000 | Big Reach (card) | 10 · 3 · 3 |
+| 100,000 | Tally board line: 100,000 on the chalk line | 15 · 4 · 4 |
+| 150,000 | Profile picture: Read the Rock | 22 · 6 · 5 |
+| 200,000 | Profile picture: The Cornice | 29 · 8 · 7 |
+| 270,000 | Profile picture: The Crux | 39 · 11 · 9 |
+| 350,000 | Profile picture: Spindrift | 50 · 14 · 11 |
+| 500,000 | Tally board line: Half a million on the chalk line | 72 · 20 · 16 |
+| 700,000 | Profile picture: Thin Air | 100 · 28 · 22 |
+| 1,000,000 | Tally board line: A million on the chalk line | 143 · 40 · 31 |
+
+- **Cards:** Bold Line and Big Reach were open from the start before Stage 7. Both are uncommon, so a new player rarely saw them; neither is a hazard answer, a build card or in a starting kit. They now join rewards and traders at their mark (`Unlocks.locked_cards` adds `ChalkLine.locked_cards`). Every other card is as before.
+- **Pictures:** six more profile pictures (18 in all), cropped from hazard and card art. On Edit profile the locked ones show dark with a padlock and the total that opens them; the keys and the mouse pass them by.
+- **Board lines:** three new tally board lines open on the line; like every board line they're chalked on in the next morning's tally beat.
+- **Not on the line:** the starting kits (all four open from milestones within the first few runs, so a second way to open them would show nothing for most players) and June's pages (they open one per grade at the summit, which the lore keeps).
+- **Where it shows:** on the end screen, under the headline numbers, the bar fills from the old total to the new one with the run's points (what was there before is fainter), says "+8,400 this run" and "72,400 of 100,000", and names the next mark. A mark the run passes turns over under New on the mountain with the other unlocks. On the Progress screen (the Summit Log) the left column shows the marks reached, the bar and the next mark.
+
+### Mags's guidebook
+
+Nineteen short goals, each written in by someone at the Sent-Down Inn (`scripts/progress/guidebook.gd`). Each is checked from the finished run's own state (its climb log, route, deck, kit and counters). A goal done is ticked once, for good (`PlayerProfile.goals_done`), and the reward is its writer's line. Ticking all nineteen chalks a tally board line. The guidebook opens from Progress (G or the Mags's Guidebook plaque) and from the pause menu during a run, where the counted goals also say how this run stands ("4 of 10 this run").
+
+| Goal | What to do | Written by |
+| --- | --- | --- |
+| Bet on yourself | Raise the stakes before a climb, then meet the higher target | Kasia |
+| The hard way | Meet the points target on a technical climb | Dez |
+| Not a slip | Clear an act without a slip or a missed target | Hennie |
+| Lighten up | Drop 10 cards for Stamina in one run | Mags |
+| On a roll | Six clean climbs in a row in one run | Kasia |
+| Up on the ridge | Reach the Summit Ridge, Act III | Mags |
+| Big numbers | Finish a climb at x5 or more | Prue |
+| Sharp as Prue | Have Prue sharpen three cards in one run | Prue |
+| Travel light | Have Prue take two cards off you in one run | Prue |
+| Curious | Stop at three "?" stops in one run | Dez |
+| By the fingertips | Get caught by Fingertips, then reach the summit anyway | Mags |
+| No fire | Reach the summit without stopping at a rest camp | Hennie |
+| Iron Grip summit | Reach the summit with Iron Grip as your build (`CardBuilds.leading` at the end) | Mags |
+| Long Haul summit | The same with Long Haul | Hennie |
+| The Hum summit | The same with The Hum | Mags |
+| On the Edge summit | The same with On the Edge | Kasia |
+| Light and fast | Reach the summit with the Alpinist kit | Dez |
+| Paid in full | Reach the summit with the Trader's Purse kit | Prue |
+| Heavy and safe | Reach the summit with the Big Wall kit | Kasia |
+
+New tracking: `ExpeditionState.cards_sharpened` (Prue's sharpening, saved with the run), and three keys on each climb log line: `technical`, `stakes` and `peak` (the climb's highest multiplier). With the autopilot (100 runs, Grade 0) a careful player ticks The hard way in 41% of runs, Up on the ridge 56%, Big numbers 51%, Not a slip 32%; a sloppy one 13%, 22%, 2% and 6%. The goals about the stakes, drops, Prue and rest camps need a person's choices (the autopilot never makes them).
+
+### Climb again
+
+The end screen has three plaques: Show stats, **Climb again** and Done. Climb again (N, or ← then Enter, which a controller's D-pad and A do too) goes straight to Choose your climb, with the last grade and kit picked, or straight into a new run when there's nothing to choose yet. Esc on Choose your climb goes back to the main menu. Done still goes to the main menu and has focus when the screen opens, so Enter is still Done. Nothing starts by itself.
 
 ## Starting kits
 
@@ -124,10 +184,11 @@ Measured on 24 December 2026 after Stage 4 and the v0.2 balance pass, with the s
 ## Checking it
 
 ```bash
-godot --headless --script res://tests/run_tests.gd               # test_progression.gd: grades, kits, milestones, profile, saves
+godot --headless --script res://tests/run_tests.gd               # test_progression.gd: grades, kits, milestones, profile, saves; test_every_run_counts.gd: the chalk line and the guidebook
 godot --headless --script res://tests/run_menu_flow_tests.gd     # Progress, the run setup, a fall recorded with its unlock
 godot --headless --script res://scripts/tools/balance_report.gd -- --quick --grade=4 --kit=alpinist
 godot --resolution 1280x720 -- --capture-progress=/tmp/progress  # the screens (uses a throwaway profile)
+godot --resolution 1280x720 -- --capture-stage7=/tmp/stage7      # the chalk line, the guidebook, Climb again
 ```
 
 ## Open for Orange

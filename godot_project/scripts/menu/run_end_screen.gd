@@ -2,11 +2,19 @@ class_name RunEndScreen
 extends MenuPanel
 ## The end of a run: SUCCESS (summit reached) or FAILED, why, and the
 ## headline numbers. Show stats opens the full stats; Done goes back to the
-## main menu.
+## main menu; Climb again (Stage 7) goes straight to the run setup, or to a
+## new run when there is nothing to choose yet. Nothing starts by itself.
 ##
-## Keys: S shows or hides the stats, Enter is Done.
+## The chalk line (Stage 7, ChalkLine): under the numbers, the run's score
+## fills the bar toward the next mark, from the lifetime total before the
+## run to the one after, and names what it's filling toward.
+##
+## Keys: S shows or hides the stats, N climbs again, ← → choose, Enter
+## presses (Done to start with).
 
 signal done
+## Climb again: a new run, past the main menu.
+signal again
 
 var won: bool = false
 var stats_shown: bool = false
@@ -25,17 +33,28 @@ var why_lines: PackedStringArray = []
 var _why: Label
 var stats_button: MenuPlaque
 var done_button: MenuPlaque
+var again_button: MenuPlaque
+## The chalk line: lifetime totals before and after this run (-1 = not shown).
+var chalk_before: int = -1
+var chalk_after: int = -1
+## The total the bar shows right now, as it fills.
+var chalk_now: float = 0.0
+var _chalk: Control
 var _sentence: Label
 var _lore: Label
 var _cards: Label
 ## What the run unlocked, turning over one by one (UnlockReveal).
 var reveal: UnlockReveal
 var _stats: Control
-var _focus: int = 1
+## 0 Show stats, 1 Climb again, 2 Done.
+var _focus: int = 2
 
 const W := 660.0
 const COLLAPSED_H := 326.0
 const ROW_H := 30.0
+const CHALK_H := 62.0
+## Seconds the chalk line takes to fill with the run's points.
+const CHALK_FILL_TIME := 1.4
 
 
 func _build() -> void:
@@ -48,6 +67,10 @@ func _build() -> void:
 	_lore.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_why = UIStyle.label(body, "", 14, UIStyle.CREAM, UIStyle.body_bold(), 0, W - 80)
 	_why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_chalk = Control.new()
+	_chalk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_chalk.draw.connect(_draw_chalk)
+	body.add_child(_chalk)
 	_stats = Control.new()
 	_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stats.draw.connect(_draw_stats)
@@ -62,19 +85,32 @@ func _build() -> void:
 	body.add_child(stats_button)
 	done_button = MenuPlaque.new()
 	done_button.text = "DONE"
-	done_button.subtitle = "Enter · back to the main menu"
+	done_button.subtitle = "Enter · main menu"
 	done_button.primary = true
 	done_button.pressed.connect(func() -> void:
 		close()
 		done.emit())
 	body.add_child(done_button)
+	again_button = MenuPlaque.new()
+	again_button.text = "CLIMB AGAIN"
+	again_button.subtitle = "N · a new mountain"
+	again_button.pressed.connect(func() -> void:
+		close()
+		again.emit())
+	body.add_child(again_button)
 	stats_button.hovered.connect(func() -> void: _set_focus(0))
-	done_button.hovered.connect(func() -> void: _set_focus(1))
+	again_button.hovered.connect(func() -> void: _set_focus(1))
+	done_button.hovered.connect(func() -> void: _set_focus(2))
 
 
 ## Fills the screen from a finished expedition and its stats.
 ## [param unlocked] is what the run opened (PlayerProfile.record_run).
-func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = []) -> void:
+## [param p_before] and [param p_after]: the chalk line's lifetime totals
+## before and after this run (-1 leaves the chalk line out).
+func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = [], p_before: int = -1, p_after: int = -1) -> void:
+	chalk_before = p_before
+	chalk_after = maxi(p_after, p_before)
+	chalk_now = float(maxi(p_before, 0))
 	unlock_lines = []
 	for u in unlocked:
 		unlock_lines.append("UNLOCKED  ·  %s" % String(u.get("text", "")))
@@ -128,8 +164,9 @@ func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = []) -> void
 	stats_shown = false
 	_apply_stats_shown()
 	open()
-	_set_focus(1)
+	_set_focus(2)
 	reveal.play()
+	_fill_chalk()
 
 
 ## The climbs that cost the most Grip this run, as lines for the end screen.
@@ -153,6 +190,35 @@ static func why_you_fell(e: ExpeditionState) -> PackedStringArray:
 	return out
 
 
+## The chalk line fills from the old total to the new one.
+func _fill_chalk() -> void:
+	if _chalk_h() <= 0.0:
+		return
+	if chalk_after <= chalk_before:
+		chalk_now = chalk_after
+		_chalk.queue_redraw()
+		return
+	var t := create_tween()
+	t.tween_interval(0.35)
+	t.tween_method(func(v: float) -> void:
+		var crossed := ChalkLine.reached(int(v)) > ChalkLine.reached(int(chalk_now))
+		chalk_now = v
+		if crossed:
+			_sfx("target_reached", -6.0)
+		_chalk.queue_redraw(), float(chalk_before), float(chalk_after), CHALK_FILL_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## Shows the chalk line filled at once (tests, captures).
+func finish_chalk() -> void:
+	chalk_now = float(maxi(chalk_after, 0))
+	if _chalk != null:
+		_chalk.queue_redraw()
+
+
+func _chalk_h() -> float:
+	return CHALK_H if chalk_before >= 0 else 0.0
+
+
 func _why_h() -> float:
 	if why_lines.is_empty() or stats_shown:
 		return 0.0
@@ -167,7 +233,7 @@ func toggle_stats() -> void:
 func _apply_stats_shown() -> void:
 	stats_button.text = "HIDE STATS" if stats_shown else "SHOW STATS"
 	var rows := ceili(stat_rows.size() / 2.0)
-	panel_size = Vector2(W, COLLAPSED_H + _unlocks_h() + _why_h() + (rows * ROW_H + 70.0 if stats_shown else 0.0))
+	panel_size = Vector2(W, COLLAPSED_H + _chalk_h() + _unlocks_h() + _why_h() + (rows * ROW_H + 70.0 if stats_shown else 0.0))
 	_stats.visible = stats_shown
 	_cards.visible = stats_shown
 	_layout()
@@ -186,6 +252,10 @@ func _layout_body() -> void:
 	# Headline numbers sit in the panel's own _draw at this y.
 	_headline_y = y
 	y += 86.0
+	_chalk.visible = _chalk_h() > 0.0
+	_chalk.position = Vector2(30, y - 6)
+	_chalk.size = Vector2(W - 60, maxf(_chalk_h() - 6.0, 1.0))
+	y += _chalk_h()
 	_why.visible = _why_h() > 0.0
 	_why.position = Vector2(40, y - 4)
 	_why.size = Vector2(W - 80, _why_h())
@@ -199,10 +269,11 @@ func _layout_body() -> void:
 	_cards.position = Vector2(30, y + _stats.size.y + 2)
 	_cards.size = Vector2(W - 60, 40)
 	var by := panel_size.y - 76.0
-	stats_button.size = Vector2(250, 54)
-	done_button.size = Vector2(250, 54)
-	stats_button.position = Vector2(W * 0.5 - 262, by)
-	done_button.position = Vector2(W * 0.5 + 12, by)
+	for b in [stats_button, again_button, done_button]:
+		b.size = Vector2(196, 54)
+	stats_button.position = Vector2(W * 0.5 - 98 - 208, by)
+	again_button.position = Vector2(W * 0.5 - 98, by)
+	done_button.position = Vector2(W * 0.5 + 98 + 12, by)
 	_stats.queue_redraw()
 
 
@@ -269,10 +340,79 @@ func _draw_stats() -> void:
 		_stats.draw_string(UIStyle.body_heavy(), Vector2(x + colw - 8 - vw, cy + 5), vt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UIStyle.GOLD if i in [7, 8] else UIStyle.CREAM)
 
 
+## The chalk line: the run's points going on Mags's line, the bar from the
+## last mark to the next, and what the next mark opens.
+func _draw_chalk() -> void:
+	if chalk_before < 0:
+		return
+	var w := _chalk.size.x
+	var now := int(chalk_now)
+	var gained := maxi(chalk_after - chalk_before, 0)
+	var f := UIStyle.body_heavy()
+	_chalk.draw_string(f, Vector2(0, 13), "THE CHALK LINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.SANDSTONE_LIGHT)
+	var hw := f.get_string_size("THE CHALK LINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	_chalk.draw_string(f, Vector2(hw + 10, 13), "+%s this run" % UIStyle.thousands(gained), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.GOLD)
+	var seg := ChalkLine.segment(now)
+	var tot := "%s of %s" % [UIStyle.thousands(now), UIStyle.thousands(int(seg[1]))] if int(seg[1]) > int(seg[0]) else UIStyle.thousands(now)
+	var tw := f.get_string_size(tot, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	_chalk.draw_string(f, Vector2(w - tw, 13), tot, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.CREAM)
+	# What was on the line before this run is fainter than what it added.
+	var before_frac := 0.0
+	if chalk_before >= int(seg[0]) and int(seg[1]) > int(seg[0]):
+		before_frac = float(chalk_before - int(seg[0])) / float(int(seg[1]) - int(seg[0]))
+	draw_chalk_bar(_chalk, Rect2(0, 20, w, 14), ChalkLine.fraction(now), _time, before_frac)
+	_chalk.draw_string(UIStyle.body_bold(), Vector2(0, 52), ChalkLine.next_text(now), HORIZONTAL_ALIGNMENT_LEFT, w, 14, UIStyle.CREAM_DIM)
+
+
+var _time: float = 0.0
+
+
+func _process(delta: float) -> void:
+	if is_open() and _chalk != null and _chalk.visible:
+		_time += delta
+		_chalk.queue_redraw()
+
+
+## A chalk bar on a slate: [param frac] of [param r] filled with a rough
+## chalk stroke. Shared by the end screen and the Progress screen.
+## [param before]: the part (0..1) that was there before, drawn fainter.
+static func draw_chalk_bar(ci: CanvasItem, r: Rect2, frac: float, t: float = 0.0, before: float = 0.0) -> void:
+	ci.draw_style_box(UIStyle.box(Color("1f2b24"), 4, Color("5a3a22"), 2), r)
+	var inner := r.grow(-3)
+	var fw := inner.size.x * clampf(frac, 0.0, 1.0)
+	if fw > 1.0:
+		var chalk := Color(0.93, 0.92, 0.86)
+		var bw := minf(inner.size.x * clampf(before, 0.0, 1.0), fw)
+		if bw > 0.5:
+			ci.draw_rect(Rect2(inner.position, Vector2(bw, inner.size.y)), Color(chalk, 0.4))
+		ci.draw_rect(Rect2(inner.position + Vector2(bw, 0), Vector2(fw - bw, inner.size.y)), Color(chalk, 0.9))
+		# Rough edges, like chalk dragged along the board.
+		var n := int(fw / 6.0)
+		for i in n:
+			var x := inner.position.x + i * 6.0 + 2.0
+			var j := sin(i * 12.9898 + 1.7) * 0.5 + 0.5
+			ci.draw_line(Vector2(x, inner.position.y + j * 2.0), Vector2(x + 3.0, inner.end.y - (1.0 - j) * 2.0), Color(1, 1, 1, 0.25), 1.0)
+		ci.draw_line(Vector2(inner.position.x + fw, inner.position.y - 1), Vector2(inner.position.x + fw, inner.end.y + 1), Color(UIStyle.GOLD, 0.6 + 0.3 * sin(t * 4.0)), 2.0)
+
+
+func _sfx(name: String, volume_db: float) -> void:
+	var tree := get_tree()
+	if tree == null:
+		return
+	var audio := tree.root.get_node_or_null(^"Audio")
+	if audio != null and audio.has_method("sfx"):
+		audio.call("sfx", "sfx/" + name, 1.0, volume_db, 0.03)
+
+
 func _set_focus(i: int) -> void:
 	_focus = i
 	stats_button.focused = i == 0
-	done_button.focused = i == 1
+	again_button.focused = i == 1
+	done_button.focused = i == 2
+
+
+func focus() -> int:
+	return _focus
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -287,10 +427,16 @@ func handle_key(keycode: Key) -> void:
 	match keycode:
 		KEY_S:
 			stats_button.press()
+		KEY_N:
+			MenuSounds.play(&"click")
+			again_button.press()
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-			(stats_button if _focus == 0 else done_button).press()
-		KEY_LEFT, KEY_RIGHT, KEY_TAB, KEY_UP, KEY_DOWN:
-			_set_focus(1 - _focus)
+			[stats_button, again_button, done_button][_focus].press()
+		KEY_LEFT, KEY_UP:
+			_set_focus(posmod(_focus - 1, 3))
+			MenuSounds.play(&"hover")
+		KEY_RIGHT, KEY_DOWN, KEY_TAB:
+			_set_focus(posmod(_focus + 1, 3))
 			MenuSounds.play(&"hover")
 
 

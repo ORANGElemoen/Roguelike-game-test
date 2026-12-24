@@ -137,11 +137,13 @@ static func milestone_for_kit(kit_id: StringName) -> Dictionary:
 	return {}
 
 
-## Card ids that start locked.
+## Card ids that start locked: the milestones' and the chalk line's
+## (ChalkLine, Stage 7).
 static func lockable_cards() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for m in MILESTONES:
 		out.append_array(cards_of(m))
+	out.append_array(ChalkLine.cards())
 	return out
 
 
@@ -151,6 +153,7 @@ static func locked_cards(profile: PlayerProfile) -> Array[StringName]:
 	for m in MILESTONES:
 		if not profile.has_unlocked(m.id):
 			out.append_array(cards_of(m))
+	out.append_array(ChalkLine.locked_cards(profile.lifetime_score))
 	return out
 
 

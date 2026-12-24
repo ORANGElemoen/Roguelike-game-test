@@ -15,8 +15,12 @@ extends ArtScreen
 ## The tally board (v0.2): how many TallyBoard lines are chalked up, under
 ## the milestones, and B or its plaque opens the board (TallyBoardPanel).
 ##
+## The chalk line (Stage 7, ChalkLine): under the totals, the lifetime
+## points on Mags's line, the bar to the next mark and what it opens. G or
+## its plaque opens Mags's guidebook (GuidebookPanel).
+##
 ## Keys: ← → (or ↑ ↓) step through the flags and stars, R June's pages,
-## B the tally board, Esc or Enter back.
+## B the tally board, G the guidebook, Esc or Enter back.
 
 signal register_requested
 
@@ -26,6 +30,8 @@ var back_button: MenuPlaque
 var register_button: MenuPlaque
 var board_button: MenuPlaque
 var board_panel: TallyBoardPanel
+var guide_button: MenuPlaque
+var guide_panel: GuidebookPanel
 ## [goal, reward, reached] for each milestone, in Unlocks order.
 var rows: Array = []
 ## [label, value, HudIcon.Kind] down the left side.
@@ -94,7 +100,7 @@ func _build() -> void:
 	_reward_holder = Control.new()
 	_reward_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_note.add_child(_reward_holder)
-	_hint = UIStyle.label(self, "Point at a flag or a star   ·   ← → step through   ·   R June's pages   ·   B the tally board   ·   Esc back", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_hint = UIStyle.label(self, "Point at a flag or a star   ·   ← → step through   ·   R June's pages   ·   B the tally board   ·   G the guidebook   ·   Esc back", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	back_button = MenuPlaque.new()
 	back_button.text = "BACK"
 	back_button.subtitle = "Esc"
@@ -118,8 +124,18 @@ func _build() -> void:
 		MenuSounds.play(&"click")
 		open_board())
 	add_child(board_button)
+	guide_button = MenuPlaque.new()
+	guide_button.text = "MAGS'S GUIDEBOOK"
+	guide_button.subtitle = "G"
+	guide_button.pressed.connect(func() -> void:
+		MenuSounds.play(&"click")
+		open_guidebook())
+	add_child(guide_button)
+	# The board and the guidebook open over everything above.
 	board_panel = TallyBoardPanel.new()
 	add_child(board_panel)
+	guide_panel = GuidebookPanel.new()
+	add_child(guide_panel)
 	for m in Unlocks.MILESTONES:
 		if m.id == &"summit_grade_3":
 			_star_milestone = m
@@ -134,12 +150,13 @@ func _update_hints() -> void:
 		_hint.text = "%s step through the flags and stars   ·   %s back" % [InputMode.pad_name("dpad"), InputMode.pad_name("back")]
 		back_button.subtitle = InputMode.pad_name("back")
 	else:
-		_hint.text = "Point at a flag or a star   ·   ← → step through   ·   R June's pages   ·   B the tally board   ·   Esc back"
+		_hint.text = "Point at a flag or a star   ·   ← → step through   ·   R June's pages   ·   B the tally board   ·   G the guidebook   ·   Esc back"
 		back_button.subtitle = "Esc"
 
 
 func open_for(p: PlayerProfile) -> void:
 	profile = p
+	guide_button.subtitle = "G  ·  %d of %d ticked" % [p.goals_done.size(), Guidebook.GOALS.size()]
 	chips = [
 		["RUNS FINISHED", str(p.runs_finished), HudIcon.Kind.MOVE],
 		["SUMMITS", str(p.summits), HudIcon.Kind.FLAG],
@@ -181,12 +198,16 @@ func _layout() -> void:
 		c.size = size
 	var k := _k()
 	var x := maxf(48.0, size.x * 0.06)
-	back_button.size = Vector2(250 * k, 54 * k)
+	# Four plaques along the bottom, narrower on a narrow window.
+	var bw := minf(236 * k, (size.x - x * 2.0 - 42 * k) / 4.0)
+	back_button.size = Vector2(bw, 54 * k)
 	back_button.position = Vector2(x, size.y - 54 * k - 44)
-	register_button.size = Vector2(250 * k, 54 * k)
+	register_button.size = Vector2(bw, 54 * k)
 	register_button.position = back_button.position + Vector2(back_button.size.x + 14 * k, 0)
-	board_button.size = Vector2(250 * k, 54 * k)
+	board_button.size = Vector2(bw, 54 * k)
 	board_button.position = register_button.position + Vector2(register_button.size.x + 14 * k, 0)
+	guide_button.size = Vector2(bw, 54 * k)
+	guide_button.position = board_button.position + Vector2(board_button.size.x + 14 * k, 0)
 	_hint.position = Vector2(x, size.y - 30)
 	_shade.queue_redraw()
 	_left.queue_redraw()
@@ -515,6 +536,23 @@ func _draw_left() -> void:
 		_left.draw_string(UIStyle.body_heavy(), Vector2(x, by), "TALLY BOARD  %d OF %d LINES" % [lines, TallyBoard.LINES.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), UIStyle.SANDSTONE_LIGHT)
 		if lines > 0:
 			StoryArt.draw_tally(_left, Vector2(x + 10 * k, by + 18 * k), 18 * k, k * 0.55, lines, clampf(intro * 1.5, 0.0, 1.0))
+		_draw_chalk_line(x, y + 96 * k, k)
+
+
+## The chalk line: lifetime points, the bar to the next mark, what it opens.
+func _draw_chalk_line(x: float, y: float, k: float) -> void:
+	var total := profile.lifetime_score
+	var marks := ChalkLine.reached(total)
+	var w := 300 * k
+	var f := UIStyle.body_heavy()
+	_left.draw_string(f, Vector2(x, y), "THE CHALK LINE  %d OF %d MARKS" % [marks, ChalkLine.STEPS.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), UIStyle.SANDSTONE_LIGHT)
+	var seg := ChalkLine.segment(total)
+	var nums := "%s / %s" % [UIStyle.thousands(total), UIStyle.thousands(int(seg[1]))] if int(seg[1]) > int(seg[0]) else UIStyle.thousands(total)
+	var nw := f.get_string_size(nums, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k)).x
+	_left.draw_string(f, Vector2(x + w - nw, y), nums, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UIStyle.GOLD)
+	var frac := ChalkLine.fraction(total) * clampf(intro * 1.5, 0.0, 1.0)
+	RunEndScreen.draw_chalk_bar(_left, Rect2(x, y + 8 * k, w, 12 * k), frac, _time)
+	_left.draw_string(UIStyle.body_bold(), Vector2(x, y + 36 * k), ChalkLine.next_text(total), HORIZONTAL_ALIGNMENT_LEFT, w + 80 * k, int(13 * k), UIStyle.CREAM)
 
 
 # ---- The note card -----------------------------------------------------------------------
@@ -743,9 +781,16 @@ func open_board() -> void:
 	board_panel.open_for(profile)
 
 
+func open_guidebook() -> void:
+	guide_panel.open_for(profile)
+
+
 func handle_key(keycode: Key) -> void:
 	if board_panel.is_open():
 		board_panel.handle_key(keycode)
+		return
+	if guide_panel.is_open():
+		guide_panel.handle_key(keycode)
 		return
 	match keycode:
 		KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
@@ -754,6 +799,8 @@ func handle_key(keycode: Key) -> void:
 			register_button.press()
 		KEY_B:
 			board_button.press()
+		KEY_G:
+			guide_button.press()
 		KEY_RIGHT, KEY_DOWN:
 			select(posmod(selected + 1, _item_count()))
 		KEY_LEFT, KEY_UP:

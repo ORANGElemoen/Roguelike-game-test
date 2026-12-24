@@ -9,6 +9,10 @@ extends MenuPanel
 ## name when the name row has focus; Enter saves; Esc cancels. The mouse
 ## clicks a colour or a picture. An empty name goes back to "Profile N" /
 ## "Run N".
+##
+## The last six pictures open on the chalk line (ChalkLine, Stage 7): until
+## then they show locked, with the total that opens them, and the keys and
+## the mouse pass them by.
 
 signal saved(new_name: String, color_index: int, avatar_index: int)
 
@@ -35,6 +39,9 @@ var _name_label: Label
 var _hint: Label
 var _swatch_rects: Array = []
 var _tile_rects: Array = []
+## The profile being edited, for which pictures are open (null = only the
+## first twelve).
+var profile: PlayerProfile = null
 
 
 func _build() -> void:
@@ -80,7 +87,7 @@ func open_profile(p_kicker: String, p_name: String, p_default: String, p_color: 
 	mode = Mode.PROFILE
 	kicker = p_kicker
 	title = "EDIT PROFILE"
-	panel_size = Vector2(760, 566)
+	panel_size = Vector2(760, 566 + _extra_rows() * 106)
 	_open_with(p_name, p_default, p_color, p_avatar)
 
 
@@ -99,9 +106,31 @@ func _open_with(p_name: String, p_default: String, p_color: int, p_avatar: int) 
 	name_field.placeholder_text = p_default
 	color_index = clampi(p_color, 0, ProfileLook.COLORS.size() - 1)
 	avatar_index = clampi(p_avatar, 0, ProfileLook.AVATARS.size() - 1)
+	if not picture_open(avatar_index):
+		avatar_index = 0
 	open()
 	_set_row(ROW_NAME, false)
 	name_field.caret_column = name_field.text.length()
+
+
+## Picture rows past the first two.
+func _extra_rows() -> int:
+	return maxi(ceili(ProfileLook.AVATARS.size() / float(GRID_COLS)) - 2, 0)
+
+
+func picture_open(i: int) -> bool:
+	return ProfileLook.avatar_open(i, profile)
+
+
+## The next open picture from [param from] going [param d] (wraps).
+func _step_picture(from: int, d: int) -> int:
+	var n := ProfileLook.AVATARS.size()
+	var i := from
+	for _k in n:
+		i = posmod(i + d, n)
+		if picture_open(i):
+			return i
+	return from
 
 
 ## The name as it would be saved ("" = the default).
@@ -194,7 +223,13 @@ func _draw_art() -> void:
 		var r: Rect2 = _tile_rects[i]
 		var picked := i == avatar_index
 		ProfileLook.draw_avatar(_art, r, i, col if picked else UIStyle.EDGE, picked and _row == ROW_PICTURE)
-		if not picked:
+		if not picture_open(i):
+			# Locked: dark, a padlock, and the chalk line total that opens it.
+			_art.draw_rect(r, Color(0.05, 0.03, 0.03, 0.78))
+			HudIcon.paint(_art, HudIcon.Kind.LOCK, r.get_center() + Vector2(0, -8), 22, Color(UIStyle.CREAM, 0.75))
+			var at := ChalkLine.picture_at(String(ProfileLook.AVATARS[i].id))
+			UIStyle.draw_text_centered(_art, UIStyle.body_heavy(), r.get_center() + Vector2(0, 22), UIStyle.thousands(at), 12, UIStyle.GOLD, 3)
+		elif not picked:
 			_art.draw_rect(r, Color(0.05, 0.03, 0.03, 0.35))
 
 
@@ -209,6 +244,9 @@ func _on_art_input(event: InputEvent) -> void:
 			return
 	for i in _tile_rects.size():
 		if _tile_rects[i].has_point(event.position):
+			if not picture_open(i):
+				MenuSounds.play(&"back")
+				return
 			MenuSounds.play(&"click")
 			avatar_index = i
 			_set_row(ROW_PICTURE, false)
@@ -261,13 +299,13 @@ func handle_key(keycode: Key) -> void:
 			else:
 				save_button.press()
 		KEY_UP:
-			if _row == ROW_PICTURE and avatar_index >= GRID_COLS:
+			if _row == ROW_PICTURE and avatar_index >= GRID_COLS and picture_open(avatar_index - GRID_COLS):
 				avatar_index -= GRID_COLS
 				_set_row(ROW_PICTURE)
 			else:
 				_set_row(maxi(_row - 1, ROW_NAME))
 		KEY_DOWN:
-			if _row == ROW_PICTURE and avatar_index < GRID_COLS:
+			if _row == ROW_PICTURE and avatar_index + GRID_COLS < ProfileLook.AVATARS.size() and picture_open(avatar_index + GRID_COLS):
 				avatar_index += GRID_COLS
 				_set_row(ROW_PICTURE)
 			else:
@@ -279,7 +317,7 @@ func handle_key(keycode: Key) -> void:
 					color_index = posmod(color_index + d, ProfileLook.COLORS.size())
 					MenuSounds.play(&"hover")
 				ROW_PICTURE:
-					avatar_index = posmod(avatar_index + d, ProfileLook.AVATARS.size())
+					avatar_index = _step_picture(avatar_index, d)
 					MenuSounds.play(&"hover")
 				ROW_BUTTONS:
 					_set_row(ROW_BUTTONS, true, 1 - _button)

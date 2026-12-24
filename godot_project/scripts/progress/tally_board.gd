@@ -27,6 +27,11 @@ const LINES: Array = [
 	[&"runs_50", "Finished 50 runs", "A regular.", "Finish fifty runs, summit or not."],
 	[&"traders_25", "Visited Prue and Biscuit 25 times", "On the loyalty scheme for life.", "Stop at a trader twenty-five times."],
 	[&"plus_10", "Finished 10 runs with a + card", "Crimps like June.", "Finish ten runs with an upgraded card in your deck."],
+	# Stage 7: three lines on the chalk line (ChalkLine), one for the guidebook.
+	[&"chalk_100k", "100,000 on the chalk line", "Mags had to start a second board.", "Put 100,000 points on the chalk line, over any number of runs."],
+	[&"chalk_500k", "Half a million on the chalk line", "Prue sells Mags chalk by the sack now.", "Put 500,000 points on the chalk line."],
+	[&"chalk_1m", "A million on the chalk line", "The whole line's yours, love. Mags.", "Put a million points on the chalk line."],
+	[&"guidebook_all", "Ticked all of Mags's guidebook", "She's writing a second one. For you.", "Tick every goal in Mags's guidebook."],
 ]
 
 
@@ -61,6 +66,10 @@ static func met(id: StringName, p: PlayerProfile) -> bool:
 			return p.traders_visited >= 25
 		&"plus_10":
 			return p.upgraded_runs >= 10
+		&"chalk_100k", &"chalk_500k", &"chalk_1m":
+			return p.lifetime_score >= ChalkLine.board_at(id)
+		&"guidebook_all":
+			return p.goals_done.size() >= Guidebook.GOALS.size()
 	return false
 
 

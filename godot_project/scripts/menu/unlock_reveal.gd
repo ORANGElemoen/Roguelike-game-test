@@ -5,10 +5,14 @@ extends Control
 ## as the real card, a starting kit as its first cards, a grade as a star.
 ## Under each, what it is and the milestone that opened it.
 ##
-## Fed from PlayerProfile.record_run(): {"kind": "milestone", "id": ...} or
-## {"kind": "grade", "id": grade}.
+## Fed from PlayerProfile.record_run(): {"kind": "milestone", "id": ...},
+## {"kind": "grade", "id": grade}, and since Stage 7 {"kind": "chalk", "id":
+## step index} (ChalkLine: a card, a profile picture or a tally board line)
+## and {"kind": "goal", "id": goal id} (Guidebook: a chalk tick, the
+## smallest token, as the goals are the smallest things).
 
-## [kind ("card" | "kit" | "grade"), cards (Array[CardDefinition]), name, why, grade]
+## [kind ("card" | "kit" | "grade" | "picture" | "board" | "goal"), cards
+## (Array[CardDefinition]), name, why, grade (or the picture's index)]
 var items: Array = []
 var _holders: Array = []   # Control per item (cards inside), or null for a grade
 var _shown: PackedFloat32Array = []   # 0..1 per item: how far it has turned over
@@ -35,6 +39,27 @@ func set_items(unlocked: Array) -> void:
 	items = []
 	var pool := Unlocks._full_pool()
 	for u in unlocked:
+		if String(u.get("kind", "")) == "chalk":
+			var i := int(u.get("id", -1))
+			if i < 0 or i >= ChalkLine.STEPS.size():
+				continue
+			var st: Dictionary = ChalkLine.STEPS[i]
+			var why := "Chalk line · %s" % UIStyle.thousands(int(st.at))
+			match String(st.kind):
+				"card":
+					var c := pool.get_card(StringName(st.id))
+					if c != null:
+						items.append(["card", [c], c.display_name, why, 0])
+				"picture":
+					items.append(["picture", [], String(st.name), why, ProfileLook.avatar_index(String(st.id))])
+				"board":
+					items.append(["board", [], String(st.name), why, 0])
+			continue
+		if String(u.get("kind", "")) == "goal":
+			var g := Guidebook.goal(StringName(u.get("id", "")))
+			if not g.is_empty():
+				items.append(["goal", [], String(g.title), "Guidebook · %s" % String(g.who), 0])
+			continue
 		if String(u.get("kind", "")) == "grade":
 			var g := int(u.get("id", 0))
 			items.append(["grade", [], "Grade %s" % ROMAN[clampi(g, 0, 8)], String(DifficultyGrades.NAMES[clampi(g, 0, 8)]), g])
@@ -65,7 +90,7 @@ func set_items(unlocked: Array) -> void:
 	for it in items:
 		_shown.append(0.0)
 		_burst.append(0.0)
-		if it[0] == "grade":
+		if it[0] in ["grade", "picture", "board", "goal"]:
 			_holders.append(null)
 			continue
 		var holder := Control.new()
@@ -143,7 +168,11 @@ func play(delay: float = 0.55) -> void:
 		var t := create_tween()
 		t.tween_interval(delay + i * 0.38)
 		t.tween_callback(func() -> void:
-			_sfx("reward_popup" if i == 0 else "card_draw", -4.0 if i == 0 else -2.0)
+			if items[i][0] == "goal":
+				# A goal is a small thing: a soft chalk tick, not a fanfare.
+				_sfx("card_draw", -8.0)
+			else:
+				_sfx("reward_popup" if i == 0 else "card_draw", -4.0 if i == 0 else -2.0)
 			if items[i][0] == "grade":
 				_sfx("target_reached", -4.0)
 			if _holders[i] != null:
@@ -203,13 +232,22 @@ func _draw() -> void:
 			draw_circle(c, w * (0.4 + b * 0.9), Color(UIStyle.GOLD, 0.35 * (1.0 - b)))
 		if _shown[i] >= 1.0:
 			draw_circle(c, w * 0.72, Color(UIStyle.GOLD, 0.07 + 0.04 * sin(_time * 2.5 + i)))
-		if items[i][0] == "grade":
-			_draw_grade_star(c, w * 0.42, _shown[i], int(items[i][4]))
+		match String(items[i][0]):
+			"grade":
+				_draw_grade_star(c, w * 0.42, _shown[i], int(items[i][4]))
+			"picture":
+				_draw_picture(c, w * 0.8, _shown[i], int(items[i][4]))
+			"board":
+				_draw_board(c, w, _shown[i])
+			"goal":
+				_draw_goal(c, w * 0.62, _shown[i])
 		if _shown[i] > 0.6:
 			var a := clampf((_shown[i] - 0.6) / 0.4, 0.0, 1.0)
 			var ty := HEADER_H + 4.0 + card_h + 15.0
-			_caption(Vector2(c.x, ty), String(items[i][2]), 13, Color(UIStyle.GOLD, a), w + GAP - 2)
-			_caption(Vector2(c.x, ty + 17.0), String(items[i][3]), 11, Color(UIStyle.CREAM_DIM, a), w + GAP - 2)
+			# Captions may run wider than the token when there's room.
+			var cap_w := maxf(w + GAP - 2, minf(size.x / items.size() - 8.0, 220.0))
+			_caption(Vector2(c.x, ty), String(items[i][2]), 13, Color(UIStyle.GOLD, a), cap_w)
+			_caption(Vector2(c.x, ty + 17.0), String(items[i][3]), 11, Color(UIStyle.CREAM_DIM, a), cap_w)
 		x += w + GAP
 
 
@@ -226,6 +264,42 @@ func _draw_grade_star(c: Vector2, r: float, shown: float, g: int) -> void:
 	draw_arc(c, r * 1.25, 0, TAU, 40, UIStyle.GOLD, 2.0, true)
 	draw_colored_polygon(pts, UIStyle.GOLD)
 	UIStyle.draw_text_centered(self, UIStyle.display_font(900), c + Vector2(0, 2), ROMAN[clampi(g, 0, 8)], 15, UIStyle.INK)
+
+
+## A profile picture from the chalk line, turning over.
+func _draw_picture(c: Vector2, side: float, shown: float, index: int) -> void:
+	if shown <= 0.0 or index < 0:
+		return
+	var sx := maxf(shown, 0.02)
+	var r := Rect2(c - Vector2(side * 0.5 * sx, side * 0.5), Vector2(side * sx, side))
+	ProfileLook.draw_avatar(self, r, index, UIStyle.GOLD, shown >= 1.0)
+
+
+## A line on the tally board: a little slate with a fresh chalk mark.
+func _draw_board(c: Vector2, w: float, shown: float) -> void:
+	if shown <= 0.0:
+		return
+	var sx := maxf(shown, 0.02)
+	var r := Rect2(c - Vector2(w * 0.5 * sx, w * 0.36), Vector2(w * sx, w * 0.72))
+	draw_style_box(UIStyle.box(Color("5a3a22"), 5, Color("2c1a0f"), 2), r)
+	draw_rect(r.grow(-5), Color("1f2b24"))
+	if shown > 0.6:
+		StoryArt.draw_tally(self, r.get_center() + Vector2(-w * 0.16, -w * 0.1), w * 0.26, 0.5, 5, clampf((shown - 0.6) / 0.4, 0.0, 1.0))
+
+
+## A goal ticked in Mags's guidebook: a scrap of the book with a chalk tick.
+func _draw_goal(c: Vector2, side: float, shown: float) -> void:
+	if shown <= 0.0:
+		return
+	var sx := maxf(shown, 0.02)
+	var r := Rect2(c - Vector2(side * 0.5 * sx, side * 0.5), Vector2(side * sx, side))
+	UIStyle.draw_parchment(self, r, 6)
+	if shown > 0.5:
+		var a := clampf((shown - 0.5) / 0.5, 0.0, 1.0)
+		var p0 := r.position + r.size * Vector2(0.24, 0.55)
+		var p1 := r.position + r.size * Vector2(0.43, 0.74)
+		var p2 := r.position + r.size * Vector2(0.78, 0.26)
+		draw_polyline(PackedVector2Array([p0, p1, p2]), Color(UIStyle.INK, a), maxf(3.0, side * 0.09), true)
 
 
 func _caption(p: Vector2, text: String, fs: int, col: Color, max_w: float) -> void:

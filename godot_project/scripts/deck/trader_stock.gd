@@ -189,6 +189,7 @@ func sharpen_card(e: ExpeditionState, card: CardDefinition) -> String:
 		return "Prue can't sharpen that one."
 	e.deck.add_supplies(-SHARPEN_PRICE)
 	card_sharpened = true
+	e.cards_sharpened += 1
 	e.changed.emit()
 	return ""
 

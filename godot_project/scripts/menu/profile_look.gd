@@ -1,9 +1,11 @@
 class_name ProfileLook
 extends RefCounted
 ## How a profile looks on the menus: a colour and a picture, both picked on
-## the profile's Edit screen (ProfileEditPanel). The twelve pictures are
-## crops of the card and hazard art already in the game; each has a focus
-## point so the square crop keeps the climber or the object in frame.
+## the profile's Edit screen (ProfileEditPanel). The pictures are crops of
+## the card and hazard art already in the game; each has a focus point so
+## the square crop keeps the climber or the object in frame. The first
+## twelve are open from the start; the last six open on the chalk line
+## (ChalkLine, Stage 7).
 
 ## Profile colours, in the order the Edit screen offers them.
 const COLORS: Array[Dictionary] = [
@@ -17,7 +19,7 @@ const COLORS: Array[Dictionary] = [
 	{"id": "rose", "name": "Rose", "color": Color("e8798f")},
 ]
 
-## The twelve pictures: [id, name, art path, focus (0..1 across, 0..1 down)].
+## The pictures: [id, name, art path, focus (0..1 across, 0..1 down)].
 const AVATARS: Array[Dictionary] = [
 	{"id": "brace", "name": "The Brace", "path": "res://assets/ui/cards/brace.webp", "focus": Vector2(0.45, 0.45)},
 	{"id": "steady_hands", "name": "Steady Hands", "path": "res://assets/ui/cards/nerves_of_steel.webp", "focus": Vector2(0.3, 0.45)},
@@ -31,7 +33,16 @@ const AVATARS: Array[Dictionary] = [
 	{"id": "old_gloves", "name": "Old Gloves", "path": "res://assets/ui/cards/sticky_gloves.webp", "focus": Vector2(0.5, 0.5)},
 	{"id": "crampons", "name": "Crampons", "path": "res://assets/ui/cards/precision_crampons.webp", "focus": Vector2(0.4, 0.5)},
 	{"id": "carabiner", "name": "Carabiner", "path": "res://assets/ui/cards/bolt_anchor.webp", "focus": Vector2(0.5, 0.45)},
+	# Opened on the chalk line (ChalkLine.STEPS).
+	{"id": "rockfall", "name": "Rockfall", "path": "res://assets/ui/hazards/rockfall.webp", "focus": Vector2(0.5, 0.45)},
+	{"id": "read_the_rock", "name": "Read the Rock", "path": "res://assets/ui/cards/read_the_rock.webp", "focus": Vector2(0.45, 0.45)},
+	{"id": "cornice", "name": "The Cornice", "path": "res://assets/ui/hazards/cornice.webp", "focus": Vector2(0.5, 0.45)},
+	{"id": "the_crux", "name": "The Crux", "path": "res://assets/ui/cards/crux_master.webp", "focus": Vector2(0.45, 0.45)},
+	{"id": "spindrift", "name": "Spindrift", "path": "res://assets/ui/hazards/spindrift.webp", "focus": Vector2(0.5, 0.5)},
+	{"id": "thin_air", "name": "Thin Air", "path": "res://assets/ui/hazards/altitude.webp", "focus": Vector2(0.5, 0.45)},
 ]
+## How many pictures are open from the start.
+const OPEN_AVATARS := 12
 
 const NAME_MAX := 18
 
@@ -61,6 +72,15 @@ static func avatar_index(id: String) -> int:
 		if AVATARS[i].id == id:
 			return i
 	return -1
+
+
+## Whether picture [param index] is open for [param profile]: the first
+## twelve always, the rest once the chalk line reaches them.
+static func avatar_open(index: int, profile: PlayerProfile) -> bool:
+	if index < 0 or index >= AVATARS.size():
+		return false
+	var at := ChalkLine.picture_at(String(AVATARS[index].id))
+	return at <= 0 or (profile != null and profile.lifetime_score >= at)
 
 
 static func avatar_name(index: int) -> String:
