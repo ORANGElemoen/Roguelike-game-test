@@ -211,6 +211,18 @@ Claude's pick, after Orange handed v0.2's design over. Choices on the route and 
 | The act's major challenge, shown | From an act's first stop the map's act panel names its major challenge and rules (PR #130). |
 | Prue sharpens a card | 60 Supplies at her stall upgrades one card to its "+" version, once a visit (PR #130). Runs ended with about 395 unspent Supplies. |
 
+## The big moment (Stage 6, 24 December 2026)
+
+Claude's pick, after Orange handed v0.2's design over: Balatro's lesson, the number going up should feel big when a build comes together, and the player should see which card did what. Presentation only: no card number, reward, Grip or score changed.
+
+| Rule | Detail |
+| --- | --- |
+| Cards nudge as they fire | When a card in the build row changes a move's score, it hops (a short flash and lift, about 0.3 s) and a chip rises off it: "+15" or "x2" for the move's points, "+0.5 mult" or "x1.5 mult" for the multiplier (gold for points, orange for the multiplier). Strictly left to right, 0.2 s apart at x1 (0.1 at x2, 0.05 at x4); a chip lasts 0.5 s. Momentum, Grip and Stamina are not score: those cards only flash, as before. `CardManager` measures each effect as it applies (`ScoreNudge`, on `TriggerRecord.nudges`, with the card's place in the build so the right copy of a doubled card hops). |
+| A rising note | Each time the multiplier on the flame plaque goes up in a climb, its bell (`sfx/score_mult_hit`) rings a semitone higher than the last, up to an octave, and the plaque punches a little harder each time (`MultiplierSteps`, owned by `ComboDisplay`). A slip that breaks the combo, or a new climb, starts again from the first note. |
+| SMASHED IT | When the counted-up points reach twice the target (`EncounterRunner.SMASHED_TARGET_RATIO`), once a climb: a chalk plaque SMASHED IT, DOUBLE THE TARGET, with a five-bar tally either side; the biggest sound (combo hit, the target's horn an octave up, coins); a gold edge glow (softer with Reduce flashes); sparks off the tally bar; a 0.12 s freeze and a small camera shake (Screen shake setting). The tally bar reads SMASHED. If one count-up passes a quarter past and double together, only SMASHED shows; if it comes with the completion bonus, it stands in for TOPPED OUT!. |
+| Recorded | `EncounterResult.smashed`, the climb log's `smashed` (run logs carry it), the result panel's "Smashed it: double the target" row, and the end screen's Sections cleared ("7 of 9 · 2 smashed"). Runs saved before Stage 6 count no smashed climbs. |
+| Out of the way | Nothing takes input or waits: chips and the banner ignore the mouse and keys, the freeze is skipped at x4 and when skipping, and while skipping (F) the build row only flashes (no hops or chips) and the notes stay quiet. Tests and the autopilot run as before. |
+
 ## Something new today (Stage 9, 24 December 2026)
 
 Claude's pick, after Orange handed v0.2's design over. Two ways to climb something other than your own next mountain, built only from rules the game already has: a mountain of the day that everyone shares, and a short chain of hand-built challenge routes. Rules in PROGRESSION.md "Daily Climb and challenge routes".

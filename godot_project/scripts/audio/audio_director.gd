@@ -46,6 +46,9 @@ var _ended_sting := false
 ## While set, this music plays instead of the scene's own (polish item 10):
 ## Juniper House under the story, the inn after a fall, Prue's stall.
 var _override_music := ""
+## When the multiplier last rang its rising note (msec), so the move's own
+## flat multiplier hit doesn't ring over it.
+var _stepped_msec := -100000
 
 
 func _ready() -> void:
@@ -331,6 +334,8 @@ func _hook_encounter(n: Node) -> void:
 		var last := [-1]
 		combo.connect("ticked", func(shown: int) -> void: _on_score_ticked(top, shown, last))
 		top.connect("target_crossed", _on_target_crossed)
+		if combo.has_signal("multiplier_stepped"):
+			combo.connect("multiplier_stepped", _on_multiplier_stepped)
 	if hud != null and hud.has_signal("option_confirmed"):
 		hud.connect("option_confirmed", func(opt: Dictionary) -> void:
 			if opt.get("card") != null:
@@ -454,7 +459,8 @@ func _on_beat_presented(r: Object) -> void:
 	# The score's own ticks come from the count-up (_on_score_ticked).
 	if triggers.size() >= 4:
 		audio.sfx_later(after + 0.1, "sfx/combo_big")
-	elif float(r.get("multiplier_used")) > 1.0 and points > 0:
+	elif float(r.get("multiplier_used")) > 1.0 and points > 0 and Time.get_ticks_msec() - _stepped_msec > 250:
+		# (A rise in the multiplier has just rung its own pitched note.)
 		audio.sfx_later(after + 0.1, "sfx/score_mult_hit", 1.0, -3.0)
 	if int(r.get("momentum_gained")) > 0:
 		audio.sfx_later(after, "sfx/momentum_gain", 1.0, -6.0)
@@ -474,11 +480,29 @@ func _on_score_ticked(top: Object, shown: int, last: Array) -> void:
 	audio.sfx("sfx/score_tick", pow(2.0, ratio * 10.0 / 12.0), -9.0 + 4.0 * minf(ratio, 1.25), 0.025)
 
 
+## The multiplier rose (Stage 6): its bell rings a semitone higher for each
+## rise this climb (MultiplierSteps), back to the first note when a slip
+## breaks the combo or a new climb starts. Quiet when skipping.
+func _on_multiplier_stepped(step: int) -> void:
+	_stepped_msec = Time.get_ticks_msec()
+	if _speed() >= 8.0:
+		return
+	audio.sfx("sfx/score_mult_hit", MultiplierSteps.pitch_for(step), -4.0)
+
+
 ## Met (1): the target chime now, not at the top. Beaten by a quarter (2):
-## the big combo hit and a shower of coins.
+## the big combo hit and a shower of coins. Twice the target (3, SMASHED,
+## Stage 6): the biggest of them all, the combo hit low and full, the
+## target's horn an octave up, and both coin showers.
 func _on_target_crossed(level: int) -> void:
 	if level == 1:
 		audio.sfx("sfx/target_reached", 1.0, -2.0)
+	elif level == 3:
+		audio.sfx("sfx/combo_big", 0.94, 2.0)
+		audio.sfx_later(0.05, "sfx/target_reached", 2.0, -2.0)
+		audio.sfx_later(0.1, "sfx/coins_02", 1.0, 0.0)
+		audio.sfx_later(0.22, "sfx/coins_01", 1.15, -2.0)
+		audio.sfx_later(0.36, "sfx/coins_02", 1.3, -4.0)
 	else:
 		audio.sfx("sfx/combo_big", 1.12)
 		audio.sfx_later(0.08, "sfx/coins_02", 1.0, -2.0)

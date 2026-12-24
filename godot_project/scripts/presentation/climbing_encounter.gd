@@ -156,6 +156,9 @@ func _ready() -> void:
 	hud.passive_clicked.connect(_toggle_passive)
 	hud.next_pressed.connect(func() -> void: handle_key(KEY_ENTER))
 	hud.big_moment.connect(_juice_hit)
+	hud.shake_requested.connect(func(amount: float) -> void:
+		if not _smoke and not _skipping and camera != null:
+			camera.shake(amount))
 	hud.climber_screen_pos = _climber_screen_pos
 	hud.hazard_screen_pos = _hazard_screen_pos
 	presenter.moment.connect(_on_moment)
@@ -278,6 +281,7 @@ func play() -> void:
 		if run_id != _run_id:
 			return  # restarted mid-climb
 		hud.top.combo.count_speed = presenter.playback_speed
+		hud.playback_speed = presenter.playback_speed
 		hud.show_beat(r)
 		beat_presented.emit(r)
 		_bark_for(r)

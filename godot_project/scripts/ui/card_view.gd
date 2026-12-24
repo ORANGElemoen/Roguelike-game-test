@@ -158,6 +158,17 @@ func flash() -> void:
 	p.tween_property(self, "lift", 1.0 if (selected or _hovered) else 0.0, 0.3).set_trans(Tween.TRANS_BACK)
 
 
+## A flash and a quick hop (Stage 6: a passive card nudging the score).
+## Short (about 0.3 s), so a chain of cards reads left to right.
+func bump() -> void:
+	var t := create_tween()
+	flash_amount = 0.35 if GameSettings.reduce_flashes else 1.0
+	t.tween_property(self, "flash_amount", 0.0, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var p := create_tween()
+	p.tween_property(self, "lift", 0.75, 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	p.tween_property(self, "lift", 1.0 if (selected or _hovered) else 0.0, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 func accent() -> Color:
 	return UIStyle.card_accent(card.family_id()) if card else UIStyle.SANDSTONE
 

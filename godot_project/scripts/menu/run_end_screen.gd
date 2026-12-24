@@ -154,7 +154,7 @@ func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = [], p_befor
 		["Of the mountain", "%d%%" % roundi(stats.mountain_fraction(e) * 100.0), HudIcon.Kind.FLAG],
 		["Highest point", where, HudIcon.Kind.FLAG],
 		["Moves climbed", str(stats.moves_climbed()), HudIcon.Kind.MOVE],
-		["Sections cleared", "%d of %d" % [stats.sections_cleared(), stats.sections.size()], HudIcon.Kind.FLAG],
+		["Sections cleared", _cleared_text(stats), HudIcon.Kind.FLAG],
 		["Major challenges", str(stats.major_challenges_cleared()), HudIcon.Kind.DIFFICULT],
 		["Camps, traders, events", str(stats.stops_visited(e)), HudIcon.Kind.REST],
 		["Final score", UIStyle.thousands(e.score), HudIcon.Kind.SCORE],
@@ -180,6 +180,13 @@ func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = [], p_befor
 	_set_focus(2)
 	reveal.play()
 	_fill_chalk()
+
+
+## "7 of 9", and how many of them were smashed (twice the target, Stage 6).
+static func _cleared_text(stats: RunStats) -> String:
+	var t := "%d of %d" % [stats.sections_cleared(), stats.sections.size()]
+	var smashed := stats.smashed_count()
+	return t + ("  ·  %d smashed" % smashed if smashed > 0 else "")
 
 
 ## The climbs that cost the most Grip this run, as lines for the end screen.

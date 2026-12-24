@@ -296,6 +296,7 @@ func _log_climb(node: MapNode, result: EncounterResult, run_state: RunState) -> 
 		"technical": node.kind == MapNode.Kind.TECHNICAL,
 		"stakes": result.stakes_raised,
 		"peak": snappedf(result.peak_multiplier, 0.01),
+		"smashed": result.smashed,
 	})
 
 

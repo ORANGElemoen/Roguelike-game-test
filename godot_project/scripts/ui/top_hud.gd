@@ -8,8 +8,9 @@ extends Control
 ## chip, which can be clicked (ExpeditionHUD opens its details).
 
 signal target_pressed
-## The counted-up score just passed the target (level 1) or beat it by a
-## quarter (level 2): ExpeditionHUD and AudioDirector make a moment of it.
+## The counted-up score just passed the target (level 1), beat it by a
+## quarter (level 2) or reached twice it (level 3, SMASHED, once a climb):
+## ExpeditionHUD and AudioDirector make a moment of it.
 signal target_crossed(level: int)
 
 const BAND_H := 62.0
@@ -45,6 +46,8 @@ var streak_multiplier: float = 1.0
 ## Section points as counted up so far (the tally bar follows these).
 var _shown_points: int = 0
 var _fire_time: float = 0.0
+## SMASHED (twice the target) was announced this climb: once a climb.
+var _smashed_shown: bool = false
 ## Width of the tally bar plate.
 const TALLY_W := 340.0
 
@@ -95,13 +98,38 @@ func _ready() -> void:
 func _on_ticked(shown: int) -> void:
 	var before := _shown_points
 	_shown_points = shown - _section_start
-	if target > 0:
-		var best := ceili(target * RewardGenerator.OUTSTANDING_TARGET_RATIO)
-		if before < target and _shown_points >= target:
-			target_crossed.emit(1)
-		if before < best and _shown_points >= best:
-			target_crossed.emit(2)
+	for level in crossed_levels(before, _shown_points, target):
+		if level == 3:
+			if _smashed_shown:
+				continue
+			_smashed_shown = true
+		target_crossed.emit(level)
 	queue_redraw()
+
+
+## True once this climb's SMASHED moment has been announced.
+func smashed_shown() -> bool:
+	return _smashed_shown
+
+
+## The levels the count passed going from [param before] to [param after]
+## section points: 1 the target, 2 a quarter past it, 3 twice it (SMASHED,
+## Stage 6). When one step passes both 2 and 3, only 3 comes: the bigger
+## moment stands alone instead of two banners on top of each other.
+static func crossed_levels(before: int, after: int, p_target: int) -> Array[int]:
+	var out: Array[int] = []
+	if p_target <= 0 or after <= before:
+		return out
+	var best := ceili(p_target * RewardGenerator.OUTSTANDING_TARGET_RATIO)
+	var smashed := ceili(p_target * EncounterRunner.SMASHED_TARGET_RATIO)
+	if before < p_target and after >= p_target:
+		out.append(1)
+	var passes_smashed := before < smashed and after >= smashed
+	if before < best and after >= best and not passes_smashed:
+		out.append(2)
+	if passes_smashed:
+		out.append(3)
+	return out
 
 
 func _tip(c: Control, text: String) -> void:
@@ -187,6 +215,8 @@ func miss_warning_text() -> String:
 
 func _target_text() -> String:
 	var pts := maxi(_shown_points, 0)
+	if EncounterRunner.is_smashed(target, pts):
+		return "SMASHED  %s / %s" % [UIStyle.thousands(pts), UIStyle.thousands(target)]
 	if pts >= ceili(target * RewardGenerator.OUTSTANDING_TARGET_RATIO):
 		return "ON FIRE  %s / %s" % [UIStyle.thousands(pts), UIStyle.thousands(target)]
 	if pts >= target:
@@ -225,6 +255,7 @@ func set_target(points: int, start_score: int, p_slip_grip: int = 0) -> void:
 	_section_start = start_score
 	section_points = 0
 	_shown_points = 0
+	_smashed_shown = false
 	_place_controls()
 	queue_redraw()
 

@@ -132,6 +132,10 @@ func _ready() -> void:
 			var s5cap: Node = load("res://scripts/debug/stage5_capture.gd").new()
 			s5cap.set("out_dir", a.trim_prefix("--capture-stage5="))
 			add_child(s5cap)
+		if a.begins_with("--capture-big-moment="):
+			var bmcap: Node = load("res://scripts/debug/big_moment_capture.gd").new()
+			bmcap.set("out_dir", a.trim_prefix("--capture-big-moment="))
+			add_child(bmcap)
 		if a.begins_with("--capture-stage4="):
 			var s4cap: Node = load("res://scripts/debug/stage4_capture.gd").new()
 			s4cap.set("out_dir", a.trim_prefix("--capture-stage4="))

@@ -18,7 +18,7 @@ func _ready() -> void:
 
 
 ## Floating text that pops in, rises and fades.
-func popup(text: String, color: Color, at: Vector2, font_size: int = 26, rise: float = 46.0, hold: float = 0.6, delay: float = 0.0, mark: int = ColourMarks.Mark.NONE) -> void:
+func popup(text: String, color: Color, at: Vector2, font_size: int = 26, rise: float = 46.0, hold: float = 0.6, delay: float = 0.0, mark: int = ColourMarks.Mark.NONE) -> Label:
 	var l := UIStyle.label(self, text, font_size, color, UIStyle.display_font(900), 9)
 	if mark != ColourMarks.Mark.NONE and ColourMarks.on():
 		# Colour-blind help: the outcome's shape just left of the word.
@@ -48,6 +48,91 @@ func popup(text: String, color: Color, at: Vector2, font_size: int = 26, rise: f
 	t.tween_property(l, "position:y", l.position.y - rise, hold + 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	t.parallel().tween_property(l, "modulate:a", 0.0, 0.4).set_delay(hold)
 	t.tween_callback(l.queue_free)
+	return l
+
+
+## Seconds a nudge chip takes, pop to gone (Stage 6: short, so a long chain
+## never piles up).
+const CHIP_TIME := 0.5
+
+
+## A small chip ("+30", "x1.5 mult") that pops off a card in the build row
+## and rises a little as it fades (Stage 6, the big moment). [param at] is
+## the chip's centre to start from.
+func chip(text: String, color: Color, at: Vector2, delay: float = 0.0) -> Label:
+	var l := UIStyle.label(self, text, 15, color, UIStyle.display_font(900), 5)
+	l.name = "NudgeChip"
+	var sb := UIStyle.box(UIStyle.CHARCOAL, 7, color.darkened(0.15), 2).duplicate()
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 2
+	l.add_theme_stylebox_override("normal", sb)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.reset_size()
+	var sz := l.get_combined_minimum_size()
+	l.size = sz
+	l.position = at - sz * 0.5
+	l.pivot_offset = sz * 0.5
+	l.scale = Vector2(0.5, 0.5)
+	l.modulate.a = 0.0
+	var t := l.create_tween()
+	if delay > 0.0:
+		t.tween_interval(delay)
+	t.tween_property(l, "modulate:a", 1.0, 0.04)
+	t.parallel().tween_property(l, "scale", Vector2(1.12, 1.12), 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(l, "scale", Vector2.ONE, 0.06)
+	t.parallel().tween_property(l, "position:y", l.position.y - 34.0, CHIP_TIME - 0.04).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.parallel().tween_property(l, "modulate:a", 0.0, 0.16).set_delay(CHIP_TIME - 0.24)
+	t.tween_callback(l.queue_free)
+	return l
+
+
+## The SMASHED moment's banner (Stage 6): a chalk word on a dark plaque with
+## a gold rim and a tally gate either side, popped in, held, then lifted
+## away. It takes no input.
+func smash_banner(text: String, sub: String, at: Vector2) -> Control:
+	var b := Control.new()
+	b.name = "SmashBanner"
+	b.set_meta(&"popup", true)
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var f := UIStyle.display_font(900)
+	var w := maxf(f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x + 190.0, 380.0)
+	b.size = Vector2(w, 98)
+	b.position = at - b.size * 0.5
+	b.pivot_offset = b.size * 0.5
+	b.draw.connect(func() -> void:
+		var r := Rect2(Vector2.ZERO, b.size)
+		b.draw_style_box(UIStyle.box(Color(0, 0, 0, 0.5), 14), Rect2(r.position + Vector2(0, 6), r.size))
+		b.draw_style_box(UIStyle.box(UIStyle.CHARCOAL, 14, UIStyle.GOLD, 3), r)
+		b.draw_style_box(UIStyle.box(Color(0, 0, 0, 0), 10, Color(UIStyle.GOLD, 0.45), 1), r.grow(-7))
+		UIStyle.draw_text_centered(b, f, Vector2(w * 0.5, 40), text, 46, UIStyle.GOLD, 8, UIStyle.INK)
+		UIStyle.draw_text_centered(b, UIStyle.body_heavy(), Vector2(w * 0.5, 76), sub, 15, UIStyle.CREAM, 4, UIStyle.INK)
+		# A chalked five-bar gate each side: the tally kept twice over.
+		StoryArt.draw_tally(b, Vector2(26, 49), 44, 1.0, 5)
+		StoryArt.draw_tally(b, Vector2(w - 70, 49), 44, 1.0, 5))
+	add_child(b)
+	b.scale = Vector2(0.45, 0.45)
+	b.modulate.a = 0.0
+	var t := b.create_tween()
+	t.tween_property(b, "modulate:a", 1.0, 0.06)
+	t.parallel().tween_property(b, "scale", Vector2(1.12, 1.12), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(b, "scale", Vector2.ONE, 0.08)
+	t.tween_interval(0.85)
+	t.tween_property(b, "position:y", b.position.y - 36.0, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	t.parallel().tween_property(b, "modulate:a", 0.0, 0.35)
+	t.tween_callback(b.queue_free)
+	return b
+
+
+## Fades out one floating word (or banner) at once, if it is still up.
+func fade_out(c: Control, time: float = 0.12) -> void:
+	if c == null or not is_instance_valid(c) or c.is_queued_for_deletion() or c.has_meta(&"fading"):
+		return
+	c.set_meta(&"fading", true)
+	var t := c.create_tween()
+	t.tween_property(c, "modulate:a", 0.0, time)
+	t.tween_callback(c.queue_free)
 
 
 ## Fades out every floating word already up (a decision window is opening
@@ -56,7 +141,7 @@ func popup(text: String, color: Color, at: Vector2, font_size: int = 26, rise: f
 ## the pause's banner ("HAZARD AHEAD"), worst at x2 and x4 speed.
 func fade_popups(time: float = 0.15) -> void:
 	for c in get_children():
-		if c is Label and not c.is_queued_for_deletion() and not c.has_meta(&"fading"):
+		if (c is Label or c.has_meta(&"popup")) and not c.is_queued_for_deletion() and not c.has_meta(&"fading"):
 			c.set_meta(&"fading", true)
 			var t := c.create_tween()
 			t.tween_property(c, "modulate:a", 0.0, time)

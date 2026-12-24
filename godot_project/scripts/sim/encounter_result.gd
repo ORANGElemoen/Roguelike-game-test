@@ -31,6 +31,9 @@ var drops: int = 0
 ## The player raised the stakes before this climb (Stage 5): the target was
 ## STAKES_FACTOR higher, and meeting it earns a second reward pick.
 var stakes_raised: bool = false
+## The climb's points reached twice its target (Stage 6: SMASHED IT,
+## EncounterRunner.SMASHED_TARGET_RATIO). Records only: no extra reward.
+var smashed: bool = false
 ## True for an act's major challenge (its route has crux rules): its reward
 ## is one tier better (see "Major challenges" in DESIGN_DECISIONS.md).
 var major_challenge: bool = false

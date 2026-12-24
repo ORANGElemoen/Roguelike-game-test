@@ -11,6 +11,9 @@ extends Control
 
 ## A count-up step: the score shown now.
 signal ticked(shown: int)
+## The multiplier rose (Stage 6): [param step] counts the rises this climb
+## (MultiplierSteps), so each plays a semitone higher.
+signal multiplier_stepped(step: int)
 
 ## Seconds a count-up takes at x1 (plus a little per step), divided by
 ## [member count_speed] (the climb's playback speed).
@@ -24,6 +27,9 @@ var _last_tick: int = -1
 
 var score: int = 0
 var multiplier: float = 1.0
+## The multiplier's rises this climb (reset by a value set without
+## animation, i.e. a new climb, and by a fall in the multiplier).
+var steps := MultiplierSteps.new()
 var chain: int = 0
 var preview_score: int = -1
 var preview_multiplier: float = -1.0
@@ -50,6 +56,12 @@ func _ready() -> void:
 func set_values(p_score: int, p_mult: float, p_chain: int, animate: bool = true) -> void:
 	if animate and p_mult > multiplier + 0.001:
 		_punch("_mult_pulse")
+	if animate:
+		var step := steps.observe(p_mult)
+		if step > 0:
+			multiplier_stepped.emit(step)
+	else:
+		steps.reset(p_mult)
 	if animate and p_score > score:
 		_punch("_score_pulse")
 	score = p_score
@@ -113,7 +125,8 @@ func _punch(prop: String) -> void:
 func _draw() -> void:
 	var right := size.x
 	var badge := Rect2(right - 98, 6, 98, 50)
-	var grow := _mult_pulse * 4.0
+	# Each rise this climb punches a little harder (Stage 6), like the note.
+	var grow := _mult_pulse * (4.0 + 0.6 * minf(steps.step, 8))
 	draw_style_box(UIStyle.box(UIStyle.BURNT_DEEP.darkened(0.3), 10, UIStyle.INK, 2, 6), badge.grow(grow))
 	UIStyle.draw_vgradient(self, badge.grow(grow - 4), UIStyle.BURNT.lightened(0.05 + 0.25 * _mult_pulse), UIStyle.BURNT_DEEP)
 	HudIcon.paint(self, HudIcon.Kind.MULTIPLIER, badge.position + Vector2(18, 25), 24 + 6 * _mult_pulse, Color("ffd27a"))
