@@ -15,7 +15,7 @@ The first time a profile meets each of these moments, Mags says one short line a
 
 How it behaves:
 
-- **Doesn't pause or take keys.** The note fades in, stays long enough to read (a little longer for longer lines) and fades out. A click on it closes it early. It also closes when its screen goes (the stall closes, the climb ends).
+- **Doesn't pause or take keys.** The note fades in, stays long enough to read (a little longer for longer lines, and always until Mags has finished speaking) and fades out. A click on it closes it early. It also closes when its screen goes (the stall closes, the climb ends).
 - **Where:** on a climb, low in the middle between the hazard panel and the outcome preview, just above the hand. At Prue's stall, bottom left under the cards.
 - **Settings:** the words grow with Text size. The voice follows the Voices setting; until Mags's tip lines are recorded they show as text only, with no computer stand-in voice (her other lines are recorded, so `VoiceDirector.speaker_recorded` keeps them silent). Jeff's voice and bubble switches don't touch it: these are Mags's lines.
 - **Not in the guided climb:** its coach teaches the same moments there.

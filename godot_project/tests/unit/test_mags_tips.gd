@@ -43,3 +43,14 @@ func test_seen_tips_are_saved_and_read_back() -> void:
 func test_mags_has_a_portrait() -> void:
 	assert_true(LoreText.CHARACTERS.has(&"mags"), "Mags has a portrait entry")
 	assert_true(ArtSlots.texture(LorePortrait.ART_FOLDER, [&"mags"]) != null, "her painted portrait is in assets/ui/portraits")
+
+
+func test_the_note_stays_up_while_mags_speaks() -> void:
+	var before := GameSettings.voices
+	GameSettings.voices = 1
+	for m in MagsTips.ORDER:
+		if VoiceDirector.has_recording(MagsTips.voice_id(m)):
+			assert_true(MagsTipToast.voice_seconds(m) > 1.0, "%s's recording has a length" % m)
+	GameSettings.voices = 0
+	assert_eq(MagsTipToast.voice_seconds(&"hazard"), 0.0, "with voices off, reading time only")
+	GameSettings.voices = before
