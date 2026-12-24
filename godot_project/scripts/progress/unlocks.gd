@@ -3,7 +3,8 @@ extends RefCounted
 ## What carries between runs: milestones you reach on the mountain, and what
 ## each one opens (a card that joins rewards and traders, or a starting
 ## kit to pick when a run starts). Grades open separately: reaching the
-## summit at grade N opens grade N + 1 (DifficultyGrades, PlayerProfile).
+## summit at grade N with a kit opens grade N + 1 for that kit (each kit
+## has its own ladder since Stage 8; DifficultyGrades, PlayerProfile).
 ##
 ## Locked cards are still in the game's card pool, so a saved run or a kit
 ## can hold them; they just aren't offered by rewards or traders until their
@@ -43,7 +44,7 @@ const MILESTONES := [
 	{"id": &"clear_act_2", "title": "Clear Act II", "done": "You cleared Act II", "goal": "Clear Act II: climb the Glacier's major challenge", "kind": Kind.CARD, "reward": &"precision_crampons", "also": [&"ice_in_the_veins"]},
 	{"id": &"climb_25_sections", "title": "Seasoned climber", "done": "You've climbed %d sections" % SECTIONS_GOAL, "goal": "Climb %d sections, over any number of runs" % SECTIONS_GOAL, "kind": Kind.KIT, "reward": &"big_wall"},
 	{"id": &"score_goal", "title": "High score", "done": "You scored 30,000 in one run", "goal": "Score %s points in one run" % "30,000", "kind": Kind.CARD, "reward": &"all_in", "also": [&"send_it"]},
-	{"id": &"summit", "title": "The summit", "done": "You reached the summit", "goal": "Reach the summit (this also opens Grade 1)", "kind": Kind.CARD, "reward": &"unstoppable_pace", "also": [&"mirror_move"]},
+	{"id": &"summit", "title": "The summit", "done": "You reached the summit", "goal": "Reach the summit (this also opens Grade 1 for that kit)", "kind": Kind.CARD, "reward": &"unstoppable_pace", "also": [&"mirror_move"]},
 	{"id": &"summit_grade_3", "title": "Grade III summit", "done": "You reached the summit at Grade %d" % GRADE_GOAL, "goal": "Reach the summit at Grade %d or higher" % GRADE_GOAL, "kind": Kind.CARD, "reward": &"crux_master"},
 ]
 

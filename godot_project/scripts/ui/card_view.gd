@@ -44,6 +44,18 @@ var selected: bool = false:
 		if not playable:
 			_apply_dim()
 		queue_redraw()
+## Kits and ladders (Stage 8): the highest grade a summit was reached at
+## with this card in the deck, shown as a small chalk mark on the art's
+## top-left corner (-1 = none, no mark). Set show_chalk before setup() to
+## have the card look it up in the profile (PlayerProfile.card_grade); the
+## deck editor, rewards and the trader do.
+var show_chalk: bool = false
+var chalk_grade: int = -1:
+	set(value):
+		chalk_grade = value
+		if _mark != null:
+			_mark.visible = chalk_grade >= 0
+			_mark.queue_redraw()
 ## Keyword tooltip on hover and focus (off for drag ghosts).
 var tips_enabled: bool = true
 var reorder_enabled: bool = false
@@ -68,6 +80,7 @@ var _title: String = ""
 var _title_size: int = 12
 var _title_rect: Rect2
 var _reason_bg: Control
+var _mark: Control
 var _desc: Label
 var _type: Label
 var _reason: Label
@@ -86,6 +99,17 @@ func setup(p_card: CardDefinition, p_layout: Layout, p_index: int, p_key: String
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_build()
+	if show_chalk:
+		chalk_grade = profile_grade(card)
+	else:
+		chalk_grade = chalk_grade
+
+
+## The chalk mark's grade for [param c] in the current profile (-1 = none).
+static func profile_grade(c: CardDefinition) -> int:
+	if c == null:
+		return -1
+	return PlayerProfile.current().card_grade(c.id)
 
 
 func set_state(p_playable: bool, p_reason: String, p_used: bool = false) -> void:
@@ -218,6 +242,16 @@ func _build() -> void:
 		_reason_bg.draw_rect(Rect2(rb.position, Vector2(rb.size.x, 1)), Color(1, 1, 1, 0.12))
 		_draw_padlock(_reason_bg, Vector2(10 if full else 8, rb.size.y * 0.5 + 1), 4.0 if full else 3.2, UIStyle.CREAM_DIM))
 
+	# The chalk grade mark, over the art's top-left corner (Stage 8).
+	_mark = Control.new()
+	_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mark.position = _art.position + Vector2(3, 3)
+	_mark.size = Vector2(32, 19) if full else Vector2(29, 17)
+	_mark.visible = false
+	_mark.draw.connect(func() -> void:
+		draw_chalk_mark(_mark, Rect2(Vector2.ZERO, _mark.size), chalk_grade))
+	add_child(_mark)
+
 	if not mouse_entered.is_connected(_on_hover):
 		mouse_entered.connect(_on_hover.bind(true))
 		mouse_exited.connect(_on_hover.bind(false))
@@ -227,6 +261,24 @@ static func _line_count(text: String, width: float, font_size: int) -> int:
 	var f := UIStyle.body_bold()
 	var one := f.get_height(font_size)
 	return maxi(1, roundi(f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size).y / maxf(one, 1.0)))
+
+
+## The chalk grade mark in [param r]: a slate tag with a chalk peak and the
+## grade's number, like a mark on the tally board.
+static func draw_chalk_mark(ci: CanvasItem, r: Rect2, grade: int) -> void:
+	if grade < 0:
+		return
+	var chalk := Color(0.96, 0.95, 0.9)
+	ci.draw_style_box(UIStyle.box(Color(0.11, 0.12, 0.12, 0.92), 4, Color(chalk, 0.6), 1), r)
+	# The peak: a solid chalk mountain, so it reads at the smallest size.
+	var h := r.size.y
+	var base_y := r.position.y + h * 0.78
+	var px := r.position.x + h * 0.2
+	var pw := h * 0.78
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(px, base_y), Vector2(px + pw * 0.5, r.position.y + h * 0.2), Vector2(px + pw, base_y)]), Color(chalk, 0.9))
+	var fs := int(round(h * 0.92))
+	var tx := px + pw + (r.end.x - (px + pw)) * 0.5
+	UIStyle.draw_text_centered(ci, UIStyle.display_font(900), Vector2(tx, r.get_center().y - 0.5), str(grade), fs, chalk)
 
 
 ## A small padlock: shackle arc over a body, centred at [param c].

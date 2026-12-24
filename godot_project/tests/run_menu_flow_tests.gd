@@ -54,6 +54,8 @@ func _run() -> void:
 		"mags_tips_show_once_per_profile",
 		"climb_again_goes_straight_to_the_next_run",
 		"the_guidebook_opens_from_progress_and_the_pause_menu",
+		"each_kit_picks_its_own_grade_in_run_setup",
+		"kit_ladders_open_from_progress",
 	]:
 		_total += 1
 		_scenario = name
@@ -779,6 +781,83 @@ func the_guidebook_opens_from_progress_and_the_pause_menu() -> void:
 	shell.pause_menu.handle_key(KEY_ESCAPE)
 	await _frames(1)
 	_check(not get_root().get_tree().paused, "and on to the run")
+
+
+## Kits and ladders (Stage 8): each kit has its own grades in the run
+## setup. Switching to a kit with fewer grades open brings the grade down,
+## the grade row stops at that kit's top, and the run starts with the pick.
+func each_kit_picks_its_own_grade_in_run_setup() -> void:
+	var p := shell.profile
+	p.unlocked.append("clear_act_1")
+	p.unlocked.append("climb_25_sections")
+	p.kit_grades = {"starter": 3, "alpinist": 1, "big_wall": 0}
+	p.kit_summits = {"starter": [0, 1, 2], "alpinist": [0]}
+	p.last_kit = "starter"
+	p.last_grade = 3
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(2)
+	var rs := shell.run_setup
+	_check(rs.is_open(), "Start run opens the run setup")
+	_check(rs.chosen_kit() == &"starter" and rs.chosen_grade() == 3, "it opens on the last picks: the starter at Grade 3")
+	_check(rs.ladder_text().contains("Grade II") and rs.ladder_text().contains("Grade III open"), "the starter's ladder is shown: %s" % rs.ladder_text())
+	rs.handle_key(KEY_UP)  # the kit row
+	rs.handle_key(KEY_RIGHT)
+	_check(rs.chosen_kit() == &"alpinist", "→ picks the Alpinist")
+	_check(rs.chosen_grade() == 1, "the grade comes down to the Alpinist's top, Grade 1")
+	_check(rs._grade_rules.text.contains("Alpinist ladder"), "the rules name the Alpinist's ladder: %s" % rs._grade_rules.text)
+	rs.handle_key(KEY_UP)  # the grade row
+	rs.handle_key(KEY_RIGHT)
+	_check(rs.chosen_grade() == 1, "no grade above the Alpinist's top")
+	rs.handle_key(KEY_LEFT)
+	_check(rs.chosen_grade() == 0, "← goes down to the standard grade")
+	rs.handle_key(KEY_RIGHT)
+	_check(rs.chosen_grade() == 1, "→ back up to Grade 1")
+	rs.handle_key(KEY_DOWN)  # the kit row
+	rs.handle_key(KEY_RIGHT)
+	_check(rs.chosen_kit() == &"big_wall" and rs.chosen_grade() == 0, "the Big Wall has only the standard grade")
+	rs.handle_key(KEY_UP)
+	rs.handle_key(KEY_RIGHT)
+	_check(rs.chosen_grade() == 0, "and its grade row stops there")
+	rs.handle_key(KEY_DOWN)
+	rs.handle_key(KEY_LEFT)
+	_check(rs.chosen_kit() == &"alpinist" and rs.chosen_grade() == 0, "back to the Alpinist, still on the standard grade")
+	rs.handle_key(KEY_UP)
+	rs.handle_key(KEY_RIGHT)
+	_check(rs.chosen_grade() == 1, "the Alpinist's Grade 1 again")
+	rs.handle_key(KEY_ENTER)
+	await _frames(3)
+	_check(shell.game != null, "Enter starts the run")
+	if shell.game == null:
+		return
+	var e := shell.game.expedition
+	_check(e.grade == 1 and e.kit == &"alpinist", "the run is the Alpinist at Grade 1")
+	_check(p.last_grade == 1 and p.last_kit == "alpinist", "the picks are remembered")
+
+
+## Progress shows the kit ladders as a small grid; L opens the full one,
+## with the card marks counted, and Esc closes it back to Progress.
+func kit_ladders_open_from_progress() -> void:
+	var p := shell.profile
+	p.unlocked.append("clear_act_1")
+	p.kit_grades = {"starter": 2, "alpinist": 1}
+	p.kit_summits = {"starter": [0, 1], "alpinist": [0]}
+	p.card_grades = {"brace": 1, "dyno": 0}
+	shell.open_progress()
+	await _frames(2)
+	_check(shell.progress.chips[3][1] == "3 of %d" % LadderPanel.cell_count(), "the fourth total counts the ladder ticks: %s" % str(shell.progress.chips[3]))
+	shell.progress.handle_key(KEY_L)
+	await _frames(1)
+	var lp := shell.progress.ladder_panel
+	_check(lp.is_open(), "L opens the kit ladders")
+	_check(LadderPanel.cell_state(p, &"starter", 1) == "tick" and LadderPanel.cell_state(p, &"starter", 2) == "next", "the starter has Grade 1 ticked and Grade 2 next")
+	_check(LadderPanel.cell_state(p, &"big_wall", 0) == "kit_locked", "the Big Wall's row is locked")
+	_check(LadderPanel.cards_text(p).begins_with("Cards summited with: 2 of "), LadderPanel.cards_text(p))
+	shell.progress.handle_key(KEY_ESCAPE)
+	await _frames(1)
+	_check(not lp.is_open() and shell.progress.is_open(), "Esc closes it back to Progress")
+	shell.progress.handle_key(KEY_ESCAPE)
+	await _frames(2)
+	_check(not shell.progress.is_open() and shell.menu.accepting_input, "and Esc again to the menu")
 
 
 # ---- Helpers ---------------------------------------------------------------------------

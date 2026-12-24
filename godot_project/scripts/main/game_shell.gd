@@ -229,6 +229,13 @@ func _ready() -> void:
 			var s7cap: Node = load("res://scripts/debug/stage7_capture.gd").new()
 			s7cap.set("out_dir", a.trim_prefix("--capture-stage7="))
 			add_child(s7cap)
+		elif a.begins_with("--capture-stage8="):
+			var s8cap: Node = load("res://scripts/debug/stage8_capture.gd").new()
+			s8cap.set("out_dir", a.trim_prefix("--capture-stage8="))
+			for b in OS.get_cmdline_user_args():
+				if b.begins_with("--stage8-prefix="):
+					s8cap.set("prefix", b.trim_prefix("--stage8-prefix="))
+			add_child(s8cap)
 		elif a.begins_with("--capture-stakes="):
 			var scap: Node = load("res://scripts/debug/stakes_capture.gd").new()
 			scap.set("out_dir", a.trim_prefix("--capture-stakes="))

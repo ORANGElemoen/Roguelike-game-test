@@ -121,6 +121,7 @@ func _build() -> void:
 	_sub.text = subheading if subheading != "" else "Choose one card for your deck, or take Supplies to spend at a trader."
 	for i in offer.cards.size():
 		var v := CardView.new()
+		v.show_chalk = true
 		v.setup(offer.cards[i], CardView.Layout.FULL, i, str(i + 1))
 		v.lift_height = 18.0
 		v.hover_changed.connect(func(_view: CardView, _on: bool) -> void: queue_redraw())
