@@ -14,7 +14,9 @@ extends Control
 ## fills). [method play] returns when it's over.
 ##
 ## Captions write themselves in and the painting slowly pushes in (the
-## prologue polish, 24 Dec 2026). The morning at the inn
+## prologue polish, 24 Dec 2026). June's pages are in her handwriting
+## (UIStyle.hand_font) on the page's ruled lines, and the ink goes down
+## line by line, wet and then drying (InkWriter, v0.2). The morning at the inn
 ## (RunOpening) ends on a "tally" panel: a black screen with the run's tally
 ## marks, the newest chalking itself on. A panel with "auto" turns by itself
 ## once its line has been read ("auto_after": seconds to wait).
@@ -28,9 +30,16 @@ static var auto_skip: bool = false
 
 const ART_FOLDER := "story"
 const FADE := 0.22
-## Captions write in at this many characters a second; June's ink a little slower.
+## Captions write in at this many characters a second (June's ink: InkWriter.CPS).
 const REVEAL_CPS := 60.0
-const INK_CPS := 45.0
+## June's handwriting: size at Normal text size, the smallest a long page
+## may shrink to, and the ruled line's height for each pixel of font.
+const HAND_SIZE := 25
+const HAND_MIN_SIZE := 16
+const HAND_LINE := 1.2
+## Her ink: brown once dry, near black while wet.
+const INK_DRY := Color("3b2a1e")
+const INK_WET := Color("120a12")
 ## How far a painting pushes in over PUSH_TIME seconds.
 const PUSH_IN := 0.06
 const PUSH_TIME := 12.0
@@ -60,6 +69,13 @@ var _reveal: float = 1.0
 ## Held to skip: the key (or -1 for the mouse) and for how long.
 var _hold_key: int = 0
 var _hold_time: float = 0.0
+## June's handwriting on a page: the writer, where its first line sits on
+## the paper (inside _picture), the ruled line height, and how many seconds
+## of writing have gone by.
+var _ink: InkWriter
+var _ink_origin: Vector2 = Vector2.ZERO
+var _ink_line_h: float = 26.0
+var _ink_time: float = 0.0
 
 
 func _ready() -> void:
@@ -167,7 +183,9 @@ func _show_panel() -> void:
 	var page := _is_page()
 	_caption.visible = not page
 	_page_heading.visible = page
-	_page_text.visible = page
+	# The page's words are drawn as ink on the paper (_draw_paper); the
+	# label only keeps the text.
+	_page_text.visible = false
 	if page:
 		_page_heading.text = String(p.get("heading", "")).to_upper()
 		_page_text.text = String(p.get("text", ""))
@@ -179,7 +197,7 @@ func _show_panel() -> void:
 	_hint.visible = not _is_tally()
 	_panel_time = 0.0
 	_set_reveal(0.0)
-	for c in [_picture, _caption, _page_heading, _page_text]:
+	for c in [_picture, _caption, _page_heading]:
 		c.modulate.a = 0.0
 		create_tween().tween_property(c, "modulate:a", 1.0, FADE)
 	_layout()
@@ -210,14 +228,18 @@ func _layout() -> void:
 		_page_heading.size = Vector2(heading_w, 20 * k)
 		var ts := UIStyle.text_scale()
 		_page_heading.add_theme_font_size_override("font_size", int(15 * k * ts))
-		_page_text.position = _picture.position + Vector2(48 * k, top)
-		_page_text.size = Vector2(pw - 96 * k, ph - top - 36 * k)
-		_page_text.custom_minimum_size.x = pw - 96 * k
-		var fs := roundi(16 * ts)
+		# June's hand on the ruled lines, as big as the page allows.
 		var w := pw - 96 * k
-		while fs > 11 and UIStyle.text_height(_page_text.text, UIStyle.body_bold(), int(fs * k), w) > ph - top - 46 * k:
+		var room := ph - top - 30 * k
+		var fs := roundi(HAND_SIZE * ts)
+		while true:
+			_ink = InkWriter.new(UIStyle.hand_font(), int(fs * k))
+			_ink.set_text(_page_text.text, w)
+			_ink_line_h = roundf(fs * k * HAND_LINE)
+			if fs <= HAND_MIN_SIZE or _ink.lines.size() * _ink_line_h <= room:
+				break
 			fs -= 1
-		_page_text.add_theme_font_size_override("font_size", int(fs * k))
+		_ink_origin = Vector2(48 * k, top + _ink_line_h * 0.82)
 	else:
 		var pw := minf(820.0 * k, size.x - 80.0)
 		var ph := pw * 9.0 / 16.0
@@ -239,11 +261,15 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	_panel_time += delta
+	# June's ink goes down line by line.
+	if _is_page():
+		_ink_time += delta
+		if _reveal < 1.0:
+			_reveal = clampf(_ink_time / maxf(_ink_total(), 0.01), 0.0, 1.0)
 	# The words write themselves in, after the fade.
-	if _reveal < 1.0:
+	elif _reveal < 1.0:
 		var n := maxf(1.0, _words().length())
-		var cps := INK_CPS if _is_page() else REVEAL_CPS
-		_set_reveal(clampf((_panel_time - FADE) * cps / n, 0.0, 1.0))
+		_set_reveal(clampf((_panel_time - FADE) * REVEAL_CPS / n, 0.0, 1.0))
 	if _hold_key != 0:
 		_hold_time += delta
 		if _hold_time >= HOLD_TO_SKIP:
@@ -266,14 +292,26 @@ func _words() -> String:
 
 ## When the words finish writing, in seconds after the panel came up.
 func _written_time() -> float:
-	return FADE + _words().length() / (INK_CPS if _is_page() else REVEAL_CPS)
+	if _is_page():
+		return FADE + _ink_total()
+	return FADE + _words().length() / REVEAL_CPS
 
 
+## Seconds June's pen takes over this page.
+func _ink_total() -> float:
+	return _ink.total_time() if _ink != null else 0.0
+
+
+## How much of the words are written (0 to 1). On a page, 0 starts the pen
+## after the fade, and 1 puts all the ink down, already dry.
 func _set_reveal(v: float) -> void:
 	_reveal = v
 	if _caption != null:
 		_caption.visible_ratio = v
-		_page_text.visible_ratio = v
+	if v <= 0.0:
+		_ink_time = -FADE
+	elif v >= 1.0:
+		_ink_time = maxf(_ink_time, _ink_total() + InkWriter.DRY_TIME)
 
 
 ## Seconds the current hold has lasted (0 when nothing is held).
@@ -330,12 +368,15 @@ func _draw_paper(r: Rect2, art: StringName) -> void:
 	var paper := Color("efe2c4")
 	_picture.draw_rect(r.grow(4), Color(0, 0, 0, 0.35))
 	_picture.draw_rect(r, paper)
-	# Ruled lines and a soft age stain.
+	# Ruled lines (her writing sits on them) and a soft age stain.
 	var k := _k()
-	var y := r.position.y + 70.0 * k
+	var lh := maxf(_ink_line_h, 12.0)
+	var y := _ink_origin.y + 3.0 * k
+	while y - lh > r.position.y + 64.0 * k:
+		y -= lh
 	while y < r.end.y - 24.0:
 		_picture.draw_line(Vector2(r.position.x + 30, y), Vector2(r.end.x - 30, y), Color("cdbb96", 0.55), 1.0)
-		y += 26.0 * k
+		y += lh
 	_picture.draw_circle(r.position + r.size * Vector2(0.82, 0.78), 90.0 * k, Color("d9c49b", 0.35))
 	# June's painted vignette, or her juniper sprig.
 	var tex := ArtSlots.texture(ART_FOLDER, [art])
@@ -344,6 +385,8 @@ func _draw_paper(r: Rect2, art: StringName) -> void:
 		ArtSlots.draw_cover(_picture, tex, Rect2(corner + Vector2(-60 * k, 0), PAGE_VIGNETTE_SIZE * k), Color(1, 1, 1, 0.85))
 	else:
 		StoryArt.draw_juniper(_picture, corner + Vector2(90, 30) * k, 22.0 * k, Color(UIStyle.INK_SOFT, 0.75))
+	if _ink != null:
+		_ink.draw(_picture, r.position + _ink_origin, _ink_line_h, _ink_time, INK_DRY, INK_WET)
 
 
 func _gui_input(event: InputEvent) -> void:
