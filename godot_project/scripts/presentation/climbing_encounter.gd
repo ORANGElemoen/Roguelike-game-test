@@ -131,6 +131,12 @@ signal beat_presented(resolution: BeatResolution)
 signal finished(result: EncounterResult, state: RunState)
 
 
+## Leaving the climb (a fall's end screen, the map, the menu) never keeps a
+## hit freeze running on the next screen.
+func _exit_tree() -> void:
+	HitStop.reset()
+
+
 func _ready() -> void:
 	add_to_group(&"input_device_listeners")
 	var args := OS.get_cmdline_user_args()
