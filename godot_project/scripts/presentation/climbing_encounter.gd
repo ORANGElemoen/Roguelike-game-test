@@ -81,6 +81,9 @@ var summit_climb: bool = false
 ## (0 = no target, as for The Broken Ridge on its own).
 var target_points: int = 0
 var target_slip_grip: int = 0
+## Clean climbs in a row before this one (the expedition's streak): it sets
+## the starting multiplier, shown beside the tally bar.
+var streak: int = 0
 ## Play through without input (expedition smoke run): windows use the
 ## smoke choices and the result is reported at once.
 var auto_play: bool = false
@@ -229,6 +232,9 @@ func play() -> void:
 	hud.setup(route, cards, state.snapshot(), state.max_grip, state.max_stamina, act_text, section_text)
 	hud.decision.act_index = _act_index()
 	hud.set_target(target_points, state.score, target_slip_grip)
+	hud.set_streak(streak)
+	if not _smoke and not auto_play:
+		hud.show_goal()
 	hud.set_supplies(deck.supplies if deck != null and expedition_mode else -1)
 	hud.set_selected_card(_selected_card)
 	_update_lock()
@@ -247,9 +253,11 @@ func play() -> void:
 		hud.show_upcoming(beat, runner.state.hazard_bonus)
 		var r := runner.step()  # the simulation decides here
 		_update_lock()
+		hud.hide_goal()  # the goal panel fades as the climbing starts
 		await presenter.play_beat(r)
 		if run_id != _run_id:
 			return  # restarted mid-climb
+		hud.top.combo.count_speed = presenter.playback_speed
 		hud.show_beat(r)
 		beat_presented.emit(r)
 		_bark_for(r)
@@ -638,6 +646,8 @@ func handle_key(keycode: Key) -> void:
 			if not window and runner != null and not runner.is_finished():
 				_skipping = not _skipping
 				presenter.playback_speed = SKIP_SPEED if _skipping else SPEEDS[_speed_index]
+				if _skipping:
+					hud.top.combo.finish_count()
 				_update_hint()
 		KEY_LEFT, KEY_RIGHT:
 			# A picked passive card moves; otherwise, in a pause, ← → walk

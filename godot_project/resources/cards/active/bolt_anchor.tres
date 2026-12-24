@@ -17,5 +17,5 @@ description = "+30 Grip now."
 category = 1
 rarity = 1
 play_windows = 7
-cost_momentum = 20
+cost_momentum = 25
 play_effects = Array[ExtResource("1_cngso")]([SubResource("Resource_s7gyv")])

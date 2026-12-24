@@ -45,6 +45,19 @@ var end_reason: String = ""
 ## Sections climbed with a points target, and how many missed it (stats).
 var targets_tried: int = 0
 var targets_missed: int = 0
+## The streak (Stage 2 of the builds plan, Orange's pick, 24 Dec 2026):
+## clean sections in a row (topped out, target met, no slip). The next
+## section's multiplier starts at STREAK_FACTOR to the power of the streak,
+## so a good run's numbers keep climbing. A slip or a missed target ends it.
+var streak: int = 0
+## Longest streak this expedition (stats).
+var best_streak: int = 0
+## The streak before the last section ended it (0 if the last section kept
+## it going), for the result and the map's toast.
+var streak_lost: int = 0
+## PROPOSAL: each clean section multiplies the next one's starting
+## multiplier by this.
+const STREAK_FACTOR := 1.2
 ## Map events met on this expedition (stats).
 var events_seen: int = 0
 ## Each trader's stock by route point id, made on the first visit.
@@ -146,7 +159,30 @@ func make_run_state() -> RunState:
 	s.grip = grip
 	s.stamina = stamina
 	s.score = score
+	s.score_multiplier = streak_multiplier()
+	s.peak_multiplier = s.score_multiplier
 	return s
+
+
+## The multiplier the next section starts at (x1 with no streak).
+func streak_multiplier() -> float:
+	return streak_multiplier_for(streak)
+
+
+## The starting multiplier a streak of [param p_streak] clean climbs gives.
+static func streak_multiplier_for(p_streak: int) -> float:
+	return snappedf(pow(STREAK_FACTOR, maxi(p_streak, 0)), 0.01)
+
+
+## The streak after a section: one more for a clean climb, else back to 0.
+func _update_streak(result: EncounterResult) -> void:
+	streak_lost = 0
+	if result.is_clean():
+		streak += 1
+		best_streak = maxi(best_streak, streak)
+	else:
+		streak_lost = streak
+		streak = 0
 
 
 ## Takes the section's result back into the expedition.
@@ -157,6 +193,7 @@ func finish_section(node: MapNode, result: EncounterResult, run_state: RunState)
 	grip = run_state.grip
 	stamina = run_state.stamina
 	score = run_state.score
+	_update_streak(result)
 	if result.completed:
 		sections_climbed += 1
 		if node.kind == MapNode.Kind.CRUX and node.act == map.act_count() - 1:

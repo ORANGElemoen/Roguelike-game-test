@@ -332,6 +332,15 @@ static func draw_text_centered(ci: CanvasItem, font: Font, center: Vector2, text
 
 
 ## "1,234"
+## A multiplier as players read it: 1.2, 1.44, 2 (no trailing zeros).
+static func mult_text(value: float) -> String:
+	var v := snappedf(value, 0.01)
+	if is_equal_approx(v, roundf(v)):
+		return str(int(roundf(v)))
+	var t := "%.2f" % v
+	return t.trim_suffix("0") if t.ends_with("0") else t
+
+
 static func thousands(value: int) -> String:
 	var s := str(absi(value))
 	var out := ""

@@ -20,6 +20,12 @@ var target_score: int = 0
 var target_met: bool = true
 ## Grip lost to the slip for a missed target (0 when met).
 var slip_grip_lost: int = 0
+## Grip the mountain gave back for meeting (or beating) the target ("the
+## mountain leans in", Stage 1 of the builds plan, 24 Dec 2026).
+var target_grip_back: int = 0
+## True when any move of the section was a slip (a hazard hit). A section
+## with no slip that meets its target keeps the streak going.
+var slipped: bool = false
 ## True for an act's major challenge (its route has crux rules): its reward
 ## is one tier better (see "Major challenges" in DESIGN_DECISIONS.md).
 var major_challenge: bool = false
@@ -30,6 +36,12 @@ func target_ratio() -> float:
 	if target_points <= 0:
 		return 0.0
 	return float(target_score) / float(target_points)
+
+
+## True when the section keeps the streak going: topped out, met the
+## target and never slipped.
+func is_clean() -> bool:
+	return completed and target_met and not slipped
 
 
 func describe() -> String:

@@ -156,7 +156,8 @@ func test_carry_over_rules() -> void:
 	var s2 := e.make_run_state()
 	assert_eq(s2.grip, 70, "Grip carries over")
 	assert_eq(s2.momentum, 0, "Momentum resets between sections")
-	assert_eq(s2.score_multiplier, 1.0, "the multiplier resets between sections")
+	assert_eq(s2.score_multiplier, ExpeditionState.STREAK_FACTOR, "a clean section starts the next at the streak's multiplier")
+	assert_eq(e.streak, 1)
 	assert_eq(s2.score, 500, "the score is the expedition's total")
 	var next := e.reachable()[0]
 	e.enter(next.id)
@@ -290,8 +291,10 @@ func test_missing_the_target_slips_and_costs_grip() -> void:
 	var result := runner.run_to_end()
 	assert_true(result.completed, "missing the target still tops out")
 	assert_false(result.target_met)
-	assert_eq(result.slip_grip_lost, 15)
-	assert_eq(s.grip, grip_before_finish - 15)
+	var slip := EncounterRunner.slip_for(500, result.target_score, 15)
+	assert_true(slip > 15, "a big miss costs more than the act's slip")
+	assert_eq(result.slip_grip_lost, slip)
+	assert_eq(s.grip, grip_before_finish - slip)
 	assert_eq(int(result.final_state.grip), s.grip, "the result shows Grip after the slip")
 
 
@@ -322,7 +325,8 @@ func test_a_fork_keeps_the_target() -> void:
 	runner.start()
 	var f := runner.fork()
 	assert_eq(f.target_points, 500)
-	assert_eq(f.run_to_end().slip_grip_lost, 15, "previews include the slip")
+	var r := f.run_to_end()
+	assert_eq(r.slip_grip_lost, EncounterRunner.slip_for(500, r.target_score, 15), "previews include the slip")
 
 
 func test_every_climb_on_the_map_has_a_target_above_a_clean_no_card_climb() -> void:
@@ -430,3 +434,69 @@ func test_the_act_changes_only_once_its_major_challenge_is_climbed() -> void:
 	done.completed = true
 	e.finish_section(e.current(), done, e.make_run_state())
 	assert_eq(e.current_act(), 1, "Act II once the Buttress is climbed")
+
+
+# ---- Stages 1 and 2 of the builds plan (24 Dec 2026) -------------------------------------
+
+func test_the_slip_grows_with_the_miss() -> void:
+	assert_eq(EncounterRunner.slip_for(1000, 1000, 10), 0, "met: no slip")
+	assert_eq(EncounterRunner.slip_for(1000, 990, 10), 10, "a near miss costs the act's slip")
+	assert_eq(EncounterRunner.slip_for(1000, 500, 10), 20, "missing by half costs double")
+	assert_eq(EncounterRunner.slip_for(1000, 0, 10), 30, "a total miss costs three times")
+	assert_eq(EncounterRunner.slip_for(0, 0, 10), 0, "no target, no slip")
+
+
+func test_meeting_the_target_gives_grip_back() -> void:
+	assert_eq(EncounterRunner.grip_back_for(1000, 999), 0)
+	assert_eq(EncounterRunner.grip_back_for(1000, 1000), EncounterRunner.TARGET_MET_GRIP)
+	assert_eq(EncounterRunner.grip_back_for(1000, 1250), EncounterRunner.TARGET_BEATEN_GRIP, "beaten by a quarter")
+	var s := RunState.new()
+	s.grip = 50
+	var runner := EncounterRunner.new(s, _target_route())
+	runner.target_points = 10
+	runner.target_slip_grip = 15
+	var result := runner.run_to_end()
+	assert_true(result.target_met)
+	assert_eq(result.target_grip_back, EncounterRunner.TARGET_BEATEN_GRIP)
+	assert_eq(s.grip, 50 - 10 + EncounterRunner.TARGET_BEATEN_GRIP, "the Grip back lands at the top")
+
+
+func test_the_streak_grows_on_clean_climbs_and_breaks_on_a_miss_or_slip() -> void:
+	var e := ExpeditionState.create(_config(), 3)
+	var n := e.reachable()[0]
+	e.enter(n.id)
+	var clean := EncounterResult.new()
+	clean.completed = true
+	clean.target_points = 100
+	clean.target_score = 120
+	clean.target_met = true
+	e.finish_section(n, clean, e.make_run_state())
+	e.finish_section(n, clean, e.make_run_state())
+	assert_eq(e.streak, 2)
+	assert_true(absf(e.make_run_state().score_multiplier - 1.44) < 0.001, "1.2 x 1.2")
+	var slipped := EncounterResult.new()
+	slipped.completed = true
+	slipped.slipped = true
+	e.finish_section(n, slipped, e.make_run_state())
+	assert_eq(e.streak, 0, "a slip ends the streak")
+	assert_eq(e.streak_lost, 2)
+	assert_eq(e.make_run_state().score_multiplier, 1.0)
+	e.finish_section(n, clean, e.make_run_state())
+	var missed := EncounterResult.new()
+	missed.completed = true
+	missed.target_points = 100
+	missed.target_score = 50
+	missed.target_met = false
+	e.finish_section(n, missed, e.make_run_state())
+	assert_eq(e.streak, 0, "a missed target ends the streak")
+	assert_eq(e.best_streak, 2)
+
+
+func test_the_streak_is_saved() -> void:
+	var e := ExpeditionState.create(_config(), 5)
+	e.streak = 3
+	e.best_streak = 4
+	var back: Dictionary = RunSave.from_dict(JSON.parse_string(JSON.stringify(RunSave.to_dict(e, null))), _config())
+	var e2: ExpeditionState = back.expedition
+	assert_eq(e2.streak, 3)
+	assert_eq(e2.best_streak, 4)

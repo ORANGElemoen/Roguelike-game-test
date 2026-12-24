@@ -127,9 +127,10 @@ static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 	pages.append(_page(&"targets", "Points targets",
 		"Reaching the top passes a climb. Each climb also has a points target: the TARGET chip under your score.",
 		[
-			"[b]Miss the target[/b] and you still top out, but slip near the top and lose Grip: %s. A major challenge costs half as much again." % n.slips,
+			"[b]Miss the target[/b] and you still top out, but slip near the top and lose Grip: %s for a near miss, up to three times that for a big one. A major challenge costs half as much again." % n.slips,
 			"[b]A slip that takes your last Grip[/b] is a fall and ends the run.",
-			"[b]Meet the target[/b] for better rewards, and beat it by a quarter for the best.",
+			"[b]Meet the target[/b] and the mountain gives %d Grip back and better rewards; beat it by a quarter for %d Grip and the best rewards." % [EncounterRunner.TARGET_MET_GRIP, EncounterRunner.TARGET_BEATEN_GRIP],
+			"[b]The streak:[/b] each climb on target with no slip multiplies the next climb's starting multiplier by %s. A slip or a miss ends it." % UIStyle.mult_text(ExpeditionState.STREAK_FACTOR),
 			"[b]Targets grow[/b] act by act, so a build that doesn't grow will start to miss them.",
 		]))
 	pages.append(_page(&"rewards", "Rewards and Supplies",
@@ -228,7 +229,8 @@ static func lessons(config: ExpeditionConfig = null) -> Dictionary:
 			_tip("GRIP IS YOUR LIFE", "Moves and hazards take Grip. At 0 you fall and the run is over. It carries into the next climb, so spend it carefully.", &"hud_grip", &"grip"),
 			_tip("STAMINA PAYS FOR MOVES", "Every move costs Stamina. When you run short, the rest is paid in Grip, point for point.", &"hud_stamina"),
 			_tip("MOMENTUM", "Clean moves build Momentum, and some active cards spend it. It starts at 0 every climb.", &"hud_momentum"),
-			_tip("SCORE AND TARGET", "Clean moves score points times your multiplier. Under the score is this climb's points target: reach the top to pass, but miss the target and you slip near the top and lose Grip.", &"hud_score"),
+			_tip("YOUR GOAL", "Reach the top AND fill the tally bar under your score to the target. Meet it and the mountain gives you %d Grip back; beat it by a quarter for %d. Miss it and you slip at the top: the bigger the miss, the more Grip it costs." % [EncounterRunner.TARGET_MET_GRIP, EncounterRunner.TARGET_BEATEN_GRIP], &"hud_score"),
+			_tip("THE STREAK", "Every climb you finish on target without a slip adds to your streak, and the next climb starts at a higher multiplier (x%s, then x%s...). One slip or one miss and the streak is gone." % [UIStyle.mult_text(ExpeditionState.STREAK_FACTOR), UIStyle.mult_text(ExpeditionState.STREAK_FACTOR * ExpeditionState.STREAK_FACTOR)], &"hud_score"),
 			_tip("WHAT'S AHEAD", "The climb has paused for a decision. This panel shows the next move, and exactly what happens if you play nothing.", &"window_ahead"),
 			_tip("YOUR HAND", "Each climb deals %d cards from your climbing deck. Drag one onto the climb to play it, or press its key (Q to Y) twice. Up to %d cards per pause. The cost is top left on each card." % [n.hand, n.plays], &"window_hand"),
 			_tip("EXACT PREVIEWS", "Hover a card and this panel shows exactly what it changes. There are no dice, so what the preview shows is what happens. Press Enter or Continue to climb on.", &"window_preview"),
@@ -244,7 +246,7 @@ static func lessons(config: ExpeditionConfig = null) -> Dictionary:
 			_tip("A RESTING LEDGE", "The climber gets Grip and Stamina back here. It's also the moment for cards like Rest Step that only work on a ledge.", &"window_hand"),
 		],
 		&"top_out": [
-			_tip("YOU TOPPED OUT", "Your points were checked against the target. Beat it and the rewards get better; miss it and you slipped near the top and lost Grip. Your reward comes next.", &"hud_result"),
+			_tip("YOU TOPPED OUT", "Your points were checked against the target. Meet it for Grip back, a longer streak and better rewards; miss it and you slipped near the top, lost Grip and your streak. Your reward comes next.", &"hud_result"),
 		],
 		&"reward_first": [
 			_tip("PICK A REWARD", "Take 1 of %d cards, or Supplies to spend at a trader. A new card goes straight into your row or climbing deck when there's room. A card you already own can be merged into a stronger + version. Press D to look at your deck first." % n.offered, &""),

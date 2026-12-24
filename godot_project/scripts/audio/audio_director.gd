@@ -325,6 +325,12 @@ func _hook_encounter(n: Node) -> void:
 	if presenter != null and presenter.has_signal("beat_started"):
 		presenter.connect("beat_started", _on_beat_started)
 	var hud: Node = n.get("hud")
+	var top: Object = hud.get("top") if hud != null else null
+	if top != null and top.has_signal("target_crossed"):
+		var combo: Object = top.get("combo")
+		var last := [-1]
+		combo.connect("ticked", func(shown: int) -> void: _on_score_ticked(top, shown, last))
+		top.connect("target_crossed", _on_target_crossed)
 	if hud != null and hud.has_signal("option_confirmed"):
 		hud.connect("option_confirmed", func(opt: Dictionary) -> void:
 			if opt.get("card") != null:
@@ -445,9 +451,7 @@ func _on_beat_presented(r: Object) -> void:
 		audio.sfx_later(i * step, "sfx/trigger_tick", pow(2.0, minf(i, 12) * 2.0 / 12.0), -3.0)
 	var after := triggers.size() * step + 0.05
 	var points := int(r.get("points_awarded"))
-	if points > 0 and speed < 8.0:
-		for i in mini(1 + points / 25, 5):
-			audio.sfx_later(after + i * 0.05, "sfx/score_tick", 1.0 + i * 0.05, -6.0)
+	# The score's own ticks come from the count-up (_on_score_ticked).
 	if triggers.size() >= 4:
 		audio.sfx_later(after + 0.1, "sfx/combo_big")
 	elif float(r.get("multiplier_used")) > 1.0 and points > 0:
@@ -456,6 +460,29 @@ func _on_beat_presented(r: Object) -> void:
 		audio.sfx_later(after, "sfx/momentum_gain", 1.0, -6.0)
 	if int(r.get("grip_delta")) > 0:
 		audio.sfx_later(after, "sfx/grip_restored", 1.0, -4.0)
+
+
+## Each step of the score counting up clicks, higher and louder as the climb's
+## points close on the target and past it (Orange, 24 Dec 2026: the number
+## going up should feel like Balatro's).
+func _on_score_ticked(top: Object, shown: int, last: Array) -> void:
+	var before: int = last[0]
+	last[0] = shown
+	if before < 0 or shown <= before or _speed() >= 8.0:
+		return
+	var ratio := clampf(float(top.call("tally_ratio")), 0.0, 1.6)
+	audio.sfx("sfx/score_tick", pow(2.0, ratio * 10.0 / 12.0), -9.0 + 4.0 * minf(ratio, 1.25), 0.025)
+
+
+## Met (1): the target chime now, not at the top. Beaten by a quarter (2):
+## the big combo hit and a shower of coins.
+func _on_target_crossed(level: int) -> void:
+	if level == 1:
+		audio.sfx("sfx/target_reached", 1.0, -2.0)
+	else:
+		audio.sfx("sfx/combo_big", 1.12)
+		audio.sfx_later(0.08, "sfx/coins_02", 1.0, -2.0)
+		audio.sfx_later(0.2, "sfx/coins_01", 1.15, -4.0)
 
 
 func _on_encounter_ended(result: Object) -> void:
@@ -474,7 +501,9 @@ func _on_encounter_ended(result: Object) -> void:
 			return
 	audio.sfx("sfx/top_out")
 	if int(result.get("target_points")) > 0:
-		audio.sfx_later(0.55, "sfx/target_reached" if bool(result.get("target_met")) else "sfx/target_missed")
+		# A met target already chimed as the count passed it.
+		if not bool(result.get("target_met")):
+			audio.sfx_later(0.55, "sfx/target_missed")
 
 
 # ---- Story, events, Jeff (polish item 5) ----------------------------------------------

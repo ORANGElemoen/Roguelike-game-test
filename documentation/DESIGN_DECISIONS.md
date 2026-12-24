@@ -168,6 +168,24 @@ Orange chose "the mix" (timeline, 21 December 2026): reaching the top is still t
 
 The numbers live in the act resources (`target_factor`, `slip_grip`) and are placeholders for playtesting.
 
+### Stakes and the big number (Stages 1 and 2 of the builds plan, 24 December 2026)
+
+Orange picked Stages 1 and 2 after their father's playtest (the goal wasn't clear, Act I was too easy, wrong cards had no cost) and a note on Balatro: the number should climb where you can see it. These change the table above:
+
+| Rule | Detail |
+| --- | --- |
+| Grip back | Meeting the target gives +4 Grip back; beating it by a quarter gives +12 (`EncounterRunner.TARGET_MET_GRIP`, `TARGET_BEATEN_GRIP`). Good scoring now keeps you on the wall. |
+| Bigger misses cost more | The slip is the act's slip times (1 + 2 × the share of the target missed): a near miss in Act I costs about 10 Grip, scoring nothing costs 30 (`EncounterRunner.slip_for`). The tally bar's warning and the goal panel use the same sum. |
+| Streak | A clean climb (target met, no slip) adds one to the streak; the next climb starts at x1.2 per streak step (x1.2, x1.44, x1.73...). A miss or a slip resets it. Saved with the run (`ExpeditionState.streak`). |
+| Steeper acts | Target factors Act I x1.8, Act II x2.6, Act III x3.6 (were 1.4, 2.0, 2.5). |
+| Top-ups cost more | Chalk Pause 12 Momentum (was 5), Deep Breath 10 (5), Emergency Supplies 15 (10), Rest Step 5 (free), Bolt Anchor 25 (20). Crux Master is x1.3 (was x1.5). Survival is still there, but it now costs the Momentum a score build wants. |
+| The goal, shown | Each climb opens with a YOUR GOAL panel (target, what meeting and beating it give, the slip range, the streak); it fades on the first move and P brings it back. Esc and the keys pass through it. |
+| Tally bar | Under the score: the climb's points fill a bar toward the target mark and a quarter-past mark, the streak sits on the right, and past the quarter mark it catches fire. |
+| Count-up | The score counts up in steps (`ComboDisplay.ticked`) instead of jumping; each step clicks higher as the points near the target. Crossing the target chimes and pops TARGET MET; beating it by a quarter shows ON FIRE!, a flash, sparks and a short freeze. It runs faster at x2 and x4 and F (skip) finishes it at once. |
+| First run | A new profile's first Start run is the guided climb, after the opening and the morning at the inn. |
+
+Study numbers (local bot, 200 seeds each; documentation/ROUTE_MAP.md has the details): a skilled player summits 64% (was 86%), someone picking at random 24% (was 63%), a novice clears Act I 64% and doesn't summit (was 3%).
+
 ## Traders (built 21 December 2026)
 
 From Orange's ask for money to spend "at a shop, a local vendor or a travelling merchant". The currency stays Supplies (rewards and caches already give it); it could be renamed later.

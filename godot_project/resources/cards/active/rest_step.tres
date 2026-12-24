@@ -18,6 +18,7 @@ amount = 12
 script = ExtResource("4_60n8e")
 id = &"rest_step"
 display_name = "Rest Step"
+cost_momentum = 5
 description = "+6 Grip and +12 Stamina now."
 category = 1
 play_windows = 4
