@@ -7,11 +7,11 @@ extends RefCounted
 ## versions in step with NUMBER.
 
 ## Semantic version of the build.
-const NUMBER := "0.1.0"
-## The update's name, chosen for each release.
-const NAME := "Base Camp"
+const NUMBER := "0.2.0"
+## The update's name, chosen by Orange before release ("" until then).
+const NAME := ""
 ## True on update branches while the work is unfinished.
-const DEV := false
+const DEV := true
 
 
 ## Short form for the screen: "v0.1 Base Camp", or "v0.2-dev" on a dev build.
