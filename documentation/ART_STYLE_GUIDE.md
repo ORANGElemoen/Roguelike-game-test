@@ -62,4 +62,5 @@ Text or letters in pictures, watermarks, borders, photo-realism, glossy 3D-rende
 - Redo: S1 Jeff (cap and standing pose; needs the teal helmet and a climbing pose), S3 Body Weight card (stray jars and chains), S4 Old Cams icon (copied the plastic-looking block-out), A2 storm layer (no pulse at 96 BPM, so it can't sit on the base loop).
 - Jobs: documentation/v03_asset_jobs/redo_after_review.json. No batch until the redos are approved.
 - Kept (Orange, 2026-12-25: "Sounds good, keep it"): A2 storm layer v2, final/a2_storm_layer_v2_loop.wav. A pulse-free Stable Audio texture with synthesized tom and taiko hits on the A1 beat grid, because none of the four redo takes measured 95-97 BPM. Checked in the cloud: 30.0 s, strongest pulse at about 96 BPM.
-- Still open: S1 Jeff and S4 Old Cams (Forge retrying), S3 Body Weight (the Forge session's pick is redo take 3; waits on Orange's look).
+- Kept (Orange left it to Claude, 2026-12-25): S3 Body Weight redo take 3, a climber hanging straight-armed from one hold under an overhang. Sets the look for card pictures.
+- Still open: S1 Jeff (every redo take stands still) and S4 Old Cams (the redo takes don't read as cams); Forge retrying.
