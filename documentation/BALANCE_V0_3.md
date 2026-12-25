@@ -107,6 +107,16 @@ The dashboard takes `--set=escalate=0.15 --set=height=1.25 --set=storm=1.2 --set
 - **Risk:** the gap between good and careless picks narrows (47% against 43%), so picks matter a little less. Watch in playtests.
 - **Test:** each card alone and all five together on 160 runs per player, then 15_cards_rework on 240.
 
+### 8. The Hum build gets some Brace
+
+- **Problem:** Hum decks summited 25% of the time against 53 to 68% for the other builds, and the Alpinist kit (which starts as Hum) only 32%.
+- **Why:** Hum decks were reaching Act III and falling there. They climb fast but had no Brace of their own, so every Act III hit landed in full.
+- **Tried first:** five single-card speed buffs, Hum-aware gear picks, a Brace-per-move power card, and making Flow State easier to find. None lifted Hum more than a few points, and some lowered the total.
+- **Solution:** Flash, the Hum card every Alpinist run starts with, now also gives Brace 3 (Brace 5 upgraded).
+- **Gain:** Hum decks 25% to 41%; Alpinist kit 32% to 52%, now level with the other kits; good picks 47% to 52%; first-pick runs 43% to 46%. Grade 4: 30% and 18%.
+- **Risk:** Grade 0 is a little easier. Grade 4 is still hard, so I left it.
+- **Test:** each variant on 160 runs per player, then 16_hum_flash_brace on 240.
+
 ## Not changed yet
 
 - The Hum build is the weakest for a skilled player (about 25% summit against 52% for Long Haul and 60% for Iron Grip). Hum has no Brace of its own and leans on Flow, so longer pitches hit it hardest. It's the next balance target.
