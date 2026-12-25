@@ -119,6 +119,5 @@ The dashboard takes `--set=escalate=0.15 --set=height=1.25 --set=storm=1.2 --set
 
 ## Not changed yet
 
-- The Hum build is the weakest for a skilled player (about 25% summit against 52% for Long Haul and 60% for Iron Grip). Hum has no Brace of its own and leans on Flow, so longer pitches hit it hardest. It's the next balance target.
-- The novice bot never summits; it barely Braces. The guided first pitch (making turns clearer) should teach Brace.
-- Fingertips is used in over 80% of runs; it's doing its job as a safety net, but it could feel routine.
+- New players. The dashboard now has a fourth player, **careful**: it takes the first card offered and plays its biggest moves first, but Braces first whenever the End turn button warns of a fall or a hit worth over a third of its Grip. It clears Act I every time, then falls in Act II (71% of runs), and never summits. Easing the whole mountain doesn't fix that: Escalation 0.10 or storm height 1.0 lift good picks from 52% to 61% but careful only to 2%. The gap is skill (planning a turn around the intent), so the answer is teaching and a beginner option, not lower numbers. Not built yet.
+- Fingertips catches 62 to 67% of skilled runs (it was over 80% before steps 6 to 8) and 100% of careful runs. It works as a safety net.
