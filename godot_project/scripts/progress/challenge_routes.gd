@@ -24,29 +24,40 @@ extends RefCounted
 ## summits with the route's rules, so every route is proven climbable.
 
 const ROUTES: Array[Dictionary] = [
-	{"id": &"prues_run", "name": "Prue's Run", "who": "Prue", "kit": &"traders_purse", "grade": 0, "seed": 18,
+	{"id": &"prues_run", "name": "Prue's Run", "who": "Prue", "kit": &"traders_purse", "grade": 0, "seed": 18, "pitch_seed": 19,
 		"rule": "Traders turn up four times as often, but supply caches hold no Supplies: you spend what you carry.",
 		"line": "Biscuit knows every stop on this mountain. Come and see them all, love."},
-	{"id": &"glass_grip", "name": "Glass Grip", "who": "Mags", "kit": &"starter", "grade": 0, "seed": 17,
+	{"id": &"glass_grip", "name": "Glass Grip", "who": "Mags", "kit": &"starter", "grade": 0, "seed": 17, "pitch_seed": 19,
 		"rule": "You start and top out at %d Grip.",
 		"line": "June climbed this one with cold hands and nothing to spare. Gently does it, love."},
-	{"id": &"long_haul", "name": "The Long Haul", "who": "Hennie", "kit": &"starter", "grade": 0, "seed": 6230,
+	{"id": &"long_haul", "name": "The Long Haul", "who": "Hennie", "kit": &"starter", "grade": 0, "seed": 6230, "pitch_seed": 6231,
 		"rule": "Walks between route points restore no Stamina, but rest camps restore twice as much.",
 		"line": "No breathers on the trail. Make every fire count."},
-	{"id": &"lean_season", "name": "Lean Season", "who": "Hennie", "kit": &"starter", "grade": 0, "seed": 29,
+	{"id": &"lean_season", "name": "Lean Season", "who": "Hennie", "kit": &"starter", "grade": 0, "seed": 29, "pitch_seed": 33,
 		"rule": "No supply caches anywhere on the mountain.",
 		"line": "Year June wrote about. Empty tins in the scree. Pack light, climb anyway."},
-	{"id": &"free_solo", "name": "Free Solo", "who": "Kasia", "kit": &"starter", "grade": 0, "seed": 33,
+	{"id": &"free_solo", "name": "Free Solo", "who": "Kasia", "kit": &"starter", "grade": 0, "seed": 33, "pitch_seed": 37,
 		"rule": "No equipment: you start without any, and no reward or trader offers it. You start with %d more Grip.",
 		"line": "No rack, no rope, no drone. Okay, the drone. For safety."},
-	{"id": &"big_wall_only", "name": "Big Wall Only", "who": "Kasia", "kit": &"big_wall", "grade": 3, "seed": 184,
+	{"id": &"big_wall_only", "name": "Big Wall Only", "who": "Kasia", "kit": &"big_wall", "grade": 3, "seed": 184, "pitch_seed": 192,
 		"rule": "The Big Wall kit at Grade 3 (Thin air, Cold hands, Short trails), whatever grades you have open.",
 		"line": "Heavy and safe, on short trails. Let's see the kit earn its keep."},
-	{"id": &"storm_front", "name": "Storm Front", "who": "Dez", "kit": &"alpinist", "grade": 0, "seed": 32,
+	{"id": &"storm_front", "name": "Storm Front", "who": "Dez", "kit": &"alpinist", "grade": 0, "seed": 32, "pitch_seed": 47,
 		"rule": "A storm all the way up: every hazard hits for %d more Grip.",
 		"line": "Got stranded in this one. Twice. Bring my old rack, it's light."},
 ]
 
+## v0.3 Glass Grip: the Grip you start and top out at (60 is v0.3's normal most).
+const PITCH_GLASS_GRIP := 50
+## v0.3 Free Solo: your most Grip is this much higher, and you start every
+## pitch with this much Pace (no gear is a big loss in v0.3).
+const PITCH_FREE_SOLO_GRIP := 10
+const PITCH_FREE_SOLO_PACE := 3
+## v0.3 Storm Front: every hit is this much bigger.
+const PITCH_STORM_ADD := 2
+## v0.3 runs climb "pitch_seed" instead of "seed": a mountain that a skilled
+## bot summits with the route's v0.3 rules, picking well or taking the first
+## card (balance step 11), so every route is still proven climbable.
 ## Free Solo: the Grip on top of the start.
 const FREE_SOLO_GRIP := 10
 ## Prue's Run: traders this many times as often.
@@ -64,6 +75,11 @@ static func route(id: StringName) -> Dictionary:
 	return {}
 
 
+## The mountain route [param r] climbs in the rules in play.
+static func seed_of(r: Dictionary) -> int:
+	return int(r.get("pitch_seed", r.seed)) if ExpeditionGame.use_pitch else int(r.seed)
+
+
 static func is_route(id: StringName) -> bool:
 	return not route(id).is_empty()
 
@@ -77,6 +93,18 @@ static func index_of(id: StringName) -> int:
 
 ## The route's odd rule in words, with its numbers.
 static func rule_text(r: Dictionary) -> String:
+	if ExpeditionGame.use_pitch:
+		match StringName(r.get("id", &"")):
+			&"glass_grip":
+				return "You start and top out at %d Grip." % PITCH_GLASS_GRIP
+			&"long_haul":
+				return "Rest camps give back twice as much, but the camp above each crux gives nothing back."
+			&"free_solo":
+				return "No gear: rewards and Prue offer none. Climbing light, you start every pitch with Pace +%d and %d more Grip at most." % [PITCH_FREE_SOLO_PACE, PITCH_FREE_SOLO_GRIP]
+			&"storm_front":
+				return "A storm all the way up: every hit is %d Grip bigger." % PITCH_STORM_ADD
+			&"big_wall_only":
+				return "The Big Wall kit at Grade 3 (%s), whatever grades you have open." % ", ".join(PackedStringArray([DifficultyGrades.name_of(1), DifficultyGrades.name_of(2), DifficultyGrades.name_of(3)]))
 	var text := String(r.get("rule", ""))
 	match StringName(r.get("id", &"")):
 		&"free_solo":

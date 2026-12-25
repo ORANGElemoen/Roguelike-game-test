@@ -144,9 +144,20 @@ The dashboard takes `--set=escalate=0.15 --set=height=1.25 --set=storm=1.2 --set
 - **Risk:** Grade 8's single extra Grip per hit is a big jump (25% to 14%), on purpose, as the last step.
 - **Test:** unit test test_v03_grades_change_the_pitch_run; dashboard at every grade (18_v03_grades.json, v03_grade_ladder.png).
 
+### 11. Daily Climb twists and challenge routes in the turn-based climb
+
+- **Problem:** several Daily Climb twists and challenge route rules were v0.2 rules that did nothing in a v0.3 run: the gift card (a v0.2 card), Long Light (trail Stamina), Warm Camps and Cold Snap (v0.2 camps and starting Grip), Glass Grip (60 Grip is v0.3's normal), The Long Haul (trail Stamina), Free Solo (v0.2 equipment) and Storm Front (v0.2 hazards). The routes' mountains were proven climbable only in v0.2.
+- **Why:** the Daily Climb and the routes are the "something new today" reasons to come back. A twist that does nothing breaks the promise on the card.
+- **Solution (SpecialRuns.pitch_rules_on, on top of the grade's v0.3 rules):**
+  - Gift: one of six v0.3 climbing cards joins your deck. Long Light: each walk gives 3 Grip back (shown on the map). Warm Camps: rest camps give back 15% more of your most Grip. Cold Snap: you start 10 Grip below your most.
+  - Glass Grip: 50 Grip at most. The Long Haul: camps give back twice as much, but the camp above each crux gives nothing. Free Solo: no gear from rewards or Prue; you start each pitch with Pace +3 and 10 more Grip at most. Storm Front: every hit is 2 Grip bigger.
+  - Each route climbs a v0.3 mountain (pitch_seed) that the skilled bot summits both picking well and taking the first card.
+- **Gain:** skilled summit on 40 other mountains with each route's rules: Prue's Run 60%, Glass Grip 43%, The Long Haul 50%, Lean Season 65%, Free Solo 28% (8% with no Pace), Big Wall Only 48%, Storm Front 30%. Daily Climbs across eleven days of twists: 35 to 60% (20 mountains each).
+- **Risk:** the routes no longer get harder strictly in their unlock order (Lean Season is easier than Glass Grip). Their order is a lore order too, so I left it.
+- **Test:** unit tests test_daily_twists_work_in_a_pitch_run, test_challenge_routes_work_in_a_pitch_run, test_every_challenge_route_can_be_summited_in_v03.
+
 ## Not changed yet
 
 - New players (route hints in step 9 are the first answer). The dashboard now has a fourth player, **careful**: it takes the first card offered and plays its biggest moves first, but Braces first whenever the End turn button warns of a fall or a hit worth over a third of its Grip. It clears Act I every time, then falls in Act II (71% of runs), and never summits. Easing the whole mountain doesn't fix that: Escalation 0.10 or storm height 1.0 lift good picks from 52% to 61% but careful only to 2%. The gap is skill (planning a turn around the intent), so the answer is teaching and a beginner option, not lower numbers. Not built yet.
-- The Daily Climb twists and challenge routes still use v0.2 numbers; several (the gift card, Long Light, Warm Camps, Cold Snap, Glass Grip, Free Solo, Storm Front) do nothing in a v0.3 run yet.
 - Choose your climb still shows each kit's v0.2 deck.
 - Fingertips catches 62 to 67% of skilled runs (it was over 80% before steps 6 to 8) and 100% of careful runs. It works as a safety net.

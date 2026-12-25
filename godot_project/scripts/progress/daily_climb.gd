@@ -81,6 +81,14 @@ const COLD_SUPPLIES := 50
 const CACHE_SUPPLY_SCALE := 2.0
 ## The gift twist's card, one per day from these (open from the start,
 ## active cards, so they go straight into any kit's climbing deck).
+## v0.3 runs: the gift is one of these climbing cards (open to every kit).
+const PITCH_GIFT_CARDS: Array[StringName] = [&"lunge", &"heel_hook", &"read_the_route", &"shake_out", &"smear", &"rest_step"]
+## v0.3 Long Light: each walk between route points gives this much Grip back.
+const PITCH_TRAIL_GRIP := 3
+## v0.3 Warm Camps: rest camps give back this much more of your most Grip.
+const PITCH_CAMP_ADD := 0.15
+## v0.3 Cold Snap: you start this much below your most Grip.
+const PITCH_COLD_GRIP := 10
 const GIFT_CARDS: Array[StringName] = [&"big_push", &"dyno", &"bolt_anchor", &"read_the_rock", &"death_grip", &"shake_out"]
 
 
@@ -105,6 +113,26 @@ static func gift_card(date: String) -> StringName:
 	return GIFT_CARDS[posmod(d * 5 + 3, GIFT_CARDS.size())]
 
 
+## The v0.3 gift card for [param date].
+static func pitch_gift_card(date: String) -> StringName:
+	var d := maxi(day_number(date), 0)
+	return PITCH_GIFT_CARDS[posmod(d * 5 + 3, PITCH_GIFT_CARDS.size())]
+
+
+## What twist [param t] says in a v0.3 run ("" = the v0.2 words still hold).
+static func pitch_twist_text(t: Dictionary, date: String) -> String:
+	match StringName(t.id):
+		&"gift":
+			return "Mags slips a card into your pack: %s joins your climbing deck." % PitchCardLibrary.make(pitch_gift_card(date)).title
+		&"long_light":
+			return "Long days: every walk between route points gives you %d Grip back." % PITCH_TRAIL_GRIP
+		&"warm_camps":
+			return "Hennie's lit every fire: rest camps give back %d%% more of your most Grip." % roundi(PITCH_CAMP_ADD * 100.0)
+		&"cold_snap":
+			return "You start %d Grip below your most, but with %d Supplies more for the cold." % [PITCH_COLD_GRIP, COLD_SUPPLIES]
+	return ""
+
+
 ## The kit for [param date]: the starter unless a twist lends another.
 static func kit_for(date: String) -> StringName:
 	var ids := twist_ids(date)
@@ -118,6 +146,8 @@ static func kit_for(date: String) -> StringName:
 ## What twist [param t] says, with its numbers from [param base] (the
 ## untouched config) and the day's gift card.
 static func twist_text(t: Dictionary, base: ExpeditionConfig, date: String) -> String:
+	if ExpeditionGame.use_pitch and pitch_twist_text(t, date) != "":
+		return pitch_twist_text(t, date)
 	var text := String(t.text)
 	match StringName(t.id):
 		&"gift":

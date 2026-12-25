@@ -72,6 +72,7 @@ func setup(p: PitchDefinition, deck_keys: Array, p_gear: Array, p_grip: int, p_m
 
 
 func start() -> void:
+	pace = pitch.start_pace
 	begin_turn()
 
 

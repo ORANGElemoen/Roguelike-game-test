@@ -37,6 +37,36 @@ static func config_for(base: ExpeditionConfig, special: StringName, date: String
 	return base
 
 
+## [param rules] (a v0.3 run's numbers, ExpeditionState.pitch_rules) with
+## the Daily Climb's twists or the challenge route's rule on them.
+static func pitch_rules_on(rules: Dictionary, special: StringName, date: String) -> Dictionary:
+	if is_daily(special):
+		for id in DailyClimb.twist_ids(date):
+			match id:
+				&"gift":
+					rules.gift = DailyClimb.pitch_gift_card(date)
+				&"long_light":
+					rules.trail_grip = DailyClimb.PITCH_TRAIL_GRIP
+				&"warm_camps":
+					rules.camp_heal = float(rules.camp_heal) + DailyClimb.PITCH_CAMP_ADD
+				&"cold_snap":
+					rules.start_grip_add = int(rules.start_grip_add) - DailyClimb.PITCH_COLD_GRIP
+	elif ChallengeRoutes.is_route(special):
+		match special:
+			&"glass_grip":
+				rules.max_grip_fixed = ChallengeRoutes.PITCH_GLASS_GRIP
+			&"long_haul":
+				rules.camp_heal = float(rules.camp_heal) * ChallengeRoutes.LONG_HAUL_CAMP_SCALE
+				rules.act_camp = 0.0
+			&"free_solo":
+				rules.no_gear = true
+				rules.max_grip_add = int(rules.max_grip_add) + ChallengeRoutes.PITCH_FREE_SOLO_GRIP
+				rules.start_pace = int(rules.start_pace) + ChallengeRoutes.PITCH_FREE_SOLO_PACE
+			&"storm_front":
+				rules.hit_add = int(rules.hit_add) + ChallengeRoutes.PITCH_STORM_ADD
+	return rules
+
+
 ## A new expedition for [param special] (DAILY with [param date], or a
 ## challenge route's id). Null if [param special] is neither.
 ## [param seed_override] (>= 0) climbs another mountain with the same rules
@@ -52,7 +82,7 @@ static func make(base: ExpeditionConfig, special: StringName, date: String = "",
 		kit = DailyClimb.kit_for(date)
 	elif ChallengeRoutes.is_route(special):
 		var r := ChallengeRoutes.route(special)
-		seed = int(r.seed)
+		seed = ChallengeRoutes.seed_of(r)
 		grade = int(r.grade)
 		kit = StringName(r.kit)
 	else:
