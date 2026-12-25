@@ -313,6 +313,27 @@ func test_pitches_above_the_summit_get_harder_and_end_on_a_fall() -> void:
 	assert_eq(e.status, ExpeditionState.Status.WON, "and the run is still a summit")
 
 
+func test_a_run_saved_above_the_summit_loads_back_above_it() -> void:
+	var config: ExpeditionConfig = load("res://resources/expedition/expedition_config.tres")
+	var e := RunSetup.make(config, 5, 0, &"starter")
+	e.begin_pitch_run()
+	e.status = ExpeditionState.Status.WON
+	e.begin_above()
+	var r := PitchResult.new()
+	r.topped = true
+	r.grip_after = 33
+	r.metres = 60.0
+	r.height = 60.0
+	e.finish_pitch(e.above_node(0), r)
+	var data := RunSave.from_dict(JSON.parse_string(JSON.stringify(RunSave.to_dict(e, null))), config)
+	var back: ExpeditionState = data.expedition
+	assert_true(back.climbing_above, "the save knows it's above the summit")
+	assert_eq(back.above, 1)
+	assert_eq(back.status, ExpeditionState.Status.WON)
+	assert_eq(back.grip, 33)
+	assert_eq(back.above_node(back.above).id, ExpeditionState.ABOVE_BASE + 1, "it carries on with the next pitch")
+
+
 func test_a_whole_run_plays_headless_on_the_real_mountain() -> void:
 	var config: ExpeditionConfig = load("res://resources/expedition/expedition_config.tres")
 	var sim := PitchExpeditionSim.play(config, 12, PitchExpeditionSim.Pick.SMART)
