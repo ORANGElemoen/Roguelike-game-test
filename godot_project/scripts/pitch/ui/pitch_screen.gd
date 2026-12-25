@@ -746,6 +746,12 @@ func _paint_rack(ci: Control) -> void:
 			var g := PitchGear.get_gear(runner.gear[i])
 			var lit := runner.gear[i] == _flash_gear
 			ci.draw_style_box(UIStyle.box(UIStyle.CHARCOAL_3 if not lit else UIStyle.BURNT_DEEP, 10, UIStyle.GOLD if lit else UIStyle.SANDSTONE, 3 if lit else 2), tile)
+			var tex := PitchCardView.gear_art(runner.gear[i])
+			if tex != null:
+				# The gear's painting behind its words, dimmed so they stay readable.
+				var ar := tile.grow(-3)
+				PitchCardView.draw_cover(ci, tex, ar, 8.0, Color(1, 1, 1, 0.85 if lit else 0.6))
+				ci.draw_style_box(UIStyle.box(Color(UIStyle.CHARCOAL, 0.35 if lit else 0.5), 8), ar)
 			ci.draw_string(UIStyle.body_heavy(), tile.position + Vector2(8, 20), g.title, HORIZONTAL_ALIGNMENT_LEFT, tile.size.x - 12, 13, UIStyle.CREAM)
 			ci.draw_multiline_string(UIStyle.body_font(), tile.position + Vector2(8, 40), g.text, HORIZONTAL_ALIGNMENT_LEFT, tile.size.x - 12, 11, 3, UIStyle.CREAM_DIM)
 		else:

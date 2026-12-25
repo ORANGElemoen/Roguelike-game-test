@@ -2,26 +2,31 @@ class_name PitchCardView
 extends Control
 ## One card in the v0.3 hand, reward pick or deck list: cost gem, name,
 ## picture, kind and build ribbon, rules text and key. Painted art comes
-## from assets/ui/cards (ART lists which painting each card borrows until
-## it has its own).
+## from assets/ui/cards: a card's own painting (cards/<id>) wins, else ART
+## names the painting it uses. Every v0.3 card shows a different picture.
+## Gear art: gear/<id>, else GEAR_ART names a card painting of that object.
 
 signal pressed(view: PitchCardView)
 signal hover_changed(view: PitchCardView, on: bool)
 
 const SIZE := Vector2(164, 232)
 
-## Paintings the v0.3 cards use until they have their own (card id → art).
+## Paintings the v0.3 cards use where they have none under their own id
+## (card id → art). Picked to show the card's move; no two cards share one.
 const ART := {
 	&"reach": &"big_reach", &"pull_up": &"climbing_rhythm", &"chalk_up": &"chalk_up", &"dyno": &"dyno",
-	&"smear": &"precision_footwork", &"heel_hook": &"mirror_move", &"lunge": &"bold_line", &"shake_out": &"deep_breath",
+	&"smear": &"precision_footwork", &"heel_hook": &"mirror_move", &"lunge": &"bold_line", &"shake_out": &"chalk_pause",
 	&"read_the_route": &"read_the_rock", &"rest_step": &"rest_step", &"clip_in": &"locking_carabiner", &"body_weight": &"grit",
-	&"mantle": &"patient_line", &"lock_off": &"bolt_anchor", &"belay": &"guide_rope", &"iron_will": &"hazard_reader",
+	&"mantle": &"brace", &"lock_off": &"calculated_risk", &"belay": &"guide_rope", &"iron_will": &"hazard_reader",
 	&"quick_feet": &"precision_crampons", &"flash": &"dynamic_climber", &"find_the_rhythm": &"quick_thinking", &"in_the_zone": &"crux_master",
 	&"send_it": &"send_it", &"second_wind": &"second_wind", &"flow_state": &"flow_state", &"warm_up": &"warm_up",
-	&"steady": &"steady_breathing", &"grind": &"dig_deep", &"big_wall": &"pitch_by_pitch", &"train": &"pace_yourself",
+	&"steady": &"steady_breathing", &"grind": &"unstoppable_pace", &"big_wall": &"pitch_by_pitch", &"train": &"pace_yourself",
 	&"haul_bag": &"trail_rations", &"run_it_out": &"adrenaline_rush", &"let_go": &"all_in", &"hang_tough": &"ice_in_the_veins",
 	&"commit": &"last_push", &"nerve": &"nerves_of_steel", &"fingertip_dance": &"sticky_gloves",
 }
+
+## Gear with no gear/<id> painting that shows the object in a card painting.
+const GEAR_ART := {&"chalk_bag": &"chalk_bag", &"summiteers_watch": &"summiteers_watch", &"jug_gloves": &"sticky_gloves"}
 
 const BUILD_COLOURS := {&"grip": Color("e0803a"), &"hum": Color("f2b542"), &"haul": Color("58ade0"), &"edge": Color("e85d43"), &"any": Color("9acb6c"), &"start": Color("cbb99b"), &"status": Color("6a5a64")}
 
@@ -61,6 +66,30 @@ static func art_for(id: StringName) -> Texture2D:
 	if own != null:
 		return own
 	return CardArt.image_for(ART.get(id, id))
+
+
+## A gear item's picture (gear/<id>, else its GEAR_ART card painting), or null.
+static func gear_art(id: StringName) -> Texture2D:
+	var own := ArtSlots.texture("gear", [String(id)])
+	if own != null:
+		return own
+	return CardArt.image_for(GEAR_ART[id]) if GEAR_ART.has(id) else null
+
+
+## Draws [param tex] to fill [param rect] with rounded corners, scaled down to
+## cover it and centred, so the whole painting shows and only the overflow on
+## one side is trimmed (paintings are stored far larger than they're drawn).
+static func draw_cover(ci: CanvasItem, tex: Texture2D, rect: Rect2, radius: float, modulate: Color = Color.WHITE) -> void:
+	var ts := tex.get_size()
+	if ts.x <= 0.0 or ts.y <= 0.0 or rect.size.x <= 0.0 or rect.size.y <= 0.0:
+		return
+	var span := ts * maxf(rect.size.x / ts.x, rect.size.y / ts.y)
+	var off := (span - rect.size) * 0.5
+	var pts := UIStyle.rounded_rect_points(rect, radius)
+	var uvs := PackedVector2Array()
+	for p in pts:
+		uvs.append((p - rect.position + off) / span)
+	ci.draw_colored_polygon(pts, modulate, uvs, tex)
 
 
 func setup(c: PitchCard, key: String = "") -> PitchCardView:
@@ -127,7 +156,7 @@ func _draw() -> void:
 	var art_r := Rect2(12, 40, size.x - 24, 84)
 	draw_style_box(UIStyle.box(UIStyle.EARTH_DEEP, 4), art_r.grow(3))
 	if _tex != null:
-		UIStyle.draw_rounded_texture(self, _tex, art_r, 3.0)
+		PitchCardView.draw_cover(self, _tex, art_r, 3.0)
 	else:
 		UIStyle.draw_vgradient(self, art_r, acc.lightened(0.2), acc.darkened(0.5))
 		var icon := HudIcon.Kind.MOVE
