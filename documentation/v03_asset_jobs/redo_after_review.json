@@ -1,0 +1,33 @@
+{
+  "status": "APPROVED by Orange on 2026-12-25 ('Keep 3, redo 4'). Ready to run: S1, S3, S4 in Forge; A2 in Stable Audio Open.",
+  "tool": "Forge (S1, S3, S4) and Stable Audio Open (A2) on Orange's PC",
+  "branch": "claude/v03-style-samples; add new takes beside the old ones as *_redo_take{n}.png / .wav, push, and remake the contact sheet",
+  "keep": {
+    "S2 pitch bands": "take 2 sets the look for the climb wall",
+    "S5 serac event": "take 3 sets the look for event pictures",
+    "S6 parchment panel": "take 2 for panels",
+    "A1 climbing base loop": "final/a1_climb_base_loop.wav (strong pulse at 96 BPM)"
+  },
+  "redo": [
+    {
+      "id": "S1",
+      "why": "Jeff stands still and wears a cap. He needs the teal helmet with headlamp and an action pose on rock.",
+      "change": "Same prompt and settings as forge_style_samples.json S1, but txt2img guided by the reference only through IP-Adapter or reference control at weight 0.6 (no img2img), so the pose isn't copied from the turnaround. Add to the prompt: 'side view, one arm reaching high, one foot high on a hold, helmet clearly visible'. Add to the negative: 'cap, beanie, standing still, front view, turnaround'. Seeds 1201-1204."
+    },
+    {
+      "id": "S3",
+      "why": "Jars, bottles and chains crept in; the card should read as body weight on a hold.",
+      "change": "Same settings. Prompt: 'a climber hanging straight-armed from one big jug hold, seen from the side, whole body visible, feet off the wall, rope clipped below, warm brown rock, burnt orange accent light' plus the shared style words. Add to the negative: 'jar, bottle, can, chain, bucket, padlock, still life, close-up of hand'. Drop the grit.webp style reference. Seeds 1301-1304."
+    },
+    {
+      "id": "S4",
+      "why": "The takes copy the grey block-out render and look like plastic toys.",
+      "change": "txt2img, no init image. Prompt: 'a single battered spring-loaded camming device, worn aluminium lobes, frayed red sling, painted as a game icon on plain dark background, centred' plus the shared style words. Negative adds 'plastic, toy, glossy, several objects, 3d render'. 1024x1024. Seeds 1401-1404."
+    },
+    {
+      "id": "A2",
+      "why": "The storm layer has almost no pulse at 96 BPM (checked by onset autocorrelation in the cloud), so it won't sit on the base loop.",
+      "change": "Same prompt with 'strict 96 BPM, four-on-the-floor taiko on every beat, tight to the grid' added at the start. 4 takes, seeds 2301-2304. Before keeping a take, check its tempo (librosa.beat.beat_track or similar) is 95-97 BPM, trim to exactly 30.0 s, then remake the a1+a2 mixes."
+    }
+  ]
+}

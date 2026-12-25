@@ -55,3 +55,9 @@ Text or letters in pictures, watermarks, borders, photo-realism, glossy 3D-rende
 2. Put them side by side with three existing card paintings on one contact sheet.
 3. Orange picks one take per sample or says what to change.
 4. Only then make any batch.
+
+## Sample review (Orange, 2026-12-25: "Keep 3, redo 4")
+
+- Kept: S2 pitch bands take 2 (the climb wall's look), S5 serac event take 3 (event pictures), S6 parchment panel take 2 (panels), A1 climbing base loop (final/a1_climb_base_loop.wav).
+- Redo: S1 Jeff (cap and standing pose; needs the teal helmet and a climbing pose), S3 Body Weight card (stray jars and chains), S4 Old Cams icon (copied the plastic-looking block-out), A2 storm layer (no pulse at 96 BPM, so it can't sit on the base loop).
+- Jobs: documentation/v03_asset_jobs/redo_after_review.json. No batch until the redos are approved.
