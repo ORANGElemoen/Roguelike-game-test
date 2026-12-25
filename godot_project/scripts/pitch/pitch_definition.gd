@@ -22,7 +22,10 @@ var title: String = "Pitch"
 ## Damage range per turn before the storm grows, and the growth per turn.
 var dmg_lo: int = 4
 var dmg_hi: int = 6
-var escalate: float = 0.2
+var escalate: float = 0.15
+## How much harder the mountain hits each turn on new pitches (a balance
+## knob the dashboard can set with --set=escalate=...).
+static var escalate_default: float = 0.15
 var seed: int = 0
 ## Damage multiplier from the grade.
 var grade_dmg: float = 1.0
@@ -44,6 +47,7 @@ static func make(p_height: float, p_act: int, p_seed: int, crux: bool = false, s
 	var r: Array = ranges[clampi(p_act, 0, 2)]
 	p.dmg_lo = r[0]
 	p.dmg_hi = r[1]
+	p.escalate = escalate_default
 	return p
 
 

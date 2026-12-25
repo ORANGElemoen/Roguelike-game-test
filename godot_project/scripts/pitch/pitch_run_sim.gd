@@ -5,10 +5,18 @@ extends RefCounted
 ## each act, then the act's crux. Mirrors the run's real rules (rewards,
 ## gear, healing) closely enough to compare builds and grades.
 
-const ACT_HEIGHTS := [30, 33, 36, 40, 43, 46]
+## Plain pitch heights by row in Act I (doubling each act). Set so a
+## plain pitch takes 3 to 4 turns (documentation/BALANCE_V0_3.md, step 5).
+const ACT_HEIGHTS := [38, 41, 45, 50, 54, 58]
+## The crux is CRUX_FACTOR times this in Act I (doubling each act).
+const CRUX_BASE := 46.0
 const ACT_FACTOR := 2.0
 const CRUX_FACTOR := 1.6
-const STORM_HEIGHT := 1.4
+const STORM_HEIGHT := 1.2
+## How much taller a storm pitch is (a balance knob, --set=storm=...).
+static var storm_height: float = STORM_HEIGHT
+## Scales plain and storm pitch heights, not cruxes (a balance knob, --set=height=...).
+static var height_scale: float = 1.0
 
 var bot: PitchBot
 var focus: StringName = &""
@@ -41,12 +49,12 @@ func _init(p_style: PitchBot.Style, p_seed: int, p_focus: StringName = &"", p_gr
 
 
 static func pitch_height(act: int, row: int, storm: bool = false) -> float:
-	var h := float(ACT_HEIGHTS[clampi(row, 0, ACT_HEIGHTS.size() - 1)]) * pow(ACT_FACTOR, act)
-	return h * (STORM_HEIGHT if storm else 1.0)
+	var h := float(ACT_HEIGHTS[clampi(row, 0, ACT_HEIGHTS.size() - 1)]) * pow(ACT_FACTOR, act) * height_scale
+	return h * (storm_height if storm else 1.0)
 
 
 static func crux_height(act: int) -> float:
-	return float(ACT_HEIGHTS[-1]) * pow(ACT_FACTOR, act) * CRUX_FACTOR
+	return CRUX_BASE * pow(ACT_FACTOR, act) * CRUX_FACTOR
 
 
 func _climb(p: PitchDefinition, act: int) -> bool:
