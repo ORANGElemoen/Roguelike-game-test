@@ -145,6 +145,9 @@ const ABOVE_NAMES := ["The Juniper Ledge", "June's Traverse", "The Sent-Up Slab"
 var above: int = 0
 var above_metres: float = 0.0
 var above_fell: bool = false
+## True from the rest at the summit register until the climb above ends, so a
+## save made up there loads straight back above the summit.
+var climbing_above: bool = false
 ## v0.3 Grip: smaller numbers than v0.2's 100.
 const PITCH_MAX_GRIP := 60
 ## Rest camp heals this share of max Grip; a supply cache a little.
@@ -194,6 +197,7 @@ func begin_pitch_run() -> void:
 ## Before the first pitch above the summit: a rest by the summit register,
 ## like the camp above each crux. Returns the Grip it gave back.
 func begin_above() -> int:
+	climbing_above = true
 	var g := int(round((max_grip - grip) * float(pitch_rules().act_camp)))
 	grip += g
 	last_act_camp = {"grip": g, "stamina": 0}
@@ -292,6 +296,7 @@ func finish_pitch(node: MapNode, result: PitchResult) -> void:
 				grip += int(last_act_camp.grip)
 		else:
 			above_fell = true
+			climbing_above = false
 			end_reason = LoreText.SUMMIT_REASON
 		changed.emit()
 		return

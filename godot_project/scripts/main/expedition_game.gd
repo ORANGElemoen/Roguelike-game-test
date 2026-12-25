@@ -42,6 +42,8 @@ signal section_finished(node: MapNode, result: EncounterResult)
 signal pitch_finished(node: MapNode, result: PitchResult)
 ## The expedition ended (summit or fall), back on the map.
 signal expedition_ended(expedition: ExpeditionState)
+## Between pitches above the summit: the moment the run can be saved there.
+signal above_checkpoint
 
 @export var config: ExpeditionConfig
 ## Set by GameShell: the end of a run hands over to the shell's end screen
@@ -361,8 +363,24 @@ func _climb_above() -> void:
 	var g := expedition.begin_above()
 	if g > 0:
 		map_screen.toast("A rest by the summit register: +%d Grip" % g, UIStyle.GOLD, 2.6)
+	await _climb_above_pitches()
+
+
+func _climb_above_pitches() -> void:
 	while not expedition.above_fell and is_inside_tree():
+		above_checkpoint.emit()
 		await _climb_pitch(expedition.above_node(expedition.above))
+
+
+## A loaded run that was saved above the summit: climb on from where it was
+## (no question this time), then end the run as usual.
+func resume_above() -> void:
+	map_screen.accepting_input = false
+	in_section = true
+	await _climb_above_pitches()
+	in_section = false
+	if is_inside_tree():
+		expedition_ended.emit(expedition)
 
 
 func _climb_pitch(node: MapNode) -> void:

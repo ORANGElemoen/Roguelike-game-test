@@ -739,6 +739,11 @@ func load_saved_run(slot: int = 0) -> bool:
 		refresh_menu()
 		return false
 	await _begin_game(data.expedition, data.stats)
+	# A run saved above the summit carries on up there.
+	var le: ExpeditionState = data.expedition
+	if game != null and le.climbing_above and le.status == ExpeditionState.Status.WON and not le.above_fell:
+		game.resume_above()
+		return true
 	# A saved guided climb keeps its tips.
 	if TutorialProgress.is_guided(data.expedition.seed):
 		coach.begin()
@@ -878,6 +883,9 @@ func _make_game(packed: PackedScene, state: ExpeditionState, p_stats: RunStats, 
 	_loading = state != null
 	game.expedition_started.connect(_on_expedition_started)
 	game.map_ready.connect(save_run)
+	game.above_checkpoint.connect(func() -> void:
+		if game != null and game.expedition != null and game.expedition.climbing_above and not game.expedition.above_fell:
+			RunSave.save(game.expedition, stats))
 	game.section_finished.connect(_on_section_finished)
 	game.pitch_finished.connect(func(node: MapNode, result: PitchResult) -> void:
 		if stats != null and game != null:

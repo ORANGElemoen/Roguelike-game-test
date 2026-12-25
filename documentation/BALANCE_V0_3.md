@@ -162,7 +162,7 @@ The dashboard takes `--set=escalate=0.15 --set=height=1.25 --set=storm=1.2 --set
 - **Why:** a run that can keep going gives every summit a score to chase and makes the last cards and gear picks still matter. In the lore, the mountain keeps going and starts keeping Jeff's memories.
 - **Solution:** after a v0.3 summit the game asks "Climb above the summit / Head down". Above, the run climbs one named pitch after another (a storm pitch every third, a crux-hard one every fifth), each hitting 10% harder and 4% taller than the last, with a card pick after each, gear after storm and crux pitches, a rest at the summit register first (like the camp above each crux) and a camp every fourth pitch. A fall ends it, and the summit still counts. Metres above add to the score; the profile keeps the most pitches above (best_above), and the end screen says how far you got.
 - **Gain:** summit rates unchanged (52% and 46%). Summited skilled runs climb 4.2 pitches above on average (median 3, most 34); first-card runs 2.6 (median 2, most 10). A good deck goes clearly further, so picks matter to the end.
-- **Risk:** a quit while above the summit loads the save from the stop before the summit crux. Pitches above don't save mid-climb yet.
+- **Risk:** a run now saves before each pitch above the summit (ExpeditionGame.above_checkpoint) and Continue carries on up there with no question (resume_above). The save round trip has a unit test; loading through the menu hasn't been played end to end yet.
 - **Test:** unit test test_pitches_above_the_summit_get_harder_and_end_on_a_fall; pitch flow test after_the_summit_enter_climbs_above_until_a_fall; dashboard 19_above_the_summit.
 
 ## Not changed yet
