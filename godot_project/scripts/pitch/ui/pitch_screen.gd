@@ -78,6 +78,10 @@ var _spot: Control
 ## Lesson step (-1 = no lesson or finished).
 var lesson_step: int = -1
 var _hover_index: int = -1
+## Cards played this turn: each card's ching is pitched one step higher
+## up a D major pentatonic scale (Orange's ask, 25 Dec 2026).
+var _chain: int = 0
+const CHAIN_SCALE := [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]
 var _capture_dir: String = ""
 
 
@@ -323,6 +327,12 @@ func _on_card_pressed(v: PitchCardView) -> void:
 	play_card(i)
 
 
+## The pitch for the [param n]th card of a turn (0 = the first): one step
+## up the scale per card, so a long turn climbs like a run of notes.
+static func chain_pitch(n: int) -> float:
+	return pow(2.0, float(CHAIN_SCALE[clampi(n, 0, CHAIN_SCALE.size() - 1)]) / 12.0)
+
+
 func play_card(i: int) -> void:
 	if busy or done:
 		return
@@ -335,7 +345,12 @@ func play_card(i: int) -> void:
 	selected = -1
 	_hover_index = -1
 	var c := runner.hand[i]
-	PitchAudio.sfx("card_drop_play", randf_range(0.97, 1.03), -3.0)
+	PitchAudio.sfx("card_drop_play", randf_range(0.97, 1.03), -8.0)
+	var cp := chain_pitch(_chain)
+	PitchAudio.sfx("card_ching", cp, -2.0)
+	_chain += 1
+	if _chain == 4:
+		PitchAudio.sfx("chain_peak", 1.0, -4.0)
 	var rec := runner.play(i)
 	await _present_play(rec, c)
 	busy = false
@@ -356,7 +371,7 @@ func _present_play(rec: Dictionary, c: PitchCard) -> void:
 		for k in _count_steps.size():
 			_count_shown = k + 1
 			_flash_gear = _count_steps[k].get("gear", &"")
-			PitchAudio.sfx("score_tick" if _count_steps[k].op != "x" else "score_mult_hit", 1.0 + 0.07 * k, -6.0)
+			_count_sound(_count_steps[k], k)
 			_count.queue_redraw()
 			_rack.queue_redraw()
 			if not fast:
@@ -365,7 +380,16 @@ func _present_play(rec: Dictionary, c: PitchCard) -> void:
 		_flash_gear = &""
 		_count.queue_redraw()
 		_rack.queue_redraw()
-		PitchAudio.sfx("grab_rock", randf_range(0.9, 1.1), -4.0)
+		PitchAudio.sfx("metres_land", 1.0, -3.0)
+		match c.tag:
+			&"crimp":
+				PitchAudio.sfx("grab_crimp", randf_range(0.95, 1.08), -3.0)
+			&"dyno":
+				PitchAudio.sfx("grab_dyno", randf_range(0.95, 1.05), -3.0)
+			_:
+				PitchAudio.sfx("grab_rock", randf_range(0.9, 1.1), -4.0)
+		if c.fx.has("flow_add"):
+			PitchAudio.sfx("flow_up", chain_pitch(_chain - 1), -6.0)
 		wall.climb_to(runner.height, 0.0 if fast else 0.4)
 		var big: bool = float(rec.metres) >= pitch.height * 0.5
 		if big:
@@ -378,10 +402,10 @@ func _present_play(rec: Dictionary, c: PitchCard) -> void:
 		var msg := c.display_title()
 		if c.fx.has("brace") or c.fx.has("brace_mult") or c.fx.has("brace_missing"):
 			msg = "Brace %d" % runner.brace
-			PitchAudio.sfx("rope_clip", 1.0, -4.0)
+			PitchAudio.sfx("brace_set", 1.0, -3.0)
 		elif c.fx.has("pace"):
 			msg = "Pace +%d" % runner.pace
-			PitchAudio.sfx("momentum_gain", 1.0, -5.0)
+			PitchAudio.sfx("pace_up", 1.0, -4.0)
 		elif c.fx.has("heal"):
 			msg = "+%d Grip" % int(c.fx.heal)
 			PitchAudio.sfx("grip_restored", 1.0, -4.0)
@@ -393,6 +417,25 @@ func _present_play(rec: Dictionary, c: PitchCard) -> void:
 		_float(Vector2(140, 250), msg, UIStyle.COOL, 20)
 		if not (auto_play and auto_delay <= 0.0):
 			await get_tree().create_timer(0.15, false).timeout
+
+
+## One step of a move's count: a chip click for the base and additions
+## (a carabiner clink when gear adds), a ching for multipliers, and a
+## shimmer when the move matches the rock. Each rises with the step and
+## with the card's place in the turn.
+func _count_sound(step: Dictionary, k: int) -> void:
+	var base := chain_pitch(maxi(0, _chain - 1))
+	var up := base * (1.0 + 0.06 * k)
+	var label := String(step.get("label", ""))
+	if step.op == "x":
+		if pitch != null and label == pitch.band_name(pitch.band_index(runner.height)):
+			PitchAudio.sfx("terrain_bonus", base, -4.0)
+		else:
+			PitchAudio.sfx("score_mult_hit", up, -6.0)
+	elif step.get("gear", &"") != &"":
+		PitchAudio.sfx("gear_clink", up, -5.0)
+	else:
+		PitchAudio.sfx("score_tick", up, -4.0)
 
 
 func end_turn() -> void:
@@ -407,6 +450,8 @@ func end_turn() -> void:
 	var blocked := int(rec.get("blocked", 0))
 	var fast := auto_play and auto_delay <= 0.0
 	var it: Dictionary = rec.get("intent", {})
+	_chain = 0
+	PitchAudio.sfx("turn_end", 1.0, -4.0)
 	match int(it.get("kind", 0)):
 		PitchDefinition.IntentKind.GUST:
 			PitchAudio.sfx("wind_gust", 1.0, -3.0)
@@ -414,15 +459,16 @@ func end_turn() -> void:
 			PitchAudio.sfx("ice_crack", 0.8, -2.0)
 		_:
 			PitchAudio.sfx("rockfall", 1.0, -3.0)
+	if blocked > 0:
+		PitchAudio.sfx("brace_block", 1.0, -2.0 if dmg == 0 else -7.0)
 	if dmg > 0:
 		_shake = 0.35 + minf(0.5, dmg / 30.0)
 		PitchAudio.sfx("grip_lost", 1.0, -3.0)
 		_float(Vector2(140, 120), "-%d Grip" % dmg, UIStyle.BAD, 26)
 	elif blocked > 0:
-		PitchAudio.sfx("hazard_warded", 1.0, -3.0)
 		_float(Vector2(140, 200), "Blocked %d" % blocked, UIStyle.COOL, 22)
 	if rec.get("fingertips", false):
-		PitchAudio.play_sting("top_out")
+		PitchAudio.sfx("fingertips", 1.0, -2.0)
 		_float(Vector2(size.x * 0.5 - 120, 140), "FINGERTIPS! Hanging on with %d Grip" % runner.grip, UIStyle.GOLD, 24)
 	var tw := create_tween()
 	tw.tween_property(self, "_grip_shown", float(runner.grip), 0.0 if fast else 0.4)
@@ -450,7 +496,7 @@ func _finish() -> void:
 	if runner.topped:
 		PitchAudio.sfx("top_out", 1.0, -2.0)
 		if runner.overshoot() > 0.0:
-			PitchAudio.play_sting("target_reached")
+			PitchAudio.sfx("target_reached", 1.0, -3.0)
 	_result.visible = true
 	_result.queue_redraw()
 	if auto_play:
@@ -834,7 +880,7 @@ func toggle_hint() -> void:
 	if not hints_allowed or done:
 		return
 	hints_shown = not hints_shown
-	PitchAudio.sfx("card_pickup", 1.2, -8.0)
+	PitchAudio.sfx("hint_show" if hints_shown else "card_pickup", 1.0 if hints_shown else 1.2, -5.0 if hints_shown else -8.0)
 	_compute_hint()
 	_update_cards()
 

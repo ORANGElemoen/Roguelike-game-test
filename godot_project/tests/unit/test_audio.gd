@@ -20,7 +20,7 @@ static func doc_keys() -> PackedStringArray:
 
 func test_prompt_doc_lists_every_sound() -> void:
 	var keys := doc_keys()
-	assert_eq(keys.size(), 85, "keys in AUDIO_PROMPTS.md")
+	assert_eq(keys.size(), 100, "keys in AUDIO_PROMPTS.md")
 	assert_true("sfx/grab_rock" in keys)
 	assert_true("music/climb_act1_layer" in keys)
 

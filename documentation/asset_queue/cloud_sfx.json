@@ -1,654 +1,807 @@
 {
-  "maker": "Cloud synthesis (numpy and scipy, made from scratch in the cloud, no samples, so no licence limits)",
-  "items": [
-    {
-      "key": "sfx/card_draw",
-      "files": [
-        "godot_project/assets/audio/sfx/card_draw_01.ogg",
-        "godot_project/assets/audio/sfx/card_draw_02.ogg",
-        "godot_project/assets/audio/sfx/card_draw_03.ogg"
-      ],
-      "length": "0.3 s",
-      "loops": "No",
-      "prompt": "A single thick paper playing card slid off a deck and flicked onto a wooden table, soft papery swish, close and dry.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/card_hover",
-      "files": [
-        "godot_project/assets/audio/sfx/card_hover_01.ogg",
-        "godot_project/assets/audio/sfx/card_hover_02.ogg"
-      ],
-      "length": "0.1 s",
-      "loops": "No",
-      "prompt": "Very soft, short paper rustle, a card lifted a few millimetres, barely there, close and dry.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/card_pickup",
-      "files": [
-        "godot_project/assets/audio/sfx/card_pickup.ogg"
-      ],
-      "length": "0.2 s",
-      "loops": "No",
-      "prompt": "A playing card picked up off a wooden table, quick papery lift with a tiny tap, close and dry.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/card_drop_play",
-      "files": [
-        "godot_project/assets/audio/sfx/card_drop_play.ogg"
-      ],
-      "length": "0.3 s",
-      "loops": "No",
-      "prompt": "A playing card slapped down firmly onto a canvas mat, satisfying thump with a light chalk puff.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/card_reorder",
-      "files": [
-        "godot_project/assets/audio/sfx/card_reorder_01.ogg",
-        "godot_project/assets/audio/sfx/card_reorder_02.ogg"
-      ],
-      "length": "0.2 s",
-      "loops": "No",
-      "prompt": "A card slid sideways across a wooden table into a new slot, short smooth scrape ending in a soft click.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/card_shuffle",
-      "files": [
-        "godot_project/assets/audio/sfx/card_shuffle.ogg"
-      ],
-      "length": "0.9 s",
-      "loops": "No",
-      "prompt": "A small deck of thick cards riffle-shuffled and squared on a table, quick and tidy, close and dry.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/trigger_tick",
-      "files": [
-        "godot_project/assets/audio/sfx/trigger_tick.ogg"
-      ],
-      "length": "0.12 s",
-      "loops": "No",
-      "prompt": "A single bright wooden marimba knock with a tiny brass shimmer, clean attack, short decay, pitched around D5. The game raises its pitch with each card in a chain, so keep it neutral and tonal.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/score_tick",
-      "files": [
-        "godot_project/assets/audio/sfx/score_tick.ogg"
-      ],
-      "length": "0.06 s",
-      "loops": "No",
-      "prompt": "A tiny soft wooden click like an abacus bead, very short, used many times in quick succession as points count up.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/score_mult_hit",
-      "files": [
-        "godot_project/assets/audio/sfx/score_mult_hit.ogg"
-      ],
-      "length": "0.4 s",
-      "loops": "No",
-      "prompt": "A punchy brass bell strike layered with a deep wooden thump, a multiplier being applied, bright and satisfying.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/momentum_gain",
-      "files": [
-        "godot_project/assets/audio/sfx/momentum_gain.ogg"
-      ],
-      "length": "0.6 s",
-      "loops": "No",
-      "prompt": "A rising whoosh of wind with a short upward plucked-string arpeggio, energy building, hopeful.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/combo_big",
-      "files": [
-        "godot_project/assets/audio/sfx/combo_big.ogg"
-      ],
-      "length": "1.2 s",
-      "loops": "No",
-      "prompt": "A big satisfying combo: layered bell chime, rising string swell and a warm drum hit, ending in a sparkling ring-out. Celebratory but short.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/target_reached",
-      "files": [
-        "godot_project/assets/audio/sfx/target_reached.ogg"
-      ],
-      "length": "1.0 s",
-      "loops": "No",
-      "prompt": "A warm two-note rising horn call with a soft cymbal swell, a points goal met, confident and clean.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/target_missed",
-      "files": [
-        "godot_project/assets/audio/sfx/target_missed.ogg"
-      ],
-      "length": "1.0 s",
-      "loops": "No",
-      "prompt": "A soft descending two-note wooden flute phrase with a muted drum, a goal narrowly missed, disappointed but not harsh.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/grab_rock",
-      "files": [
-        "godot_project/assets/audio/sfx/grab_rock_01.ogg",
-        "godot_project/assets/audio/sfx/grab_rock_02.ogg",
-        "godot_project/assets/audio/sfx/grab_rock_03.ogg"
-      ],
-      "length": "0.4 s",
-      "loops": "No",
-      "prompt": "A chalked bare hand slapping onto a granite hold and gripping, gritty skin-on-rock scuff, a few grains of sand falling. Close and dry.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/ice_axe",
-      "files": [
-        "godot_project/assets/audio/sfx/ice_axe_01.ogg",
-        "godot_project/assets/audio/sfx/ice_axe_02.ogg",
-        "godot_project/assets/audio/sfx/ice_axe_03.ogg"
-      ],
-      "length": "0.5 s",
-      "loops": "No",
-      "prompt": "An ice axe pick swung and struck firmly into hard glacier ice, sharp metallic thunk with small ice chips scattering.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/crampon_step",
-      "files": [
-        "godot_project/assets/audio/sfx/crampon_step_01.ogg",
-        "godot_project/assets/audio/sfx/crampon_step_02.ogg",
-        "godot_project/assets/audio/sfx/crampon_step_03.ogg"
-      ],
-      "length": "0.35 s",
-      "loops": "No",
-      "prompt": "A mountaineering boot with steel crampons kicked into firm snow and ice, crunchy bite with a faint metallic scrape.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/rope_clip",
-      "files": [
-        "godot_project/assets/audio/sfx/rope_clip_01.ogg",
-        "godot_project/assets/audio/sfx/rope_clip_02.ogg"
-      ],
-      "length": "0.4 s",
-      "loops": "No",
-      "prompt": "A climbing rope clipped into a carabiner on a bolt, crisp metallic snap of the gate with a short rope rustle.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/rockfall",
-      "files": [
-        "godot_project/assets/audio/sfx/rockfall_01.ogg",
-        "godot_project/assets/audio/sfx/rockfall_02.ogg"
-      ],
-      "length": "2.0 s",
-      "loops": "No",
-      "prompt": "Loose rocks breaking off a cliff face and tumbling down, clattering and bouncing, fading away below. Dangerous but not an avalanche.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/ice_crack",
-      "files": [
-        "godot_project/assets/audio/sfx/ice_crack_01.ogg",
-        "godot_project/assets/audio/sfx/ice_crack_02.ogg"
-      ],
-      "length": "1.0 s",
-      "loops": "No",
-      "prompt": "Glacier ice cracking under strain, a sharp deep creak and splintering snap with a low groan underneath.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/slip_scrape",
-      "files": [
-        "godot_project/assets/audio/sfx/slip_scrape_01.ogg",
-        "godot_project/assets/audio/sfx/slip_scrape_02.ogg"
-      ],
-      "length": "0.8 s",
-      "loops": "No",
-      "prompt": "A climber's boot and hand slipping off a rock hold, fast scraping skid with pebbles skittering, a sharp startled breath.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/wind_gust",
-      "files": [
-        "godot_project/assets/audio/sfx/wind_gust_01.ogg",
-        "godot_project/assets/audio/sfx/wind_gust_02.ogg"
-      ],
-      "length": "2.5 s",
-      "loops": "No",
-      "prompt": "A single strong mountain wind gust rushing past, rising and falling, buffeting fabric of a jacket.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/fall_rope_whip",
-      "files": [
-        "godot_project/assets/audio/sfx/fall_rope_whip.ogg"
-      ],
-      "length": "2.5 s",
-      "loops": "No",
-      "prompt": "A climber falling a long way: a short gasp, rushing air, then the rope suddenly snapping taut with a heavy twang and creak of the harness, gear rattling, swinging to a stop.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/grip_lost",
-      "files": [
-        "godot_project/assets/audio/sfx/grip_lost.ogg"
-      ],
-      "length": "0.6 s",
-      "loops": "No",
-      "prompt": "A worried sharp inhale over a quick rough skin slide on rock and a low dull thud, losing hold strength.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/stamina_low_breath",
-      "files": [
-        "godot_project/assets/audio/sfx/stamina_low_breath.ogg"
-      ],
-      "length": "4.0 s",
-      "loops": "Yes",
-      "prompt": "Heavy, ragged breathing of an exhausted climber at altitude, steady rhythm, neutral voice, no words. Seamless loop.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/grip_restored",
-      "files": [
-        "godot_project/assets/audio/sfx/grip_restored.ogg"
-      ],
-      "length": "0.7 s",
-      "loops": "No",
-      "prompt": "Hands rubbed in a chalk bag and clapped once, a soft white puff, followed by a short warm rising chime.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/stamina_restored",
-      "files": [
-        "godot_project/assets/audio/sfx/stamina_restored.ogg"
-      ],
-      "length": "0.8 s",
-      "loops": "No",
-      "prompt": "A deep relieved exhale, then a short soft rising string chord, feeling refreshed.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/map_hover",
-      "files": [
-        "godot_project/assets/audio/sfx/map_hover.ogg"
-      ],
-      "length": "0.1 s",
-      "loops": "No",
-      "prompt": "A very soft tap of a fingertip on thick parchment, barely audible, close and dry.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/route_chosen",
-      "files": [
-        "godot_project/assets/audio/sfx/route_chosen.ogg"
-      ],
-      "length": "0.6 s",
-      "loops": "No",
-      "prompt": "A pencil mark drawn firmly across a parchment map with a small wooden tap at the end, a decision made.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/trail_footsteps",
-      "files": [
-        "godot_project/assets/audio/sfx/trail_footsteps.ogg"
-      ],
-      "length": "3.0 s",
-      "loops": "No",
-      "prompt": "A few seconds of steady hiking boot footsteps on a gravel and dirt mountain trail, relaxed walking pace, with a light backpack jostle, fading out at the end. Plays once per walk between route points.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/act_change",
-      "files": [
-        "godot_project/assets/audio/sfx/act_change.ogg"
-      ],
-      "length": "3.0 s",
-      "loops": "No",
-      "prompt": "A deep resonant horn call echoing across mountains, with a wind swell rising beneath it, a new stage of the journey beginning.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/reward_popup",
-      "files": [
-        "godot_project/assets/audio/sfx/reward_popup.ogg"
-      ],
-      "length": "0.8 s",
-      "loops": "No",
-      "prompt": "A small leather pouch opened with a soft flap, followed by a bright rising three-note glockenspiel chime, a reward appearing.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/card_picked",
-      "files": [
-        "godot_project/assets/audio/sfx/card_picked.ogg"
-      ],
-      "length": "0.5 s",
-      "loops": "No",
-      "prompt": "A playing card tucked firmly into a leather journal, papery slide and a soft thud, with a tiny warm chime.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/coins",
-      "files": [
-        "godot_project/assets/audio/sfx/coins_01.ogg",
-        "godot_project/assets/audio/sfx/coins_02.ogg"
-      ],
-      "length": "0.6 s",
-      "loops": "No",
-      "prompt": "A few old brass and copper coins dropped into a palm and jingling, close and dry.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/buy",
-      "files": [
-        "godot_project/assets/audio/sfx/buy.ogg"
-      ],
-      "length": "0.7 s",
-      "loops": "No",
-      "prompt": "Coins set down on a wooden counter followed by an item slid across it and a soft satisfied bell ding, a trade done.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/ui_hover",
-      "files": [
-        "godot_project/assets/audio/sfx/ui_hover.ogg"
-      ],
-      "length": "0.05 s",
-      "loops": "No",
-      "prompt": "A tiny soft wooden tick, very quiet, the lightest possible button hover.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/ui_click",
-      "files": [
-        "godot_project/assets/audio/sfx/ui_click.ogg"
-      ],
-      "length": "0.12 s",
-      "loops": "No",
-      "prompt": "A firm short wooden click like a toggle on an old field instrument, clean and satisfying.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/ui_back",
-      "files": [
-        "godot_project/assets/audio/sfx/ui_back.ogg"
-      ],
-      "length": "0.15 s",
-      "loops": "No",
-      "prompt": "A soft low wooden click followed by a short paper page turning back, a gentle cancel.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/ui_slider_tick",
-      "files": [
-        "godot_project/assets/audio/sfx/ui_slider_tick.ogg"
-      ],
-      "length": "0.04 s",
-      "loops": "No",
-      "prompt": "A tiny clean metallic tick like a dial clicking one notch, very short.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/ui_save",
-      "files": [
-        "godot_project/assets/audio/sfx/ui_save.ogg"
-      ],
-      "length": "0.6 s",
-      "loops": "No",
-      "prompt": "A leather journal closed with a soft thump and a brass clasp clicking shut, progress saved.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/page_turn",
-      "files": [
-        "godot_project/assets/audio/sfx/page_turn_01.ogg",
-        "godot_project/assets/audio/sfx/page_turn_02.ogg"
-      ],
-      "length": "0.4 s",
-      "loops": "No",
-      "prompt": "One page of an old thick paper notebook turned slowly, soft papery swish with a faint crinkle, close and dry.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/tin_lid_open",
-      "files": [
-        "godot_project/assets/audio/sfx/tin_lid_open.ogg"
-      ],
-      "length": "0.6 s",
-      "loops": "No",
-      "prompt": "A small old painted tin box with a stiff hinged lid prised open on a mountain top, a short metallic creak and a light tinny clunk.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/ink_reveal",
-      "files": [
-        "godot_project/assets/audio/sfx/ink_reveal.ogg"
-      ],
-      "length": "1.2 s",
-      "loops": "No",
-      "prompt": "A soft magical shimmer like ink slowly soaking up through paper: a faint breathy whisper and three quiet rising glass-like notes. Gentle, warm, not sparkly.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/watch_tick",
-      "files": [
-        "godot_project/assets/audio/sfx/watch_tick.ogg"
-      ],
-      "length": "2.0 s",
-      "loops": "No",
-      "prompt": "An old brass pocket watch ticking, close to the ear, four clear ticks with a tiny metallic resonance.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/inn_door",
-      "files": [
-        "godot_project/assets/audio/sfx/inn_door.ogg"
-      ],
-      "length": "1.2 s",
-      "loops": "No",
-      "prompt": "A heavy old wooden inn door creaking open and thudding shut, with a small brass bell above it ringing once.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/event_open",
-      "files": [
-        "godot_project/assets/audio/sfx/event_open.ogg"
-      ],
-      "length": "0.7 s",
-      "loops": "No",
-      "prompt": "A worn leather journal flipped open on a rock, a soft thump, followed by a short curious two-note plucked string phrase.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/gamble_win",
-      "files": [
-        "godot_project/assets/audio/sfx/gamble_win.ogg"
-      ],
-      "length": "0.8 s",
-      "loops": "No",
-      "prompt": "A quick bright rising three-note dulcimer flourish, a risky choice paying off, light and happy.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/gamble_lose",
-      "files": [
-        "godot_project/assets/audio/sfx/gamble_lose.ogg"
-      ],
-      "length": "0.8 s",
-      "loops": "No",
-      "prompt": "A short falling two-note wooden flute phrase over a soft low drum thud, a risky choice going wrong, gentle not harsh.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/card_upgrade",
-      "files": [
-        "godot_project/assets/audio/sfx/card_upgrade.ogg"
-      ],
-      "length": "0.9 s",
-      "loops": "No",
-      "prompt": "Two cards pressed together and stamped with a brass seal: a solid thunk, a bright metallic ring and a short rising chime, a card made stronger.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/unlock_reveal",
-      "files": [
-        "godot_project/assets/audio/sfx/unlock_reveal.ogg"
-      ],
-      "length": "1.4 s",
-      "loops": "No",
-      "prompt": "A wax seal cracked and a parchment unrolled, then a warm rising four-note bell and string arpeggio, something new unlocked.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/hazard_warded",
-      "files": [
-        "godot_project/assets/audio/sfx/hazard_warded.ogg"
-      ],
-      "length": "0.6 s",
-      "loops": "No",
-      "prompt": "A climbing rope snapping taut and holding, a firm thump of the harness, then a bright clean bell chime, a danger safely answered.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/crux_reveal",
-      "files": [
-        "godot_project/assets/audio/sfx/crux_reveal.ogg"
-      ],
-      "length": "1.4 s",
-      "loops": "No",
-      "prompt": "A deep single frame-drum hit with a long low horn swell under it, a hard climb ahead, serious but not scary.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/top_out",
-      "files": [
-        "godot_project/assets/audio/sfx/top_out.ogg"
-      ],
-      "length": "0.7 s",
-      "loops": "No",
-      "prompt": "A climber hauling over the top of a rock face onto flat ground, a relieved breath and a short two-note rising guitar strum.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/sale_stamp",
-      "files": [
-        "godot_project/assets/audio/sfx/sale_stamp.ogg"
-      ],
-      "length": "0.4 s",
-      "loops": "No",
-      "prompt": "A rubber stamp pressed firmly onto a paper price tag on a wooden counter, one solid thump.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/biscuit_bell",
-      "files": [
-        "godot_project/assets/audio/sfx/biscuit_bell.ogg"
-      ],
-      "length": "1.0 s",
-      "loops": "No",
-      "prompt": "A small brass bell on a mule's collar jingling twice as the mule shakes its head.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/gerald_squeak",
-      "files": [
-        "godot_project/assets/audio/sfx/gerald_squeak_01.ogg",
-        "godot_project/assets/audio/sfx/gerald_squeak_02.ogg"
-      ],
-      "length": "0.4 s",
-      "loops": "No",
-      "prompt": "A cross marmot's short sharp chirping squeak, indignant and a little funny.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/pause_in",
-      "files": [
-        "godot_project/assets/audio/sfx/pause_in.ogg"
-      ],
-      "length": "0.25 s",
-      "loops": "No",
-      "prompt": "A soft low wooden clack and a short falling whoosh, a game pausing, very quiet.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/pause_out",
-      "files": [
-        "godot_project/assets/audio/sfx/pause_out.ogg"
-      ],
-      "length": "0.25 s",
-      "loops": "No",
-      "prompt": "A soft wooden clack and a short rising whoosh, a game resuming, very quiet.",
-      "who": "cloud"
-    },
-    {
-      "key": "sfx/gust_soft",
-      "files": [
-        "godot_project/assets/audio/sfx/gust_soft.ogg"
-      ],
-      "length": "1.8 s",
-      "loops": "No",
-      "prompt": "A gentle mountain wind gust passing, rising and falling, soft and airy, plays every few seconds under the music.",
-      "who": "cloud"
-    },
-    {
-      "key": "ambience/amb_act1_forest",
-      "files": [
-        "godot_project/assets/audio/ambience/amb_act1_forest.ogg"
-      ],
-      "length": "1:30",
-      "loops": "Yes",
-      "prompt": "Mountain foothill forest ambience: gentle breeze in pine trees, scattered birdsong, a distant stream, occasional creak of branches. Peaceful, no voices, no music. Seamless loop.",
-      "who": "cloud"
-    },
-    {
-      "key": "ambience/amb_act2_glacier",
-      "files": [
-        "godot_project/assets/audio/ambience/amb_act2_glacier.ogg"
-      ],
-      "length": "1:30",
-      "loops": "Yes",
-      "prompt": "High glacier ambience: steady cold wind across open ice, faint creaks and groans of the glacier, occasional distant ice crack, crisp and empty. No voices, no music. Seamless loop.",
-      "who": "cloud"
-    },
-    {
-      "key": "ambience/amb_act3_ridge",
-      "files": [
-        "godot_project/assets/audio/ambience/amb_act3_ridge.ogg"
-      ],
-      "length": "1:30",
-      "loops": "Yes",
-      "prompt": "Exposed summit ridge ambience: strong howling wind with gusts whistling over rock, flapping fabric, thin cold air, vast and lonely. No voices, no music. Seamless loop.",
-      "who": "cloud"
-    },
-    {
-      "key": "ambience/weather_snow",
-      "files": [
-        "godot_project/assets/audio/ambience/weather_snow.ogg"
-      ],
-      "length": "1:00",
-      "loops": "Yes",
-      "prompt": "Soft steady snowfall in the mountains, muffled hush, light flakes ticking on a jacket hood, a calm quiet wind. Seamless loop.",
-      "who": "cloud"
-    },
-    {
-      "key": "ambience/weather_storm",
-      "files": [
-        "godot_project/assets/audio/ambience/weather_storm.ogg"
-      ],
-      "length": "1:00",
-      "loops": "Yes",
-      "prompt": "A mountain blizzard: roaring wind, driving snow and ice pellets hitting rock and fabric, deep rumbling gusts. Intense but not deafening. Seamless loop.",
-      "who": "cloud"
-    }
-  ],
-  "status": "Made 23 Dec 2026 by audio_source/render.py and ambience.py; every file listed is in the repo"
+ "maker": "Cloud synthesis (numpy and scipy, made from scratch in the cloud, no samples, so no licence limits)",
+ "items": [
+  {
+   "key": "sfx/card_draw",
+   "files": [
+    "godot_project/assets/audio/sfx/card_draw_01.ogg",
+    "godot_project/assets/audio/sfx/card_draw_02.ogg",
+    "godot_project/assets/audio/sfx/card_draw_03.ogg"
+   ],
+   "length": "0.3 s",
+   "loops": "No",
+   "prompt": "A single thick paper playing card slid off a deck and flicked onto a wooden table, soft papery swish, close and dry.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/card_hover",
+   "files": [
+    "godot_project/assets/audio/sfx/card_hover_01.ogg",
+    "godot_project/assets/audio/sfx/card_hover_02.ogg"
+   ],
+   "length": "0.1 s",
+   "loops": "No",
+   "prompt": "Very soft, short paper rustle, a card lifted a few millimetres, barely there, close and dry.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/card_pickup",
+   "files": [
+    "godot_project/assets/audio/sfx/card_pickup.ogg"
+   ],
+   "length": "0.2 s",
+   "loops": "No",
+   "prompt": "A playing card picked up off a wooden table, quick papery lift with a tiny tap, close and dry.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/card_drop_play",
+   "files": [
+    "godot_project/assets/audio/sfx/card_drop_play.ogg"
+   ],
+   "length": "0.3 s",
+   "loops": "No",
+   "prompt": "A playing card slapped down firmly onto a canvas mat, satisfying thump with a light chalk puff.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/card_reorder",
+   "files": [
+    "godot_project/assets/audio/sfx/card_reorder_01.ogg",
+    "godot_project/assets/audio/sfx/card_reorder_02.ogg"
+   ],
+   "length": "0.2 s",
+   "loops": "No",
+   "prompt": "A card slid sideways across a wooden table into a new slot, short smooth scrape ending in a soft click.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/card_shuffle",
+   "files": [
+    "godot_project/assets/audio/sfx/card_shuffle.ogg"
+   ],
+   "length": "0.9 s",
+   "loops": "No",
+   "prompt": "A small deck of thick cards riffle-shuffled and squared on a table, quick and tidy, close and dry.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/trigger_tick",
+   "files": [
+    "godot_project/assets/audio/sfx/trigger_tick.ogg"
+   ],
+   "length": "0.12 s",
+   "loops": "No",
+   "prompt": "A single bright wooden marimba knock with a tiny brass shimmer, clean attack, short decay, pitched around D5. The game raises its pitch with each card in a chain, so keep it neutral and tonal.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/score_tick",
+   "files": [
+    "godot_project/assets/audio/sfx/score_tick.ogg"
+   ],
+   "length": "0.06 s",
+   "loops": "No",
+   "prompt": "A tiny soft wooden click like an abacus bead, very short, used many times in quick succession as points count up.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/score_mult_hit",
+   "files": [
+    "godot_project/assets/audio/sfx/score_mult_hit.ogg"
+   ],
+   "length": "0.4 s",
+   "loops": "No",
+   "prompt": "A punchy brass bell strike layered with a deep wooden thump, a multiplier being applied, bright and satisfying.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/momentum_gain",
+   "files": [
+    "godot_project/assets/audio/sfx/momentum_gain.ogg"
+   ],
+   "length": "0.6 s",
+   "loops": "No",
+   "prompt": "A rising whoosh of wind with a short upward plucked-string arpeggio, energy building, hopeful.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/combo_big",
+   "files": [
+    "godot_project/assets/audio/sfx/combo_big.ogg"
+   ],
+   "length": "1.2 s",
+   "loops": "No",
+   "prompt": "A big satisfying combo: layered bell chime, rising string swell and a warm drum hit, ending in a sparkling ring-out. Celebratory but short.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/target_reached",
+   "files": [
+    "godot_project/assets/audio/sfx/target_reached.ogg"
+   ],
+   "length": "1.0 s",
+   "loops": "No",
+   "prompt": "A warm two-note rising horn call with a soft cymbal swell, a points goal met, confident and clean.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/target_missed",
+   "files": [
+    "godot_project/assets/audio/sfx/target_missed.ogg"
+   ],
+   "length": "1.0 s",
+   "loops": "No",
+   "prompt": "A soft descending two-note wooden flute phrase with a muted drum, a goal narrowly missed, disappointed but not harsh.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/grab_rock",
+   "files": [
+    "godot_project/assets/audio/sfx/grab_rock_01.ogg",
+    "godot_project/assets/audio/sfx/grab_rock_02.ogg",
+    "godot_project/assets/audio/sfx/grab_rock_03.ogg"
+   ],
+   "length": "0.4 s",
+   "loops": "No",
+   "prompt": "A chalked bare hand slapping onto a granite hold and gripping, gritty skin-on-rock scuff, a few grains of sand falling. Close and dry.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/ice_axe",
+   "files": [
+    "godot_project/assets/audio/sfx/ice_axe_01.ogg",
+    "godot_project/assets/audio/sfx/ice_axe_02.ogg",
+    "godot_project/assets/audio/sfx/ice_axe_03.ogg"
+   ],
+   "length": "0.5 s",
+   "loops": "No",
+   "prompt": "An ice axe pick swung and struck firmly into hard glacier ice, sharp metallic thunk with small ice chips scattering.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/crampon_step",
+   "files": [
+    "godot_project/assets/audio/sfx/crampon_step_01.ogg",
+    "godot_project/assets/audio/sfx/crampon_step_02.ogg",
+    "godot_project/assets/audio/sfx/crampon_step_03.ogg"
+   ],
+   "length": "0.35 s",
+   "loops": "No",
+   "prompt": "A mountaineering boot with steel crampons kicked into firm snow and ice, crunchy bite with a faint metallic scrape.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/rope_clip",
+   "files": [
+    "godot_project/assets/audio/sfx/rope_clip_01.ogg",
+    "godot_project/assets/audio/sfx/rope_clip_02.ogg"
+   ],
+   "length": "0.4 s",
+   "loops": "No",
+   "prompt": "A climbing rope clipped into a carabiner on a bolt, crisp metallic snap of the gate with a short rope rustle.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/rockfall",
+   "files": [
+    "godot_project/assets/audio/sfx/rockfall_01.ogg",
+    "godot_project/assets/audio/sfx/rockfall_02.ogg"
+   ],
+   "length": "2.0 s",
+   "loops": "No",
+   "prompt": "Loose rocks breaking off a cliff face and tumbling down, clattering and bouncing, fading away below. Dangerous but not an avalanche.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/ice_crack",
+   "files": [
+    "godot_project/assets/audio/sfx/ice_crack_01.ogg",
+    "godot_project/assets/audio/sfx/ice_crack_02.ogg"
+   ],
+   "length": "1.0 s",
+   "loops": "No",
+   "prompt": "Glacier ice cracking under strain, a sharp deep creak and splintering snap with a low groan underneath.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/slip_scrape",
+   "files": [
+    "godot_project/assets/audio/sfx/slip_scrape_01.ogg",
+    "godot_project/assets/audio/sfx/slip_scrape_02.ogg"
+   ],
+   "length": "0.8 s",
+   "loops": "No",
+   "prompt": "A climber's boot and hand slipping off a rock hold, fast scraping skid with pebbles skittering, a sharp startled breath.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/wind_gust",
+   "files": [
+    "godot_project/assets/audio/sfx/wind_gust_01.ogg",
+    "godot_project/assets/audio/sfx/wind_gust_02.ogg"
+   ],
+   "length": "2.5 s",
+   "loops": "No",
+   "prompt": "A single strong mountain wind gust rushing past, rising and falling, buffeting fabric of a jacket.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/fall_rope_whip",
+   "files": [
+    "godot_project/assets/audio/sfx/fall_rope_whip.ogg"
+   ],
+   "length": "2.5 s",
+   "loops": "No",
+   "prompt": "A climber falling a long way: a short gasp, rushing air, then the rope suddenly snapping taut with a heavy twang and creak of the harness, gear rattling, swinging to a stop.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/grip_lost",
+   "files": [
+    "godot_project/assets/audio/sfx/grip_lost.ogg"
+   ],
+   "length": "0.6 s",
+   "loops": "No",
+   "prompt": "A worried sharp inhale over a quick rough skin slide on rock and a low dull thud, losing hold strength.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/stamina_low_breath",
+   "files": [
+    "godot_project/assets/audio/sfx/stamina_low_breath.ogg"
+   ],
+   "length": "4.0 s",
+   "loops": "Yes",
+   "prompt": "Heavy, ragged breathing of an exhausted climber at altitude, steady rhythm, neutral voice, no words. Seamless loop.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/grip_restored",
+   "files": [
+    "godot_project/assets/audio/sfx/grip_restored.ogg"
+   ],
+   "length": "0.7 s",
+   "loops": "No",
+   "prompt": "Hands rubbed in a chalk bag and clapped once, a soft white puff, followed by a short warm rising chime.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/stamina_restored",
+   "files": [
+    "godot_project/assets/audio/sfx/stamina_restored.ogg"
+   ],
+   "length": "0.8 s",
+   "loops": "No",
+   "prompt": "A deep relieved exhale, then a short soft rising string chord, feeling refreshed.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/map_hover",
+   "files": [
+    "godot_project/assets/audio/sfx/map_hover.ogg"
+   ],
+   "length": "0.1 s",
+   "loops": "No",
+   "prompt": "A very soft tap of a fingertip on thick parchment, barely audible, close and dry.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/route_chosen",
+   "files": [
+    "godot_project/assets/audio/sfx/route_chosen.ogg"
+   ],
+   "length": "0.6 s",
+   "loops": "No",
+   "prompt": "A pencil mark drawn firmly across a parchment map with a small wooden tap at the end, a decision made.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/trail_footsteps",
+   "files": [
+    "godot_project/assets/audio/sfx/trail_footsteps.ogg"
+   ],
+   "length": "3.0 s",
+   "loops": "No",
+   "prompt": "A few seconds of steady hiking boot footsteps on a gravel and dirt mountain trail, relaxed walking pace, with a light backpack jostle, fading out at the end. Plays once per walk between route points.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/act_change",
+   "files": [
+    "godot_project/assets/audio/sfx/act_change.ogg"
+   ],
+   "length": "3.0 s",
+   "loops": "No",
+   "prompt": "A deep resonant horn call echoing across mountains, with a wind swell rising beneath it, a new stage of the journey beginning.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/reward_popup",
+   "files": [
+    "godot_project/assets/audio/sfx/reward_popup.ogg"
+   ],
+   "length": "0.8 s",
+   "loops": "No",
+   "prompt": "A small leather pouch opened with a soft flap, followed by a bright rising three-note glockenspiel chime, a reward appearing.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/card_picked",
+   "files": [
+    "godot_project/assets/audio/sfx/card_picked.ogg"
+   ],
+   "length": "0.5 s",
+   "loops": "No",
+   "prompt": "A playing card tucked firmly into a leather journal, papery slide and a soft thud, with a tiny warm chime.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/coins",
+   "files": [
+    "godot_project/assets/audio/sfx/coins_01.ogg",
+    "godot_project/assets/audio/sfx/coins_02.ogg"
+   ],
+   "length": "0.6 s",
+   "loops": "No",
+   "prompt": "A few old brass and copper coins dropped into a palm and jingling, close and dry.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/buy",
+   "files": [
+    "godot_project/assets/audio/sfx/buy.ogg"
+   ],
+   "length": "0.7 s",
+   "loops": "No",
+   "prompt": "Coins set down on a wooden counter followed by an item slid across it and a soft satisfied bell ding, a trade done.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/ui_hover",
+   "files": [
+    "godot_project/assets/audio/sfx/ui_hover.ogg"
+   ],
+   "length": "0.05 s",
+   "loops": "No",
+   "prompt": "A tiny soft wooden tick, very quiet, the lightest possible button hover.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/ui_click",
+   "files": [
+    "godot_project/assets/audio/sfx/ui_click.ogg"
+   ],
+   "length": "0.12 s",
+   "loops": "No",
+   "prompt": "A firm short wooden click like a toggle on an old field instrument, clean and satisfying.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/ui_back",
+   "files": [
+    "godot_project/assets/audio/sfx/ui_back.ogg"
+   ],
+   "length": "0.15 s",
+   "loops": "No",
+   "prompt": "A soft low wooden click followed by a short paper page turning back, a gentle cancel.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/ui_slider_tick",
+   "files": [
+    "godot_project/assets/audio/sfx/ui_slider_tick.ogg"
+   ],
+   "length": "0.04 s",
+   "loops": "No",
+   "prompt": "A tiny clean metallic tick like a dial clicking one notch, very short.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/ui_save",
+   "files": [
+    "godot_project/assets/audio/sfx/ui_save.ogg"
+   ],
+   "length": "0.6 s",
+   "loops": "No",
+   "prompt": "A leather journal closed with a soft thump and a brass clasp clicking shut, progress saved.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/page_turn",
+   "files": [
+    "godot_project/assets/audio/sfx/page_turn_01.ogg",
+    "godot_project/assets/audio/sfx/page_turn_02.ogg"
+   ],
+   "length": "0.4 s",
+   "loops": "No",
+   "prompt": "One page of an old thick paper notebook turned slowly, soft papery swish with a faint crinkle, close and dry.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/tin_lid_open",
+   "files": [
+    "godot_project/assets/audio/sfx/tin_lid_open.ogg"
+   ],
+   "length": "0.6 s",
+   "loops": "No",
+   "prompt": "A small old painted tin box with a stiff hinged lid prised open on a mountain top, a short metallic creak and a light tinny clunk.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/ink_reveal",
+   "files": [
+    "godot_project/assets/audio/sfx/ink_reveal.ogg"
+   ],
+   "length": "1.2 s",
+   "loops": "No",
+   "prompt": "A soft magical shimmer like ink slowly soaking up through paper: a faint breathy whisper and three quiet rising glass-like notes. Gentle, warm, not sparkly.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/watch_tick",
+   "files": [
+    "godot_project/assets/audio/sfx/watch_tick.ogg"
+   ],
+   "length": "2.0 s",
+   "loops": "No",
+   "prompt": "An old brass pocket watch ticking, close to the ear, four clear ticks with a tiny metallic resonance.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/inn_door",
+   "files": [
+    "godot_project/assets/audio/sfx/inn_door.ogg"
+   ],
+   "length": "1.2 s",
+   "loops": "No",
+   "prompt": "A heavy old wooden inn door creaking open and thudding shut, with a small brass bell above it ringing once.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/event_open",
+   "files": [
+    "godot_project/assets/audio/sfx/event_open.ogg"
+   ],
+   "length": "0.7 s",
+   "loops": "No",
+   "prompt": "A worn leather journal flipped open on a rock, a soft thump, followed by a short curious two-note plucked string phrase.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/gamble_win",
+   "files": [
+    "godot_project/assets/audio/sfx/gamble_win.ogg"
+   ],
+   "length": "0.8 s",
+   "loops": "No",
+   "prompt": "A quick bright rising three-note dulcimer flourish, a risky choice paying off, light and happy.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/gamble_lose",
+   "files": [
+    "godot_project/assets/audio/sfx/gamble_lose.ogg"
+   ],
+   "length": "0.8 s",
+   "loops": "No",
+   "prompt": "A short falling two-note wooden flute phrase over a soft low drum thud, a risky choice going wrong, gentle not harsh.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/card_upgrade",
+   "files": [
+    "godot_project/assets/audio/sfx/card_upgrade.ogg"
+   ],
+   "length": "0.9 s",
+   "loops": "No",
+   "prompt": "Two cards pressed together and stamped with a brass seal: a solid thunk, a bright metallic ring and a short rising chime, a card made stronger.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/unlock_reveal",
+   "files": [
+    "godot_project/assets/audio/sfx/unlock_reveal.ogg"
+   ],
+   "length": "1.4 s",
+   "loops": "No",
+   "prompt": "A wax seal cracked and a parchment unrolled, then a warm rising four-note bell and string arpeggio, something new unlocked.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/hazard_warded",
+   "files": [
+    "godot_project/assets/audio/sfx/hazard_warded.ogg"
+   ],
+   "length": "0.6 s",
+   "loops": "No",
+   "prompt": "A climbing rope snapping taut and holding, a firm thump of the harness, then a bright clean bell chime, a danger safely answered.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/crux_reveal",
+   "files": [
+    "godot_project/assets/audio/sfx/crux_reveal.ogg"
+   ],
+   "length": "1.4 s",
+   "loops": "No",
+   "prompt": "A deep single frame-drum hit with a long low horn swell under it, a hard climb ahead, serious but not scary.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/top_out",
+   "files": [
+    "godot_project/assets/audio/sfx/top_out.ogg"
+   ],
+   "length": "0.7 s",
+   "loops": "No",
+   "prompt": "A climber hauling over the top of a rock face onto flat ground, a relieved breath and a short two-note rising guitar strum.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/sale_stamp",
+   "files": [
+    "godot_project/assets/audio/sfx/sale_stamp.ogg"
+   ],
+   "length": "0.4 s",
+   "loops": "No",
+   "prompt": "A rubber stamp pressed firmly onto a paper price tag on a wooden counter, one solid thump.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/biscuit_bell",
+   "files": [
+    "godot_project/assets/audio/sfx/biscuit_bell.ogg"
+   ],
+   "length": "1.0 s",
+   "loops": "No",
+   "prompt": "A small brass bell on a mule's collar jingling twice as the mule shakes its head.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/gerald_squeak",
+   "files": [
+    "godot_project/assets/audio/sfx/gerald_squeak_01.ogg",
+    "godot_project/assets/audio/sfx/gerald_squeak_02.ogg"
+   ],
+   "length": "0.4 s",
+   "loops": "No",
+   "prompt": "A cross marmot's short sharp chirping squeak, indignant and a little funny.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/pause_in",
+   "files": [
+    "godot_project/assets/audio/sfx/pause_in.ogg"
+   ],
+   "length": "0.25 s",
+   "loops": "No",
+   "prompt": "A soft low wooden clack and a short falling whoosh, a game pausing, very quiet.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/pause_out",
+   "files": [
+    "godot_project/assets/audio/sfx/pause_out.ogg"
+   ],
+   "length": "0.25 s",
+   "loops": "No",
+   "prompt": "A soft wooden clack and a short rising whoosh, a game resuming, very quiet.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/gust_soft",
+   "files": [
+    "godot_project/assets/audio/sfx/gust_soft.ogg"
+   ],
+   "length": "1.8 s",
+   "loops": "No",
+   "prompt": "A gentle mountain wind gust passing, rising and falling, soft and airy, plays every few seconds under the music.",
+   "who": "cloud"
+  },
+  {
+   "key": "ambience/amb_act1_forest",
+   "files": [
+    "godot_project/assets/audio/ambience/amb_act1_forest.ogg"
+   ],
+   "length": "1:30",
+   "loops": "Yes",
+   "prompt": "Mountain foothill forest ambience: gentle breeze in pine trees, scattered birdsong, a distant stream, occasional creak of branches. Peaceful, no voices, no music. Seamless loop.",
+   "who": "cloud"
+  },
+  {
+   "key": "ambience/amb_act2_glacier",
+   "files": [
+    "godot_project/assets/audio/ambience/amb_act2_glacier.ogg"
+   ],
+   "length": "1:30",
+   "loops": "Yes",
+   "prompt": "High glacier ambience: steady cold wind across open ice, faint creaks and groans of the glacier, occasional distant ice crack, crisp and empty. No voices, no music. Seamless loop.",
+   "who": "cloud"
+  },
+  {
+   "key": "ambience/amb_act3_ridge",
+   "files": [
+    "godot_project/assets/audio/ambience/amb_act3_ridge.ogg"
+   ],
+   "length": "1:30",
+   "loops": "Yes",
+   "prompt": "Exposed summit ridge ambience: strong howling wind with gusts whistling over rock, flapping fabric, thin cold air, vast and lonely. No voices, no music. Seamless loop.",
+   "who": "cloud"
+  },
+  {
+   "key": "ambience/weather_snow",
+   "files": [
+    "godot_project/assets/audio/ambience/weather_snow.ogg"
+   ],
+   "length": "1:00",
+   "loops": "Yes",
+   "prompt": "Soft steady snowfall in the mountains, muffled hush, light flakes ticking on a jacket hood, a calm quiet wind. Seamless loop.",
+   "who": "cloud"
+  },
+  {
+   "key": "ambience/weather_storm",
+   "files": [
+    "godot_project/assets/audio/ambience/weather_storm.ogg"
+   ],
+   "length": "1:00",
+   "loops": "Yes",
+   "prompt": "A mountain blizzard: roaring wind, driving snow and ice pellets hitting rock and fabric, deep rumbling gusts. Intense but not deafening. Seamless loop.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/card_ching",
+   "files": [
+    "godot_project/assets/audio/sfx/card_ching_01.ogg",
+    "godot_project/assets/audio/sfx/card_ching_02.ogg"
+   ],
+   "length": "0.5 s",
+   "loops": "No",
+   "prompt": "A card firing: a crisp poker-chip click and a bright small-bell ching that rings briefly. The game pitches it up along a scale with each card played in a turn.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/terrain_bonus",
+   "files": [
+    "godot_project/assets/audio/sfx/terrain_bonus.ogg"
+   ],
+   "length": "0.6 s",
+   "loops": "No",
+   "prompt": "A move that matches the rock: a stone knock and a quick rising glockenspiel shimmer.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/gear_clink",
+   "files": [
+    "godot_project/assets/audio/sfx/gear_clink_01.ogg",
+    "godot_project/assets/audio/sfx/gear_clink_02.ogg"
+   ],
+   "length": "0.15 s",
+   "loops": "No",
+   "prompt": "Two carabiners knocking together, short and bright: a piece of gear adding to a move.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/metres_land",
+   "files": [
+    "godot_project/assets/audio/sfx/metres_land.ogg"
+   ],
+   "length": "0.7 s",
+   "loops": "No",
+   "prompt": "The count lands and the climber moves up: a short upward rush ending in a deep, satisfying thock.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/grab_crimp",
+   "files": [
+    "godot_project/assets/audio/sfx/grab_crimp_01.ogg",
+    "godot_project/assets/audio/sfx/grab_crimp_02.ogg"
+   ],
+   "length": "0.3 s",
+   "loops": "No",
+   "prompt": "Fingertips pinching a thin rock edge: a tight chalky tick and a tiny scrape.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/grab_dyno",
+   "files": [
+    "godot_project/assets/audio/sfx/grab_dyno.ogg"
+   ],
+   "length": "0.6 s",
+   "loops": "No",
+   "prompt": "A dynamic leap: a whoosh up through the air, then a hard hand slap catching a hold.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/brace_set",
+   "files": [
+    "godot_project/assets/audio/sfx/brace_set.ogg"
+   ],
+   "length": "0.5 s",
+   "loops": "No",
+   "prompt": "Bracing: a carabiner clips, the rope creaks tight, a low settling thud.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/brace_block",
+   "files": [
+    "godot_project/assets/audio/sfx/brace_block.ogg"
+   ],
+   "length": "0.9 s",
+   "loops": "No",
+   "prompt": "A heavy metal shield clang that rings out: Brace soaking up a hit.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/pace_up",
+   "files": [
+    "godot_project/assets/audio/sfx/pace_up.ogg"
+   ],
+   "length": "0.5 s",
+   "loops": "No",
+   "prompt": "A quick upward whoosh with two rising plucked notes.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/flow_up",
+   "files": [
+    "godot_project/assets/audio/sfx/flow_up.ogg"
+   ],
+   "length": "0.3 s",
+   "loops": "No",
+   "prompt": "A soft rising two-note marimba between moves.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/turn_end",
+   "files": [
+    "godot_project/assets/audio/sfx/turn_end.ogg"
+   ],
+   "length": "0.9 s",
+   "loops": "No",
+   "prompt": "The mountain's turn: a low drum hit with a short dark swell.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/fingertips",
+   "files": [
+    "godot_project/assets/audio/sfx/fingertips.ogg"
+   ],
+   "length": "1.5 s",
+   "loops": "No",
+   "prompt": "Hanging on by the fingertips: two heartbeats, a scrape and a tight held string chord.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/hint_show",
+   "files": [
+    "godot_project/assets/audio/sfx/hint_show.ogg"
+   ],
+   "length": "0.5 s",
+   "loops": "No",
+   "prompt": "Three soft rising marimba notes: a good line lights up.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/above_enter",
+   "files": [
+    "godot_project/assets/audio/sfx/above_enter.ogg"
+   ],
+   "length": "2.0 s",
+   "loops": "No",
+   "prompt": "Climbing on above the summit: rising wind and a distant two-note horn.",
+   "who": "cloud"
+  },
+  {
+   "key": "sfx/chain_peak",
+   "files": [
+    "godot_project/assets/audio/sfx/chain_peak.ogg"
+   ],
+   "length": "0.9 s",
+   "loops": "No",
+   "prompt": "A bright glockenspiel flourish and a soft cymbal: four or more cards chained in one turn.",
+   "who": "cloud"
+  }
+ ],
+ "status": "Made 23 Dec 2026 by audio_source/render.py and ambience.py; every file listed is in the repo"
 }

@@ -58,12 +58,34 @@ These should sound like wood, canvas, chalk and brass rather than glossy UI blip
 | `sfx/card_reorder_01.mp3` to `_02` | 0.2 s | No | A card slid sideways across a wooden table into a new slot, short smooth scrape ending in a soft click. |
 | `sfx/card_shuffle.mp3` | 0.9 s | No | A small deck of thick cards riffle-shuffled and squared on a table, quick and tidy, close and dry. |
 | `sfx/trigger_tick.mp3` | 0.12 s | No | A single bright wooden marimba knock with a tiny brass shimmer, clean attack, short decay, pitched around D5. The game raises its pitch with each card in a chain, so keep it neutral and tonal. |
-| `sfx/score_tick.mp3` | 0.06 s | No | A tiny soft wooden click like an abacus bead, very short, used many times in quick succession as points count up. |
+| `sfx/score_tick.mp3` | 0.06 s | No | A tiny crisp poker-chip clack, high and dry, very short, used many times in quick succession as a move's metres count up; the game pitches it up with each step. |
 | `sfx/score_mult_hit.mp3` | 0.4 s | No | A punchy brass bell strike layered with a deep wooden thump, a multiplier being applied, bright and satisfying. The game also plays it a semitone higher for each rise of the multiplier in a climb (up to an octave), so keep it clearly pitched, around D. |
 | `sfx/momentum_gain.mp3` | 0.6 s | No | A rising whoosh of wind with a short upward plucked-string arpeggio, energy building, hopeful. |
 | `sfx/combo_big.mp3` | 1.2 s | No | A big satisfying combo: layered bell chime, rising string swell and a warm drum hit, ending in a sparkling ring-out. Celebratory but short. |
 | `sfx/target_reached.mp3` | 1.0 s | No | A warm two-note rising horn call with a soft cymbal swell, a points goal met, confident and clean. |
 | `sfx/target_missed.mp3` | 1.0 s | No | A soft descending two-note wooden flute phrase with a muted drum, a goal narrowly missed, disappointed but not harsh. |
+
+## v0.3 climb sounds
+
+Added 25 Dec 2026 for the turn-based climb (Orange: "a real click or a ching when cards activate, rising in pitch, like Balatro"). The pitch screen plays `card_ching` for every card and raises it one step up a D major pentatonic scale for each card in the same turn; the count's clicks and chings follow the same pitch. Keep these clearly pitched around D.
+
+| File | Length | Loops | Prompt |
+| --- | --- | --- | --- |
+| `sfx/card_ching_01.mp3` to `_02` | 0.5 s | No | A card firing: a crisp poker-chip click and a bright small-bell ching that rings briefly. The game pitches it up along a scale with each card played in a turn. |
+| `sfx/terrain_bonus.mp3` | 0.6 s | No | A move that matches the rock: a stone knock and a quick rising glockenspiel shimmer. |
+| `sfx/gear_clink_01.mp3` to `_02` | 0.15 s | No | Two carabiners knocking together, short and bright: a piece of gear adding to a move. |
+| `sfx/metres_land.mp3` | 0.7 s | No | The count lands and the climber moves up: a short upward rush ending in a deep, satisfying thock. |
+| `sfx/grab_crimp_01.mp3` to `_02` | 0.3 s | No | Fingertips pinching a thin rock edge: a tight chalky tick and a tiny scrape. |
+| `sfx/grab_dyno.mp3` | 0.6 s | No | A dynamic leap: a whoosh up through the air, then a hard hand slap catching a hold. |
+| `sfx/brace_set.mp3` | 0.5 s | No | Bracing: a carabiner clips, the rope creaks tight, a low settling thud. |
+| `sfx/brace_block.mp3` | 0.9 s | No | A heavy metal shield clang that rings out: Brace soaking up a hit. |
+| `sfx/pace_up.mp3` | 0.5 s | No | A quick upward whoosh with two rising plucked notes. |
+| `sfx/flow_up.mp3` | 0.3 s | No | A soft rising two-note marimba between moves. |
+| `sfx/turn_end.mp3` | 0.9 s | No | The mountain's turn: a low drum hit with a short dark swell. |
+| `sfx/fingertips.mp3` | 1.5 s | No | Hanging on by the fingertips: two heartbeats, a scrape and a tight held string chord. |
+| `sfx/hint_show.mp3` | 0.5 s | No | Three soft rising marimba notes: a good line lights up. |
+| `sfx/above_enter.mp3` | 2.0 s | No | Climbing on above the summit: rising wind and a distant two-note horn. |
+| `sfx/chain_peak.mp3` | 0.9 s | No | A bright glockenspiel flourish and a soft cymbal: four or more cards chained in one turn. |
 
 ## Climbing sounds
 

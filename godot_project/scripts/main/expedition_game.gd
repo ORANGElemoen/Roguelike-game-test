@@ -361,6 +361,7 @@ func _climb_above() -> void:
 	if not go:
 		return
 	var g := expedition.begin_above()
+	PitchAudio.sfx("above_enter", 1.0, -3.0)
 	if g > 0:
 		map_screen.toast("A rest by the summit register: +%d Grip" % g, UIStyle.GOLD, 2.6)
 	await _climb_above_pitches()
