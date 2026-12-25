@@ -180,6 +180,23 @@ func test_the_best_score_of_each_day_is_kept_and_plays_are_counted() -> void:
 	_done()
 
 
+func test_a_v03_summit_chalks_its_climbing_cards() -> void:
+	var p := _fresh_profile()
+	var e := RunSetup.make(_config(), 9, 2, &"alpinist")
+	e.begin_pitch_run()
+	e.add_climb_card(&"send_it")
+	p.record_run(_finished(e, 20000, true))
+	assert_eq(p.pitch_card_grade(&"flash"), 2, "the kit card keeps the grade")
+	assert_eq(p.pitch_card_grade(&"send_it"), 2, "and a card picked on the way")
+	assert_eq(p.pitch_card_grade(&"lunge"), -1, "a card not in the deck has no mark")
+	var old := ExpeditionGame.use_pitch
+	ExpeditionGame.use_pitch = true
+	assert_eq(p.cards_marked(), PitchCardLibrary.starter_counts(&"alpinist").size() + 1, "the v0.3 count counts v0.3 cards")
+	assert_true(LadderPanel.cards_text(p).ends_with("of %d" % LadderPanel.card_total()))
+	ExpeditionGame.use_pitch = old
+	_done()
+
+
 func test_a_finished_daily_climb_is_recorded_for_its_own_day() -> void:
 	var p := _fresh_profile()
 	var e := _finished(SpecialRuns.make(_config(), SpecialRuns.DAILY, "2026-12-24"), 8400, false)

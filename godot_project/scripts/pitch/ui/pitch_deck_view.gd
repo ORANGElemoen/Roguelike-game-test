@@ -35,7 +35,7 @@ func open(e: ExpeditionState) -> void:
 	var gap := 10.0
 	var x0 := (size.x - (per_row * cw + (per_row - 1) * gap)) * 0.5
 	for i in keys.size():
-		var v := PitchCardView.new().setup(PitchCardLibrary.from_key(keys[i]))
+		var v := PitchCardView.new().setup(PitchCardLibrary.from_key(keys[i])).with_chalk()
 		v.scale = Vector2(sc, sc)
 		v.home = Vector2(x0 + (i % per_row) * (cw + gap), 96 + (i / per_row) * (ch + 14))
 		v.position = v.home

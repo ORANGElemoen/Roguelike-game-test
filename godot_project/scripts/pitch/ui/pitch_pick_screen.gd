@@ -71,7 +71,7 @@ func _build() -> void:
 		var node: Control
 		if it.kind == "card":
 			var key := String(it.id)
-			var v := PitchCardView.new().setup(PitchCardLibrary.from_key(key), str(i + 1))
+			var v := PitchCardView.new().setup(PitchCardLibrary.from_key(key), str(i + 1)).with_chalk()
 			v.pressed.connect(func(_v) -> void: _take(i))
 			node = v
 		else:

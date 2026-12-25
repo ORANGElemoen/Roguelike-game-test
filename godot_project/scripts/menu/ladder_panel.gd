@@ -72,6 +72,12 @@ static func cell_count() -> int:
 
 ## How many card families are in the game (what the card marks count to).
 static func card_total() -> int:
+	if ExpeditionGame.use_pitch:
+		var n := 0
+		for id in PitchCardLibrary.rows():
+			if PitchCardLibrary.rows()[id].kind != PitchCard.Kind.STATUS:
+				n += 1
+		return n
 	var fams := {}
 	for c in Unlocks._full_pool().cards:
 		fams[c.family_id()] = true

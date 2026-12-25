@@ -35,6 +35,9 @@ var hovered: bool = false
 var live_metres: float = -1.0
 ## Place of this card in the route hint's line (1, 2, 3 ...); 0 = not in it.
 var hint_step: int = 0
+## The highest grade this card has been to the summit at (chalk mark on the
+## art's corner; -1 = none). with_chalk() looks it up in the profile.
+var chalk_grade: int = -1
 var home: Vector2 = Vector2.ZERO
 var lift: float = 0.0:
 	set(v):
@@ -43,6 +46,14 @@ var lift: float = 0.0:
 		queue_redraw()
 var _tex: Texture2D
 var _lift_tween: Tween
+
+
+## Looks up this card's chalk mark in the current profile (rewards, Prue and
+## the deck view show it, like v0.2's cards).
+func with_chalk() -> PitchCardView:
+	if card != null and card.kind != PitchCard.Kind.STATUS:
+		chalk_grade = PlayerProfile.current().pitch_card_grade(card.id)
+	return self
 
 
 static func art_for(id: StringName) -> Texture2D:
@@ -125,6 +136,8 @@ func _draw() -> void:
 		elif card.kind == PitchCard.Kind.POWER:
 			icon = HudIcon.Kind.MULTIPLIER
 		HudIcon.paint(self, icon, art_r.get_center(), 46, UIStyle.CREAM)
+	if chalk_grade >= 0:
+		CardView.draw_chalk_mark(self, Rect2(art_r.position + Vector2(4, 4), Vector2(34, 18)), chalk_grade)
 	# Ribbon: kind · hold · build.
 	var bits: PackedStringArray = [card.kind_name().to_upper()]
 	if card.tag_name() != "":
