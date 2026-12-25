@@ -584,10 +584,10 @@ func _pitch_camp_panel(n: MapNode, reach: bool) -> void:
 	p.art_id = CardArt.pick(&"map_rest" if camp else &"map_supply", &"rest")
 	p.sentence = "Pitch the tent, eat and sleep before the climb ahead." if camp else "A cache left by an earlier expedition: Supplies, food and dry chalk."
 	p.section_title = "WHAT YOU GET"
-	var share := ExpeditionState.PITCH_CAMP_HEAL if camp else ExpeditionState.PITCH_CACHE_HEAL
+	var share := expedition.pitch_camp_share(n.kind)
 	var rows: Array = [[HudIcon.Kind.GRIP, "Grip back", "%d%% of your most" % int(round(share * 100.0)), UIStyle.GRIP]]
-	if not camp and expedition.config.supply_cache_supplies > 0:
-		rows.append([HudIcon.Kind.SCORE, "Supplies, to spend at Prue's", "+%d" % expedition.config.supply_cache_supplies, UIStyle.GOLD])
+	if not camp and expedition.pitch_cache_supplies() > 0:
+		rows.append([HudIcon.Kind.SCORE, "Supplies, to spend at Prue's", "+%d" % expedition.pitch_cache_supplies(), UIStyle.GOLD])
 	if reach:
 		var gain := expedition.camp_gain(n)
 		rows.append([-2, "FROM WHERE YOU ARE (MAX %d)" % expedition.max_grip, "", UIStyle.CREAM_DIM])

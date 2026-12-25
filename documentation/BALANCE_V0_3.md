@@ -126,7 +126,27 @@ The dashboard takes `--set=escalate=0.15 --set=height=1.25 --set=storm=1.2 --set
 - **Risk:** players may lean on it instead of learning. It's limited to Grade 0, says why each line works, and is off on every higher grade.
 - **Test:** pitch flow test h_shows_a_good_line_and_it_climbs_what_it_says (the line climbs the metres it says); dashboard 17_route_hints_careful (--set=hints=-1).
 
+### 10. A Grade ladder for the turn-based climb
+
+- **Problem:** the eight Grade rules were v0.2 rules (points targets, trail Stamina, slips, v0.2 camps and caches). The pitch has none of those, so in a v0.3 run they did nothing, and the only change per grade was a hidden 6% more damage. The Choose your climb screen still described the v0.2 rules.
+- **Why:** Grades are the long ladder that keeps people climbing (like Ascension). Each one has to change something you can feel and read.
+- **Solution:** a v0.3 ladder (DifficultyGrades.pitch_rules), each grade keeping the ones below it:
+  1. Thin air: the mountain hits 5% harder.
+  2. Cold hands: 55 Grip to start and at most, not 60.
+  3. Short rests: rest camps give back 25% of your most Grip, not 30%.
+  4. Steep pitches: every pitch is 5% taller.
+  5. Cold camps: the camp above each crux gives back 60% of the missing Grip, not 75%.
+  6. Scarce caches: supply caches give no Grip and half their Supplies.
+  7. Storm season: the mountain's hits grow 3% more each turn.
+  8. Loose rock: every hit is 1 Grip bigger.
+  The grade names and rule text on Choose your climb, Progress and Kit ladders follow the v0.3 rules; v0.2 mode keeps the old ones.
+- **Gain:** good picks 57/49/46/42/35/32/29/25/14% at grades 0 to 8; first picks 46/40/36/36/31/24/22/17/14%. Each grade is a step (v0.2's skilled ladder was 62 to 12%).
+- **Risk:** Grade 8's single extra Grip per hit is a big jump (25% to 14%), on purpose, as the last step.
+- **Test:** unit test test_v03_grades_change_the_pitch_run; dashboard at every grade (18_v03_grades.json, v03_grade_ladder.png).
+
 ## Not changed yet
 
 - New players (route hints in step 9 are the first answer). The dashboard now has a fourth player, **careful**: it takes the first card offered and plays its biggest moves first, but Braces first whenever the End turn button warns of a fall or a hit worth over a third of its Grip. It clears Act I every time, then falls in Act II (71% of runs), and never summits. Easing the whole mountain doesn't fix that: Escalation 0.10 or storm height 1.0 lift good picks from 52% to 61% but careful only to 2%. The gap is skill (planning a turn around the intent), so the answer is teaching and a beginner option, not lower numbers. Not built yet.
+- The Daily Climb twists and challenge routes still use v0.2 numbers; several (the gift card, Long Light, Warm Camps, Cold Snap, Glass Grip, Free Solo, Storm Front) do nothing in a v0.3 run yet.
+- Choose your climb still shows each kit's v0.2 deck.
 - Fingertips catches 62 to 67% of skilled runs (it was over 80% before steps 6 to 8) and 100% of careful runs. It works as a safety net.

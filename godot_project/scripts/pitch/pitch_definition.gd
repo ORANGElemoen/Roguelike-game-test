@@ -29,6 +29,8 @@ static var escalate_default: float = 0.15
 var seed: int = 0
 ## Damage multiplier from the grade.
 var grade_dmg: float = 1.0
+## Flat Grip added to every hit (Grade 7, Storm season).
+var hit_add: int = 0
 var _intents: Array[Dictionary] = []
 
 
@@ -77,6 +79,8 @@ func _roll(t: int) -> Dictionary:
 	if is_storm:
 		base *= 1.25
 	var dmg := int(round(base * (1.0 + escalate * (t - 1)) * grade_dmg))
+	if dmg > 0:
+		dmg += hit_add
 	# Which kind: mostly rockfall; gusts and pump from Act I's later turns,
 	# a serac warning on Act II and III pitches every fourth turn.
 	var roll := rng.randf()

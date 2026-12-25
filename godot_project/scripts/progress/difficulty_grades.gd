@@ -61,6 +61,86 @@ const COST_SCALE := 1.1
 const BUTTRESS_TEST_BONUS := 0
 
 
+## The v0.3 ladder (turn-based pitches). The v0.2 rules above change
+## points targets, trail Stamina and slips, which the pitch has none of, so
+## a v0.3 run climbs these instead. Each grade keeps the ones below it.
+## Balance step 10 (BALANCE_V0_3.md) set the numbers so each grade is a step.
+const PITCH_NAMES := [
+	"Standard",
+	"Thin air",
+	"Cold hands",
+	"Short rests",
+	"Steep pitches",
+	"Cold camps",
+	"Scarce caches",
+	"Storm season",
+	"Loose rock",
+]
+## Grade 1: the mountain hits this much harder.
+const PITCH_DMG := 1.05
+## Grade 2: this much less Grip, to start and at most.
+const PITCH_GRIP_LOSS := 5
+## Grade 3: rest camps give back this share of your most Grip (not 30%).
+const PITCH_CAMP_HEAL := 0.25
+## Grade 4: every pitch is this much taller.
+const PITCH_HEIGHT := 1.05
+## Grade 5: the camp above each crux gives back this share of the Grip you're missing (not 75%).
+const PITCH_ACT_CAMP := 0.6
+## Grade 6: supply caches give no Grip and this share of their Supplies.
+const PITCH_CACHE_SUPPLIES := 0.5
+## Grade 8: every hit is this much bigger.
+const PITCH_HIT_ADD := 1
+## Grade 7: the mountain's hits grow this much more each turn.
+const PITCH_ESCALATE_ADD := 0.03
+
+
+## The v0.3 numbers at [param grade] (every rule up to it):
+## {dmg, grip_loss, camp_heal, height, act_camp, cache_heal, cache_supplies, hit_add, escalate_add}.
+static func pitch_rules(grade: int) -> Dictionary:
+	grade = clamp_grade(grade)
+	return {
+		"dmg": PITCH_DMG if grade >= 1 else 1.0,
+		"grip_loss": PITCH_GRIP_LOSS if grade >= 2 else 0,
+		"camp_heal": PITCH_CAMP_HEAL if grade >= 3 else ExpeditionState.PITCH_CAMP_HEAL,
+		"height": PITCH_HEIGHT if grade >= 4 else 1.0,
+		"act_camp": PITCH_ACT_CAMP if grade >= 5 else ExpeditionState.PITCH_ACT_CAMP_SHARE,
+		"cache_heal": 0.0 if grade >= 6 else ExpeditionState.PITCH_CACHE_HEAL,
+		"cache_supplies": PITCH_CACHE_SUPPLIES if grade >= 6 else 1.0,
+		"hit_add": PITCH_HIT_ADD if grade >= 8 else 0,
+		"escalate_add": PITCH_ESCALATE_ADD if grade >= 7 else 0.0,
+	}
+
+
+## What v0.3 grade [param grade]'s own rule changes, in plain words.
+static func pitch_rule_text(grade: int) -> String:
+	match grade:
+		0:
+			return "The mountain as it is."
+		1:
+			return "The mountain hits %d%% harder." % roundi((PITCH_DMG - 1.0) * 100.0)
+		2:
+			return "You start with %d Grip, and that's your most, not %d." % [ExpeditionState.PITCH_MAX_GRIP - PITCH_GRIP_LOSS, ExpeditionState.PITCH_MAX_GRIP]
+		3:
+			return "Rest camps give back %d%% of your most Grip, not %d%%." % [roundi(PITCH_CAMP_HEAL * 100.0), roundi(ExpeditionState.PITCH_CAMP_HEAL * 100.0)]
+		4:
+			return "Every pitch is %d%% taller." % roundi((PITCH_HEIGHT - 1.0) * 100.0)
+		5:
+			return "The camp above each crux gives back %d%% of the Grip you're missing, not %d%%." % [roundi(PITCH_ACT_CAMP * 100.0), roundi(ExpeditionState.PITCH_ACT_CAMP_SHARE * 100.0)]
+		6:
+			return "Supply caches give no Grip and half their Supplies."
+		7:
+			return "The mountain's hits grow %d%% more each turn." % roundi(PITCH_ESCALATE_ADD * 100.0)
+		8:
+			return "Every hit is %d Grip bigger." % PITCH_HIT_ADD
+	return ""
+
+
+## Grade [param grade]'s name for the rules in play ("Short rests" in v0.3).
+static func name_of(grade: int) -> String:
+	grade = clamp_grade(grade)
+	return String(PITCH_NAMES[grade] if ExpeditionGame.use_pitch else NAMES[grade])
+
+
 static func clamp_grade(grade: int) -> int:
 	return clampi(grade, 0, MAX)
 
@@ -68,12 +148,14 @@ static func clamp_grade(grade: int) -> int:
 ## "Grade 3 · Short trails" ("Grade 0 · Standard").
 static func label(grade: int) -> String:
 	grade = clamp_grade(grade)
-	return "Grade %d · %s" % [grade, NAMES[grade]]
+	return "Grade %d · %s" % [grade, PITCH_NAMES[grade] if ExpeditionGame.use_pitch else NAMES[grade]]
 
 
 ## What grade [param grade]'s own rule changes, in plain words, with the
 ## numbers from [param base] (the untouched config).
 static func rule_text(grade: int, base: ExpeditionConfig) -> String:
+	if ExpeditionGame.use_pitch:
+		return pitch_rule_text(grade)
 	match grade:
 		0:
 			return "The mountain as it is."
@@ -100,7 +182,7 @@ static func rule_text(grade: int, base: ExpeditionConfig) -> String:
 static func rules_at(grade: int, base: ExpeditionConfig) -> PackedStringArray:
 	var out: PackedStringArray = []
 	for g in range(1, clamp_grade(grade) + 1):
-		out.append("%s: %s" % [NAMES[g], rule_text(g, base)])
+		out.append("%s: %s" % [PITCH_NAMES[g] if ExpeditionGame.use_pitch else NAMES[g], rule_text(g, base)])
 	return out
 
 

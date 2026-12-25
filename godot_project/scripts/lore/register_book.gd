@@ -134,7 +134,7 @@ func _draw_rows() -> void:
 		var sel := g == selected
 		_rows.draw_style_box(UIStyle.box(Color("efe2c4") if read else Color(1, 1, 1, 0.04), 6, Color(UIStyle.GOLD, 0.9) if sel else Color.TRANSPARENT, 2 if sel else 0), r)
 		var ink := UIStyle.INK if read else UIStyle.CREAM_DIM
-		var label := ("Grade %d · %s" % [g, DifficultyGrades.NAMES[g]]) if g > 0 else "First summit"
+		var label := ("Grade %d · %s" % [g, DifficultyGrades.name_of(g)]) if g > 0 else "First summit"
 		_rows.draw_string(UIStyle.body_heavy(), Vector2(14, g * ROW_H + 23), label, HORIZONTAL_ALIGNMENT_LEFT, LIST_W - 90, 14, ink)
 		_rows.draw_string(UIStyle.body_bold(), Vector2(LIST_W - 64, g * ROW_H + 23), str(LoreText.PAGE_YEARS[g]) if read else "blank", HORIZONTAL_ALIGNMENT_RIGHT, 52, 13, ink)
 
