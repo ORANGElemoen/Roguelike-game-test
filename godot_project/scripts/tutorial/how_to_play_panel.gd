@@ -94,6 +94,10 @@ func _build() -> void:
 ## Opens on the first page. [param with_guided]: offer the guided climb.
 func open_guide(with_guided: bool, page: int = 0) -> void:
 	offers_guided = with_guided
+	# The pages follow the game being played (v0.3's turn-based climb or v0.2's).
+	pages = TutorialPages.guide()
+	if _list != null:
+		_list.queue_redraw()
 	if _zoom != null:
 		_zoom.visible = false
 	_fit_size()

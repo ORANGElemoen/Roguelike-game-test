@@ -8,6 +8,8 @@ const TAGS: Array[StringName] = [&"crimp", &"jug", &"dyno"]
 const BAND_NAMES := {&"crimp": "Crimpy slab", &"jug": "Jug ledges", &"dyno": "Ice corner"}
 ## Terrain bonus for a move whose hold type matches the band.
 const BAND_MULT := 1.5
+## A serac's hit is this many times the turn's hit.
+const SERAC_MULT := 1.8
 ## The mountain's first hit on a pitch, low and high, by act.
 const HIT_RANGES := [[4, 6], [5, 8], [7, 10]]
 
@@ -106,7 +108,7 @@ func _roll(t: int) -> Dictionary:
 			out.pump = 1
 			out.text = "Pump %d, adds a Pumped card" % out.damage
 		IntentKind.SERAC:
-			out.damage = int(round(dmg * 1.8))
+			out.damage = int(round(dmg * SERAC_MULT))
 			out.text = "Serac falls %d" % out.damage
 	return out
 

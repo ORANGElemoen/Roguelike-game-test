@@ -118,7 +118,7 @@ func _process(delta: float) -> void:
 
 ## The lesson whose moment is now and that hasn't shown yet (&"" = none).
 func moment() -> StringName:
-	for id in TutorialPages.LESSON_ORDER:
+	for id in TutorialPages.lesson_order():
 		if not TutorialProgress.has_seen(id) and _is_moment(id):
 			return id
 	return &""
@@ -129,10 +129,8 @@ func _is_moment(id: StringName) -> bool:
 	if game == null or game.expedition == null or game.expedition.status != ExpeditionState.Status.CLIMBING:
 		return false
 	var enc: Node = game.encounter
-	# A v0.3 run teaches only the map for now; the pitch's guided first
-	# turn replaces the old climb lessons (task 3 of the v0.3 audit).
-	if game.expedition.pitch_mode and id not in [&"map_first", &"map_back"]:
-		return false
+	if game.expedition.pitch_mode:
+		return _is_pitch_moment(id)
 	var editor_open: bool = game.deck_editor.is_open() or (enc != null and enc.get("_editor") != null and enc._editor.is_open())
 	match id:
 		&"map_first":
@@ -158,6 +156,38 @@ func _is_moment(id: StringName) -> bool:
 		&"trader_first":
 			return game.trader_screen.is_open() and not editor_open
 	return false
+
+
+## v0.3's moments. The first pitch teaches the turn itself (PitchScreen's
+## own lesson), so nothing here shows while that lesson runs.
+func _is_pitch_moment(id: StringName) -> bool:
+	var game := shell.game
+	var pitch := game.encounter as PitchScreen
+	var pick_open: bool = game.pick_screen != null and game.pick_screen.is_open()
+	var deck_open: bool = game.pitch_deck_view != null and game.pitch_deck_view.is_open()
+	match id:
+		&"map_first":
+			return shell._map_idle()
+		&"map_back":
+			return shell._map_idle() and game.expedition.current() != null and TutorialProgress.has_seen(&"map_first")
+		&"pick_first":
+			return pick_open and game.pick_screen.heading != "PRUE'S STALL" and not game.pick_screen.items.is_empty()
+		&"trader_first":
+			return pick_open and game.pick_screen.heading == "PRUE'S STALL"
+		&"deck_first":
+			return deck_open
+		&"pitch_second":
+			return _pitch_idle(pitch) and game.expedition.pitches_topped >= 1
+		&"gear_first":
+			return _pitch_idle(pitch) and not pitch.runner.gear.is_empty()
+	return false
+
+
+## A pitch on screen, waiting for the player's first card of a turn, with
+## no lesson of its own running.
+func _pitch_idle(pitch: PitchScreen) -> bool:
+	return pitch != null and pitch.is_inside_tree() and pitch.visible and pitch.runner != null \
+			and pitch.lesson_step < 0 and not pitch.busy and not pitch.done and pitch.runner.turn >= 1
 
 
 ## The kind of the decision window open in [param enc], or -1.
@@ -263,7 +293,26 @@ func focus_rect(focus: StringName) -> Rect2:
 	var game := shell.game
 	var enc: Node = game.encounter
 	var r := Rect2()
+	var pitch := enc as PitchScreen
 	match focus:
+		&"pitch_wall":
+			if pitch != null:
+				r = _rect_of(pitch.wall)
+		&"pitch_stats":
+			if pitch != null:
+				r = _rect_of(pitch._stats)
+		&"pitch_count":
+			if pitch != null:
+				r = _rect_of(pitch._count)
+		&"pitch_rack":
+			if pitch != null:
+				r = _rect_of(pitch._rack)
+		&"pick_cards":
+			if game.pick_screen != null and game.pick_screen.is_open():
+				for i in mini(game.pick_screen.items.size(), game.pick_screen._nodes.size()):
+					var c := game.pick_screen._nodes[i] as Control
+					var nr := Rect2(c.global_position, PitchCardView.SIZE)
+					r = nr if not r.has_area() else r.merge(nr)
 		&"map_legend":
 			r = _rect_of(game.map_screen.legend)
 		&"map_top":

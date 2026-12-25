@@ -726,6 +726,10 @@ func start_guided_run(morning: bool = false) -> void:
 		how_to.close()
 	TutorialProgress.start_guided(GUIDED_SEED)
 	await _begin_game(null, null, GUIDED_SEED, 0, Unlocks.STARTER_KIT, morning)
+	# The guided climb always teaches the first pitch's turn, even on a
+	# profile that has had that lesson before.
+	if game != null:
+		game.guided_pitch = true
 	coach.begin()
 
 

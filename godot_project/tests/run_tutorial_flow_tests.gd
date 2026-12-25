@@ -41,6 +41,7 @@ func _run() -> void:
 		"the_guided_climb_teaches_every_moment",
 		"tips_off_stops_the_coach_and_a_saved_guided_run_keeps_its_tips",
 		"a_normal_run_shows_no_tips",
+		"the_v03_guided_climb_teaches_its_moments",
 	]:
 		_total += 1
 		_scenario = name
@@ -49,6 +50,7 @@ func _run() -> void:
 		TutorialProgress.delete()
 		await _start()
 		await call(name)
+		ExpeditionGame.use_pitch = false
 		await _stop()
 		if failures.size() == before:
 			print("  PASS  tutorial::%s" % name)
@@ -267,6 +269,125 @@ func a_normal_run_shows_no_tips() -> void:
 
 
 # ---- Helpers ---------------------------------------------------------------------------
+
+## v0.3: How to play shows the turn-based pages, and the guided climb
+## teaches the map, the first pitch's turn (even on a profile that has had
+## it), the pick, the deck, Prue, the rock bands and the gear rack.
+func the_v03_guided_climb_teaches_its_moments() -> void:
+	ExpeditionGame.use_pitch = true
+	shell.profile.pitch_lesson_done = true
+	shell.coach.settle = 0.05
+	shell.coach.lesson_shown.connect(_on_lesson_shown)
+	shell.open_how_to(false)
+	await _frames(2)
+	_check(shell.how_to.pages.size() == TutorialPages.pitch_guide().size(), "How to play lists the v0.3 pages")
+	_check(shell.how_to.pages[2].id == &"turn", "the third page is the turn")
+	shell.how_to.handle_key(KEY_ENTER)
+	await _frames(3)
+	if shell.game == null:
+		_check(false, "the guided climb didn't start")
+		return
+	_check(shell.game.expedition.pitch_mode, "the guided climb is a v0.3 run")
+	await _wait(func() -> bool: return shell.coach.is_showing())
+	_check(shell.coach.lesson_id == &"map_first", "the map lesson shows first")
+	_check(shell.coach.current_tip().title == "WELCOME TO OLD TALLY", "with v0.3's welcome")
+	while shell.coach.is_showing():
+		_press(KEY_ENTER)
+		await _frames(1)
+	await _enter_first_climb()
+	await _wait(func() -> bool: return shell.game.encounter is PitchScreen)
+	var enc := shell.game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	await _wait(func() -> bool: return enc.runner != null and enc.runner.turn >= 1)
+	_check(enc.lesson_step == 0, "the guided climb's first pitch teaches the turn, though this profile had that lesson")
+	_check(shell.coach.moment() == &"", "the coach waits while the pitch's own lesson runs")
+	enc.auto_play = true
+	enc.auto_delay = 0.0
+	enc._bot = PitchBot.new(PitchBot.Style.SKILLED, enc.pitch.seed)
+	enc._autoplay.call_deferred()
+	await _play_pitch_until(func() -> bool: return TutorialProgress.has_seen(&"map_back") and not shell.coach.is_showing())
+	for id in [&"map_first", &"pick_first", &"map_back"]:
+		_check(id in _shown, "the %s lesson showed" % id)
+		_check(_shown.count(id) <= 1, "the %s lesson showed once" % id)
+	_check(TutorialProgress.core_done, "the core of the tutorial is done")
+	var game := shell.game
+	# The deck view's first opening.
+	game.map_screen.handle_key(KEY_D)
+	await _wait(func() -> bool: return shell.coach.is_showing())
+	_check(shell.coach.lesson_id == &"deck_first", "D shows the deck lesson")
+	shell.coach.handle_key(KEY_ESCAPE)
+	await _frames(2)
+	game.pitch_deck_view.close()
+	await _frames(3)
+	# Prue's first stall.
+	var shop: MapNode = null
+	for n in game.expedition.map.nodes:
+		if n.kind == MapNode.Kind.SHOP:
+			shop = n
+			break
+	game._visit_prue(shop)
+	await _wait(func() -> bool: return shell.coach.is_showing())
+	_check(shell.coach.lesson_id == &"trader_first", "Prue's stall shows its lesson")
+	shell.coach.handle_key(KEY_ENTER)
+	await _frames(2)
+	_press(KEY_ESCAPE)
+	await _wait(func() -> bool: return not game.pick_screen.is_open())
+	game.map_screen.accepting_input = true  # visit_trader's caller hands the map back
+	await _frames(20)
+	# The second pitch, with gear on the rack: the rock bands, Flow, the count, the rack.
+	game.expedition.add_gear(&"chalk_bag")
+	await _wait(func() -> bool: return shell._map_idle())
+	await _enter_first_climb()
+	await _play_pitch_until(func() -> bool: return TutorialProgress.has_seen(&"gear_first") and not shell.coach.is_showing())
+	_check(_shown.find(&"pitch_second") >= 0 and _shown.find(&"pitch_second") < _shown.find(&"gear_first"), "the rock band lesson, then the rack")
+	for focus in [&"map_legend", &"map_top", &"pitch_wall", &"pitch_stats", &"pitch_count", &"pitch_rack", &"pick_cards"]:
+		_check(_focus_seen.get(focus, false), "the %s tip lit up its part of the screen" % focus)
+	for id in TutorialPages.PITCH_LESSON_ORDER:
+		_check(id in _shown, "every v0.3 lesson showed (%s)" % id)
+	shell.back_to_menu()
+	await _frames(2)
+
+
+## Reads every tip, lets the bot play pitches, skips picks, until [param done].
+func _play_pitch_until(done: Callable) -> void:
+	var frames := 0
+	while frames < MAX_FRAMES:
+		await process_frame
+		frames += 1
+		if done.call():
+			return
+		var g := shell.game
+		if g == null:
+			continue
+		if shell.coach.is_showing():
+			var focus: StringName = shell.coach.current_tip().focus
+			if focus != &"" and shell.coach._focus.has_area():
+				_focus_seen[focus] = true
+			shell.coach.handle_key(KEY_ENTER)
+			continue
+		if shell.coach.moment() != &"":
+			continue
+		if g.pick_screen.is_open():
+			_press(KEY_S)
+			await _frames(3)
+			continue
+		var enc := g.encounter as PitchScreen
+		if enc == null:
+			continue
+		if enc.is_section_over():
+			_press(KEY_ENTER)
+			await _frames(3)
+		elif not enc.auto_play and enc.runner != null and enc.runner.turn >= 1 and shell.coach.moment() == &"" \
+				and (TutorialProgress.has_seen(&"pitch_second") or g.expedition.pitches_topped == 0) \
+				and (TutorialProgress.has_seen(&"gear_first") or enc.runner.gear.is_empty()):
+			enc.auto_play = true
+			enc.auto_delay = 0.0
+			enc._bot = PitchBot.new(PitchBot.Style.SKILLED, enc.pitch.seed)
+			enc._autoplay.call_deferred()
+	_check(false, "stuck (lessons shown: %s; moment %s)" % [_shown, shell.coach.moment()])
+
 
 func _on_lesson_shown(id: StringName) -> void:
 	_shown.append(id)

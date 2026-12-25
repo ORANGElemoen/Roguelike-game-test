@@ -106,7 +106,7 @@ static func has_started_guided() -> bool:
 ## True when a loaded run with [param seed] is the guided climb, still with tips to show.
 static func is_guided(seed: int) -> bool:
 	ensure_loaded()
-	return seed == guided_seed and not tips_off and seen.size() < TutorialPages.LESSON_ORDER.size()
+	return seed == guided_seed and not tips_off and seen.size() < TutorialPages.lesson_order().size()
 
 
 static func delete() -> void:
