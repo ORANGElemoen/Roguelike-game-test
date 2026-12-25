@@ -1,0 +1,125 @@
+{
+ "tool": "Stable Diffusion Forge on Orange's PC",
+ "task": "v0.3 card and gear art: SAMPLE batch (7 items x 4 takes). No full batch until these are checked.",
+ "branch": "claude/v03-card-art-jobs. Use a separate git worktree or clone for this branch (for example C:\\Users\\<you>\\summit_art_jobs) so Orange's GitHub Desktop checkout stays on update/v0.3 and its stash@{0} is untouched. Pull, add only concept_art/v03_card_art/samples/, commit, push this branch.",
+ "settings": "sd_xl_base_1.0, DPM++ 2M Karras, 28 steps, CFG 6 (same as the Body Weight pick). txt2img items: 1216x832 with hires fix R-ESRGAN 4x+ x1.5, 15 steps, denoise 0.35. img2img items: 1216x832, 30 steps, no hires fix.",
+ "look": "Match concept_art/v03_samples/PICK_s3_card_body_weight.png on claude/v03-style-samples (silhouette climber, glowing sky, ink-line rock) and the warm painted card art already in godot_project/assets/ui/cards/. Each card's sky colour is its build colour.",
+ "items": [
+  {
+   "id": "iron_will",
+   "name": "Iron Will (Iron Grip power: Brace no longer clears)",
+   "build": "grip",
+   "save_as": "concept_art/v03_card_art/samples/iron_will_take{n}.png",
+   "mode": "txt2img",
+   "generate_at": "1216x832",
+   "seeds": [
+    1601,
+    1602,
+    1603,
+    1604
+   ],
+   "prompt": "a lone climber clinging motionless to a sheer cliff in a fierce wind, side view, whole body visible, body pressed tight to the rock, rope and pack straps blown sideways, unmoved and steady, the climber a dark silhouette against a glowing burnt-orange sky, fine ink contour lines on layered rock, simple darker background, stylised painterly fantasy illustration, expressive textured brushwork, bold readable silhouette, illustrated adventure book art, soft atmospheric haze, three-step lighting, coloured shadows",
+   "negative": "text, typography, letters, numbers, watermark, logo, signature, border, white border, frame, margin, card border, UI, hud, icons, photorealistic, hyperrealistic, 3d render, glossy plastic, anime, neon, blurry, deformed hands, extra fingers, extra limbs, cropped head, jar, bottle, can, chain, bucket, padlock, still life"
+  },
+  {
+   "id": "heel_hook",
+   "name": "Heel Hook (any build: climb and Brace)",
+   "build": "any",
+   "save_as": "concept_art/v03_card_art/samples/heel_hook_take{n}.png",
+   "mode": "txt2img",
+   "generate_at": "1216x832",
+   "seeds": [
+    1611,
+    1612,
+    1613,
+    1614
+   ],
+   "prompt": "a climber hanging under a small rock roof with one heel hooked over the lip above his head, leg high, both hands on the rock, side view, whole body visible, the climber a dark silhouette against a glowing pale sage-green twilight sky, fine ink contour lines on layered rock, simple darker background, stylised painterly fantasy illustration, expressive textured brushwork, bold readable silhouette, illustrated adventure book art, soft atmospheric haze, three-step lighting, coloured shadows",
+   "negative": "text, typography, letters, numbers, watermark, logo, signature, border, white border, frame, margin, card border, UI, hud, icons, photorealistic, hyperrealistic, 3d render, glossy plastic, anime, neon, blurry, deformed hands, extra fingers, extra limbs, cropped head, jar, bottle, can, chain, bucket, padlock, still life"
+  },
+  {
+   "id": "haul_bag",
+   "name": "Haul Bag (Long Haul power: double your Pace)",
+   "build": "haul",
+   "save_as": "concept_art/v03_card_art/samples/haul_bag_take{n}.png",
+   "mode": "txt2img",
+   "generate_at": "1216x832",
+   "seeds": [
+    1621,
+    1622,
+    1623,
+    1624
+   ],
+   "prompt": "a heavy canvas haul bag dangling on a rope halfway up a tall cliff, a small climber on a ledge above hauling the rope hand over hand, the rope taut, the climber a dark silhouette against a glowing cool blue dusk sky, fine ink contour lines on layered rock, simple darker background, stylised painterly fantasy illustration, expressive textured brushwork, bold readable silhouette, illustrated adventure book art, soft atmospheric haze, three-step lighting, coloured shadows",
+   "negative": "text, typography, letters, numbers, watermark, logo, signature, border, white border, frame, margin, card border, UI, hud, icons, photorealistic, hyperrealistic, 3d render, glossy plastic, anime, neon, blurry, deformed hands, extra fingers, extra limbs, cropped head, jar, bottle, can, chain, bucket, padlock, still life"
+  },
+  {
+   "id": "fingertip_dance",
+   "name": "Fingertip Dance (On the Edge: climbs more the lower your Grip)",
+   "build": "edge",
+   "save_as": "concept_art/v03_card_art/samples/fingertip_dance_take{n}.png",
+   "mode": "txt2img",
+   "generate_at": "1216x832",
+   "seeds": [
+    1631,
+    1632,
+    1633,
+    1634
+   ],
+   "prompt": "a climber balancing on the very tips of his fingers on tiny crimp edges, toes on a thin ledge, body light and precise, side view, whole body visible, the climber a dark silhouette against a glowing deep red sunset sky, fine ink contour lines on layered rock, simple darker background, stylised painterly fantasy illustration, expressive textured brushwork, bold readable silhouette, illustrated adventure book art, soft atmospheric haze, three-step lighting, coloured shadows",
+   "negative": "text, typography, letters, numbers, watermark, logo, signature, border, white border, frame, margin, card border, UI, hud, icons, photorealistic, hyperrealistic, 3d render, glossy plastic, anime, neon, blurry, deformed hands, extra fingers, extra limbs, cropped head, jar, bottle, can, chain, bucket, padlock, still life"
+  },
+  {
+   "id": "belay_plate",
+   "name": "Belay Plate (gear, rare: Brace carries between turns)",
+   "save_as": "concept_art/v03_card_art/samples/belay_plate_d{denoise}_take{n}.png",
+   "mode": "img2img",
+   "init_image": "concept_art/v03_card_art/bases/belay_plate_blender.png (1216x832, Blender render in the cloud by blender_source/equipment/build_gear_belay_plate.py)",
+   "generate_at": "1216x832",
+   "denoise_and_seeds": {
+    "0.45": [
+     1641,
+     1642
+    ],
+    "0.58": [
+     1643,
+     1644
+    ]
+   },
+   "hires_fix": "off for img2img",
+   "prompt": "a battered orange belay plate with a red climbing rope looped through its slot and clipped to a steel locking carabiner with a brass gate sleeve, lying on a warm sandstone ledge, game item picture, centred, warm light from the top left, muted plum shadows, stylised painterly fantasy illustration, expressive textured brushwork, bold readable silhouette, illustrated adventure book art, soft atmospheric haze, three-step lighting, coloured shadows",
+   "negative": "text, letters, numbers, watermark, logo, border, frame, UI, several objects, people, hands, plastic, toy, glossy, 3d render, photorealistic, blurry, busy background, camera, padlock, lantern"
+  },
+  {
+   "id": "ice_axe",
+   "name": "Ice Axe (gear, uncommon: every move x1.3)",
+   "save_as": "concept_art/v03_card_art/samples/ice_axe_take{n}.png",
+   "mode": "txt2img",
+   "generate_at": "1216x832",
+   "seeds": [
+    1651,
+    1652,
+    1653,
+    1654
+   ],
+   "prompt": "a single old ice axe with a wooden shaft, a steel pick and adze and a leather wrist loop, lying diagonally on a warm sandstone ledge with a dusting of snow, game item picture, centred, three-quarter view from slightly above, warm light from the top left, muted plum shadows, stylised painterly fantasy illustration, expressive textured brushwork, bold readable silhouette, illustrated adventure book art, soft atmospheric haze, three-step lighting, coloured shadows",
+   "negative": "text, letters, numbers, watermark, logo, border, frame, UI, several objects, people, hands, plastic, toy, glossy, 3d render, photorealistic, blurry, busy background, hammer, pickaxe for mining, sword, weapon rack"
+  },
+  {
+   "id": "headlamp",
+   "name": "Headlamp (gear, uncommon: draw 1 more card each turn)",
+   "save_as": "concept_art/v03_card_art/samples/headlamp_take{n}.png",
+   "mode": "txt2img",
+   "generate_at": "1216x832",
+   "seeds": [
+    1661,
+    1662,
+    1663,
+    1664
+   ],
+   "prompt": "a battered climbing headlamp with a coiled elastic head strap lying on a dark rock ledge at dusk, the lamp switched on and casting a warm beam across the rock, game item picture, centred, three-quarter view from slightly above, muted plum shadows, stylised painterly fantasy illustration, expressive textured brushwork, bold readable silhouette, illustrated adventure book art, soft atmospheric haze, three-step lighting, coloured shadows",
+   "negative": "text, letters, numbers, watermark, logo, border, frame, UI, several objects, people, hands, plastic, toy, glossy, 3d render, photorealistic, blurry, busy background, flashlight, torch fire, car headlight, helmet"
+  }
+ ],
+ "after": "Make concept_art/v03_card_art/samples/contact_sheet.png: one row per item with its 4 takes (about 360 px wide each, item id written under the row is fine), and a last row with godot_project/assets/ui/cards/chalk_pause.webp, sticky_gloves.webp and godot_project/assets/ui/gear/old_cams.webp for comparison. Push and report the commit hash. Don't put anything in godot_project."
+}
