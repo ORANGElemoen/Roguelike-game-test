@@ -9,7 +9,10 @@ extends Control
 ## (leaves). A click takes an item at once.
 ##
 ##   var i: int = await pick.choose(heading, sub, items, skip_text, supplies)
-## items: [{"kind": "card" | "gear", "id": StringName, "price": int}]
+## items: [{"kind": "card" | "gear" | "service", "id": StringName, "price": int}]
+## A "service" is a tile with words, not a card or gear: Prue's "remove a
+## card" (id remove), and the camp's Rest and Train (ids rest, train), which
+## take "title" and "text" in the item.
 ## Returns the index taken, or -1 for skip.
 
 signal chosen(index: int)
@@ -110,6 +113,8 @@ func _build() -> void:
 			var v := PitchCardView.new().setup(PitchCardLibrary.from_key(key), str(i + 1)).with_chalk()
 			v.pressed.connect(func(_v) -> void: _take(i))
 			node = v
+		elif it.kind == "service":
+			node = _service_tile(i, str(i + 1))
 		else:
 			node = _gear_tile(StringName(it.id), str(i + 1))
 		node.position = Vector2(x0 + i * (w + gap), vs.y * 0.5 - 130)
@@ -159,6 +164,45 @@ func _gear_tile(id: StringName, key: String) -> Control:
 		UIStyle.draw_ribbon(ci, Rect2(8, art.end.y - 8, r.size.x - 16, 20), UIStyle.EARTH, 6.0)
 		UIStyle.draw_text_centered(ci, UIStyle.body_heavy(), Vector2(r.size.x * 0.5, art.end.y + 3), "GEAR · %s" % String(g.rarity).to_upper(), 10, UIStyle.CREAM)
 		ci.draw_multiline_string(UIStyle.body_bold(), Vector2(14, art.end.y + 34), g.text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, 13, 4, UIStyle.INK)
+		UIStyle.draw_keycap(ci, Rect2(Vector2(r.size.x - 34, r.size.y - 32), Vector2(24, 22)), key)
+	tile.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			_take(idx))
+	return tile
+
+
+const SERVICE_TEXT := {
+	&"remove": ["Lighten the pack", "Prue takes one card out of your deck for good."],
+	&"rest": ["Rest", ""],
+	&"train": ["Train", "Upgrade one card in your deck."],
+}
+
+
+func _service_tile(idx: int, key: String) -> Control:
+	var it: Dictionary = items[idx]
+	var words: Array = SERVICE_TEXT.get(StringName(it.id), ["", ""])
+	var title := String(it.get("title", words[0]))
+	var text := String(it.get("text", words[1]))
+	var tile := PitchPanel.new()
+	tile.size = PitchCardView.SIZE
+	tile.mouse_filter = Control.MOUSE_FILTER_STOP
+	tile.painter = func(ci: Control) -> void:
+		var r := Rect2(Vector2.ZERO, ci.size)
+		var lit := selected == idx
+		ci.draw_style_box(UIStyle.box(UIStyle.EARTH_DEEP, 11, UIStyle.GOLD if lit else UIStyle.SANDSTONE, 4 if lit else 2, 6), r)
+		UIStyle.draw_parchment(ci, r.grow(-6), 7)
+		var art := Rect2(14, 42, r.size.x - 28, 84)
+		var top := UIStyle.COOL if StringName(it.id) == &"rest" else (UIStyle.MOMENTUM if StringName(it.id) == &"train" else UIStyle.SANDSTONE_LIGHT)
+		UIStyle.draw_vgradient(ci, art, top, UIStyle.EARTH)
+		var icon := HudIcon.Kind.MOVE
+		match StringName(it.id):
+			&"rest":
+				icon = HudIcon.Kind.GRIP
+			&"train":
+				icon = HudIcon.Kind.MULTIPLIER
+		HudIcon.paint(ci, icon, art.get_center(), 44, UIStyle.CREAM)
+		UIStyle.draw_text_centered(ci, UIStyle.display_font(800), Vector2(r.size.x * 0.5, 24), title, 17 if title.length() < 14 else 14, UIStyle.INK)
+		ci.draw_multiline_string(UIStyle.body_bold(), Vector2(14, art.end.y + 30), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, 14, 4, UIStyle.INK)
 		UIStyle.draw_keycap(ci, Rect2(Vector2(r.size.x - 34, r.size.y - 32), Vector2(24, 22)), key)
 	tile.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:

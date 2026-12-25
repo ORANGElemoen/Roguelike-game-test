@@ -143,7 +143,7 @@ func prue_sells_a_card_for_supplies() -> void:
 		_check(false, "the mountain has no trader")
 		return
 	var stock := game.prue_stock(node)
-	_check(stock.size() == 5, "Prue has 3 cards and 2 gear, got %d" % stock.size())
+	_check(stock.size() == 6 and stock[5].kind == "service", "Prue has 3 cards, 2 gear and the pack lightening, got %d" % stock.size())
 	var supplies := e.deck.supplies
 	var size_before := e.climb_deck.size()
 	game.visit_trader(node)

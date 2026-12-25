@@ -36,7 +36,7 @@ const ROUTES: Array[Dictionary] = [
 	{"id": &"lean_season", "name": "Lean Season", "who": "Hennie", "kit": &"starter", "grade": 0, "seed": 29, "pitch_seed": 33,
 		"rule": "No supply caches anywhere on the mountain.",
 		"line": "Year June wrote about. Empty tins in the scree. Pack light, climb anyway."},
-	{"id": &"free_solo", "name": "Free Solo", "who": "Kasia", "kit": &"starter", "grade": 0, "seed": 33, "pitch_seed": 37,
+	{"id": &"free_solo", "name": "Free Solo", "who": "Kasia", "kit": &"starter", "grade": 0, "seed": 33, "pitch_seed": 41,
 		"rule": "No equipment: you start without any, and no reward or trader offers it. You start with %d more Grip.",
 		"line": "No rack, no rope, no drone. Okay, the drone. For safety."},
 	{"id": &"big_wall_only", "name": "Big Wall Only", "who": "Kasia", "kit": &"big_wall", "grade": 3, "seed": 184, "pitch_seed": 192,
