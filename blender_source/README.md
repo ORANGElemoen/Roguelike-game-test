@@ -14,6 +14,8 @@ Every asset here is built by a Python script, so it can be rebuilt and tweaked r
 | `props/build_camp_kit.py` | `camp_kit.blend` → `godot_project/assets/props/{camp_lantern,camp_tent,camp_stove,rope_coil}.glb` |
 | `props/build_lore_kit.py` | `lore_kit.blend` → `godot_project/assets/props/{summit_register,sent_down_inn,apex_tent}.glb` (the story's props; imports helpers from `build_camp_kit.py`) |
 | `environments/build_menu_backdrop.py` | renders the main menu layers → `godot_project/assets/ui/menu/{sky,massif,forest,crag}.webp` (`--quick` for a small layout preview, `--only=crag` to re-render just some layers) |
+| `environments/build_pitch_walls.py` + `paint_pitch_walls.py` | renders the pitch screen's painted rock bands (jug, crimp, dyno, two each), then flattens and grains them → `godot_project/assets/ui/pitch_wall/{jug,crimp,dyno}_{1,2}.webp` (`--only=jug_1` for one) |
+| `characters/render_jeff_wall_sprites.py` + `paint_jeff_wall_sprites.py` | renders Jeff (from `climber_placeholder.glb`) in four wall poses, then flat colour and outline → `godot_project/assets/ui/pitch_wall/jeff_{reach_l,reach_r,top,fall}.png` |
 | `materials/rock_tools.py` | Faceted rock helpers: displaced strata walls, boulders, decimation, baked vertex-colour shading |
 | `render_previews.py` | `documentation/previews/*.png` (renders the exported `.glb` files with Cycles) |
 | `materials/palette.py` | Shared materials and helpers (imported by the scripts above) |
