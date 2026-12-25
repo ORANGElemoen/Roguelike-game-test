@@ -214,6 +214,19 @@ func ladder_text() -> String:
 func _refresh_kit_text() -> void:
 	var preset := Unlocks.kit_preset(chosen_kit())
 	var origin := LoreText.kit_origin(chosen_kit())
+	if ExpeditionGame.use_pitch:
+		var desc := String(PitchCardLibrary.KIT_TEXT.get(chosen_kit(), preset.description))
+		if desc.contains("%d"):
+			desc = desc % ExpeditionState.TRADERS_PURSE_SUPPLIES
+		_kit_text.text = desc + ((" " + origin) if origin != "" else "")
+		var bits: PackedStringArray = []
+		for pair in PitchCardLibrary.starter_counts(chosen_kit()):
+			var t := PitchCardLibrary.make(pair[0]).title
+			bits.append(t if int(pair[1]) == 1 else "%s ×%d" % [t, int(pair[1])])
+		_deck_text.text = "Climbing deck (%d cards): %s." % [PitchCardLibrary.starter_deck(ExpeditionState.KIT_BUILDS.get(chosen_kit(), &"")).size(), ", ".join(bits)]
+		_refresh_locked()
+		_layout()
+		return
 	_kit_text.text = preset.description + ((" " + origin) if origin != "" else "")
 	var names: PackedStringArray = []
 	for c in preset.actives:
@@ -222,13 +235,17 @@ func _refresh_kit_text() -> void:
 	if preset.supplies > 0:
 		line += "  Starts with %d Supplies." % preset.supplies
 	_deck_text.text = line
+	_refresh_locked()
+	_layout()
+
+
+func _refresh_locked() -> void:
 	var locked: PackedStringArray = []
 	for id in Unlocks.KITS:
 		if not Unlocks.kit_unlocked(id, profile):
 			var m := Unlocks.milestone_for_kit(id)
 			locked.append("%s: %s" % [Unlocks.kit_preset(id).display_name, String(m.get("goal", "")).to_lower()])
 	_locked_text.text = ("Locked  ·  " + ".  ".join(locked) + ".") if not locked.is_empty() else "Every starting kit is open."
-	_layout()
 
 
 ## Deals the chosen kit's passive row in as a fan of cards (the old ones
@@ -242,7 +259,20 @@ func _deal_kit(first: bool) -> void:
 		t.chain().tween_callback(old.queue_free)
 	_cards = []
 	var preset := Unlocks.kit_preset(chosen_kit())
-	for i in preset.build.size():
+	if ExpeditionGame.use_pitch:
+		# The v0.3 climbing deck: one card per kind, with its copies.
+		for pair in PitchCardLibrary.starter_counts(chosen_kit()):
+			var holder := Control.new()
+			holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var pv := PitchCardView.new().setup(PitchCardLibrary.make(pair[0]), "×%d" % int(pair[1]) if int(pair[1]) > 1 else "")
+			var s := CardView.COMPACT_SIZE.y / PitchCardView.SIZE.y
+			pv.scale = Vector2(s, s)
+			holder.add_child(pv)
+			holder.size = PitchCardView.SIZE * s
+			holder.pivot_offset = holder.size * Vector2(0.5, 1.0)
+			_fan.add_child(holder)
+			_cards.append(holder)
+	for i in (0 if ExpeditionGame.use_pitch else preset.build.size()):
 		var holder := Control.new()
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var v := CardView.new()

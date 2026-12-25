@@ -268,6 +268,17 @@ func test_challenge_routes_work_in_a_pitch_run() -> void:
 	assert_eq(storm.make_pitch(crux).hit_add, ChallengeRoutes.PITCH_STORM_ADD)
 
 
+func test_choose_your_climb_lists_each_kits_v03_deck() -> void:
+	for kit in [&"starter", &"alpinist", &"big_wall", &"traders_purse"]:
+		var counts := PitchCardLibrary.starter_counts(kit)
+		var total := 0
+		for pair in counts:
+			total += int(pair[1])
+		assert_eq(total, PitchCardLibrary.starter_deck(ExpeditionState.KIT_BUILDS.get(kit, &"")).size(), "%s's counts add up to its deck" % kit)
+		assert_true(PitchCardLibrary.KIT_TEXT.has(kit), "%s has v0.3 words" % kit)
+	assert_eq(PitchCardLibrary.starter_counts(&"alpinist")[0], [&"flash", 1], "the kit card comes first")
+
+
 func test_a_whole_run_plays_headless_on_the_real_mountain() -> void:
 	var config: ExpeditionConfig = load("res://resources/expedition/expedition_config.tres")
 	var sim := PitchExpeditionSim.play(config, 12, PitchExpeditionSim.Pick.SMART)
