@@ -162,3 +162,41 @@ func test_skilled_bot_tops_an_act_one_pitch() -> void:
 	var res := PitchBot.new(PitchBot.Style.SKILLED, 3).play_pitch(r)
 	assert_true(res.topped)
 	assert_true(res.turns <= 4, "took %d turns" % res.turns)
+
+
+func test_crux_hits_start_at_the_acts_top_damage() -> void:
+	for act in 3:
+		var p := PitchDefinition.make(100.0, act, 9, true)
+		var hi: int = PitchDefinition.HIT_RANGES[act][1]
+		var first: Dictionary = p.intent(1)
+		# Turn 1 is the act's top damage, shaped by the move's kind.
+		assert_true(int(first.damage) <= int(round(hi * 1.8)), "act %d crux first hit %d" % [act, int(first.damage)])
+		assert_true(int(first.damage) >= int(round(hi * 0.6)) - 1, "act %d crux first hit %d" % [act, int(first.damage)])
+
+
+func test_the_camp_above_a_crux_gives_back_most_of_the_missing_grip() -> void:
+	var config: ExpeditionConfig = load("res://resources/expedition/expedition_config.tres")
+	var e := RunSetup.make(config, 4, 0, &"starter")
+	e.begin_pitch_run()
+	var crux: MapNode = null
+	for n in e.map.nodes:
+		if n.kind == MapNode.Kind.CRUX and n.act == 0:
+			crux = n
+	var r := PitchResult.new()
+	r.topped = true
+	r.grip_after = 20
+	r.height = 70.0
+	r.metres = 70.0
+	e.finish_pitch(crux, r)
+	assert_eq(int(e.last_act_camp.grip), int(round(40 * ExpeditionState.PITCH_ACT_CAMP_SHARE)))
+	assert_eq(e.grip, 20 + int(round(40 * ExpeditionState.PITCH_ACT_CAMP_SHARE)))
+
+
+func test_a_whole_run_plays_headless_on_the_real_mountain() -> void:
+	var config: ExpeditionConfig = load("res://resources/expedition/expedition_config.tres")
+	var sim := PitchExpeditionSim.play(config, 12, PitchExpeditionSim.Pick.SMART)
+	assert_true(sim.e.status != ExpeditionState.Status.CLIMBING, "the run ends")
+	assert_true(sim.pitches.size() >= 4, "it climbs several pitches, got %d" % sim.pitches.size())
+	var sm := sim.summary()
+	assert_true(sm.metres > 0.0)
+	assert_eq(int(sm.grip_at_act[0]), ExpeditionState.PITCH_MAX_GRIP)

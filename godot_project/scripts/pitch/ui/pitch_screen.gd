@@ -396,21 +396,33 @@ func _leave() -> void:
 
 func _autoplay() -> void:
 	while is_inside_tree() and not runner.is_over():
-		var plan := _bot.best_plan(runner)
 		var played := false
-		for key in plan:
-			var i := -1
-			for j in runner.hand.size():
-				if runner.hand[j].key() == key:
-					i = j
+		# Like PitchBot.play_turn: play the plan, and plan again when a card
+		# draws new ones.
+		var replans := 0
+		while replans < 6 and not runner.is_over():
+			replans += 1
+			var plan := _bot.best_plan(runner)
+			var drew := false
+			for key in plan:
+				var i := -1
+				for j in runner.hand.size():
+					if runner.hand[j].key() == key:
+						i = j
+						break
+				if i < 0 or not runner.can_play(i):
+					continue
+				var size_before := runner.hand.size()
+				await play_card(i)
+				played = true
+				if auto_delay > 0.0:
+					await get_tree().create_timer(auto_delay, false).timeout
+				if runner.is_over():
 					break
-			if i < 0 or not runner.can_play(i):
-				continue
-			await play_card(i)
-			played = true
-			if auto_delay > 0.0:
-				await get_tree().create_timer(auto_delay, false).timeout
-			if runner.is_over():
+				if runner.hand.size() >= size_before:
+					drew = true
+					break
+			if not drew:
 				break
 		if runner.is_over():
 			break

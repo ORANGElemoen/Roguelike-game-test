@@ -7,7 +7,7 @@ extends RefCounted
 
 const ACT_HEIGHTS := [30, 33, 36, 40, 43, 46]
 const ACT_FACTOR := 2.0
-const CRUX_FACTOR := 1.9
+const CRUX_FACTOR := 1.6
 const STORM_HEIGHT := 1.4
 
 var bot: PitchBot
