@@ -48,10 +48,10 @@ func wall_rect() -> Rect2:
 	return Rect2(Vector2(46, 34), size - Vector2(60, 46))
 
 
-## The y of a height on the wall (heights past the top sit above it).
+## The y of a height on the wall (heights past the top stand on the top).
 func y_of(h: float) -> float:
 	var w := wall_rect()
-	return w.end.y - w.size.y * clampf(h / pitch.height, 0.0, 1.08)
+	return w.end.y - w.size.y * clampf(h / pitch.height, 0.0, 1.0)
 
 
 func _draw() -> void:
@@ -97,7 +97,8 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(fx, w.position.y - 30), Vector2(fx + 26, w.position.y - 23), Vector2(fx, w.position.y - 16)]), UIStyle.BAD)
 	draw_string(UIStyle.display_font(800), Vector2(w.position.x, w.position.y - 10), "TOP  %s m" % PitchFormat.metres(pitch.height), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UIStyle.CREAM)
 	# Ghost.
-	var jx := w.position.x + w.size.x * 0.45
+	# Right of centre, so Jeff on the top edge clears the TOP label.
+	var jx := w.position.x + w.size.x * 0.6
 	if ghost > shown + 0.01:
 		var gy := y_of(ghost)
 		var y := y_of(shown) - 26
@@ -111,9 +112,14 @@ func _draw() -> void:
 		var t := "+%s m" % PitchFormat.metres(ghost - shown)
 		if ghost >= pitch.height:
 			t += "  TOP!"
-		draw_string(UIStyle.display_font(800), Vector2(jx + 18, gy + 4), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UIStyle.GOLD)
+		draw_string(UIStyle.display_font(800), Vector2(jx + 18, gy + 4), t, HORIZONTAL_ALIGNMENT_LEFT, w.end.x - jx - 14, 18, UIStyle.GOLD)
 	_draw_jeff(Vector2(jx, y_of(shown) + (30 if fell else 0)), UIStyle.BURNT if not fell else UIStyle.CREAM_DIM)
-	draw_string(UIStyle.body_heavy(), Vector2(jx + 18, y_of(shown) - 8), "Jeff  %s m" % PitchFormat.metres(shown), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UIStyle.CREAM)
+	var past := shown - pitch.height
+	if past > 0.01:
+		# Past the top: Jeff stands on it, and the extra goes in the label.
+		draw_string(UIStyle.body_heavy(), Vector2(w.position.x, w.position.y + 38), "+%s m past the top" % PitchFormat.metres(past), HORIZONTAL_ALIGNMENT_RIGHT, w.size.x - 8, 14, UIStyle.GOLD)
+	else:
+		draw_string(UIStyle.body_heavy(), Vector2(jx + 18, y_of(shown) - 8), "Jeff  %s m" % PitchFormat.metres(shown), HORIZONTAL_ALIGNMENT_LEFT, w.end.x - jx - 20, 14, UIStyle.CREAM)
 
 
 func _draw_jeff(at: Vector2, col: Color) -> void:

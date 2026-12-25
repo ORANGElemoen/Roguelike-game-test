@@ -24,6 +24,9 @@ const PITCH_SCENE := "res://scenes/pitch/pitch_screen.tscn"
 ## New runs climb v0.3 pitches. The legacy flow tests set this false to
 ## keep testing the automatic climb until it is removed.
 static var use_pitch: bool = true
+## The next pitch is the first-ever one: it teaches moves, Brace and End turn.
+var guided_pitch: bool = false
+signal pitch_lesson_done
 ## Card and gear picks and Prue's stall in a v0.3 run.
 var pick_screen: PitchPickScreen
 var pitch_deck_view: PitchDeckView
@@ -369,6 +372,10 @@ func _climb_pitch(node: MapNode) -> void:
 	enc.header_kicker = kicker + kind
 	enc.pause_hint = menu_mode
 	enc.auto_play = _smoke
+	enc.guided = guided_pitch and not _smoke
+	enc.lesson_done.connect(func() -> void:
+		guided_pitch = false
+		pitch_lesson_done.emit())
 	var out: Array = []
 	enc.finished.connect(func(r: PitchResult) -> void: out.append(r), CONNECT_ONE_SHOT)
 	await loading.run_step("Setting up the climb", func() -> void:

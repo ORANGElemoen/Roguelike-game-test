@@ -46,3 +46,12 @@ The pitch runs on its own (F6 on pitch_screen.tscn). Putting it into the run (ma
 - D on the map shows the deck and rack (`PitchDeckView`). The map's act panel and route panels describe pitches, not the v0.2 climb.
 - Tests: `tests/run_pitch_flow_tests.gd` (8 scenarios). Screenshots: `scripts/debug/pitch_run_capture.gd -- --out=DIR` under xvfb.
 - Balance is not done: the `--smoke-expedition` autopilot fell in all 15 seeds tried, mostly in Act II (The Great Icefall). The pitch-only sim summits 38% with a skilled player, so the gap is in the run around the pitches (picks, healing, Act II). That's the next task.
+
+## Turn clarity (2026-12-25)
+
+- **End turn** shows what ending the turn now does, with an icon and words, coloured by state: SAFE (green, "Brace blocks all 6"), HIT (gold, "-4 Grip (Brace blocks 2)"), FINGERTIPS and YOU FALL (red). `PitchRunner.end_turn_outlook()`, `PitchScreen.end_turn_words()`.
+- **A move's breakdown before you play it:** hovering or picking a move fills the count panel with "IF YOU PLAY ..." and its chips (card metres, Flow, terrain, each gear piece), the total, and the metres left after it or "Tops out!".
+- **Seracs are warned two turns ahead** (a red tag on the mountain's panel), and "Next turn" turns gold the turn before.
+- **The first pitch teaches the turn** (profile flag `pitch_lesson_done`): four coach steps with a gold outline on what they're about (moves, Brace against the hit, End turn, reading the mountain). The first hand always holds a move and Chalk Up, and the first hit is 5 so Chalk Up shows SAFE.
+- **Layout:** Jeff past the top stands on the wall's top edge, with "+N m past the top" inside the wall, instead of rising into the header; the wall, stats and End turn sit higher so a lifted card no longer covers them.
+- Screenshots: `scripts/debug/pitch_clarity_capture.gd -- --out=DIR` under xvfb.

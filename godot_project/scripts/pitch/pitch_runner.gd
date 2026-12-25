@@ -85,6 +85,58 @@ func next_intent() -> Dictionary:
 	return pitch.intent(maxi(turn, 1) + 1)
 
 
+## The mountain's move [param n] turns from now (0 = this turn).
+func intent_in(n: int) -> Dictionary:
+	return pitch.intent(maxi(turn, 1) + n)
+
+
+## What ending the turn now would do, for the End turn button: state is
+## "summit", "safe" (all blocked or nothing to block), "hit", "fingertips"
+## (Fingertips catches you) or "fall"; with damage and blocked.
+func end_turn_outlook() -> Dictionary:
+	if topped:
+		return {"state": "summit", "damage": 0, "blocked": 0}
+	var pe := preview_end_turn()
+	var state := "safe"
+	if pe.falls:
+		state = "fall"
+	elif pe.fingertips:
+		state = "fingertips"
+	elif int(pe.damage) > 0:
+		state = "hit"
+	return {"state": state, "damage": int(pe.damage), "blocked": int(pe.blocked)}
+
+
+## The first lesson: makes sure card [param id] is in the hand, swapping it
+## in for the last hand card whose id isn't in [param keep]. False if the
+## deck has none or nothing can make room.
+func put_in_hand(id: StringName, keep: Array = []) -> bool:
+	for c in hand:
+		if c.id == id:
+			return true
+	var slot := -1
+	for i in range(hand.size() - 1, -1, -1):
+		if hand[i].id not in keep:
+			slot = i
+			break
+	return swap_into_hand(id, slot)
+
+
+## Swaps the first card [param id] from the draw pile (or discard) into
+## hand slot [param slot]. False if there's none.
+func swap_into_hand(id: StringName, slot: int) -> bool:
+	if slot < 0 or slot >= hand.size():
+		return false
+	for pile in [draw_pile, discard]:
+		for j in pile.size():
+			if pile[j].id == id:
+				var out: PitchCard = hand[slot]
+				hand[slot] = pile[j]
+				pile[j] = out
+				return true
+	return false
+
+
 func has_gear(id: StringName) -> bool:
 	return id in gear
 
