@@ -21,6 +21,36 @@ const LESSON_ORDER: Array[StringName] = [
 ## The lesson whose end means the player has seen the core of the game.
 const CORE_DONE_LESSON := &"map_back"
 
+## v0.3's lessons, in the order a guided run meets them. The first pitch's
+## own four-step lesson (PitchScreen.LESSON: moves, Brace, End turn,
+## reading the mountain) comes between the map and the first pick; these
+## fill in the rest of the run around it.
+const PITCH_LESSON_ORDER: Array[StringName] = [
+	&"map_first", &"pick_first", &"deck_first", &"map_back", &"pitch_second",
+	&"trader_first", &"gear_first",
+]
+
+## The v0.3 pages' in-game pictures (scripts/debug/guide_picture_capture_v03.gd).
+const PITCH_PICTURE_DIR := "res://assets/ui/how_to_play_v03"
+
+## The numbered marks on each v0.3 page's picture: [mark key, label].
+const PITCH_PICTURE_MARKS := {
+	&"goal": [["start", "Base camp: you start here"], ["crux", "Act I's major challenge"], ["act", "The act's pitches"], ["metres", "Metres climbed this run"]],
+	&"map": [["hover", "A pitch, hovered"], ["panel", "What that pitch holds"], ["reach", "Other points in reach glow"], ["legend", "The kinds of stop"]],
+	&"turn": [["hand", "Your hand of five"], ["stamina", "Stamina this turn"], ["cost", "A card's Stamina cost"], ["end", "End turn (Space)"]],
+	&"mountain": [["now", "The mountain's move this turn"], ["next", "Its move next turn"], ["end", "What ending now would do"]],
+	&"grip": [["grip", "Grip: your life"], ["brace", "Brace: blocks the hit"], ["end", "The hit, after Brace"]],
+	&"metres": [["card", "The move you picked"], ["count", "Its metres, step by step"], ["band", "The rock band Jeff is on"], ["flow", "Flow and Pace"]],
+	&"cards": [["move", "A Move: climbs"], ["skill", "A Skill: does something else"], ["kind", "Kind, hold and build"]],
+	&"gear": [["rack", "The gear rack, five slots"], ["first", "Fires first"], ["count", "Gear in the count"]],
+	&"topout": [["head", "Topped out, and Sent it"], ["cards", "Pick one card"], ["skip", "Or skip"]],
+	&"deck": [["deck", "Every card in your deck"], ["rack", "Your gear rack"], ["close", "D or Esc closes it"]],
+	&"stops": [["cards", "Prue's cards"], ["gear", "Prue's gear"], ["supplies", "Your Supplies"], ["leave", "Leave"]],
+	&"above": [["kicker", "How far above the summit"], ["wall", "Each pitch harder"], ["grip", "A fall ends it"]],
+	&"saving": [["resume", "Back to the climb"], ["how", "This guide"], ["quit", "Saves and goes to the menu"]],
+	&"keys": [["cards", "1 to 5 pick and play"], ["end", "Space ends the turn"], ["hint", "H shows a good line"]],
+}
+
 ## Every How to play page has an in-game picture: PICTURE_DIR/<page id>.webp,
 ## made by scripts/debug/guide_picture_capture.gd, which also writes where
 ## each mark sits (PICTURE_DIR/pictures.json, from the live UI).
@@ -52,8 +82,15 @@ const PICTURE_MARKS := {
 }
 
 
-## The How to play pages. Each: {id, title, lead, points: PackedStringArray}.
+## The How to play pages for the game being played: the v0.3 turn-based
+## climb (ExpeditionGame.use_pitch) or the v0.2 automatic climb. Each page:
+## {id, title, lead, points: PackedStringArray}.
 static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
+	return pitch_guide(config) if ExpeditionGame.use_pitch else v02_guide(config)
+
+
+## The v0.2 automatic climb's pages.
+static func v02_guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 	var n := _numbers(config)
 	var pages: Array[Dictionary] = []
 	pages.append(_page(&"goal", "The goal",
@@ -187,14 +224,16 @@ static func guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 ## Page [param id]'s picture: {texture: Texture2D, marks: Array of
 ## {rect: Rect2 in fractions of the picture, label: String}}. Empty when
 ## the page has no picture. A mark the capture didn't place is left out.
-static func picture(id: StringName) -> Dictionary:
-	var path := PICTURE_DIR.path_join("%s.webp" % id)
+## The v0.3 pages' pictures live in PITCH_PICTURE_DIR.
+static func picture(id: StringName, pitch: bool = ExpeditionGame.use_pitch) -> Dictionary:
+	var dir := PITCH_PICTURE_DIR if pitch else PICTURE_DIR
+	var path := dir.path_join("%s.webp" % id)
 	if not ResourceLoader.exists(path):
 		return {}
 	var texture: Texture2D = load(path)
-	var placed: Dictionary = _placed_marks().get(String(id), {}).get("marks", {})
+	var placed: Dictionary = _placed_marks(dir).get(String(id), {}).get("marks", {})
 	var marks: Array[Dictionary] = []
-	for m in PICTURE_MARKS.get(id, []):
+	for m in (PITCH_PICTURE_MARKS if pitch else PICTURE_MARKS).get(id, []):
 		var r = placed.get(m[0])
 		if r is Array and r.size() == 4:
 			marks.append({"key": StringName(m[0]), "rect": Rect2(r[0], r[1], r[2], r[3]), "label": m[1]})
@@ -204,21 +243,34 @@ static func picture(id: StringName) -> Dictionary:
 static var _placed: Dictionary = {}
 
 
-## Where the capture tool placed each page's marks (pictures.json).
-static func _placed_marks() -> Dictionary:
-	if _placed.is_empty():
-		var path := PICTURE_DIR.path_join("pictures.json")
+## Where the capture tool placed each page's marks (pictures.json in
+## [param dir]).
+static func _placed_marks(dir: String = PICTURE_DIR) -> Dictionary:
+	if not _placed.has(dir):
+		_placed[dir] = {}
+		var path := dir.path_join("pictures.json")
 		if ResourceLoader.exists(path):
 			var json: JSON = load(path)
 			if json != null and json.data is Dictionary:
-				_placed = json.data
-	return _placed
+				_placed[dir] = json.data
+	return _placed[dir]
 
 
-## The guided climb's tips, by lesson. Each tip: {id, title, text, focus}.
+## The guided climb's tips, by lesson, for the game being played (v0.3's
+## turn-based climb or v0.2's). Each tip: {id, title, text, focus}.
 ## [code]focus[/code] names the part of the screen to light up (see
 ## TutorialCoach.focus_rect); &"" lights up nothing.
 static func lessons(config: ExpeditionConfig = null) -> Dictionary:
+	return pitch_lessons(config) if ExpeditionGame.use_pitch else v02_lessons(config)
+
+
+## The lessons in the order the game being played meets them.
+static func lesson_order() -> Array[StringName]:
+	return PITCH_LESSON_ORDER if ExpeditionGame.use_pitch else LESSON_ORDER
+
+
+## The v0.2 automatic climb's lessons.
+static func v02_lessons(config: ExpeditionConfig = null) -> Dictionary:
 	var n := _numbers(config)
 	return {
 		&"map_first": [
@@ -269,7 +321,196 @@ static func lessons(config: ExpeditionConfig = null) -> Dictionary:
 	}
 
 
-## How many tips the guided climb has in all.
+## The v0.3 turn-based climb's pages, in the order a new player meets
+## things. Numbers come from the rules' own constants.
+static func pitch_guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
+	var n := _pitch_numbers(config)
+	var pages: Array[Dictionary] = []
+	pages.append(_page(&"goal", "The goal",
+		"Climb Old Tally from base camp to the summit, one pitch at a time. On each pitch you play cards to climb, and the mountain hits back at the end of every turn.",
+		[
+			"[b]Three acts:[/b] %s. Each ends in a major challenge, and topping it makes camp: you get back %d%% of the Grip you're missing." % [n.acts, n.act_camp],
+			"[b]Every run is new:[/b] the mountain, its routes and its pitches come from a seed.",
+			"[b]Win[/b] by topping the last major challenge. [b]Lose[/b] when Grip runs out on a pitch: that's a fall. Once a run, Fingertips catches you at %d Grip and the pitch goes on; the next fall ends the run." % n.fingertips,
+			"[b]Metres:[/b] every metre Jeff climbs counts, past the top of a pitch too. The run's metres are its score.",
+			"[b]Every run counts:[/b] a fall's metres go on Mags's chalk line too, and her guidebook (Progress, or the pause menu) lists small things to try.",
+		]))
+	pages.append(_page(&"map", "The route map",
+		"Pick your way up the mountain one stop at a time. You can only move to the points that glow.",
+		[
+			"[b]Hover a point[/b] to see what it is: a pitch's height and how hard the mountain hits there, or what a camp or cache gives you.",
+			"[b]Click it[/b] to select it, then click it again or press Enter to go. ← → cycle the points in reach.",
+			"[b]Kinds of stop:[/b] Climb (a pitch), Storm pitch (taller and harder, with a gear pick after it), Rest camp, Supply cache, Prue's stall, Event (?), and each act's major challenge at the top.",
+			"[b]The act panel[/b] (top left) gives the act's pitch heights, the mountain's first hit and the major challenge.",
+			"[b]Look around[/b] with the mouse wheel or ↑ ↓. Home jumps back to Jeff. D shows your deck and gear.",
+		]))
+	pages.append(_page(&"turn", "A turn",
+		"A pitch is played in turns. Each turn you draw a hand, play what you can afford, then end the turn.",
+		[
+			"[b]Each turn:[/b] draw %d cards and get %d Stamina. Every card costs Stamina, shown top left on it (0 is free)." % [n.hand, n.stamina],
+			"[b]Play a card:[/b] click it. Or press its number (1 to 5) to pick it, then the same number or Enter to play it; Esc puts a picked card back.",
+			"[b]End turn[/b] (Space, or the button): the mountain makes its move, the cards left in your hand go to the discard, and a new turn starts.",
+			"[b]Your deck[/b] is your draw pile. When it runs out, the discard is shuffled back in.",
+			"[b]Previews are exact:[/b] there are no dice once a hand is drawn. Hover a card to see what it does before you play it.",
+		]))
+	pages.append(_page(&"mountain", "The mountain's move",
+		"The mountain shows what it will do at the end of this turn, and the turn after. Plan around it.",
+		[
+			"[b]Rockfall:[/b] a hit on your Grip. [b]Gust:[/b] a smaller hit, and 1 less Stamina next turn. [b]Pump:[/b] a small hit, and a Pumped card in your discard that can't be played.",
+			"[b]Serac:[/b] from Act II on, a big hit (x%s). It's warned two turns ahead, so you have time to Brace." % n.serac,
+			"[b]It grows:[/b] each turn the mountain hits about %d%% harder than the turn before, so a long pitch gets dangerous. Climb fast." % n.escalate,
+			"[b]The End turn button[/b] says what ending now would do: green is safe, gold costs Grip, red is a fall.",
+		]))
+	pages.append(_page(&"grip", "Grip and Brace",
+		"Grip is your life. Brace is how you keep it.",
+		[
+			"[b]Grip[/b] starts at %d. The mountain's hits take it, and it carries from pitch to pitch. At 0 you fall." % n.max_grip,
+			"[b]Brace[/b] blocks that much of the next hit. Chalk Up and the Iron Grip cards give it. It goes at the end of the turn unless a card or gear keeps it.",
+			"[b]Fingertips:[/b] the first fall of a run leaves you hanging on at %d Grip, and the pitch goes on. After that a fall ends the run." % n.fingertips,
+			"[b]Getting Grip back:[/b] rest camps, supply caches, the camp above each major challenge, and some cards and events.",
+		]))
+	pages.append(_page(&"metres", "Metres, Flow and terrain",
+		"A move climbs its metres, then everything that adds to it. The count panel shows every step before you play.",
+		[
+			"[b]The count:[/b] (the card's metres + Pace) x Flow x terrain, then your gear left to right, then the card's own extras.",
+			"[b]Flow[/b] starts at x1 each turn and rises +%s with every move you play, so chain your moves in one turn." % UIStyle.mult_text(n.flow_step),
+			"[b]Terrain:[/b] each pitch has three bands of rock (crimpy slab, jug ledges, ice corner). A move whose hold matches the band Jeff is on climbs x%s." % UIStyle.mult_text(n.band_mult),
+			"[b]Pace[/b] (Long Haul cards) adds metres to every move for the rest of the pitch.",
+		]))
+	pages.append(_page(&"cards", "Your cards",
+		"Every card is one of four kinds, and most lean to one of four builds.",
+		[
+			"[b]Move:[/b] climbs metres. [b]Skill:[/b] does something else (Brace, draw, Stamina, Pace). [b]Power:[/b] stays on for the whole pitch. [b]Status:[/b] like Pumped, can't be played.",
+			"[b]Builds:[/b] Iron Grip (Brace hard, never let go), The Hum (chain moves for Flow), Long Haul (build Pace early), On the Edge (climb harder on low Grip). The build is on the card's ribbon.",
+			"[b]\"+\" cards[/b] are upgraded. Take a second copy of a card you already own and it becomes its + version.",
+			"[b]Keep it lean:[/b] a small deck draws your best cards more often. Skipping a card pick is often right.",
+		]))
+	pages.append(_page(&"gear", "The gear rack",
+		"Gear is always on. It sits in the rack and fires on every move, left to right.",
+		[
+			"[b]Up to %d pieces.[/b] You get to pick gear after a storm pitch or a major challenge, and Prue sells some." % n.rack,
+			"[b]Order matters:[/b] gear works on the running total. An add after a multiplier is worth less, so adds go first and multipliers after.",
+			"[b]See it work:[/b] each piece lights up in the count panel when a move uses it.",
+		]))
+	pages.append(_page(&"topout", "Topping out",
+		"Reach the top of the pitch and it's done. Then you pick your reward.",
+		[
+			"[b]Sent it:[/b] the metres a move takes you past the top still count, and earn extra Supplies.",
+			"[b]After every pitch:[/b] pick 1 of 3 cards for your deck, or skip.",
+			"[b]After a storm pitch or a major challenge:[/b] pick a piece of gear first, if your rack has room.",
+			"[b]Supplies[/b] come with every pitch you top. Spend them at Prue's stall.",
+		]))
+	pages.append(_page(&"deck", "Your deck",
+		"Your deck and your gear rack carry from pitch to pitch.",
+		[
+			"[b]D on the map[/b] shows every card you own and your rack. D or Esc closes it.",
+			"[b]It grows[/b] with every card you pick or buy. A second copy of a card makes it a +.",
+			"[b]The starting kits[/b] each lean your first deck to a build (Choose your climb, once you've opened one).",
+		]))
+	pages.append(_page(&"stops", "Camps, Prue and events",
+		"Not every stop is a pitch. The others get you ready for the next one.",
+		[
+			"[b]Rest camp:[/b] get back %d%% of your most Grip." % n.camp_heal,
+			"[b]Supply cache:[/b] +%d Supplies and %d%% of your most Grip." % [n.cache_supplies, n.cache_heal],
+			"[b]Prue's stall:[/b] three cards (%d, %d or %d Supplies by rarity) and two pieces of gear (%d, %d or %d). Pick one with its number, the same again buys it. Leave when you're done." % [n.card_prices[0], n.card_prices[1], n.card_prices[2], n.gear_prices[0], n.gear_prices[1], n.gear_prices[2]],
+			"[b]Event (?):[/b] a short story and two or three choices: cards, Supplies or Grip, some of them a gamble. You can't fall at an event.",
+			"[b]The camp above each major challenge[/b] gives back %d%% of the Grip you're missing before the next act." % n.act_camp,
+		]))
+	pages.append(_page(&"above", "Above the summit",
+		"Old Tally keeps going above the summit. Your summit is already counted.",
+		[
+			"[b]Climb on or head down:[/b] after the summit you choose. Above it, one named pitch follows another, each about %d%% harder than the last." % n.above_dmg,
+			"[b]Rewards go on:[/b] a card pick after every pitch, gear after storm and major pitches, and a camp every %d pitches." % n.above_camp,
+			"[b]A fall ends it:[/b] the metres you climbed above still count, and your best is kept.",
+		]))
+	pages.append(_page(&"saving", "Pausing and saving",
+		"Take a break whenever you like.",
+		[
+			"[b]Esc[/b] pauses anywhere in a run: resume, settings, how to play, or quit to the menu. If a card is picked, Esc puts it back first.",
+			"[b]Saving:[/b] the run saves itself at every stop on the map, and before each pitch above the summit. Continue on the main menu puts you back where you left.",
+			"[b]Quitting mid-pitch[/b], at Prue's stall or at an event keeps the save from the stop before.",
+			"[b]Settings:[/b] music, sound effects, brightness, route hints, graphics and the display.",
+		]))
+	pages.append(_page(&"keys", "Controls",
+		"Everything works with the mouse. These are the keys.",
+		[
+			"[b]Map:[/b] click or Enter to go · ← → points in reach · wheel or ↑ ↓ look · Home back to Jeff · D deck and gear · Esc pause.",
+			"[b]Pitch:[/b] 1 to 5 (or Q W E R T) pick a card, the same key or Enter plays it · Space ends the turn · Esc puts a card back · H shows a good line (Grade 0).",
+			"[b]Picks and Prue:[/b] numbers or click to pick, the same again to take or buy · Enter takes the picked one · S or Esc skips or leaves.",
+			"[b]Menus:[/b] ↑ ↓ choose · Enter select · Esc back. F11 switches fullscreen on and off. Settings → Controls changes the letter keys and checks a controller.",
+			"[b]Controller:[/b] ← → pick a card · A play or take · X end turn · B back · Y deck · LS a good line · Start pause.",
+		]))
+	return pages
+
+
+## v0.3's guided climb tips, by lesson (PITCH_LESSON_ORDER). The first
+## pitch's turn lesson lives on the pitch screen (PitchScreen.LESSON).
+static func pitch_lessons(config: ExpeditionConfig = null) -> Dictionary:
+	var n := _pitch_numbers(config)
+	return {
+		&"map_first": [
+			_tip("WELCOME TO OLD TALLY", "This guided climb is a real run. The game pauses for a short tip the first time you meet something new. Enter for the next tip; X turns tips off.", &"", &"read_the_route"),
+			_tip("THE ROUTE MAP", "Base camp is at the bottom. Three acts lead up to the summit, and each ends in a major challenge. Every point is a stop: a pitch, a storm pitch, a camp, a cache, Prue's stall or an event. This key says which is which.", &"map_legend"),
+			_tip("WHAT YOU CARRY", "Your Grip (%d to start), Supplies and the metres you've climbed. Grip carries from pitch to pitch, so a pitch that costs a lot of it costs the next one too." % n.max_grip, &"map_top"),
+			_tip("PICK A PITCH", "Only the glowing points are in reach. Hover one to see its height and how hard the mountain hits. Click it, then click again or press Enter. Your first pitch teaches the turn.", &""),
+		],
+		&"pick_first": [
+			_tip("PICK A REWARD", "Take 1 of 3 cards, or skip: a lean deck draws its best cards. A second copy of a card makes it a + card.", &"pick_cards"),
+		],
+		&"deck_first": [
+			_tip("YOUR DECK AND RACK", "Every card you own, and your gear rack (up to %d pieces). Gear comes after storm pitches and major challenges, and from Prue. D or Esc closes this." % n.rack, &"", &"rope"),
+		],
+		&"map_back": [
+			_tip("BACK ON THE MOUNTAIN", "Your Grip carried over. When it's low, head for a Rest camp (%d%% of your most Grip) or a Supply cache (Supplies and %d%%)." % [n.camp_heal, n.cache_heal], &"map_top"),
+			_tip("STORMS AND CHALLENGES", "Storm pitches are taller and hit harder, but give a gear pick. Each act ends in a major challenge; top it and the camp above it gives back %d%% of the Grip you're missing." % n.act_camp, &"map_legend"),
+			_tip("YOU'RE SET", "That's the core of the game. Esc pauses, and the run saves at every stop. The full guide is How to play, on the main menu and in the pause menu.", &"", &"grip"),
+		],
+		&"pitch_second": [
+			_tip("THE ROCK BANDS", "Each pitch has three bands of rock. A move whose hold matches the band Jeff is on climbs x%s. The band's name is on the wall." % UIStyle.mult_text(n.band_mult), &"pitch_wall"),
+			_tip("FLOW", "Flow starts at x1 each turn and rises with every move you play, so play your moves together and your biggest move last.", &"pitch_stats"),
+			_tip("THE COUNT", "Pick a move and this panel shows its metres step by step: the card, Flow, the rock band and your gear. What it shows is what you get.", &"pitch_count"),
+		],
+		&"trader_first": [
+			_tip("PRUE'S STALL", "Spend Supplies on cards and gear. A number picks one, the same again buys it.", &"pick_cards"),
+		],
+		&"gear_first": [
+			_tip("YOUR GEAR RACK", "Gear fires on every move, left to right, on the running total. Adds go first and multipliers after, so each multiplier counts the adds before it.", &"pitch_rack"),
+		],
+	}
+
+
+## The numbers the v0.3 pages quote, from the rules' own constants.
+static func _pitch_numbers(config: ExpeditionConfig) -> Dictionary:
+	if config == null:
+		config = load("res://resources/expedition/expedition_config.tres")
+	var act_names: PackedStringArray = []
+	for a in config.acts:
+		act_names.append((a as ActDefinition).display_name)
+	var cp: Dictionary = PitchCardLibrary.PRUE_PRICES
+	var gp: Dictionary = PitchGear.PRUE_PRICES
+	return {
+		"acts": _join(act_names),
+		"hand": PitchRunner.HAND_SIZE,
+		"stamina": PitchRunner.STAMINA,
+		"flow_step": PitchRunner.FLOW_STEP,
+		"fingertips": PitchRunner.FINGERTIPS_GRIP,
+		"band_mult": PitchDefinition.BAND_MULT,
+		"escalate": roundi(PitchDefinition.escalate_default * 100.0),
+		"serac": UIStyle.mult_text(PitchDefinition.SERAC_MULT),
+		"rack": PitchGear.RACK_SIZE,
+		"max_grip": ExpeditionState.PITCH_MAX_GRIP,
+		"camp_heal": roundi(ExpeditionState.PITCH_CAMP_HEAL * 100.0),
+		"cache_heal": roundi(ExpeditionState.PITCH_CACHE_HEAL * 100.0),
+		"cache_supplies": config.supply_cache_supplies,
+		"act_camp": roundi(ExpeditionState.PITCH_ACT_CAMP_SHARE * 100.0),
+		"card_prices": [int(cp.common), int(cp.uncommon), int(cp.rare)],
+		"gear_prices": [int(gp.common), int(gp.uncommon), int(gp.rare)],
+		"above_dmg": roundi(ExpeditionState.ABOVE_DMG * 100.0),
+		"above_camp": ExpeditionState.ABOVE_CAMP_EVERY,
+	}
+
+
+## How many tips the guided climb has in all (for the game being played).
 static func tip_count(config: ExpeditionConfig = null) -> int:
 	var total := 0
 	var all := lessons(config)

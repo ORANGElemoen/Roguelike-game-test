@@ -721,4 +721,6 @@ func act_label(act_index: int) -> String:
 ## "Section 3 of 7" inside the act (the crux is the last).
 func section_label(node: MapNode) -> String:
 	var rows := map.act(node.act).rows + 1
+	if pitch_mode:
+		return "Stop %d of %d" % [node.row + 1, rows]
 	return "Section %d of %d" % [node.row + 1, rows]

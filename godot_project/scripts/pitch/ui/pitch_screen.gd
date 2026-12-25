@@ -577,6 +577,9 @@ func is_section_over() -> bool:
 func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo):
 		return
+	# Hidden under the reward pick: its keys (Enter, a controller's A) are the pick's.
+	if not is_visible_in_tree():
+		return
 	if done:
 		if e.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 			_leave()
@@ -588,6 +591,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		idx = HAND_KEYS.find(label)
 	elif e.keycode in HAND_KEYS_ALT:
 		idx = HAND_KEYS_ALT.find(e.keycode)
+	if e.keycode in [KEY_LEFT, KEY_RIGHT] and not views.is_empty():
+		# ← → (a controller's D-pad) step through the hand; Enter plays.
+		var step := -1 if e.keycode == KEY_LEFT else 1
+		idx = posmod((selected if selected >= 0 else (views.size() if step < 0 else -1)) + step, views.size())
+		if idx == selected:
+			idx = -1
 	if idx >= 0 and idx < views.size():
 		if selected == idx:
 			play_card(idx)

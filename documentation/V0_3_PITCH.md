@@ -55,3 +55,12 @@ The pitch runs on its own (F6 on pitch_screen.tscn). Putting it into the run (ma
 - **The first pitch teaches the turn** (profile flag `pitch_lesson_done`): four coach steps with a gold outline on what they're about (moves, Brace against the hit, End turn, reading the mountain). The first hand always holds a move and Chalk Up, and the first hit is 5 so Chalk Up shows SAFE.
 - **Layout:** Jeff past the top stands on the wall's top edge, with "+N m past the top" inside the wall, instead of rising into the header; the wall, stats and End turn sit higher so a lifted card no longer covers them.
 - Screenshots: `scripts/debug/pitch_clarity_capture.gd -- --out=DIR` under xvfb.
+
+## The tutorial for v0.3 (2026-12-25)
+
+- **How to play** has 14 v0.3 pages (`TutorialPages.pitch_guide`): the goal, the route map, a turn, the mountain's move, Grip and Brace, metres, Flow and terrain, your cards, the gear rack, topping out, your deck, camps, Prue and events, above the summit, saving and controls. Numbers come from the rules' constants. Pictures: `assets/ui/how_to_play_v03/`, made by `scripts/debug/guide_picture_capture_v03.gd` (a real run on the guided seed; marks from the live UI).
+- **The guided climb** plays the first pitch's turn lesson every time (even on a profile that has had it), then the coach's v0.3 lessons in order: map_first, pick_first, deck_first, map_back, pitch_second (rock bands, Flow, the count), trader_first (Prue) and gear_first (`PITCH_LESSON_ORDER`). The tips light up the wall, the stats, the count, the rack or the offered cards.
+- **Names on the map:** Storm pitch (was Technical climb) and Prue's stall (was Trader) in a v0.3 game; the pitch header says "Stop 2 of 7" (was Section).
+- **Controller:** ← → (the D-pad) step through the hand and the reward or Prue's offer; A (Enter) plays or takes. The hidden pitch screen no longer eats Enter while the reward pick is up.
+- Screenshots: `scripts/debug/how_to_play_capture.gd` (each page), `scripts/debug/guided_v03_capture.gd` (each guided tip).
+- Tests: unit `test_tutorial.gd` (both guides, numbers, pictures, no v0.2 words), tutorial flow `the_v03_guided_climb_teaches_its_moments`, pitch flow `arrows_pick_a_card_and_enter_plays_it`.

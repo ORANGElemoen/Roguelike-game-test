@@ -56,7 +56,7 @@ func test_with_no_files_the_code_drawn_look_stays() -> void:
 	assert_eq(float(rock.get_shader_parameter("detail_strength")), 0.0, "no rock texture: no detail")
 	var ice := SurfaceFX._convert(_material("mat_ice", Color(0.45, 0.7, 0.88)), Color.WHITE, 1.0)
 	assert_eq(float(ice.get_shader_parameter("detail_strength")), 0.0, "no ice texture: no detail")
-	var tips: Dictionary = TutorialPages.lessons()
+	var tips: Dictionary = TutorialPages.v02_lessons()
 	assert_true(TutorialPages.tip_picture(tips[&"climb_first"][1]) == null, "no painting: the tip shows text only")
 	_restore(before)
 
@@ -99,7 +99,7 @@ func test_rounded_outline_stays_inside_its_rect() -> void:
 
 
 func test_tips_with_a_painting_name_it_and_find_it() -> void:
-	var tips: Dictionary = TutorialPages.lessons()
+	var tips: Dictionary = TutorialPages.v02_lessons()
 	var named := {}
 	for id in tips:
 		for t in tips[id]:
@@ -118,7 +118,11 @@ func test_the_real_forge_files_load() -> void:
 	SurfaceTextures.clear_cache()
 	for t in [SurfaceTextures.rock(), SurfaceTextures.ice(), SurfaceTextures.parchment()]:
 		assert_true(t != null and t.get_size() == Vector2(1024, 1024), "texture in assets/ui/textures")
-	var tips: Dictionary = TutorialPages.lessons()
+	var tips: Dictionary = TutorialPages.v02_lessons()
 	assert_true(TutorialPages.tip_picture(tips[&"map_first"][0]) != null, "read_the_route")
 	assert_true(TutorialPages.tip_picture(tips[&"climb_first"][1]) != null, "grip")
 	assert_true(TutorialPages.tip_picture(tips[&"map_back"][2]) != null, "rope")
+	var pitch_tips: Dictionary = TutorialPages.pitch_lessons()
+	assert_true(TutorialPages.tip_picture(pitch_tips[&"map_first"][0]) != null, "v0.3: read_the_route")
+	assert_true(TutorialPages.tip_picture(pitch_tips[&"deck_first"][0]) != null, "v0.3: rope")
+	assert_true(TutorialPages.tip_picture(pitch_tips[&"map_back"][2]) != null, "v0.3: grip")

@@ -36,6 +36,7 @@ func _run() -> void:
 		"end_turn_says_what_the_hit_will_do",
 		"h_shows_a_good_line_and_it_climbs_what_it_says",
 		"after_the_summit_enter_climbs_above_until_a_fall",
+		"arrows_pick_a_card_and_enter_plays_it",
 	]:
 		_total += 1
 		_scenario = name
@@ -245,6 +246,57 @@ func the_first_pitch_teaches_moves_brace_and_end_turn() -> void:
 	await _play_by_key(enc, any)
 	_check(enc.lesson_step == -1 and done[0], "the next card ends the lesson")
 	_check(not game.guided_pitch, "the next pitch has no lesson")
+
+
+## A controller's D-pad comes in as ← →: they step through the hand and
+## the reward pick, and Enter (A) plays or takes the picked one.
+func arrows_pick_a_card_and_enter_plays_it() -> void:
+	await _enter_first_climb()
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	await _wait_idle(enc)
+	var n := enc.views.size()
+	_press(KEY_RIGHT)
+	await _frames(1)
+	_check(enc.selected == 0, "→ picks the first card, got %d" % enc.selected)
+	_press(KEY_LEFT)
+	await _frames(1)
+	_check(enc.selected == n - 1, "← from the first wraps to the last, got %d" % enc.selected)
+	_press(KEY_LEFT)
+	await _frames(1)
+	_check(enc.selected == n - 2, "← steps left, got %d" % enc.selected)
+	var hand_before := enc.runner.hand.size()
+	var can := enc.runner.can_play(enc.selected)
+	_press(KEY_ENTER)
+	await _wait_idle(enc)
+	if can:
+		_check(enc.runner.hand.size() < hand_before or enc.is_section_over(), "Enter plays the picked card")
+	_auto(enc)
+	var frames := 0
+	while not game.pick_screen.is_open() and frames < MAX_FRAMES:
+		frames += 1
+		await process_frame
+		if enc.is_section_over() and not game.pick_screen.is_open():
+			_press(KEY_ENTER)
+	if not game.pick_screen.is_open():
+		return  # the pitch was a fall
+	var pk := game.pick_screen
+	_press(KEY_RIGHT)
+	await _frames(1)
+	_check(pk.selected == 0, "→ picks the first offer, got %d" % pk.selected)
+	_press(KEY_RIGHT)
+	await _frames(1)
+	_check(pk.selected == 1, "→ steps to the next offer, got %d" % pk.selected)
+	var deck_before := game.expedition.climb_deck.duplicate()
+	_press(KEY_ENTER)
+	frames = 0
+	while pk.is_open() and frames < 600:
+		frames += 1
+		await process_frame
+	_check(not pk.is_open(), "Enter closes the pick")
+	_check(game.expedition.climb_deck != deck_before, "Enter takes the picked offer (a new card, or a + of one you had)")
 
 
 func end_turn_says_what_the_hit_will_do() -> void:

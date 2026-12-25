@@ -230,8 +230,17 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not _open or not (e is InputEventKey and e.pressed and not e.echo):
 		return
 	var label := OS.get_keycode_string(e.keycode)
+	var pick := -1
 	if label.is_valid_int() and int(label) >= 1 and int(label) <= items.size():
-		var i := int(label) - 1
+		pick = int(label) - 1
+	elif e.keycode in [KEY_LEFT, KEY_RIGHT] and not items.is_empty() and not _asking:
+		# ← → (a controller's D-pad) step through the offer; Enter takes it.
+		var step := -1 if e.keycode == KEY_LEFT else 1
+		pick = posmod((selected if selected >= 0 else (items.size() if step < 0 else -1)) + step, items.size())
+		if pick == selected:
+			pick = -1
+	if pick >= 0:
+		var i := pick
 		if selected == i:
 			_take(i)
 		else:

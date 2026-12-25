@@ -53,7 +53,8 @@ static func name_of(k: Kind) -> String:
 		Kind.CLIMB:
 			return "Climb"
 		Kind.TECHNICAL:
-			return "Technical climb"
+			# v0.3: a taller pitch with stronger hits and a gear pick after.
+			return "Storm pitch" if ExpeditionGame.use_pitch else "Technical climb"
 		Kind.REST_CAMP:
 			return "Rest camp"
 		Kind.SUPPLY_CACHE:
@@ -61,7 +62,7 @@ static func name_of(k: Kind) -> String:
 		Kind.CRUX:
 			return "Major challenge"
 		Kind.SHOP:
-			return "Trader"
+			return "Prue's stall" if ExpeditionGame.use_pitch else "Trader"
 		Kind.EVENT:
 			return "Event"
 	return "?"
