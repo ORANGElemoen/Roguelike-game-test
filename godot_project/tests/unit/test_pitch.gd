@@ -362,3 +362,19 @@ func test_hang_tough_braces_at_least_three() -> void:
 			r.play(i)
 			break
 	assert_eq(r.brace, 3)
+
+
+func test_the_wall_has_painted_rock_and_jeff_for_every_band_and_pose() -> void:
+	for tag in [&"jug", &"crimp", &"dyno"]:
+		for v in [1, 2]:
+			assert_true(PitchWall.art("%s_%d.webp" % [tag, v]) != null, "%s painting %d" % [tag, v])
+	for pose in ["reach_l", "reach_r", "top", "fall"]:
+		assert_true(PitchWall.art("jeff_%s.png" % pose) != null, "Jeff %s" % pose)
+	# Two bands of the same rock next to each other use different paintings.
+	var w := PitchWall.new()
+	for seed in 40:
+		var p := PitchDefinition.make(30.0, 0, seed)
+		p.bands = [&"crimp", &"crimp", &"crimp"] as Array[StringName]
+		w.pitch = p
+		assert_true(w.band_variant(0) != w.band_variant(1) and w.band_variant(1) != w.band_variant(2), "seed %d alternates" % seed)
+	w.free()
