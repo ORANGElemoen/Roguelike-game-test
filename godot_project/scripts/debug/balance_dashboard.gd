@@ -45,6 +45,10 @@ func _initialize() -> void:
 					PitchBot.hint_budget = int(kv[1])
 				"storm":
 					PitchRunSim.storm_height = float(kv[1])
+				"train":
+					PitchExpeditionSim.train_at = float(kv[1])
+				"lighten":
+					PitchExpeditionSim.lighten_on = int(kv[1]) != 0
 	var config: ExpeditionConfig = load(CONFIG)
 	var pool := CardPool.load_all()
 	var players := [

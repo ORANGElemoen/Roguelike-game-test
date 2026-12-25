@@ -169,3 +169,12 @@ The dashboard takes `--set=escalate=0.15 --set=height=1.25 --set=storm=1.2 --set
 
 - New players (route hints in step 9 are the first answer). The dashboard now has a fourth player, **careful**: it takes the first card offered and plays its biggest moves first, but Braces first whenever the End turn button warns of a fall or a hit worth over a third of its Grip. It clears Act I every time, then falls in Act II (71% of runs), and never summits. Easing the whole mountain doesn't fix that: Escalation 0.10 or storm height 1.0 lift good picks from 52% to 61% but careful only to 2%. The gap is skill (planning a turn around the intent), so the answer is teaching and a beginner option, not lower numbers. Not built yet.
 - Fingertips catches 62 to 67% of skilled runs (it was over 80% before steps 6 to 8) and 100% of careful runs. It works as a safety net.
+
+## Step 13: camps choose Rest or Train, Prue lightens the pack (25 Dec 2026)
+
+- **Problem:** in v0.3 a rest camp only healed, and the deck could only grow. The keep/cut/add review found no decision between pitches except card and gear picks, and no way to upgrade a starter card.
+- **Why it matters:** choices about the deck between fights are where deck-builders get their replay value; "heal or get stronger" is a real trade when Grip is fine.
+- **Solution:** a rest camp offers Rest (the old heal) or Train (upgrade one card: up to six different cards, the build's own first, each shown as its upgraded version; no Grip back). Prue's stall adds "Lighten the pack": for 60 Supplies she takes one card out (starter cards offered first), never below 6 cards. Supply caches are unchanged.
+- **Gain (400 runs per kit, Grade 0):** the good-picks player, who trains when Grip is at 70% or more and has a spare Chalk Up removed when Supplies are left, summits 50% → 55% (training alone 54%). The take-the-first-card player always rests and is unchanged at 42%, so the gain is for skill, not free.
+- **Risk:** a player who trains at low Grip can fall in the next act; the Rest tile shows the heal and current Grip. Grade 0 gets a little easier for skilled play.
+- **Test:** unit test test_camps_train_a_card_and_prue_lightens_the_pack; the Prue flow test now expects the sixth tile; Free Solo's v0.3 mountain seed moved 37 → 41 so the skilled bot still proves it climbable. Dashboard knobs: --set=train=9 turns training off, --set=lighten=0 turns removal off.

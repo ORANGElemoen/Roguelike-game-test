@@ -249,6 +249,9 @@ func _on_node_confirmed(id: int) -> void:
 		await visit_event(node)
 		map_screen.refresh(false)
 		map_screen.view.focus_on_current()
+	elif node.kind == MapNode.Kind.REST_CAMP and expedition.pitch_mode and not _smoke and await _camp_trains(node):
+		map_screen.refresh()
+		map_screen.view.focus_on_current()
 	else:
 		var gain := expedition.use_camp(node)
 		map_screen.refresh()
@@ -583,6 +586,31 @@ const PRUE_CARD_PRICES := PitchCardLibrary.PRUE_PRICES
 const PRUE_GEAR_PRICES := PitchGear.PRUE_PRICES
 
 
+## A v0.3 rest camp: Rest (heal, as before) or Train (upgrade one card).
+## Returns true when Jeff trained (no heal); false to rest as usual.
+func _camp_trains(node: MapNode) -> bool:
+	var options := expedition.train_options()
+	if options.is_empty():
+		return false
+	map_screen.accepting_input = false
+	var heal := int(expedition.camp_gain(node).grip)
+	var items: Array = [
+		{"kind": "service", "id": &"rest", "text": "+%d Grip.\nYou have %d of %d." % [heal, expedition.grip, expedition.max_grip]},
+		{"kind": "service", "id": &"train", "text": "Upgrade one card in your deck. No Grip back."},
+	]
+	var pick: int = await pick_screen.choose("REST CAMP", "Rest by the fire, or spend the evening training.", items, "Rest")
+	if pick != 1:
+		return false
+	var cards: Array = options.map(func(k: String) -> Dictionary: return {"kind": "card", "id": k + "+"})
+	var ci: int = await pick_screen.choose("TRAIN", "Pick a card to upgrade. Each shows how it climbs once trained.", cards, "Rest instead")
+	if ci < 0:
+		return false
+	var name := expedition.train_card(options[ci])
+	PitchAudio.sfx("card_upgrade", 1.0, -3.0)
+	map_screen.toast("Trained: %s" % name, UIStyle.MOMENTUM, 2.2)
+	return true
+
+
 func prue_stock(node: MapNode) -> Array:
 	return expedition.prue_stock(node)
 
@@ -591,6 +619,8 @@ func _visit_prue(node: MapNode) -> void:
 	var stock := prue_stock(node)
 	if _smoke:
 		for it in stock:
+			if it.kind == "service":
+				continue
 			if expedition.deck.supplies >= int(it.price):
 				expedition.deck.add_supplies(-int(it.price))
 				if it.kind == "card":
@@ -607,6 +637,19 @@ func _visit_prue(node: MapNode) -> void:
 		if i < 0:
 			break
 		var it: Dictionary = stock[i]
+		if it.kind == "service":
+			# Lighten the pack: pick the card Prue takes out.
+			var options := expedition.remove_options()
+			var cards: Array = options.map(func(k: String) -> Dictionary: return {"kind": "card", "id": k})
+			var ri: int = await pick_screen.choose("LIGHTEN THE PACK", "Prue takes one card out of your deck for good.", cards, "Keep them all")
+			if ri < 0:
+				continue
+			expedition.deck.add_supplies(-int(it.price))
+			expedition.remove_card(options[ri])
+			PitchAudio.sfx("buy", 1.0, -3.0)
+			stock.remove_at(i)
+			map_screen.top_bar.show_values(expedition, true)
+			continue
 		expedition.deck.add_supplies(-int(it.price))
 		PitchAudio.sfx("buy", 1.0, -3.0)
 		if it.kind == "card":

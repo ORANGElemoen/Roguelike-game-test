@@ -378,3 +378,23 @@ func test_the_wall_has_painted_rock_and_jeff_for_every_band_and_pose() -> void:
 		w.pitch = p
 		assert_true(w.band_variant(0) != w.band_variant(1) and w.band_variant(1) != w.band_variant(2), "seed %d alternates" % seed)
 	w.free()
+
+
+func test_camps_train_a_card_and_prue_lightens_the_pack() -> void:
+	var config: ExpeditionConfig = load("res://resources/expedition/expedition_config.tres")
+	var e := RunSetup.make(config, 5, 0, &"alpinist")
+	e.begin_pitch_run()
+	var opts := e.train_options()
+	assert_eq(opts[0], "flash", "the build's own card is offered first")
+	assert_true("reach" in opts and opts.size() <= ExpeditionState.TRAIN_CHOICES, "starter cards can be trained too")
+	var size := e.climb_deck.size()
+	assert_eq(e.train_card("reach"), "Reach+")
+	assert_eq(e.climb_deck.size(), size, "training changes a card, not the count")
+	assert_true("reach+" in e.climb_deck and e.climb_deck.count("reach") == 2, "one copy is upgraded")
+	assert_eq(e.train_card("reach+"), "", "an upgraded card can't train again")
+	var rem := e.remove_options()
+	assert_eq(PitchCardLibrary.rows()[StringName(rem[0].trim_suffix("+"))].rarity, &"basic", "starter cards are offered for removal first")
+	assert_true(e.remove_card("chalk_up") and e.climb_deck.size() == size - 1)
+	while e.climb_deck.size() > ExpeditionState.MIN_DECK:
+		e.climb_deck.pop_back()
+	assert_true(e.remove_options().is_empty() and not e.remove_card(e.climb_deck[0]), "Prue won't thin the deck below six")

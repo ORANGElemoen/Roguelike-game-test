@@ -34,6 +34,8 @@ var gear_picked := {}
 var grip_at_act := [-1, -1, -1]
 var stops := {"camp": 0, "cache": 0, "shop": 0, "event": 0}
 var bought := 0
+var trained := 0
+var removed := 0
 
 
 static func play(config: ExpeditionConfig, seed: int, p_pick: Pick = Pick.SMART, style: PitchBot.Style = PitchBot.Style.SKILLED,
@@ -92,7 +94,12 @@ func _run_mountain() -> void:
 			ExpeditionAutopilot.event(e, e.event_visit(node, pool))
 		else:
 			stops["camp" if node.kind == MapNode.Kind.REST_CAMP else "cache"] += 1
-			e.use_camp(node)
+			if node.kind == MapNode.Kind.REST_CAMP and _trains():
+				var opts := e.train_options()
+				e.train_card(opts[0])
+				trained += 1
+			else:
+				e.use_camp(node)
 
 
 ## Which stop to go to next: camps and caches when Grip is under half,
@@ -245,7 +252,8 @@ func _best_card(offer: Array) -> StringName:
 
 
 func _shop(node: MapNode) -> void:
-	var stock := e.prue_stock(node)
+	# Goods only; the pack lightening is _lighten's choice.
+	var stock := e.prue_stock(node).filter(func(it: Dictionary) -> bool: return it.kind != "service")
 	for it in stock:
 		var d := card_offered if it.kind == "card" else gear_offered
 		d[it.id] = int(d.get(it.id, 0)) + 1
@@ -268,6 +276,31 @@ func _shop(node: MapNode) -> void:
 			e.deck.add_supplies(-int(it.price))
 			_take_gear(it.id)
 			bought += 1
+	_lighten()
+
+
+## Whether a smart player trains at a rest camp instead of resting: when
+## Grip is high enough to skip the heal (static so the dashboard can tune it).
+static var train_at: float = 0.7
+static var lighten_on: bool = true
+
+
+func _trains() -> bool:
+	return pick == Pick.SMART and e.grip >= e.max_grip * train_at and not e.train_options().is_empty()
+
+
+## A smart player has Prue take out a starter Chalk Up (or a Reach) when
+## Supplies are left over.
+func _lighten() -> void:
+	if not lighten_on or pick != Pick.SMART or e.deck.supplies < ExpeditionState.REMOVE_PRICE:
+		return
+	var opts := e.remove_options()
+	var key := "chalk_up" if e.climb_deck.count("chalk_up") >= 2 else ("reach" if e.climb_deck.count("reach") >= 2 else "")
+	if key == "" or not key in opts:
+		return
+	e.deck.add_supplies(-ExpeditionState.REMOVE_PRICE)
+	e.remove_card(key)
+	removed += 1
 
 
 func _shop_value(it: Dictionary) -> int:
@@ -294,6 +327,8 @@ func summary() -> Dictionary:
 		"gear": e.gear.size(),
 		"build": String(build()),
 		"bought": bought,
+		"trained": trained,
+		"removed": removed,
 		"stops": stops,
 		"fingertips": e.fingertips_used,
 		"above": e.above,

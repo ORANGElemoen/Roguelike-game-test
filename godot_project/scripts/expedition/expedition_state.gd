@@ -368,6 +368,8 @@ func prue_stock(node: MapNode) -> Array:
 		items.append({"kind": "card", "id": id, "price": PitchCardLibrary.PRUE_PRICES[PitchCardLibrary.rows()[id].rarity]})
 	for g in pitch_gear_offer(node, 2):
 		items.append({"kind": "gear", "id": g, "price": PitchGear.PRUE_PRICES[PitchGear.get_gear(g).rarity]})
+	if climb_deck.size() > MIN_DECK:
+		items.append({"kind": "service", "id": &"remove", "price": REMOVE_PRICE})
 	return items
 
 
@@ -380,6 +382,67 @@ func add_climb_card(id: StringName) -> String:
 		return "%s+ (upgraded)" % PitchCardLibrary.make(id).title
 	climb_deck.append(key)
 	return PitchCardLibrary.make(id).title
+
+
+## Camps and Prue's stall (v0.3, 25 Dec 2026; BALANCE_V0_3.md step 13).
+## A rest camp offers Rest (heal) or Train (upgrade one card); Prue will
+## take a card out of the deck for Supplies.
+const TRAIN_CHOICES := 6
+const REMOVE_PRICE := 60
+## Prue won't thin a deck below this many cards.
+const MIN_DECK := 6
+
+
+## Up to six different cards in the deck that can still be upgraded, the
+## build's own cards first, then the starter cards.
+func train_options() -> Array[String]:
+	var out: Array[String] = []
+	var basics: Array[String] = []
+	for key in climb_deck:
+		if key.ends_with("+") or key in out or key in basics:
+			continue
+		if PitchCardLibrary.rows()[StringName(key)].rarity == &"basic":
+			basics.append(key)
+		else:
+			out.append(key)
+	out.append_array(basics)
+	return out.slice(0, TRAIN_CHOICES)
+
+
+## Upgrades one copy of [param key] (the camp's Train). Returns its new name.
+func train_card(key: String) -> String:
+	var i := climb_deck.find(key)
+	if i < 0 or key.ends_with("+"):
+		return ""
+	climb_deck[i] = key + "+"
+	changed.emit()
+	return PitchCardLibrary.from_key(key + "+").display_title()
+
+
+## Up to six different cards Prue could take out, starter cards first
+## (they are what a deck outgrows). Empty when the deck is at its smallest.
+func remove_options() -> Array[String]:
+	if climb_deck.size() <= MIN_DECK:
+		return []
+	var basics: Array[String] = []
+	var others: Array[String] = []
+	for key in climb_deck:
+		if key in basics or key in others:
+			continue
+		if PitchCardLibrary.rows()[StringName(key.trim_suffix("+"))].rarity == &"basic":
+			basics.append(key)
+		else:
+			others.append(key)
+	basics.append_array(others)
+	return basics.slice(0, TRAIN_CHOICES)
+
+
+func remove_card(key: String) -> bool:
+	if climb_deck.size() <= MIN_DECK or not key in climb_deck:
+		return false
+	climb_deck.erase(key)
+	changed.emit()
+	return true
 
 
 func add_gear(id: StringName) -> bool:
