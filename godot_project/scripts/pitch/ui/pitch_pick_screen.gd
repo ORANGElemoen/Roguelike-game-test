@@ -148,10 +148,10 @@ func _gear_tile(id: StringName, key: String) -> Control:
 		var lit := selected == idx
 		ci.draw_style_box(UIStyle.box(UIStyle.EARTH_DEEP, 11, UIStyle.GOLD if lit else UIStyle.SANDSTONE, 4 if lit else 2, 6), r)
 		UIStyle.draw_parchment(ci, r.grow(-6), 7)
-		var tex := ArtSlots.texture("gear", [String(id)])
+		var tex := PitchCardView.gear_art(id)
 		var art := Rect2(14, 42, r.size.x - 28, 84)
 		if tex != null:
-			UIStyle.draw_rounded_texture(ci, tex, art, 3.0, Color.WHITE, minf(art.size.x / tex.get_width(), art.size.y / tex.get_height()))
+			PitchCardView.draw_cover(ci, tex, art, 3.0)
 		else:
 			UIStyle.draw_vgradient(ci, art, UIStyle.SANDSTONE_LIGHT, UIStyle.EARTH)
 			HudIcon.paint(ci, HudIcon.Kind.MULTIPLIER if g.is_multiplier() else HudIcon.Kind.MOVE, art.get_center(), 44, UIStyle.CREAM)
