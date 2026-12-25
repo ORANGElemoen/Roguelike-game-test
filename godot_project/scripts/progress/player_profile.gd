@@ -44,6 +44,8 @@ var kit_summits: Dictionary = {}
 ## Card family id -> the highest grade a summit was reached at with that
 ## card in the deck (the chalk mark on its face; Stage 8).
 var card_grades: Dictionary = {}
+## v0.3 climbing cards keep their chalk marks in card_grades under this prefix.
+const PITCH_MARK := "pitch:"
 ## The highest grade open on any kit (0 until the first summit). Setting
 ## it opens grades 0 to [param value] on every kit, which is what a profile
 ## from before Stage 8 had (and what tests and captures use as a shortcut).
@@ -452,9 +454,20 @@ func card_grade(family: StringName) -> int:
 	return int(card_grades.get(f, -1)) if card_grades.has(f) else -1
 
 
-## How many card families carry a chalk mark.
+## The chalk mark of v0.3 climbing card [param id] (-1 = none yet).
+func pitch_card_grade(id: StringName) -> int:
+	var f := PITCH_MARK + String(id).trim_suffix("+")
+	return int(card_grades.get(f, -1)) if card_grades.has(f) else -1
+
+
+## How many card families carry a chalk mark (v0.3 climbing cards in a
+## v0.3 game, v0.2 families otherwise).
 func cards_marked() -> int:
-	return card_grades.size()
+	var n := 0
+	for k in card_grades:
+		if String(k).begins_with(PITCH_MARK) == ExpeditionGame.use_pitch:
+			n += 1
+	return n
 
 
 func _tick_summit(kit: String, grade: int) -> void:
@@ -531,7 +544,11 @@ func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
 		best_summit_grade = maxi(best_summit_grade, ladder_grade)
 		_tick_summit(String(r.kit), ladder_grade)
 		# Every card in the deck at the summit keeps the grade, in chalk.
-		if e.deck != null:
+		if e.pitch_mode:
+			for k in e.climb_deck:
+				var pf := PITCH_MARK + String(k).trim_suffix("+")
+				card_grades[pf] = maxi(int(card_grades.get(pf, -1)), ladder_grade)
+		elif e.deck != null:
 			for c in e.deck.owned:
 				if c == null:
 					continue

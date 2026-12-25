@@ -150,7 +150,10 @@ func test_a_summit_chalks_every_card_in_the_deck_with_its_grade() -> void:
 	p.record_run(e)
 	for f in families:
 		assert_eq(p.card_grade(StringName(f)), 2, "%s carries Grade 2" % f)
-	assert_eq(p.cards_marked(), families.size(), "one mark per card family")
+	var old := ExpeditionGame.use_pitch
+	ExpeditionGame.use_pitch = false
+	assert_eq(p.cards_marked(), families.size(), "one mark per v0.2 card family")
+	ExpeditionGame.use_pitch = old
 	# A lower summit doesn't lower a mark; a higher one raises it.
 	p.record_run(_run(0, &"big_wall", true))
 	var some := StringName(families.keys()[0])
