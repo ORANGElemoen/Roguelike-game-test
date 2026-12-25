@@ -73,6 +73,33 @@ const STARTER_DECK: Array[String] = ["reach", "reach", "reach", "pull_up", "pull
 const KIT_CARD := {&"grip": "clip_in", &"hum": "flash", &"haul": "warm_up", &"edge": "run_it_out"}
 
 
+## What each starting kit is in a v0.3 run, for Choose your climb.
+const KIT_TEXT := {
+	&"starter": "Ten plain cards: Reach and Pull Up to climb, Chalk Up to Brace, one big Dyno. No build yet, so the first rewards decide where it goes.",
+	&"alpinist": "Light and fast. Flash takes a Chalk Up's place: it climbs, raises Flow and Braces 3. Leans to The Hum: chain moves in one turn and ride Flow.",
+	&"big_wall": "Heavy and steady. Warm Up takes a Chalk Up's place. Leans to Long Haul: build Pace early and every move after it climbs further.",
+	&"traders_purse": "The plain ten cards and a purse of %d Supplies for Prue's stall: buy the build you want instead of waiting for it.",
+}
+
+
+## The kit's v0.3 deck as [[card id, copies], ...] in deck order, its kit card first.
+static func starter_counts(kit: StringName) -> Array:
+	var out: Array = []
+	var seen := {}
+	var deck := starter_deck(ExpeditionState.KIT_BUILDS.get(kit, &""))
+	var kit_card: String = KIT_CARD.get(ExpeditionState.KIT_BUILDS.get(kit, &""), "")
+	if kit_card != "":
+		deck.erase(kit_card)
+		out.append([StringName(kit_card), 1])
+	for k in deck:
+		if seen.has(k):
+			out[seen[k]][1] += 1
+		else:
+			seen[k] = out.size()
+			out.append([StringName(k), 1])
+	return out
+
+
 static func starter_deck(kit: StringName = &"") -> Array[String]:
 	var d: Array[String] = STARTER_DECK.duplicate()
 	if KIT_CARD.has(kit):
