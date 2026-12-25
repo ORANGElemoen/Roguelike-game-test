@@ -1,0 +1,23 @@
+# Balance report: 04_softer_acts_grade4 (40 runs per kit, Grade 4, 30 s)
+
+## smart: summit 28%, 1119 m average
+- By kit: starter 28%, alpinist 15%, big_wall 38%, traders_purse 32%
+- Reached act: I 100%, II 100%, III 65%; Grip on arrival 60 / 55 / 49
+- Turns per pitch: plain 2.6, storm 3.6, crux 4.3; damage per pitch by act 7.8 / 16.7 / 20.7
+- Per stop kind (per run, Grip in, damage, turns, topped): crux act 1 1.0, 54 in, 13.0 dmg, 4.4 t, 100%; pitch act 1 3.4, 53 in, 6.0 dmg, 2.3 t, 100%; storm act 1 0.5, 47 in, 9.2 dmg, 3.4 t, 100%; crux act 2 0.8, 38 in, 31.5 dmg, 4.4 t, 81%; pitch act 2 3.1, 42 in, 11.6 dmg, 2.9 t, 97%; storm act 2 0.4, 32 in, 26.5 dmg, 3.9 t, 79%; crux act 3 0.4, 38 in, 36.9 dmg, 3.8 t, 71%; pitch act 3 1.9, 37 in, 16.1 dmg, 2.8 t, 89%; storm act 3 0.1, 35 in, 44.8 dmg, 3.6 t, 50%
+- Falls (share of all runs): pitch act 3 21%, crux act 2 15%, crux act 3 11%, pitch act 2 11%, storm act 2 9%, storm act 3 5%
+- End deck 15.9 cards, rack 3.0 gear, Fingertips used in 84% of runs; builds { "hum": 57, "haul": 61, "edge": 16, "grip": 26 }
+- Card pick rate (offered, picked, %%): haul_bag 53/106 50%, flow_state 32/70 46%, in_the_zone 46/107 43%, grind 72/174 41%, train 37/93 40%, big_wall 41/109 38%, second_wind 41/118 35%, warm_up 70/207 34%, heel_hook 67/207 32%, lunge 67/225 30%, steady 59/209 28%, flash 58/211 27%, quick_feet 59/225 26%, read_the_route 59/226 26%, send_it 26/104 25%, rest_step 44/181 24%, shake_out 63/265 24%, nerve 39/174 22%, belay 34/153 22%, find_the_rhythm 53/251 21%, iron_will 15/74 20%, lock_off 29/144 20%, commit 18/106 17%, smear 33/201 16%, fingertip_dance 19/120 16%, mantle 37/269 14%, run_it_out 31/254 12%, hang_tough 27/225 12%, body_weight 27/233 12%, clip_in 26/241 11%, let_go 18/232 8%
+- Card plays per run: reach 23.6, chalk_up 16.3, pull_up 15.2, dyno 8.3, warm_up 3.7, flash 3.6, heel_hook 2.7, quick_feet 2.1, lunge 2.0, big_wall 1.6, steady 1.5, shake_out 1.4, second_wind 1.3, nerve 1.3
+- Gear (offered, picked): old_cams 22/77, summit_flag 5/119, summiteers_watch 41/122, chalk_bag 98/128, headlamp 42/123, belay_plate 6/138, nanas_rope 2/126, sticky_rubber 49/112, crimp_tape 37/95, tally_stick 77/104, jug_gloves 41/104, ice_axe 57/85, prusik_knot 6/140
+
+## first: summit 15%, 914 m average
+- By kit: starter 15%, alpinist 10%, big_wall 20%, traders_purse 15%
+- Reached act: I 100%, II 100%, III 51%; Grip on arrival 60 / 55 / 49
+- Turns per pitch: plain 2.9, storm 3.9, crux 4.8; damage per pitch by act 7.7 / 18.7 / 24.1
+- Per stop kind (per run, Grip in, damage, turns, topped): crux act 1 1.0, 53 in, 12.3 dmg, 4.7 t, 100%; pitch act 1 3.3, 53 in, 5.9 dmg, 2.3 t, 100%; storm act 1 0.5, 47 in, 10.7 dmg, 3.5 t, 100%; crux act 2 0.7, 38 in, 37.1 dmg, 5.1 t, 71%; pitch act 2 3.0, 42 in, 12.5 dmg, 3.3 t, 96%; storm act 2 0.4, 25 in, 31.1 dmg, 4.4 t, 61%; crux act 3 0.3, 35 in, 41.1 dmg, 4.4 t, 55%; pitch act 3 1.3, 35 in, 20.0 dmg, 3.5 t, 84%; storm act 3 0.1, 28 in, 32.3 dmg, 3.6 t, 69%
+- Falls (share of all runs): crux act 2 21%, pitch act 3 21%, storm act 2 17%, crux act 3 12%, pitch act 2 11%, storm act 3 3%
+- End deck 19.2 cards, rack 2.3 gear, Fingertips used in 93% of runs; builds { "haul": 30, "edge": 50, "grip": 28, "hum": 52 }
+- Card pick rate (offered, picked, %%): heel_hook 101/200 50%, read_the_route 105/211 50%, send_it 41/85 48%, shake_out 107/237 45%, grind 68/152 45%, hang_tough 90/211 43%, warm_up 84/198 42%, nerve 61/147 41%, lunge 85/216 39%, quick_feet 80/210 38%, flow_state 20/54 37%, find_the_rhythm 80/219 37%, flash 71/197 36%, clip_in 73/209 35%, rest_step 59/176 34%, run_it_out 74/225 33%, lock_off 43/132 33%, belay 42/135 31%, in_the_zone 30/97 31%, mantle 76/246 31%, commit 29/95 31%, let_go 65/214 30%, iron_will 20/67 30%, body_weight 62/218 28%, fingertip_dance 29/104 28%, second_wind 29/114 25%, steady 47/188 25%, smear 42/189 22%, haul_bag 14/95 15%, train 12/90 13%, big_wall 12/103 12%
+- Card plays per run: reach 21.7, chalk_up 16.4, pull_up 14.4, dyno 7.7, warm_up 4.9, flash 3.9, heel_hook 3.5, mantle 2.4, hang_tough 2.4, quick_feet 2.2, lunge 2.0, clip_in 1.8, shake_out 1.6, steady 1.6
+- Gear (offered, picked): old_cams 20/85, summit_flag 35/99, summiteers_watch 26/107, chalk_bag 43/130, headlamp 21/89, belay_plate 27/118, nanas_rope 21/124, tally_stick 35/115, sticky_rubber 34/99, prusik_knot 21/98, crimp_tape 41/104, jug_gloves 32/92, ice_axe 13/96

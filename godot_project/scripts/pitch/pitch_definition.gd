@@ -9,7 +9,7 @@ const BAND_NAMES := {&"crimp": "Crimpy slab", &"jug": "Jug ledges", &"dyno": "Ic
 ## Terrain bonus for a move whose hold type matches the band.
 const BAND_MULT := 1.5
 ## The mountain's first hit on a pitch, low and high, by act.
-const HIT_RANGES := [[4, 6], [6, 9], [9, 12]]
+const HIT_RANGES := [[4, 6], [5, 8], [7, 10]]
 
 enum IntentKind { ROCKFALL, GUST, PUMP, SERAC }
 
@@ -69,7 +69,7 @@ func _roll(t: int) -> Dictionary:
 	rng.seed = hash([seed, "intent", t])
 	var base := float(rng.randi_range(dmg_lo, dmg_hi))
 	if is_crux:
-		base = dmg_hi + 2
+		base = dmg_hi
 	if is_storm:
 		base *= 1.25
 	var dmg := int(round(base * (1.0 + escalate * (t - 1)) * grade_dmg))

@@ -404,42 +404,13 @@ func _climb_pitch(node: MapNode) -> void:
 		map_screen.toast("Camp above %s: +%d Grip. %s · %s" % [node.title(), int(expedition.last_act_camp.grip), expedition.act_label(node.act + 1), next_intro if next_intro != "" else config.acts[node.act + 1].display_name], UIStyle.GOLD, 4.0)
 
 
-## Rarity weights for v0.3 card picks (rare odds rise after a storm or crux,
-## and with the run's rarity pity).
+## Rarity weights for v0.3 card picks (ExpeditionState.pitch_card_offer).
 func pitch_card_offer(node: MapNode, rare_bonus: int) -> Array[StringName]:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([expedition.seed, node.id, "pitch_reward"])
-	var pool := PitchCardLibrary.reward_pool()
-	var w := {&"common": 60, &"uncommon": 30, &"rare": 10 + rare_bonus + expedition.rare_pity}
-	var out: Array[StringName] = []
-	var guard := 0
-	while out.size() < 3 and guard < 200:
-		guard += 1
-		var total := 0
-		for id in pool:
-			total += int(w[PitchCardLibrary.rows()[id].rarity])
-		var roll := rng.randi_range(0, total - 1)
-		for id in pool:
-			roll -= int(w[PitchCardLibrary.rows()[id].rarity])
-			if roll < 0:
-				if id not in out:
-					out.append(id)
-				break
-	var had_rare := false
-	for id in out:
-		had_rare = had_rare or PitchCardLibrary.rows()[id].rarity == &"rare"
-	expedition.rare_pity = 0 if had_rare else mini(30, expedition.rare_pity + 2)
-	return out
+	return expedition.pitch_card_offer(node, rare_bonus)
 
 
 func pitch_gear_offer(node: MapNode, n: int = 3) -> Array[StringName]:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([expedition.seed, node.id, "pitch_gear"])
-	var ids: Array = PitchGear.all().keys().filter(func(g) -> bool: return g not in expedition.gear)
-	var out: Array[StringName] = []
-	while out.size() < n and not ids.is_empty():
-		out.append(ids.pop_at(rng.randi() % ids.size()))
-	return out
+	return expedition.pitch_gear_offer(node, n)
 
 
 func pitch_reward_step(node: MapNode, result: PitchResult) -> void:
@@ -558,16 +529,7 @@ const PRUE_GEAR_PRICES := PitchGear.PRUE_PRICES
 
 
 func prue_stock(node: MapNode) -> Array:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([expedition.seed, node.id, "prue"])
-	var items: Array = []
-	var pool := PitchCardLibrary.reward_pool()
-	while items.size() < 3 and not pool.is_empty():
-		var id: StringName = pool.pop_at(rng.randi() % pool.size())
-		items.append({"kind": "card", "id": id, "price": PRUE_CARD_PRICES[PitchCardLibrary.rows()[id].rarity]})
-	for g in pitch_gear_offer(node, 2):
-		items.append({"kind": "gear", "id": g, "price": PRUE_GEAR_PRICES[PitchGear.get_gear(g).rarity]})
-	return items
+	return expedition.prue_stock(node)
 
 
 func _visit_prue(node: MapNode) -> void:
@@ -652,7 +614,7 @@ func _autoplay() -> void:
 		guard += 1
 		await get_tree().process_frame
 		var options := expedition.reachable()
-		var pick := ExpeditionAutopilot._choose(expedition, options)
+		var pick := PitchExpeditionSim.choose(expedition, options) if expedition.pitch_mode else ExpeditionAutopilot._choose(expedition, options)
 		var n := expedition.map.node(pick.id)
 		print("%s %s: %s (%s)" % [expedition.act_label(n.act), expedition.section_label(n), n.title(), n.kind_name()])
 		await _on_node_confirmed(pick.id)

@@ -130,8 +130,8 @@ const PITCH_MAX_GRIP := 60
 ## Rest camp heals this share of max Grip; a supply cache a little.
 const PITCH_CAMP_HEAL := 0.3
 const PITCH_CACHE_HEAL := 0.1
-## Grip back on the camp above an act's crux.
-const PITCH_ACT_CAMP_GRIP := 10
+## The camp above each act's crux gives back this share of the Grip you're missing.
+const PITCH_ACT_CAMP_SHARE := 0.75
 ## The build each kit's deck leans to (v0.3 starter decks).
 const KIT_BUILDS := {&"starter": &"", &"alpinist": &"hum", &"big_wall": &"haul", &"traders_purse": &""}
 const TRADERS_PURSE_SUPPLIES := 60
@@ -210,12 +210,64 @@ func finish_pitch(node: MapNode, result: PitchResult) -> void:
 			status = Status.WON
 			end_reason = LoreText.SUMMIT_REASON
 		elif node.kind == MapNode.Kind.CRUX:
-			last_act_camp = {"grip": mini(PITCH_ACT_CAMP_GRIP, max_grip - grip), "stamina": 0}
+			last_act_camp = {"grip": int(round((max_grip - grip) * PITCH_ACT_CAMP_SHARE)), "stamina": 0}
 			grip += int(last_act_camp.grip)
 	else:
 		status = Status.LOST
 		end_reason = LoreText.FALL_REASON % [node.title(), "Grip ran out"]
 	changed.emit()
+
+
+## Rarity weights for v0.3 card picks (rare odds rise after a storm or crux,
+## and with the run's rarity pity).
+func pitch_card_offer(node: MapNode, rare_bonus: int) -> Array[StringName]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed, node.id, "pitch_reward"])
+	var pool := PitchCardLibrary.reward_pool()
+	var w := {&"common": 60, &"uncommon": 30, &"rare": 10 + rare_bonus + rare_pity}
+	var out: Array[StringName] = []
+	var guard := 0
+	while out.size() < 3 and guard < 200:
+		guard += 1
+		var total := 0
+		for id in pool:
+			total += int(w[PitchCardLibrary.rows()[id].rarity])
+		var roll := rng.randi_range(0, total - 1)
+		for id in pool:
+			roll -= int(w[PitchCardLibrary.rows()[id].rarity])
+			if roll < 0:
+				if id not in out:
+					out.append(id)
+				break
+	var had_rare := false
+	for id in out:
+		had_rare = had_rare or PitchCardLibrary.rows()[id].rarity == &"rare"
+	rare_pity = 0 if had_rare else mini(30, rare_pity + 2)
+	return out
+
+
+func pitch_gear_offer(node: MapNode, n: int = 3) -> Array[StringName]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed, node.id, "pitch_gear"])
+	var ids: Array = PitchGear.all().keys().filter(func(g) -> bool: return g not in gear)
+	var out: Array[StringName] = []
+	while out.size() < n and not ids.is_empty():
+		out.append(ids.pop_at(rng.randi() % ids.size()))
+	return out
+
+
+## Prue's stall in a v0.3 run: three cards and two gear, prices by rarity.
+func prue_stock(node: MapNode) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed, node.id, "prue"])
+	var items: Array = []
+	var pool := PitchCardLibrary.reward_pool()
+	while items.size() < 3 and not pool.is_empty():
+		var id: StringName = pool.pop_at(rng.randi() % pool.size())
+		items.append({"kind": "card", "id": id, "price": PitchCardLibrary.PRUE_PRICES[PitchCardLibrary.rows()[id].rarity]})
+	for g in pitch_gear_offer(node, 2):
+		items.append({"kind": "gear", "id": g, "price": PitchGear.PRUE_PRICES[PitchGear.get_gear(g).rarity]})
+	return items
 
 
 ## Adds a card to the v0.3 deck (a duplicate of a card not yet upgraded

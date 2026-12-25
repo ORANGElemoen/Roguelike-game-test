@@ -1,0 +1,74 @@
+# v0.3 balance (December 25, 2026)
+
+## The dashboard
+
+`scripts/debug/balance_dashboard.gd` plays whole runs on the real mountain with `PitchExpeditionSim` (the real map, `ExpeditionState`, card and gear offers, Prue's stall, events and camps) and prints one report:
+
+```
+godot --headless --script res://scripts/debug/balance_dashboard.gd -- --runs=60 --label=NAME --out=DIR [--grade=G] [--only=smart,first,novice]
+```
+
+- Players: **smart** (skilled bot, picks for its build, buys gear first), **first** (skilled bot, takes the first card and gear, what `--smoke-expedition` does), **novice** (novice bot, first picks). Four kits each, so 240 runs per player at `--runs=60`. About 80 seconds for all three.
+- Each report: summit rate by kit, how far runs get, Grip on reaching each act, turns and damage per stop kind and act, where runs fall, end deck and rack size, Fingertips use, card pick and play rates, gear pick rates. `--out` saves `NAME.json` and `NAME.md` for comparison.
+- The game's `--smoke-expedition` now chooses stops with `PitchExpeditionSim.choose` and its pitch autoplay re-plans after a draw like `PitchBot.play_turn`, so it gives the same runs as the dashboard's "first" player: 5 of the same 15 seeds summit in both.
+
+Reports for each step are in `documentation/balance_reports/`; the chart is `summit_rate_by_fix.png`.
+
+## Targets at Grade 0
+
+Skilled with good picks 45 to 60%; skilled with careless picks 20 to 35%; a novice gets through Act I nearly always. Higher Grades take the rate down.
+
+## Fixes, one at a time
+
+| Step | Skilled, good picks | Skilled, first card | Novice reaches Act III |
+|---|---|---|---|
+| Before | 11% | 5% | 3% |
+| 1. Camp above each crux | 17% | 7% | 5% |
+| 2. Softer crux hits | 24% | 12% | 8% |
+| 3. Shorter cruxes | 32% | 15% | 16% |
+| 4. Softer Acts II and III | 47% | 32% | 19% |
+
+Grade 4 after all four: 28% and 15%.
+
+### 1. The camp above each crux gives back 75% of the missing Grip (was +10)
+
+- **Problem:** runs reached Act III with 22 of 60 Grip on average.
+- **Why:** damage per pitch doubles from Act I to II (9 to 18) but Grip never refills; the act camp gave back only 10.
+- **Solution:** `ExpeditionState.PITCH_ACT_CAMP_SHARE = 0.75` of the missing Grip.
+- **Gain:** each act starts near full (Act III arrival 22 to 48), so a run is lost to the act you're in, not to an earlier act's leftovers. A big heal between acts is usual for the genre.
+- **Risk:** Grip carried between acts matters less. Within an act it still matters, and Fingertips is still once a run.
+- **Test:** `test_the_camp_above_a_crux_gives_back_most_of_the_missing_grip`; dashboard 01.
+
+### 2. A crux's hits start at the act's top damage (was top + 2)
+
+- **Problem:** Act II's crux took 46 Grip from climbers arriving with 40; it ended a third of all runs.
+- **Why:** a crux added +2 to every hit before the 20% a turn growth, so its late turns hit very hard.
+- **Solution:** crux base damage is the act's top damage.
+- **Gain:** the crux stays the act's hardest climb, but a prepared deck can take it.
+- **Risk:** Act I's crux is now gentle (about 9 Grip for a skilled player). Fine for the first act; watch it in playtests.
+- **Test:** `test_crux_hits_start_at_the_acts_top_damage`; dashboard 02.
+
+### 3. Cruxes are 1.6x the act's tallest pitch (was 1.9x)
+
+- **Problem:** cruxes lasted 5 to 6 turns, and the hit grows 20% each turn, so turns 5 and 6 decided runs.
+- **Why:** the length, more than the starting hit, made cruxes a Grip tax.
+- **Solution:** `PitchRunSim.CRUX_FACTOR = 1.6` (Act I crux 87 to 74 m, Act II 175 to 147 m, Act III 350 to 294 m).
+- **Gain:** cruxes take 4 to 5 turns; long enough to need a plan, short enough to finish.
+- **Risk:** fewer metres to score on the crux. The overshoot reward still pays for sending it.
+- **Test:** dashboard 03; the map's act panel shows the new heights.
+
+### 4. Acts II and III hit softer at Grade 0 (Act II 5 to 8, Act III 7 to 10; were 6 to 9 and 9 to 12)
+
+- **Problem:** with the cruxes fixed, Act III's plain pitches became the top killer (16 damage each on 36 Grip).
+- **Why:** Act III's range was set for v0.2's longer runs; Grades add 6% a Grade on top.
+- **Solution:** `PitchDefinition.HIT_RANGES = [[4, 6], [5, 8], [7, 10]]`.
+- **Gain:** skilled play summits about half the time at Grade 0, and the Grades have room to climb (Grade 4: 28%).
+- **Risk:** expert players may find Grade 0 easy; that's what the Grades are for.
+- **Test:** dashboard 04 at Grade 0 and Grade 4.
+
+## Not changed yet
+
+- Plain pitches still take about 3 turns (target 3 to 4). Trimming stacked multipliers is the next test.
+- The novice bot never summits; it barely Braces. The guided first pitch (making turns clearer) should teach Brace.
+- Card picks: Haul Bag, Flow State and Big Wall are picked most when they fit the build; Body Weight, Mantle, Hang Tough and Lock Off are almost never picked or played. Card tuning comes after the pitch-length test.
+- Fingertips is used in over 80% of runs; it's doing its job as a safety net, but it could feel routine.
