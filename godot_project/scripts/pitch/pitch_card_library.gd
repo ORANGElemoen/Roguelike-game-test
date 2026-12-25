@@ -26,6 +26,8 @@ extends RefCounted
 ## Powers (last the pitch): brace_per_turn, pace_per_turn, keep_brace,
 ##   flow_step, edge_mult, pace_double.
 
+## What Prue charges for a card, by rarity, in Supplies.
+const PRUE_PRICES := {&"common": 50, &"uncommon": 75, &"rare": 110}
 const K := PitchCard.Kind
 
 static var _rows: Dictionary = {}

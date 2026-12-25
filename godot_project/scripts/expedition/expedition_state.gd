@@ -113,6 +113,29 @@ var _events := {}
 
 const STARTER_DECK := "res://resources/decks/starter_deck.tres"
 
+# ---- v0.3: the turn-based pitch (documentation/V0_3_PITCH.md) ----------------
+## True when this run climbs turn-based pitches (v0.3). Runs saved before
+## v0.3 keep the automatic climb.
+var pitch_mode: bool = false
+## The v0.3 deck: card keys ("id" or "id+" for an upgraded card).
+var climb_deck: Array[String] = []
+## Gear on the rack, left to right (PitchGear ids).
+var gear: Array[StringName] = []
+var pitches_topped: int = 0
+## Every metre climbed this run (the tally), and the biggest single move.
+var metres: float = 0.0
+var best_move: float = 0.0
+## v0.3 Grip: smaller numbers than v0.2's 100.
+const PITCH_MAX_GRIP := 60
+## Rest camp heals this share of max Grip; a supply cache a little.
+const PITCH_CAMP_HEAL := 0.3
+const PITCH_CACHE_HEAL := 0.1
+## Grip back on the camp above an act's crux.
+const PITCH_ACT_CAMP_GRIP := 10
+## The build each kit's deck leans to (v0.3 starter decks).
+const KIT_BUILDS := {&"starter": &"", &"alpinist": &"hum", &"big_wall": &"haul", &"traders_purse": &""}
+const TRADERS_PURSE_SUPPLIES := 60
+
 
 ## A new expedition on the mountain for [param p_seed]. Without a deck it
 ## starts from the starter deck.
@@ -127,6 +150,91 @@ static func create(p_config: ExpeditionConfig, p_seed: int, p_deck: PlayerDeck =
 	e.stamina = e.max_stamina
 	e.deck = p_deck if p_deck != null else PlayerDeck.from_preset(load(STARTER_DECK))
 	return e
+
+
+## Switches a fresh run to the v0.3 climb: Grip 60, the kit's v0.3 deck.
+func begin_pitch_run() -> void:
+	pitch_mode = true
+	max_grip = PITCH_MAX_GRIP
+	grip = max_grip
+	climb_deck = PitchCardLibrary.starter_deck(KIT_BUILDS.get(kit, &""))
+	gear.clear()
+	if kit == &"traders_purse" and deck != null:
+		deck.supplies = maxi(deck.supplies, TRADERS_PURSE_SUPPLIES)
+
+
+## The pitch at a map stop: its height by act and row, storm for a
+## technical climb, the act's crux for a major challenge. Same seed, same
+## pitch, so a reload or a retry plays it the same way.
+func make_pitch(node: MapNode) -> PitchDefinition:
+	var storm := node.kind == MapNode.Kind.TECHNICAL
+	var crux := node.kind == MapNode.Kind.CRUX
+	var h := PitchRunSim.crux_height(node.act) if crux else PitchRunSim.pitch_height(node.act, node.row, storm)
+	var p := PitchDefinition.make(h, node.act, hash([seed, node.id, "pitch"]), crux, storm)
+	p.title = node.title()
+	p.grade_dmg = 1.0 + 0.06 * grade
+	return p
+
+
+## Takes a pitch's result back into the run (v0.3). Fingertips already
+## happened inside the pitch, so a fall here ends the run.
+func finish_pitch(node: MapNode, result: PitchResult) -> void:
+	last_act_camp = {}
+	fingertips_just_now = result.fingertips_used and not fingertips_used
+	if result.fingertips_used:
+		fingertips_used = true
+	climb_log.append({
+		"title": node.title(),
+		"act": node.act,
+		"kind": "crux" if node.kind == MapNode.Kind.CRUX else "climb",
+		"grip_before": grip,
+		"grip_after": result.grip_after,
+		"slip": 0, "grip_back": 0, "target": 0, "got": 0, "drops": 0, "streak": 0, "stakes": false, "peak": 0.0, "smashed": false,
+		"completed": result.topped,
+		"reason": "" if result.topped else "Grip ran out",
+		"fingertips": result.fingertips_used,
+		"technical": node.kind == MapNode.Kind.TECHNICAL,
+		"height": result.height, "metres": result.metres, "turns": result.turns, "overshoot": result.overshoot,
+	})
+	grip = result.grip_after
+	metres += result.metres
+	best_move = maxf(best_move, result.biggest_move)
+	score = int(metres)
+	climbing_id = -1
+	if result.topped:
+		pitches_topped += 1
+		sections_climbed += 1
+		if deck != null:
+			deck.add_supplies(result.supplies())
+		if node.kind == MapNode.Kind.CRUX and node.act == map.act_count() - 1:
+			status = Status.WON
+			end_reason = LoreText.SUMMIT_REASON
+		elif node.kind == MapNode.Kind.CRUX:
+			last_act_camp = {"grip": mini(PITCH_ACT_CAMP_GRIP, max_grip - grip), "stamina": 0}
+			grip += int(last_act_camp.grip)
+	else:
+		status = Status.LOST
+		end_reason = LoreText.FALL_REASON % [node.title(), "Grip ran out"]
+	changed.emit()
+
+
+## Adds a card to the v0.3 deck (a duplicate of a card not yet upgraded
+## upgrades it instead, like v0.2's merge).
+func add_climb_card(id: StringName) -> String:
+	var key := String(id)
+	if key in climb_deck and PitchCardLibrary.rows()[id].rarity != &"basic":
+		climb_deck[climb_deck.find(key)] = key + "+"
+		return "%s+ (upgraded)" % PitchCardLibrary.make(id).title
+	climb_deck.append(key)
+	return PitchCardLibrary.make(id).title
+
+
+func add_gear(id: StringName) -> bool:
+	if gear.size() >= PitchGear.RACK_SIZE or id in gear:
+		return false
+	gear.append(id)
+	changed.emit()
+	return true
 
 
 ## The config without the grade's rules (for the rules' own text).
@@ -176,7 +284,8 @@ func can_enter(id: int) -> bool:
 func enter(id: int) -> MapNode:
 	if not can_enter(id):
 		return null
-	if current_id >= 0:
+	last_trail_stamina = 0
+	if current_id >= 0 and not pitch_mode:
 		# PROPOSAL: the walk between route points restores some Stamina.
 		last_trail_stamina = mini(config.trail_stamina, max_stamina - stamina)
 		stamina += last_trail_stamina
@@ -331,6 +440,16 @@ func worst_climbs(n: int = 3) -> Array:
 ## What a rest camp or supply cache would give right now (capped), as
 ## {"grip": n, "stamina": n, "supplies": n}.
 func camp_gain(node: MapNode) -> Dictionary:
+	if pitch_mode:
+		var heal := 0
+		var sup2 := 0
+		match node.kind:
+			MapNode.Kind.REST_CAMP:
+				heal = int(round(max_grip * PITCH_CAMP_HEAL))
+			MapNode.Kind.SUPPLY_CACHE:
+				heal = int(round(max_grip * PITCH_CACHE_HEAL))
+				sup2 = config.supply_cache_supplies
+		return {"grip": mini(heal, max_grip - grip), "stamina": 0, "supplies": sup2}
 	var g := 0
 	var s := 0
 	var sup := 0

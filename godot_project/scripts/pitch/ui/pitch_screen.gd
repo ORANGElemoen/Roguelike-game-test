@@ -81,7 +81,7 @@ func _ready() -> void:
 	_build()
 	runner.start()
 	_refresh_hand()
-	Audio.play_music(("music/challenge_act%d" if pitch.is_crux else "music/climb_act%d") % (act + 1))
+	PitchAudio.play_music(("music/challenge_act%d" if pitch.is_crux else "music/climb_act%d") % (act + 1))
 	if auto_play:
 		_bot = PitchBot.new(PitchBot.Style.SKILLED, pitch.seed)
 		_autoplay.call_deferred()
@@ -259,7 +259,7 @@ func play_card(i: int) -> void:
 	if busy or done:
 		return
 	if not runner.can_play(i):
-		Audio.sfx("ui_back", 1.0, -6.0)
+		PitchAudio.sfx("ui_back", 1.0, -6.0)
 		if i < views.size():
 			_float(views[i].global_position + Vector2(20, -10) - global_position, runner.why_not(i), UIStyle.BAD)
 		return
@@ -267,7 +267,7 @@ func play_card(i: int) -> void:
 	selected = -1
 	_hover_index = -1
 	var c := runner.hand[i]
-	Audio.sfx("card_drop_play", randf_range(0.97, 1.03), -3.0)
+	PitchAudio.sfx("card_drop_play", randf_range(0.97, 1.03), -3.0)
 	var rec := runner.play(i)
 	await _present_play(rec, c)
 	busy = false
@@ -287,7 +287,7 @@ func _present_play(rec: Dictionary, c: PitchCard) -> void:
 		for k in _count_steps.size():
 			_count_shown = k + 1
 			_flash_gear = _count_steps[k].get("gear", &"")
-			Audio.sfx("score_tick" if _count_steps[k].op != "x" else "score_mult_hit", 1.0 + 0.07 * k, -6.0)
+			PitchAudio.sfx("score_tick" if _count_steps[k].op != "x" else "score_mult_hit", 1.0 + 0.07 * k, -6.0)
 			_count.queue_redraw()
 			_rack.queue_redraw()
 			if not fast:
@@ -296,12 +296,12 @@ func _present_play(rec: Dictionary, c: PitchCard) -> void:
 		_flash_gear = &""
 		_count.queue_redraw()
 		_rack.queue_redraw()
-		Audio.sfx("grab_rock", randf_range(0.9, 1.1), -4.0)
+		PitchAudio.sfx("grab_rock", randf_range(0.9, 1.1), -4.0)
 		wall.climb_to(runner.height, 0.0 if fast else 0.4)
 		var big: bool = float(rec.metres) >= pitch.height * 0.5
 		if big:
 			_shake = 0.5
-			Audio.sfx("combo_big", 1.0, -4.0)
+			PitchAudio.sfx("combo_big", 1.0, -4.0)
 		_float(Vector2(wall.position.x + 170, wall.position.y + wall.y_of(runner.height) - 20), "+%s m" % PitchFormat.metres(rec.metres), UIStyle.GOLD, 28 if big else 22)
 		if not fast:
 			await get_tree().create_timer(0.25, false).timeout
@@ -309,18 +309,18 @@ func _present_play(rec: Dictionary, c: PitchCard) -> void:
 		var msg := c.display_title()
 		if c.fx.has("brace") or c.fx.has("brace_mult") or c.fx.has("brace_missing"):
 			msg = "Brace %d" % runner.brace
-			Audio.sfx("rope_clip", 1.0, -4.0)
+			PitchAudio.sfx("rope_clip", 1.0, -4.0)
 		elif c.fx.has("pace"):
 			msg = "Pace +%d" % runner.pace
-			Audio.sfx("momentum_gain", 1.0, -5.0)
+			PitchAudio.sfx("momentum_gain", 1.0, -5.0)
 		elif c.fx.has("heal"):
 			msg = "+%d Grip" % int(c.fx.heal)
-			Audio.sfx("grip_restored", 1.0, -4.0)
+			PitchAudio.sfx("grip_restored", 1.0, -4.0)
 		elif c.kind == PitchCard.Kind.POWER:
 			msg = "%s: all pitch" % c.display_title()
-			Audio.sfx("card_upgrade", 1.0, -4.0)
+			PitchAudio.sfx("card_upgrade", 1.0, -4.0)
 		elif c.fx.has("draw"):
-			Audio.sfx("card_draw", 1.0, -6.0)
+			PitchAudio.sfx("card_draw", 1.0, -6.0)
 		_float(Vector2(140, 250), msg, UIStyle.COOL, 20)
 		if not (auto_play and auto_delay <= 0.0):
 			await get_tree().create_timer(0.15, false).timeout
@@ -340,20 +340,20 @@ func end_turn() -> void:
 	var it: Dictionary = rec.get("intent", {})
 	match int(it.get("kind", 0)):
 		PitchDefinition.IntentKind.GUST:
-			Audio.sfx("wind_gust", 1.0, -3.0)
+			PitchAudio.sfx("wind_gust", 1.0, -3.0)
 		PitchDefinition.IntentKind.SERAC:
-			Audio.sfx("ice_crack", 0.8, -2.0)
+			PitchAudio.sfx("ice_crack", 0.8, -2.0)
 		_:
-			Audio.sfx("rockfall", 1.0, -3.0)
+			PitchAudio.sfx("rockfall", 1.0, -3.0)
 	if dmg > 0:
 		_shake = 0.35 + minf(0.5, dmg / 30.0)
-		Audio.sfx("grip_lost", 1.0, -3.0)
+		PitchAudio.sfx("grip_lost", 1.0, -3.0)
 		_float(Vector2(140, 120), "-%d Grip" % dmg, UIStyle.BAD, 26)
 	elif blocked > 0:
-		Audio.sfx("hazard_warded", 1.0, -3.0)
+		PitchAudio.sfx("hazard_warded", 1.0, -3.0)
 		_float(Vector2(140, 200), "Blocked %d" % blocked, UIStyle.COOL, 22)
 	if rec.get("fingertips", false):
-		Audio.play_sting("top_out")
+		PitchAudio.play_sting("top_out")
 		_float(Vector2(size.x * 0.5 - 120, 140), "FINGERTIPS! Hanging on with %d Grip" % runner.grip, UIStyle.GOLD, 24)
 	var tw := create_tween()
 	tw.tween_property(self, "_grip_shown", float(runner.grip), 0.0 if fast else 0.4)
@@ -363,10 +363,10 @@ func end_turn() -> void:
 	busy = false
 	if runner.fell:
 		wall.fell = true
-		Audio.sfx("fall_rope_whip", 1.0, -2.0)
+		PitchAudio.sfx("fall_rope_whip", 1.0, -2.0)
 		await _finish()
 		return
-	Audio.sfx("card_shuffle", 1.0, -10.0)
+	PitchAudio.sfx("card_shuffle", 1.0, -10.0)
 	_count_steps = []
 	_count_total = 0.0
 	_count.queue_redraw()
@@ -377,9 +377,9 @@ func _finish() -> void:
 	done = true
 	_update_cards()
 	if runner.topped:
-		Audio.sfx("top_out", 1.0, -2.0)
+		PitchAudio.sfx("top_out", 1.0, -2.0)
 		if runner.overshoot() > 0.0:
-			Audio.play_sting("target_reached")
+			PitchAudio.play_sting("target_reached")
 	_result.visible = true
 	_result.queue_redraw()
 	if auto_play:
@@ -423,6 +423,16 @@ func _autoplay() -> void:
 
 # ---- Input -------------------------------------------------------------------
 
+## Esc clears a picked card first; with nothing picked it pauses (GameShell).
+func wants_escape() -> bool:
+	return selected >= 0
+
+
+## True once the pitch is over and its result is on screen.
+func is_section_over() -> bool:
+	return done
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo):
 		return
@@ -442,7 +452,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			play_card(idx)
 		else:
 			selected = idx
-			Audio.sfx("card_pickup", 1.0, -8.0)
+			PitchAudio.sfx("card_pickup", 1.0, -8.0)
 			_update_cards()
 			for v in views:
 				v.set_lift(1.0 if v.selected else 0.0)
@@ -453,6 +463,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif e.keycode == KEY_SPACE:
 		end_turn()
+		get_viewport().set_input_as_handled()
+	elif e.keycode == KEY_ESCAPE and selected >= 0:
+		selected = -1
+		_update_cards()
+		for v in views:
+			v.set_lift(0.0)
 		get_viewport().set_input_as_handled()
 
 
@@ -550,7 +566,7 @@ func _paint_intent(ci: Control) -> void:
 	var nx := runner.next_intent()
 	ci.draw_string(UIStyle.body_heavy(), Vector2(18, 26), "THE MOUNTAIN, AT THE END OF THIS TURN", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.75, 0.68))
 	ci.draw_string(UIStyle.display_font(900), Vector2(18, 70), String(it.text), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 34, UIStyle.CREAM)
-	var then := "Then: %s.   The storm grows a little every turn." % nx.text
+	var then := "Then: %s.   The mountain hits a little harder every turn." % nx.text
 	ci.draw_string(UIStyle.body_bold(), Vector2(18, 100), then, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 14, Color(1, 0.8, 0.75))
 
 

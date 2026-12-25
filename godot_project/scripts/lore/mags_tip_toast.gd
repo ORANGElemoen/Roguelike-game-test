@@ -151,6 +151,9 @@ func _can_show() -> bool:
 func _is_moment(id: StringName) -> bool:
 	var game := shell.game
 	var enc: Node = game.encounter
+	# Mags's tips speak about the v0.2 climb; a v0.3 run gets its own later.
+	if game.expedition != null and game.expedition.pitch_mode:
+		return false
 	match id:
 		&"hazard":
 			return _window_kind(enc) == DecisionWindow.Kind.HAZARD

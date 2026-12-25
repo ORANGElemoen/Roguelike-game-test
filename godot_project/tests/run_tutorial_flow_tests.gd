@@ -20,6 +20,9 @@ var _focus_seen: Dictionary = {}
 
 
 func _initialize() -> void:
+	# These suites cover the v0.2 climb screen, kept behind this switch until
+	# their scenarios are ported to the v0.3 pitch (tests/run_pitch_flow_tests.gd).
+	ExpeditionGame.use_pitch = false
 	GameSettings.path = "user://test_tutorial_settings.cfg"
 	# Profiles, run saves, progress and tips in a test folder.
 	SaveProfiles.root = "user://test_tutorial_profiles"

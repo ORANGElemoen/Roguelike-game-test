@@ -19,6 +19,14 @@ extends Node
 ##                        as before the map
 
 const CLIMBING_SCENE := "res://scenes/climbing/climbing_encounter.tscn"
+## v0.3: the turn-based pitch (documentation/V0_3_PITCH.md).
+const PITCH_SCENE := "res://scenes/pitch/pitch_screen.tscn"
+## New runs climb v0.3 pitches. The legacy flow tests set this false to
+## keep testing the automatic climb until it is removed.
+static var use_pitch: bool = true
+## Card and gear picks and Prue's stall in a v0.3 run.
+var pick_screen: PitchPickScreen
+var pitch_deck_view: PitchDeckView
 
 ## Hooks for GameShell (main menu, saves, end-of-run screen):
 ## a new expedition began (a fresh one or a loaded one).
@@ -27,6 +35,8 @@ signal expedition_started(expedition: ExpeditionState)
 signal map_ready
 ## A climbing section ended (before the reward).
 signal section_finished(node: MapNode, result: EncounterResult)
+## A v0.3 pitch ended (before the reward).
+signal pitch_finished(node: MapNode, result: PitchResult)
 ## The expedition ended (summit or fall), back on the map.
 signal expedition_ended(expedition: ExpeditionState)
 
@@ -110,6 +120,11 @@ func _ready() -> void:
 	deck_editor = DeckEditor.new()
 	deck_editor.closed.connect(_on_deck_editor_closed)
 	overlay.add_child(deck_editor)
+	pick_screen = PitchPickScreen.new()
+	overlay.add_child(pick_screen)
+	pitch_deck_view = PitchDeckView.new()
+	pitch_deck_view.closed.connect(func() -> void: map_screen.accepting_input = encounter == null and not pick_screen.is_open())
+	overlay.add_child(pitch_deck_view)
 	if start_state != null:
 		use_expedition(start_state)
 		start_state = null
@@ -182,6 +197,8 @@ func new_expedition(seed: int = -1) -> void:
 			seed = e.seed
 	if e == null:
 		e = RunSetup.make(config, seed, run_grade, run_kit)
+	if use_pitch:
+		e.begin_pitch_run()
 	use_expedition(e)
 	if not _smoke:
 		map_screen.toast(LoreText.NEW_MOUNTAIN % seed, UIStyle.SANDSTONE_LIGHT, 2.4)
@@ -245,6 +262,9 @@ func _on_node_confirmed(id: int) -> void:
 ## Swaps the map for the climbing view, waits for the section to end and
 ## feeds the result back into the expedition.
 func _climb(node: MapNode) -> void:
+	if expedition.pitch_mode:
+		await _climb_pitch(node)
+		return
 	var act_def := config.acts[node.act]
 	# The loading screen: the act's backdrop, where the climb is, and the
 	# act's intro line on its first climb (always shown then), else a tip.
@@ -318,6 +338,150 @@ func _climb(node: MapNode) -> void:
 		map_screen.toast("Camp above %s: +%d Grip, Stamina refilled. %s · %s" % [node.title(), int(expedition.last_act_camp.grip), expedition.act_label(node.act + 1), next_intro if next_intro != "" else next_act.display_name], UIStyle.GOLD, 4.0)
 
 
+## v0.3: swaps the map for the pitch, waits for it to end, then the
+## rewards: a card pick after every topped pitch, and a gear pick after a
+## storm pitch or a crux.
+func _climb_pitch(node: MapNode) -> void:
+	var act_def := config.acts[node.act]
+	var first_in_act := node.act not in _acts_shown
+	if first_in_act:
+		_acts_shown.append(node.act)
+	var intro := LoreText.act_intro(node.act)
+	var line := intro if first_in_act and intro != "" else LoadingScreen.next_line()
+	var kicker := "%s · %s  ·  %s" % [expedition.act_label(node.act).to_upper(), act_def.display_name.to_upper(), expedition.section_label(node).to_upper()]
+	loading.begin(&"climb", kicker, node.title(), line, ScreenArt.act_backdrop(node.act), [PITCH_SCENE], 2, first_in_act and not _smoke)
+	var files := await loading.load_files()
+	var packed: PackedScene = files.get(PITCH_SCENE)
+	if packed == null:
+		packed = load(PITCH_SCENE)
+	var enc: PitchScreen = packed.instantiate()
+	enc.pitch = expedition.make_pitch(node)
+	enc.deck_keys = expedition.climb_deck.duplicate()
+	enc.gear = expedition.gear.duplicate()
+	enc.grip = expedition.grip
+	enc.max_grip = expedition.max_grip
+	enc.fingertips_ready = expedition.fingertips_ready()
+	enc.pitches_topped = expedition.pitches_topped
+	enc.act = node.act
+	enc.header_kicker = kicker
+	var kind := " · STORM" if node.kind == MapNode.Kind.TECHNICAL else (" · MAJOR CHALLENGE" if node.kind == MapNode.Kind.CRUX else "")
+	enc.header_title = node.title()
+	enc.header_kicker = kicker + kind
+	enc.pause_hint = menu_mode
+	enc.auto_play = _smoke
+	var out: Array = []
+	enc.finished.connect(func(r: PitchResult) -> void: out.append(r), CONNECT_ONE_SHOT)
+	await loading.run_step("Setting up the climb", func() -> void:
+		remove_child(map_screen)
+		encounter = enc
+		add_child(enc))
+	await loading.frame_step("Drawing the climb")
+	await loading.finish()
+	while out.is_empty():
+		if not is_inside_tree():
+			return
+		await get_tree().process_frame
+	var result: PitchResult = out[0]
+	expedition.finish_pitch(node, result)
+	pitch_finished.emit(node, result)
+	await pitch_reward_step(node, result)
+	loading.begin(&"map", "BACK ON THE MOUNTAIN", node.title(), LoadingScreen.next_line(), ScreenArt.act_backdrop(expedition.current_act()), [], 2)
+	await loading.run_step("Back to the map", func() -> void:
+		encounter = null
+		enc.queue_free()
+		add_child(map_screen)
+		map_screen.refresh(false)
+		map_screen.view.focus_on_current(false))
+	await loading.frame_step("Drawing the mountain")
+	await loading.finish()
+	if _reward_text != "":
+		map_screen.toast(_reward_text, UIStyle.GOLD, 2.4)
+		_reward_text = ""
+	if expedition.fingertips_just_now:
+		map_screen.toast("You hung on by your fingertips: %d Grip left. The next fall ends the run." % expedition.grip, UIStyle.CREAM, 4.5)
+	if result.topped and not expedition.last_act_camp.is_empty():
+		var next_intro := LoreText.act_intro(node.act + 1)
+		map_screen.toast("Camp above %s: +%d Grip. %s · %s" % [node.title(), int(expedition.last_act_camp.grip), expedition.act_label(node.act + 1), next_intro if next_intro != "" else config.acts[node.act + 1].display_name], UIStyle.GOLD, 4.0)
+
+
+## Rarity weights for v0.3 card picks (rare odds rise after a storm or crux,
+## and with the run's rarity pity).
+func pitch_card_offer(node: MapNode, rare_bonus: int) -> Array[StringName]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([expedition.seed, node.id, "pitch_reward"])
+	var pool := PitchCardLibrary.reward_pool()
+	var w := {&"common": 60, &"uncommon": 30, &"rare": 10 + rare_bonus + expedition.rare_pity}
+	var out: Array[StringName] = []
+	var guard := 0
+	while out.size() < 3 and guard < 200:
+		guard += 1
+		var total := 0
+		for id in pool:
+			total += int(w[PitchCardLibrary.rows()[id].rarity])
+		var roll := rng.randi_range(0, total - 1)
+		for id in pool:
+			roll -= int(w[PitchCardLibrary.rows()[id].rarity])
+			if roll < 0:
+				if id not in out:
+					out.append(id)
+				break
+	var had_rare := false
+	for id in out:
+		had_rare = had_rare or PitchCardLibrary.rows()[id].rarity == &"rare"
+	expedition.rare_pity = 0 if had_rare else mini(30, expedition.rare_pity + 2)
+	return out
+
+
+func pitch_gear_offer(node: MapNode, n: int = 3) -> Array[StringName]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([expedition.seed, node.id, "pitch_gear"])
+	var ids: Array = PitchGear.all().keys().filter(func(g) -> bool: return g not in expedition.gear)
+	var out: Array[StringName] = []
+	while out.size() < n and not ids.is_empty():
+		out.append(ids.pop_at(rng.randi() % ids.size()))
+	return out
+
+
+func pitch_reward_step(node: MapNode, result: PitchResult) -> void:
+	if not result.topped or expedition.status != ExpeditionState.Status.CLIMBING:
+		return
+	var storm := node.kind == MapNode.Kind.TECHNICAL
+	var crux := node.kind == MapNode.Kind.CRUX
+	var texts: PackedStringArray = []
+	var cards := pitch_card_offer(node, 20 if storm else (30 if crux else 0))
+	var gear_offer: Array[StringName] = []
+	if (storm or crux) and expedition.gear.size() < PitchGear.RACK_SIZE:
+		gear_offer = pitch_gear_offer(node)
+	if _smoke:
+		texts.append(expedition.add_climb_card(cards[0]))
+		if not gear_offer.is_empty():
+			expedition.add_gear(gear_offer[0])
+			texts.append(PitchGear.get_gear(gear_offer[0]).title)
+		print("  reward: %s" % ", ".join(texts))
+		return
+	var climb_hud: Node = encounter
+	if climb_hud != null:
+		climb_hud.set("visible", false)
+	if not gear_offer.is_empty():
+		var items: Array = gear_offer.map(func(g) -> Dictionary: return {"kind": "gear", "id": g})
+		var head := "STORM PITCH DONE" if storm else "MAJOR CHALLENGE DONE"
+		var gi: int = await pick_screen.choose(head, "Pick a piece of gear for your rack. It fires on every move, left to right.", items, "No gear")
+		if gi >= 0:
+			expedition.add_gear(gear_offer[gi])
+			texts.append(PitchGear.get_gear(gear_offer[gi]).title)
+	var citems: Array = cards.map(func(c) -> Dictionary: return {"kind": "card", "id": c})
+	var sub := "Pick a card for your deck, or skip to keep it lean."
+	if result.overshoot > 0.0:
+		sub = "Sent it: +%s m past the top. Pick a card for your deck, or skip." % PitchFormat.metres(result.overshoot)
+	var ci: int = await pick_screen.choose("TOPPED OUT", sub, citems, "Skip")
+	if ci >= 0:
+		texts.append(expedition.add_climb_card(cards[ci]))
+	expedition.log_offer(cards.map(func(c) -> String: return String(c)), String(cards[ci]) if ci >= 0 else "")
+	if climb_hud != null and is_instance_valid(climb_hud):
+		climb_hud.set("visible", true)
+	_reward_text = "  ".join(texts)
+
+
 ## The reward after a section (decision 31), before the map comes back:
 ## pick one of three cards or take Supplies (RewardScreen applies the
 ## choice to the deck). D on the reward screen opens the deck editor.
@@ -371,6 +535,9 @@ func reward_step(node: MapNode, result: EncounterResult) -> void:
 ## The trader's stall (see "Traders" in DESIGN_DECISIONS.md): buy cards or a meal for Supplies,
 ## then Next goes back to the mountain.
 func visit_trader(node: MapNode) -> void:
+	if expedition.pitch_mode:
+		await _visit_prue(node)
+		return
 	if _pool == null:
 		_pool = card_pool if card_pool != null else CardPool.load_all()
 	var stock := expedition.trader_stock(node, _pool)
@@ -380,6 +547,59 @@ func visit_trader(node: MapNode) -> void:
 	trader_screen.open(expedition, stock)
 	await trader_screen.finished
 	# Prue's goodbye on the map (polish item 7).
+	map_screen.toast("Prue: \"%s\"" % LoreText.prue_line(&"leave", absi(hash([expedition.seed, node.id]))), UIStyle.SANDSTONE_LIGHT, 2.6)
+
+
+## v0.3 Prue: three cards and two pieces of gear, bought one at a time
+## until you leave. Prices by rarity. (Removal and sharpening come back with
+## the full stall.)
+const PRUE_CARD_PRICES := PitchCardLibrary.PRUE_PRICES
+const PRUE_GEAR_PRICES := PitchGear.PRUE_PRICES
+
+
+func prue_stock(node: MapNode) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([expedition.seed, node.id, "prue"])
+	var items: Array = []
+	var pool := PitchCardLibrary.reward_pool()
+	while items.size() < 3 and not pool.is_empty():
+		var id: StringName = pool.pop_at(rng.randi() % pool.size())
+		items.append({"kind": "card", "id": id, "price": PRUE_CARD_PRICES[PitchCardLibrary.rows()[id].rarity]})
+	for g in pitch_gear_offer(node, 2):
+		items.append({"kind": "gear", "id": g, "price": PRUE_GEAR_PRICES[PitchGear.get_gear(g).rarity]})
+	return items
+
+
+func _visit_prue(node: MapNode) -> void:
+	var stock := prue_stock(node)
+	if _smoke:
+		for it in stock:
+			if expedition.deck.supplies >= int(it.price):
+				expedition.deck.add_supplies(-int(it.price))
+				if it.kind == "card":
+					expedition.add_climb_card(it.id)
+				else:
+					expedition.add_gear(it.id)
+				print("  prue: bought %s" % it.id)
+				break
+		return
+	map_screen.accepting_input = false
+	PitchAudio.sfx("biscuit_bell", 1.0, -4.0)
+	while not stock.is_empty():
+		var i: int = await pick_screen.choose("PRUE'S STALL", "\"%s\"" % LoreText.prue_line(&"greet", absi(hash([expedition.seed, node.id]))), stock, "Leave", expedition.deck.supplies)
+		if i < 0:
+			break
+		var it: Dictionary = stock[i]
+		expedition.deck.add_supplies(-int(it.price))
+		PitchAudio.sfx("buy", 1.0, -3.0)
+		if it.kind == "card":
+			expedition.add_climb_card(it.id)
+		elif not expedition.add_gear(it.id):
+			map_screen.toast("Your rack is full.", UIStyle.BAD, 2.0)
+			expedition.deck.add_supplies(int(it.price))
+			continue
+		stock.remove_at(i)
+		map_screen.top_bar.show_values(expedition, true)
 	map_screen.toast("Prue: \"%s\"" % LoreText.prue_line(&"leave", absi(hash([expedition.seed, node.id]))), UIStyle.SANDSTONE_LIGHT, 2.6)
 
 
@@ -398,6 +618,11 @@ func visit_event(node: MapNode) -> void:
 
 ## The deck editor, between encounters (on the map or from the reward).
 func open_deck_editor() -> void:
+	if expedition.pitch_mode:
+		if encounter == null and not pick_screen.is_open() and not pitch_deck_view.is_open():
+			map_screen.accepting_input = false
+			pitch_deck_view.open(expedition)
+		return
 	if deck_editor.is_open() or expedition.status != ExpeditionState.Status.CLIMBING:
 		return
 	if encounter != null and not reward_screen.is_open():
@@ -436,3 +661,4 @@ func _autoplay() -> void:
 	print("EXPEDITION %s: %s Score %d, %d sections." % ["WON" if won else "OVER", expedition.end_reason, expedition.score, expedition.sections_climbed])
 	print("SMOKE OK")
 	get_tree().quit(0)
+
