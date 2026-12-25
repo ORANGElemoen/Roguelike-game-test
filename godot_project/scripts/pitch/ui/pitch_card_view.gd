@@ -33,6 +33,8 @@ var selected: bool = false
 var hovered: bool = false
 ## Metres this card would climb now (moves), shown on the card; < 0 = none.
 var live_metres: float = -1.0
+## Place of this card in the route hint's line (1, 2, 3 ...); 0 = not in it.
+var hint_step: int = 0
 var home: Vector2 = Vector2.ZERO
 var lift: float = 0.0:
 	set(v):
@@ -103,6 +105,8 @@ func _draw() -> void:
 	draw_style_box(UIStyle.box(Color(0, 0, 0, 0), 12, Color.TRANSPARENT, 0, int(6 + lift * 10)), r.grow(-2))
 	if selected:
 		draw_style_box(UIStyle.box(Color(0, 0, 0, 0), 14, UIStyle.GOLD, 4), r.grow(5))
+	elif hint_step > 0:
+		draw_style_box(UIStyle.box(Color(0, 0, 0, 0), 14, UIStyle.GOOD, 3), r.grow(5))
 	elif hovered and playable:
 		draw_style_box(UIStyle.box(Color(0, 0, 0, 0), 13, Color(UIStyle.CREAM, 0.6), 2), r.grow(4))
 	draw_style_box(UIStyle.box(UIStyle.EARTH_DEEP, 11), r)
@@ -160,3 +164,9 @@ func _draw() -> void:
 		UIStyle.draw_keycap(self, Rect2(Vector2(size.x - kw - 10, size.y - 32), Vector2(kw, 22)), key_text)
 	if not playable:
 		draw_style_box(UIStyle.box(Color(0.08, 0.06, 0.05, 0.42), 9), r.grow(-3))
+	if hint_step > 0:
+		# The route hint's order: a green numbered badge on the top edge.
+		var bc := Vector2(size.x - 18, -4)
+		draw_circle(bc, 15, UIStyle.EARTH_DEEP)
+		draw_circle(bc, 13, UIStyle.GOOD)
+		UIStyle.draw_text_centered(self, UIStyle.display_font(900), bc + Vector2(0, -1), str(hint_step), 17, UIStyle.INK)

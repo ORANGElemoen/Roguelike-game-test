@@ -373,6 +373,7 @@ func _climb_pitch(node: MapNode) -> void:
 	enc.pause_hint = menu_mode
 	enc.auto_play = _smoke
 	enc.guided = guided_pitch and not _smoke
+	enc.hints_allowed = GameSettings.route_hints and expedition.grade == 0 and not _smoke
 	enc.lesson_done.connect(func() -> void:
 		guided_pitch = false
 		pitch_lesson_done.emit())

@@ -34,6 +34,7 @@ func _run() -> void:
 		"a_storm_pitch_offers_gear_first",
 		"the_first_pitch_teaches_moves_brace_and_end_turn",
 		"end_turn_says_what_the_hit_will_do",
+		"h_shows_a_good_line_and_it_climbs_what_it_says",
 	]:
 		_total += 1
 		_scenario = name
@@ -265,6 +266,43 @@ func end_turn_says_what_the_hit_will_do() -> void:
 	enc.runner.fingertips_ready = true
 	w = enc.end_turn_words()
 	_check(w[0] == "FINGERTIPS", "1 Grip with Fingertips: FINGERTIPS, got %s" % [w])
+
+
+## Route hints at Grade 0: H numbers a line on the cards; playing it by key
+## climbs the metres the hint said; H again hides it.
+func h_shows_a_good_line_and_it_climbs_what_it_says() -> void:
+	await _enter_first_climb()
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	_check(enc.hints_allowed, "route hints are allowed at Grade 0")
+	_check(not enc.hint_on(), "the hint starts hidden")
+	_press(KEY_H)
+	await _frames(2)
+	_check(enc.hint_on(), "H shows the line")
+	_check(not enc.hint_line.is_empty(), "the first hand has a line to play")
+	for k in enc.hint_line.size():
+		_check(enc.views[enc.hint_line[k]].hint_step == k + 1, "card %d shows step %d" % [enc.hint_line[k], k + 1])
+	var want := enc._hint_metres
+	var h0 := enc.runner.height
+	var keys: Array[String] = []
+	for j in enc.hint_line:
+		keys.append(enc.runner.hand[j].key())
+	for key in keys:
+		var i := -1
+		for j in enc.runner.hand.size():
+			if enc.runner.hand[j].key() == key:
+				i = j
+				break
+		await _play_by_key(enc, i)
+	_check(absf(enc.runner.height - h0 - want) < 0.01 or enc.runner.topped, "the line climbed %.1f m as hinted, got %.1f" % [want, enc.runner.height - h0])
+	_press(KEY_H)
+	await _frames(2)
+	_check(not enc.hint_on(), "H again hides the line")
+	for v in enc.views:
+		_check(v.hint_step == 0, "no card keeps a hint number once hidden")
+	PitchScreen.hints_shown = false
 
 
 # ---- Helpers -------------------------------------------------------------------

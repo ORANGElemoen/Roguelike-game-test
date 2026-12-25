@@ -16,6 +16,10 @@ var rng := RandomNumberGenerator.new()
 ## Close decisions seen (top two plans within 3 points of value) and all.
 var close_decisions: int = 0
 var decisions: int = 0
+## Route hints a CAREFUL player follows on worried turns (the dashboard's
+## --set=hints=N; -1 = every worried turn, 0 = never).
+static var hint_budget: int = 0
+var hints_left: int = -99
 
 
 func _init(p_style: Style = Style.SKILLED, seed: int = 1) -> void:
@@ -93,6 +97,12 @@ func _play_careful(r: PitchRunner) -> void:
 		guard += 1
 		var out := r.end_turn_outlook()
 		var worried: bool = out.state in ["fall", "fingertips"] or int(out.damage) * 3 > r.grip
+		if hints_left == -99:
+			hints_left = hint_budget
+		if worried and hints_left != 0:
+			hints_left -= 1
+			_play_skilled(r)
+			return
 		var best := -1
 		var best_key := -INF
 		for i in r.hand.size():

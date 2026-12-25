@@ -36,6 +36,17 @@ var auto_delay: float = 0.0
 ## The first-ever pitch: a coach walks through moves, Brace and End turn.
 var guided: bool = false
 signal lesson_done
+## Route hints (Grade 0, Settings): H or the button shows a good line for
+## this turn, numbered on the cards. It stays on until turned off.
+var hints_allowed: bool = true
+static var hints_shown: bool = false
+var _hint_btn: Button
+var _hint_bot: PitchBot
+## The line as hand indices in play order, its metres and End turn words.
+var hint_line: Array[int] = []
+var _hint_metres: float = 0.0
+var _hint_end: Array[String] = []
+var _hint_tip: String = ""
 
 var runner: PitchRunner
 var wall: PitchWall
@@ -221,6 +232,18 @@ func _build() -> void:
 	_spot.z_index = 40
 	_spot.draw.connect(func() -> void: _paint_spot(_spot))
 	add_child(_spot)
+	_hint_btn = Button.new()
+	_hint_btn.position = Vector2(W - 264, 14)
+	_hint_btn.size = Vector2(240, 42)
+	_hint_btn.add_theme_font_override("font", UIStyle.body_heavy())
+	_hint_btn.add_theme_font_size_override("font_size", 15)
+	_hint_btn.add_theme_stylebox_override("normal", UIStyle.box(Color(UIStyle.CHARCOAL, 0.92), 10, UIStyle.GOOD, 2, 3))
+	_hint_btn.add_theme_stylebox_override("hover", UIStyle.box(UIStyle.CHARCOAL_3, 10, UIStyle.GOLD, 2, 4))
+	_hint_btn.add_theme_stylebox_override("pressed", UIStyle.box(UIStyle.CHARCOAL, 10, UIStyle.GOLD, 2))
+	_hint_btn.add_theme_color_override("font_color", UIStyle.CREAM)
+	_hint_btn.focus_mode = Control.FOCUS_NONE
+	_hint_btn.pressed.connect(toggle_hint)
+	add_child(_hint_btn)
 	_coach = PitchPanel.make(self, Rect2(W - 624, 332, 600, 120), _paint_coach)
 	_coach.z_index = 41
 	_coach.visible = false
@@ -247,6 +270,7 @@ func _refresh_hand() -> void:
 		v.hover_changed.connect(_on_card_hover)
 		hand_box.add_child(v)
 		views.append(v)
+	_compute_hint()
 	_update_cards()
 
 
@@ -264,6 +288,10 @@ func _update_cards() -> void:
 	_rack.queue_redraw()
 	_header.queue_redraw()
 	_end_btn.disabled = busy or done
+	_hint_btn.visible = hints_allowed and lesson_step < 0 and not done
+	_hint_btn.text = ("Hide the line  (H)" if hints_shown else "Show a good line  (H)")
+	for k in views.size():
+		views[k].hint_step = (hint_line.find(k) + 1) if hint_on() and not busy else 0
 	_style_end_button()
 	_end_face.queue_redraw()
 	_coach.visible = lesson_step >= 0 and not done
@@ -519,6 +547,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.keycode == KEY_SPACE:
 		end_turn()
 		get_viewport().set_input_as_handled()
+	elif e.keycode == KEY_H and hints_allowed and lesson_step < 0:
+		toggle_hint()
+		get_viewport().set_input_as_handled()
 	elif e.keycode == KEY_ESCAPE and selected >= 0:
 		selected = -1
 		_update_cards()
@@ -662,6 +693,9 @@ func _paint_count(ci: Control) -> void:
 		var sm := runner.score_move(runner.hand[pi])
 		_paint_steps(ci, r, "IF YOU PLAY  %s" % runner.hand[pi].display_title().to_upper(), sm.steps, float(sm.metres), true)
 		return
+	if hint_on() and not busy:
+		_paint_hint(ci, r)
+		return
 	if _count_steps.is_empty():
 		ci.draw_string(UIStyle.body_heavy(), Vector2(18, 26), "YOUR MOVES", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.GOLD)
 		var line := "Moves climb. Brace blocks. Chain moves in one turn for Flow."
@@ -789,13 +823,98 @@ func _paint_end_face(ci: Control) -> void:
 	ci.draw_string(UIStyle.body_heavy(), Vector2(56, 48), "%s  ·  %s" % [words[0], words[1]], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 64, 13, col)
 
 
+# ---- Route hints -----------------------------------------------------------------
+
+## True while a good line is shown on the cards.
+func hint_on() -> bool:
+	return hints_allowed and hints_shown and lesson_step < 0 and not done
+
+
+func toggle_hint() -> void:
+	if not hints_allowed or done:
+		return
+	hints_shown = not hints_shown
+	PitchAudio.sfx("card_pickup", 1.2, -8.0)
+	_compute_hint()
+	_update_cards()
+
+
+## The skilled planner's best line for this hand, as hand indices in play
+## order, with what it climbs and what End turn would then say.
+func _compute_hint() -> void:
+	hint_line.clear()
+	_hint_metres = 0.0
+	_hint_end = []
+	_hint_tip = ""
+	if not hint_on() or runner.is_over():
+		return
+	if _hint_bot == null:
+		_hint_bot = PitchBot.new(PitchBot.Style.SKILLED, pitch.seed)
+	var plan := _hint_bot.best_plan(runner)
+	var used := {}
+	for key in plan:
+		for j in runner.hand.size():
+			if not used.has(j) and runner.hand[j].key() == key:
+				used[j] = true
+				hint_line.append(j)
+				break
+	var f := runner.fork()
+	var h0 := f.height
+	var moves := 0
+	var skills_first := false
+	var braces := false
+	for key in plan:
+		for j in f.hand.size():
+			if f.hand[j].key() == key and f.can_play(j):
+				var c := f.hand[j]
+				if c.kind == PitchCard.Kind.MOVE:
+					moves += 1
+				elif moves == 0:
+					skills_first = true
+				if c.fx.has("brace") or c.fx.has("brace_missing") or c.fx.has("brace_mult"):
+					braces = true
+				f.play(j)
+				break
+	_hint_metres = f.height - h0
+	var ol := f.end_turn_outlook()
+	_hint_end = [String(END_STATES[ol.state][0]), "-%d Grip" % int(ol.damage) if int(ol.damage) > 0 else "no Grip lost"]
+	var dmg := int(runner.intent().damage)
+	if plan.is_empty():
+		_hint_tip = "Nothing in this hand beats ending the turn now."
+	elif braces and dmg > 0 and moves == 0:
+		_hint_tip = "The hit is big: Brace now and climb next turn."
+	elif skills_first and moves >= 2:
+		_hint_tip = "Skills first, then moves from smallest to biggest: each move raises Flow, so the big one goes last."
+	elif braces and dmg > 0:
+		_hint_tip = "Its Brace blocks the mountain's hit shown top right."
+	elif moves >= 2:
+		_hint_tip = "Smallest move first: each move raises Flow, so the biggest one goes last."
+	else:
+		_hint_tip = "Matching the rock (x1.5) and Flow make each move climb further."
+
+
+func _paint_hint(ci: Control, r: Rect2) -> void:
+	ci.draw_style_box(UIStyle.box(Color(UIStyle.CHARCOAL, 0.94), 14, UIStyle.GOOD, 3, 4), r)
+	ci.draw_string(UIStyle.body_heavy(), Vector2(18, 26), "A GOOD LINE THIS TURN", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.GOOD)
+	var line := ""
+	if hint_line.is_empty():
+		line = "End the turn: %s, %s." % [_hint_end[0].to_lower(), _hint_end[1]] if _hint_end.size() == 2 else "End the turn."
+	else:
+		var keys: PackedStringArray = []
+		for j in hint_line:
+			keys.append(HAND_KEYS[j] if j < HAND_KEYS.size() else "?")
+		line = "Play %s in that order: about %s m, then End turn says %s (%s)." % [", ".join(keys), PitchFormat.metres(_hint_metres), _hint_end[0], _hint_end[1]]
+	ci.draw_multiline_string(UIStyle.body_bold(), Vector2(18, 52), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 15, 2, UIStyle.CREAM)
+	ci.draw_multiline_string(UIStyle.body_bold(), Vector2(18, 92), _hint_tip, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 14, 2, UIStyle.CREAM_DIM)
+
+
 # ---- The first lesson ----------------------------------------------------------
 
 const LESSON := [
 	["Moves climb", "Pick Reach or Pull Up with its number key, then press it again to play it. The gold line on the wall shows where it takes Jeff."],
 	["Brace blocks the hit", "Each move this turn raises Flow, so chaining moves climbs further. The mountain hits at the end of the turn (top right). Play Chalk Up: its Brace blocks the hit."],
 	["End the turn", "The End turn button says what the mountain's hit will do: green is safe, gold costs Grip, red ends the run. Press Space to end the turn."],
-	["Read the mountain", "Watch its next move and Brace when it's big. Reach the top before your Grip runs out."],
+	["Read the mountain", "Watch its next move and Brace when it's big. Reach the top before your Grip runs out. Stuck? Press H to see a good line."],
 ]
 
 

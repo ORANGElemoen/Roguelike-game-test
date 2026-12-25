@@ -117,7 +117,16 @@ The dashboard takes `--set=escalate=0.15 --set=height=1.25 --set=storm=1.2 --set
 - **Risk:** Grade 0 is a little easier. Grade 4 is still hard, so I left it.
 - **Test:** each variant on 160 runs per player, then 16_hum_flash_brace on 240.
 
+### 9. Route hints for new players (Grade 0)
+
+- **Problem:** a careful new player (the dashboard's careful bot) clears Act I, falls in Act II and never summits.
+- **Why:** the gap is planning a turn, not the numbers. Easing the whole mountain lifted good picks to 61% (Escalation 0.10), 73% (Grip 80) or 86% (hits x0.75) but careful players only to 2%, 8% and 9%. A Fingertips in every act gave careful 1%.
+- **Solution:** at Grade 0, the pitch screen has a "Show a good line (H)" button (the controller's left stick press too). It numbers the cards of the best line for this hand on the cards, says what the line climbs and what End turn would then say, and gives one tip on why (Flow order, Brace for a big hit). It never plays for you, stays on until turned off, and can be turned off in Settings (Route hints). The first pitch's last lesson step mentions it.
+- **Gain:** a careful player who follows the line only on turns where End turn warns of a fall or a big hit summits 24% of the time, up from 0%. Good players aren't affected: it uses the same planner as the skilled bot.
+- **Risk:** players may lean on it instead of learning. It's limited to Grade 0, says why each line works, and is off on every higher grade.
+- **Test:** pitch flow test h_shows_a_good_line_and_it_climbs_what_it_says (the line climbs the metres it says); dashboard 17_route_hints_careful (--set=hints=-1).
+
 ## Not changed yet
 
-- New players. The dashboard now has a fourth player, **careful**: it takes the first card offered and plays its biggest moves first, but Braces first whenever the End turn button warns of a fall or a hit worth over a third of its Grip. It clears Act I every time, then falls in Act II (71% of runs), and never summits. Easing the whole mountain doesn't fix that: Escalation 0.10 or storm height 1.0 lift good picks from 52% to 61% but careful only to 2%. The gap is skill (planning a turn around the intent), so the answer is teaching and a beginner option, not lower numbers. Not built yet.
+- New players (route hints in step 9 are the first answer). The dashboard now has a fourth player, **careful**: it takes the first card offered and plays its biggest moves first, but Braces first whenever the End turn button warns of a fall or a hit worth over a third of its Grip. It clears Act I every time, then falls in Act II (71% of runs), and never summits. Easing the whole mountain doesn't fix that: Escalation 0.10 or storm height 1.0 lift good picks from 52% to 61% but careful only to 2%. The gap is skill (planning a turn around the intent), so the answer is teaching and a beginner option, not lower numbers. Not built yet.
 - Fingertips catches 62 to 67% of skilled runs (it was over 80% before steps 6 to 8) and 100% of careful runs. It works as a safety net.
