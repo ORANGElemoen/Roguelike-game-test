@@ -93,6 +93,20 @@ The dashboard takes `--set=escalate=0.15 --set=height=1.25 --set=storm=1.2 --set
 - **Tried and dropped:** a new Hum Brace card, Dead Point (Brace 2 plus 3 per move played this turn). With the bot playing it after its moves, it still cost runs (first picks 35% to 21% with it alone), because it took a common slot from stronger cards and rarely beat Chalk Up for one Stamina.
 - **What pick rates can't show:** the dashboard's picker chooses by rarity and build, not by card strength, so these cards' pick rates didn't move (about 11%). Plays and summit by build are the useful signals until people playtest.
 
+### 7. The same five cards, a second pass (Orange asked to rework the numbers)
+
+- **Problem:** after step 6 the five cards were usable but plain: each did a bit more of what it did before.
+- **Why:** a build card should pay off most inside its build, so picking it is a real choice.
+- **Solution:**
+  - Body Weight: 2 m plus 1.5 m per Brace (upgraded 2 m per Brace). Weaker alone, much stronger in a Brace deck.
+  - Hang Tough+: costs 0 (was Brace 6).
+  - Let Go: draws 2 (was 1).
+  - Run It Out: 10 m, lose 4 Grip (upgraded 14 m, lose 3). Lower Grip feeds On the Edge's other cards.
+  - Lock Off: doubles Brace and draws a card.
+- **Gain:** first-pick runs 36% to 43%; good picks hold at 47%; Iron Grip decks 60% to 65%. Grade 4: 23% and 16%.
+- **Risk:** the gap between good and careless picks narrows (47% against 43%), so picks matter a little less. Watch in playtests.
+- **Test:** each card alone and all five together on 160 runs per player, then 15_cards_rework on 240.
+
 ## Not changed yet
 
 - The Hum build is the weakest for a skilled player (about 25% summit against 52% for Long Haul and 60% for Iron Grip). Hum has no Brace of its own and leans on Flow, so longer pitches hit it hardest. It's the next balance target.
