@@ -30,6 +30,11 @@ Skilled with good picks 45 to 60%; skilled with careless picks 20 to 35%; a novi
 
 Grade 4 after all four: 28% and 15%.
 
+| Step | Skilled, good picks | Skilled, first card | Plain pitch turns | Grade 4 (good / first) |
+|---|---|---|---|---|
+| After step 4 | 47% | 32% | 2.8 | 28% / 15% |
+| 5. Longer pitches | 45% | 32% | 3.4 | 23% / 13% |
+
 ### 1. The camp above each crux gives back 75% of the missing Grip (was +10)
 
 - **Problem:** runs reached Act III with 22 of 60 Grip on average.
@@ -66,9 +71,18 @@ Grade 4 after all four: 28% and 15%.
 - **Risk:** expert players may find Grade 0 easy; that's what the Grades are for.
 - **Test:** dashboard 04 at Grade 0 and Grade 4.
 
-## Not changed yet
+### 5. Plain pitches take 3 to 4 turns (heights x1.25, storms 1.2x, the hit grows 15% a turn)
 
-- Plain pitches still take about 3 turns (target 3 to 4). Trimming stacked multipliers is the next test.
+- **Problem:** a plain pitch took about 2.8 turns; the target is 3 to 4, so each pitch has a turn to set up and a turn to cash in.
+- **Why:** pitches were short for the deck's climb per turn, so most were over before the mountain's moves mattered.
+- **Solution:** Act I plain heights 38 to 58 m (were 30 to 46), still doubling each act; storm pitches 1.2x a plain pitch (were 1.4x); cruxes unchanged (`PitchRunSim.CRUX_BASE`); the hit grows 15% a turn (was 20%) so the extra turn isn't a Grip tax.
+- **Gain:** plain 3.4 turns, storms 4.1, cruxes 4.6 for a skilled player, with the summit rate held (45% and 32%).
+- **Risk:** the Grades bite harder (Grade 4: 23% and 13%, were 28% and 15%). Trimming Flow (0.25 to 0.2 a move) was tried and dropped: it hit the Hum build hardest (28%).
+- **Test:** dashboard runs 05 to 12 with `--set=` knobs (escalate, height, storm, flow), and 05_longer_pitches on the baked numbers.
+
+The dashboard takes `--set=escalate=0.15 --set=height=1.25 --set=storm=1.2 --set=flow=0.2` to try numbers without editing code; the report prints the knobs it used.
+
+## Not changed yet
 - The novice bot never summits; it barely Braces. The guided first pitch (making turns clearer) should teach Brace.
 - Card picks: Haul Bag, Flow State and Big Wall are picked most when they fit the build; Body Weight, Mantle, Hang Tough and Lock Off are almost never picked or played. Card tuning comes after the pitch-length test.
 - Fingertips is used in over 80% of runs; it's doing its job as a safety net, but it could feel routine.

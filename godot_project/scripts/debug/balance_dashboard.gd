@@ -31,6 +31,18 @@ func _initialize() -> void:
 			out = a.substr(6)
 		elif a.begins_with("--only="):
 			only = a.substr(7).split(",")
+		elif a.begins_with("--set="):
+			# Balance knobs to try without editing code: escalate, height, flow.
+			var kv := a.substr(6).split("=")
+			match kv[0]:
+				"escalate":
+					PitchDefinition.escalate_default = float(kv[1])
+				"height":
+					PitchRunSim.height_scale = float(kv[1])
+				"flow":
+					PitchRunner.flow_step = float(kv[1])
+				"storm":
+					PitchRunSim.storm_height = float(kv[1])
 	var config: ExpeditionConfig = load(CONFIG)
 	var pool := CardPool.load_all()
 	var players := [
@@ -38,7 +50,8 @@ func _initialize() -> void:
 		["first", PitchExpeditionSim.Pick.FIRST, PitchBot.Style.SKILLED],
 		["novice", PitchExpeditionSim.Pick.FIRST, PitchBot.Style.NOVICE],
 	]
-	var report := {"label": label, "runs": runs, "grade": grade, "players": {}}
+	var report := {"label": label, "runs": runs, "grade": grade, "players": {},
+		"knobs": {"escalate": PitchDefinition.escalate_default, "height": PitchRunSim.height_scale, "flow": PitchRunner.flow_step, "storm": PitchRunSim.storm_height}}
 	var t0 := Time.get_ticks_msec()
 	for p in players:
 		if not only.is_empty() and p[0] not in only:
@@ -169,6 +182,7 @@ func _mean(a: Array) -> float:
 func _markdown(r: Dictionary) -> String:
 	var L: PackedStringArray = []
 	L.append("# Balance report: %s (%d runs per kit, Grade %d, %.0f s)" % [r.label, r.runs, r.grade, r.get("seconds", 0.0)])
+	L.append("Knobs: %s" % str(r.get("knobs", {})))
 	for name in r.players:
 		var p: Dictionary = r.players[name]
 		L.append("")

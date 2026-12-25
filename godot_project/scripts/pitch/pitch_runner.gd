@@ -15,6 +15,8 @@ signal turn_ended(record: Dictionary)
 const HAND_SIZE := 5
 const STAMINA := 3
 const FLOW_STEP := 0.25
+## Flow per move (a balance knob, --set=flow=...).
+static var flow_step: float = FLOW_STEP
 const MAX_TURNS := 40
 const FINGERTIPS_GRIP := 5
 
@@ -342,7 +344,7 @@ func play(i: int) -> Dictionary:
 		rec.steps = s.steps
 		biggest_move = maxf(biggest_move, s.metres)
 		moves_this_turn += 1
-		var step := FLOW_STEP + _gear_sum("flow_plus")
+		var step := flow_step + _gear_sum("flow_plus")
 		for p in powers:
 			step += float(p.fx.get("flow_step", 0.0))
 		flow += step + float(fx.get("flow_add", 0.0))
