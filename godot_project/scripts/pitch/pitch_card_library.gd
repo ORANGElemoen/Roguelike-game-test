@@ -101,9 +101,9 @@ static func _build() -> Array[Dictionary]:
 	L.append(_c(&"rest_step", "Rest Step", K.SKILL, 1, &"any", &"common", &"", {"brace": 3, "stamina_next": 1}, "Brace {brace}. Next turn, +{stamina_next} Stamina."))
 	# --- Iron Grip: Brace into metres
 	L.append(_c(&"clip_in", "Clip In", K.SKILL, 1, &"grip", &"common", &"", {"brace": 9}, "Brace {brace}."))
-	L.append(_c(&"body_weight", "Body Weight", K.MOVE, 1, &"grip", &"common", &"jug", {"m_from_brace": 1.5}, "Climb {m_from_brace} m for each Brace you hold.", "", {"m_from_brace": 2.0}))
+	L.append(_c(&"body_weight", "Body Weight", K.MOVE, 1, &"grip", &"common", &"jug", {"m": 3, "m_from_brace": 1.0}, "Climb {m} m, plus {m_from_brace} m for each Brace you hold.", "", {"m_from_brace": 1.5}))
 	L.append(_c(&"mantle", "Mantle", K.MOVE, 1, &"grip", &"common", &"jug", {"m": 4, "m_if_brace": 5}, "Climb {m} m, {m_if_brace} more if you hold Brace."))
-	L.append(_c(&"lock_off", "Lock Off", K.SKILL, 2, &"grip", &"uncommon", &"", {"brace_mult": 2}, "Double your Brace.", "", {"cost": 1}))
+	L.append(_c(&"lock_off", "Lock Off", K.SKILL, 1, &"grip", &"uncommon", &"", {"brace_mult": 2}, "Double your Brace.", "", {"cost": 0}))
 	L.append(_c(&"belay", "Belay", K.POWER, 1, &"grip", &"uncommon", &"", {"brace_per_turn": 4}, "Every turn this pitch: Brace {brace_per_turn}."))
 	L.append(_c(&"iron_will", "Iron Will", K.POWER, 2, &"grip", &"rare", &"", {"keep_brace": true}, "Brace no longer clears between turns this pitch.", "", {"cost": 1}))
 	# --- The Hum: chain many moves in one turn
@@ -122,9 +122,9 @@ static func _build() -> Array[Dictionary]:
 	L.append(_c(&"train", "Train", K.POWER, 2, &"haul", &"uncommon", &"", {"pace_per_turn": 3}, "Every turn this pitch: Pace +{pace_per_turn}."))
 	L.append(_c(&"haul_bag", "Haul Bag", K.POWER, 1, &"haul", &"rare", &"", {"pace_double": true}, "Double your Pace, and every Pace you gain this pitch.", "", {"cost": 0}))
 	# --- On the Edge: low Grip, big multiplier
-	L.append(_c(&"run_it_out", "Run It Out", K.MOVE, 1, &"edge", &"common", &"dyno", {"m": 7, "self_grip": 3}, "Climb {m} m. Lose {self_grip} Grip."))
-	L.append(_c(&"let_go", "Let Go", K.SKILL, 0, &"edge", &"common", &"", {"self_grip": 5, "stamina": 2}, "Lose {self_grip} Grip. +{stamina} Stamina.", "", {"self_grip": 3}))
-	L.append(_c(&"hang_tough", "Hang Tough", K.SKILL, 1, &"edge", &"common", &"", {"brace_missing": 0.4}, "Brace for {brace_missing} of your missing Grip.", "", {"brace_missing": 0.6}))
+	L.append(_c(&"run_it_out", "Run It Out", K.MOVE, 1, &"edge", &"common", &"dyno", {"m": 8, "self_grip": 3}, "Climb {m} m. Lose {self_grip} Grip."))
+	L.append(_c(&"let_go", "Let Go", K.SKILL, 0, &"edge", &"common", &"", {"self_grip": 4, "stamina": 2, "draw": 1}, "Lose {self_grip} Grip. +{stamina} Stamina. Draw {draw}.", "", {"self_grip": 2}))
+	L.append(_c(&"hang_tough", "Hang Tough", K.SKILL, 1, &"edge", &"common", &"", {"brace": 3, "brace_missing": 0.5}, "Brace {brace}, plus half the Grip you're missing.", "", {"brace": 6}))
 	L.append(_c(&"commit", "Commit", K.MOVE, 2, &"edge", &"uncommon", &"dyno", {"m": 9, "edge_double": true}, "Climb {m} m. Double it while your Grip is below half."))
 	L.append(_c(&"nerve", "Nerve", K.POWER, 1, &"edge", &"uncommon", &"", {"edge_mult": true}, "This pitch, moves gain more the lower your Grip: up to x2 at 0.", "", {"cost": 0}))
 	L.append(_c(&"fingertip_dance", "Fingertip Dance", K.MOVE, 1, &"edge", &"rare", &"crimp", {"m": 3, "m_per_missing": 0.5}, "Climb {m} m, plus {m_per_missing} m for each Grip you're missing.", "", {"m_per_missing": 0.8}))

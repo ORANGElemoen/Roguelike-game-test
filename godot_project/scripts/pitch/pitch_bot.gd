@@ -159,7 +159,7 @@ func best_plan(r: PitchRunner) -> Array[String]:
 
 
 ## Powers and skills first (they set up the moves), then moves with the
-## biggest last so Flow multiplies them most.
+## biggest last so Flow multiplies them most; Brace per move played comes last.
 static func _order(a: PitchCard, b: PitchCard) -> bool:
 	var ka := _order_key(a)
 	var kb := _order_key(b)
@@ -170,6 +170,12 @@ static func _order_key(c: PitchCard) -> float:
 	if c.kind == PitchCard.Kind.POWER:
 		return 0.0
 	if c.kind == PitchCard.Kind.SKILL:
+		# Brace that grows with the moves played goes after them; doubling
+		# Brace goes after the other Brace.
+		if c.fx.has("brace_per_move"):
+			return 100.0
+		if c.fx.has("brace_mult"):
+			return 1.5
 		return 1.0 if not c.fx.has("draw") else 0.5
 	return 10.0 + float(c.fx.get("m", 0)) + float(c.fx.get("m_per_move", 0)) * 3.0 + float(c.fx.get("m_from_brace", 0)) * 8.0
 

@@ -82,7 +82,19 @@ Grade 4 after all four: 28% and 15%.
 
 The dashboard takes `--set=escalate=0.15 --set=height=1.25 --set=storm=1.2 --set=flow=0.2` to try numbers without editing code; the report prints the knobs it used.
 
+### 6. Five weak cards made playable
+
+- **Problem:** Body Weight, Hang Tough, Let Go, Run It Out and Lock Off were rarely played (Lock Off 0.17 times a run) and the Iron Grip and On the Edge builds had few cards worth a slot.
+- **Why:** each was dead in a common case: Body Weight with no Brace, Hang Tough at full Grip, Let Go cost too much Grip, Lock Off cost 2 for one effect.
+- **Solution:** Body Weight climbs 3 m plus 1 m per Brace (was 1.5 m per Brace, nothing without); Hang Tough Braces 3 plus half your missing Grip (was 0.4 of it); Let Go loses 4 Grip and draws a card (was 5, no draw); Run It Out climbs 8 m (was 7); Lock Off costs 1, 0 upgraded (was 2 and 1). The bot also plays Lock Off after the other Brace cards.
+- **Gain:** plays a run rose for all five (Lock Off 0.17 to 1.09, Run It Out 0.64 to 0.90, Let Go 0.49 to 0.69); summit 45% to 47% with good picks and 32% to 36% with first picks; Iron Grip decks 50% to 60%.
+- **Risk:** small. These are commons and one uncommon.
+- **Test:** `test_hang_tough_braces_at_least_three`, `test_upgrades_raise_numbers`; dashboard 13 (before) and 14 (after).
+- **Tried and dropped:** a new Hum Brace card, Dead Point (Brace 2 plus 3 per move played this turn). With the bot playing it after its moves, it still cost runs (first picks 35% to 21% with it alone), because it took a common slot from stronger cards and rarely beat Chalk Up for one Stamina.
+- **What pick rates can't show:** the dashboard's picker chooses by rarity and build, not by card strength, so these cards' pick rates didn't move (about 11%). Plays and summit by build are the useful signals until people playtest.
+
 ## Not changed yet
+
+- The Hum build is the weakest for a skilled player (about 25% summit against 52% for Long Haul and 60% for Iron Grip). Hum has no Brace of its own and leans on Flow, so longer pitches hit it hardest. It's the next balance target.
 - The novice bot never summits; it barely Braces. The guided first pitch (making turns clearer) should teach Brace.
-- Card picks: Haul Bag, Flow State and Big Wall are picked most when they fit the build; Body Weight, Mantle, Hang Tough and Lock Off are almost never picked or played. Card tuning comes after the pitch-length test.
 - Fingertips is used in over 80% of runs; it's doing its job as a safety net, but it could feel routine.
