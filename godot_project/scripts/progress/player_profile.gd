@@ -73,6 +73,8 @@ const RECENT_MAX := 8
 ## The story (LoreText): the opening has played, and which of June's
 ## register pages (by grade) a summit has brought back.
 var opening_seen: bool = false
+## The first v0.3 pitch's lesson (moves, Brace, End turn) has been finished.
+var pitch_lesson_done: bool = false
 ## The morning at the inn (RunOpening): runs started (the marks on the tally
 ## board), the lines that play once and have played, and the last few lines
 ## from the pools, so a morning doesn't repeat them.
@@ -204,6 +206,7 @@ func to_dict() -> Dictionary:
 		"last_kit": last_kit,
 		"recent": recent,
 		"opening_seen": opening_seen,
+		"pitch_lesson_done": pitch_lesson_done,
 		"runs_started": runs_started,
 		"morning_seen": Array(morning_seen),
 		"morning_recent": Array(morning_recent),
@@ -245,6 +248,7 @@ func from_dict(d: Dictionary) -> void:
 	last_grade = int(d.get("last_grade", 0))
 	last_kit = String(d.get("last_kit", "starter"))
 	opening_seen = bool(d.get("opening_seen", false))
+	pitch_lesson_done = bool(d.get("pitch_lesson_done", false))
 	# Profiles from before the morning count their finished runs as started.
 	runs_started = maxi(int(d.get("runs_started", 0)), runs_finished)
 	morning_seen.clear()

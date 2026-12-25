@@ -32,6 +32,8 @@ func _run() -> void:
 		"a_fall_ends_the_run",
 		"the_deck_and_rack_survive_a_save",
 		"a_storm_pitch_offers_gear_first",
+		"the_first_pitch_teaches_moves_brace_and_end_turn",
+		"end_turn_says_what_the_hit_will_do",
 	]:
 		_total += 1
 		_scenario = name
@@ -214,7 +216,83 @@ func a_storm_pitch_offers_gear_first() -> void:
 	_check(seen.size() == offer.size(), "no piece is offered twice")
 
 
+func the_first_pitch_teaches_moves_brace_and_end_turn() -> void:
+	game.guided_pitch = true
+	var done := [false]
+	game.pitch_lesson_done.connect(func() -> void: done[0] = true)
+	await _enter_first_climb()
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	_check(enc.guided and enc.lesson_step == 0, "the lesson starts on step 1")
+	_check(enc.runner.hand.any(func(c: PitchCard) -> bool: return c.id == &"chalk_up"), "the first hand has Chalk Up")
+	var move := _hand_index(enc, func(c: PitchCard) -> bool: return c.kind == PitchCard.Kind.MOVE)
+	_check(move >= 0, "the first hand has a move")
+	await _play_by_key(enc, move)
+	_check(enc.lesson_step == 1, "a move moves the lesson to Brace, got %d" % enc.lesson_step)
+	await _play_by_key(enc, _hand_index(enc, func(c: PitchCard) -> bool: return c.id == &"chalk_up"))
+	_check(enc.lesson_step == 2, "Brace moves it to End turn, got %d" % enc.lesson_step)
+	_press(KEY_SPACE)
+	await _wait_idle(enc)
+	if enc.is_section_over():
+		_check(done[0], "the lesson ends with the pitch")
+		return
+	_check(enc.lesson_step == 3, "End turn moves it to the last step, got %d" % enc.lesson_step)
+	var any := _hand_index(enc, func(c: PitchCard) -> bool: return true)
+	await _play_by_key(enc, any)
+	_check(enc.lesson_step == -1 and done[0], "the next card ends the lesson")
+	_check(not game.guided_pitch, "the next pitch has no lesson")
+
+
+func end_turn_says_what_the_hit_will_do() -> void:
+	await _enter_first_climb()
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	var dmg := int(enc.runner.intent().damage)
+	var w := enc.end_turn_words()
+	_check(w[0] == "HIT" and w[1].begins_with("-%d Grip" % dmg), "no Brace: HIT -%d Grip, got %s" % [dmg, w])
+	enc.runner.brace = dmg
+	w = enc.end_turn_words()
+	_check(w[0] == "SAFE", "Brace for all of it: SAFE, got %s" % [w])
+	enc.runner.brace = 0
+	enc.runner.grip = 1
+	enc.runner.fingertips_ready = false
+	w = enc.end_turn_words()
+	_check(w[0] == "YOU FALL", "1 Grip, no Fingertips: YOU FALL, got %s" % [w])
+	enc.runner.fingertips_ready = true
+	w = enc.end_turn_words()
+	_check(w[0] == "FINGERTIPS", "1 Grip with Fingertips: FINGERTIPS, got %s" % [w])
+
+
 # ---- Helpers -------------------------------------------------------------------
+
+func _hand_index(enc: PitchScreen, f: Callable) -> int:
+	for i in enc.runner.hand.size():
+		if f.call(enc.runner.hand[i]) and enc.runner.can_play(i):
+			return i
+	return -1
+
+
+func _play_by_key(enc: PitchScreen, i: int) -> void:
+	if i < 0:
+		_check(false, "no card to play")
+		return
+	_press(KEY_1 + i)
+	_press(KEY_1 + i)
+	await _wait_idle(enc)
+
+
+func _wait_idle(enc: PitchScreen) -> void:
+	await _frames(2)
+	var n := 0
+	while enc.busy and n < 2000:
+		n += 1
+		await process_frame
+	await _frames(2)
+
 
 func _auto(enc: PitchScreen) -> void:
 	enc.auto_play = true

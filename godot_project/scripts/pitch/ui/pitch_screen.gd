@@ -33,6 +33,9 @@ var pause_hint: bool = false
 var auto_play: bool = false
 ## Seconds between the bot's cards when auto_play (0 = instant).
 var auto_delay: float = 0.0
+## The first-ever pitch: a coach walks through moves, Brace and End turn.
+var guided: bool = false
+signal lesson_done
 
 var runner: PitchRunner
 var wall: PitchWall
@@ -58,6 +61,11 @@ var _shake: float = 0.0
 var _grip_shown: float = 60.0
 var _last_damage: Dictionary = {}
 var _bot: PitchBot
+var _end_face: Control
+var _coach: PitchPanel
+var _spot: Control
+## Lesson step (-1 = no lesson or finished).
+var lesson_step: int = -1
 var _hover_index: int = -1
 var _capture_dir: String = ""
 
@@ -80,6 +88,15 @@ func _ready() -> void:
 	_grip_shown = grip
 	_build()
 	runner.start()
+	if guided:
+		# The lesson needs a move and a Brace card in the first hand.
+		_lesson_hand()
+		# The first hit is one Chalk Up can block, so Brace shows SAFE.
+		var first := pitch.intent(1)
+		if int(first.damage) > 5:
+			first.damage = 5
+			first.text = "Rockfall 5"
+		lesson_step = 0
 	_refresh_hand()
 	PitchAudio.play_music(("music/challenge_act%d" if pitch.is_crux else "music/climb_act%d") % (act + 1))
 	if auto_play:
@@ -163,18 +180,18 @@ func _build() -> void:
 	_header = PitchPanel.make(self, Rect2(24, 12, 560, 52), _paint_header)
 	wall = PitchWall.new()
 	wall.position = Vector2(326, 64)
-	wall.size = Vector2(300, 400)
+	wall.size = Vector2(300, 380)
 	wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(wall)
 	wall.set_pitch(pitch)
-	_stats = PitchPanel.make(self, Rect2(24, 70, 280, 330), _paint_stats)
+	_stats = PitchPanel.make(self, Rect2(24, 70, 280, 310), _paint_stats)
 	_intent = PitchPanel.make(self, Rect2(W - 624, 64, 600, 120), _paint_intent)
 	_rack = PitchPanel.make(self, Rect2(W - 624, 196, 600, 128), _paint_rack)
-	_count = PitchPanel.make(self, Rect2(W - 624, 336, 600, 128), _paint_count)
+	_count = PitchPanel.make(self, Rect2(W - 624, 332, 600, 120), _paint_count)
 	_end_btn = Button.new()
-	_end_btn.text = "END TURN  (Space)"
-	_end_btn.position = Vector2(24, 410)
-	_end_btn.size = Vector2(280, 54)
+	_end_btn.text = ""
+	_end_btn.position = Vector2(24, 388)
+	_end_btn.size = Vector2(280, 62)
 	_end_btn.add_theme_font_override("font", UIStyle.display_font(800))
 	_end_btn.add_theme_font_size_override("font_size", 20)
 	_end_btn.add_theme_stylebox_override("normal", UIStyle.box(UIStyle.BURNT_DEEP, 12, UIStyle.BURNT, 2, 4))
@@ -184,6 +201,12 @@ func _build() -> void:
 	_end_btn.pressed.connect(end_turn)
 	_end_btn.focus_mode = Control.FOCUS_NONE
 	add_child(_end_btn)
+	_end_face = Control.new()
+	_end_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_end_face.draw.connect(func() -> void: _paint_end_face(_end_face))
+	_end_btn.add_child(_end_face)
+	_end_face.position = Vector2.ZERO
+	_end_face.size = _end_btn.size
 	hand_box = Control.new()
 	hand_box.position = Vector2(0, size.y - 250)
 	hand_box.size = Vector2(W, 250)
@@ -192,6 +215,15 @@ func _build() -> void:
 	_result = PitchPanel.make(self, Rect2(W * 0.5 - 300, 170, 600, 300), _paint_result)
 	_result.visible = false
 	_result.z_index = 50
+	_spot = Control.new()
+	_spot.size = size
+	_spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_spot.z_index = 40
+	_spot.draw.connect(func() -> void: _paint_spot(_spot))
+	add_child(_spot)
+	_coach = PitchPanel.make(self, Rect2(W - 624, 332, 600, 120), _paint_coach)
+	_coach.z_index = 41
+	_coach.visible = false
 
 
 # ---- Hand --------------------------------------------------------------------
@@ -232,11 +264,19 @@ func _update_cards() -> void:
 	_rack.queue_redraw()
 	_header.queue_redraw()
 	_end_btn.disabled = busy or done
+	_style_end_button()
+	_end_face.queue_redraw()
+	_coach.visible = lesson_step >= 0 and not done
+	_count.visible = not _coach.visible
+	_coach.queue_redraw()
+	_spot.queue_redraw()
+	_count.queue_redraw()
 
 
 func _on_card_hover(v: PitchCardView, on: bool) -> void:
 	_hover_index = views.find(v) if on else (-1 if views.find(v) == _hover_index else _hover_index)
 	_update_ghost()
+	_count.queue_redraw()
 
 
 func _update_ghost() -> void:
@@ -271,6 +311,7 @@ func play_card(i: int) -> void:
 	var rec := runner.play(i)
 	await _present_play(rec, c)
 	busy = false
+	_lesson_after_play(c)
 	_refresh_hand()
 	if runner.topped:
 		await _finish()
@@ -370,11 +411,13 @@ func end_turn() -> void:
 	_count_steps = []
 	_count_total = 0.0
 	_count.queue_redraw()
+	_lesson_after_end_turn()
 	_refresh_hand()
 
 
 func _finish() -> void:
 	done = true
+	_finish_lesson()
 	_update_cards()
 	if runner.topped:
 		PitchAudio.sfx("top_out", 1.0, -2.0)
@@ -559,7 +602,7 @@ func _paint_stats(ci: Control) -> void:
 		ci.draw_string(b, Vector2(16, y), row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, row[3])
 		ci.draw_string(f, Vector2(90, y + 2), row[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIStyle.CREAM)
 		ci.draw_string(UIStyle.body_font(), Vector2(16, y + 20), row[2], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24, 12, UIStyle.CREAM_DIM)
-		y += 46
+		y += 42
 	var piles := "Draw %d · Discard %d" % [runner.draw_pile.size(), runner.discard.size()]
 	if not runner.powers.is_empty():
 		var names: PackedStringArray = []
@@ -579,7 +622,19 @@ func _paint_intent(ci: Control) -> void:
 	ci.draw_string(UIStyle.body_heavy(), Vector2(18, 26), "THE MOUNTAIN, AT THE END OF THIS TURN", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.75, 0.68))
 	ci.draw_string(UIStyle.display_font(900), Vector2(18, 70), String(it.text), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 34, UIStyle.CREAM)
 	var then := "Then: %s.   The mountain hits a little harder every turn." % nx.text
-	ci.draw_string(UIStyle.body_bold(), Vector2(18, 100), then, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 14, Color(1, 0.8, 0.75))
+	var warn := ""
+	var in2 := runner.intent_in(2)
+	if int(it.kind) == PitchDefinition.IntentKind.SERAC:
+		warn = "A serac is coming down this turn. Brace for it."
+	elif int(nx.kind) == PitchDefinition.IntentKind.SERAC:
+		then = "Next turn: %s! Save a Brace card for it." % nx.text
+	elif int(in2.kind) == PitchDefinition.IntentKind.SERAC:
+		warn = "In 2 turns: %s." % in2.text
+	if warn != "":
+		var wr := Rect2(r.size.x - 250, 12, 234, 24)
+		ci.draw_style_box(UIStyle.box(UIStyle.BAD, 6), wr)
+		ci.draw_string(UIStyle.body_heavy(), wr.position + Vector2(8, 17), warn, HORIZONTAL_ALIGNMENT_LEFT, wr.size.x - 12, 12, UIStyle.CREAM)
+	ci.draw_string(UIStyle.body_bold(), Vector2(18, 100), then, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 14, Color(1, 0.8, 0.75) if int(nx.kind) != PitchDefinition.IntentKind.SERAC else UIStyle.GOLD)
 
 
 func _paint_rack(ci: Control) -> void:
@@ -602,17 +657,28 @@ func _paint_rack(ci: Control) -> void:
 func _paint_count(ci: Control) -> void:
 	var r := Rect2(Vector2.ZERO, ci.size)
 	ci.draw_style_box(UIStyle.box(Color(UIStyle.CHARCOAL, 0.92), 14, UIStyle.GOLD, 3, 4), r)
+	var pi := selected if selected >= 0 else _hover_index
+	if not busy and not done and pi >= 0 and pi < runner.hand.size() and runner.hand[pi].kind == PitchCard.Kind.MOVE and runner.can_play(pi):
+		var sm := runner.score_move(runner.hand[pi])
+		_paint_steps(ci, r, "IF YOU PLAY  %s" % runner.hand[pi].display_title().to_upper(), sm.steps, float(sm.metres), true)
+		return
 	if _count_steps.is_empty():
 		ci.draw_string(UIStyle.body_heavy(), Vector2(18, 26), "YOUR MOVES", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.GOLD)
 		var line := "Moves climb. Brace blocks. Chain moves in one turn for Flow."
 		ci.draw_string(UIStyle.body_bold(), Vector2(18, 66), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 15, UIStyle.CREAM_DIM)
 		ci.draw_string(UIStyle.body_bold(), Vector2(18, 92), "Climbed %s of %s m this pitch." % [PitchFormat.metres(runner.height), PitchFormat.metres(pitch.height)], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 15, UIStyle.CREAM)
 		return
-	ci.draw_string(UIStyle.body_heavy(), Vector2(18, 26), "LAST MOVE  %s" % _count_title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.GOLD)
+	_paint_steps(ci, r, "LAST MOVE  %s" % _count_title.to_upper(), _count_steps.slice(0, mini(_count_shown, _count_steps.size())), _count_total, false)
+
+
+## A move's count as chips (Climb 4 m, x Flow 1.5, + Chalk Bag 2 ...) and
+## its total; [param preview] draws it as what a card would do.
+func _paint_steps(ci: Control, r: Rect2, title: String, steps: Array, total: float, preview: bool) -> void:
+	ci.draw_string(UIStyle.body_heavy(), Vector2(18, 26), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.GOLD if not preview else UIStyle.CREAM)
 	var x := 18.0
 	var y := 50.0
-	for k in mini(_count_shown, _count_steps.size()):
-		var s: Dictionary = _count_steps[k]
+	for k in steps.size():
+		var s: Dictionary = steps[k]
 		var t := ("%s %s" % [s.label, PitchFormat.metres(s.value)]) if s.op == "=" else ("%s %s %s" % [s.op if s.op == "+" else "x", s.label, (PitchFormat.metres(s.value) if s.op == "+" else str(snappedf(s.value, 0.01)))])
 		var w := UIStyle.body_heavy().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 16
 		if x + w > r.size.x - 16:
@@ -622,8 +688,12 @@ func _paint_count(ci: Control) -> void:
 		ci.draw_style_box(UIStyle.box(col.darkened(0.6), 6, col, 1), Rect2(x, y - 15, w, 22))
 		ci.draw_string(UIStyle.body_heavy(), Vector2(x + 8, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.CREAM)
 		x += w + 6
-	if _count_total > 0.0:
-		ci.draw_string(UIStyle.display_font(900), Vector2(18, r.size.y - 12), "= %s m" % PitchFormat.metres(_count_total), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, UIStyle.CREAM)
+	if total > 0.0:
+		ci.draw_string(UIStyle.display_font(900), Vector2(18, r.size.y - 12), "= %s m" % PitchFormat.metres(total), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, UIStyle.CREAM if not preview else UIStyle.GOLD)
+		if preview:
+			var left := maxf(0.0, pitch.height - runner.height)
+			var note := "Tops out!" if total >= left else "%s m left after it" % PitchFormat.metres(left - total)
+			ci.draw_string(UIStyle.body_bold(), Vector2(r.size.x - 220, r.size.y - 18), note, HORIZONTAL_ALIGNMENT_RIGHT, 200, 14, UIStyle.GOOD if total >= left else UIStyle.CREAM_DIM)
 
 
 func _paint_result(ci: Control) -> void:
@@ -650,3 +720,150 @@ func _paint_result(ci: Control) -> void:
 		UIStyle.draw_text_centered(ci, UIStyle.body_bold(), Vector2(r.size.x * 0.5, y), l, 18, UIStyle.CREAM)
 		y += 28
 	UIStyle.draw_text_centered(ci, UIStyle.body_heavy(), Vector2(r.size.x * 0.5, r.size.y - 22), "Enter to go on", 14, UIStyle.CREAM_DIM)
+
+
+# ---- End turn button ------------------------------------------------------------
+
+const END_STATES := {
+	"safe": ["SAFE", HudIcon.Kind.WARD],
+	"hit": ["HIT", HudIcon.Kind.HAZARD],
+	"fingertips": ["FINGERTIPS", HudIcon.Kind.GRIP],
+	"fall": ["YOU FALL", HudIcon.Kind.HAZARD],
+	"summit": ["TOP", HudIcon.Kind.FLAG],
+}
+
+
+func _end_colour(state: String) -> Color:
+	match state:
+		"safe", "summit":
+			return UIStyle.GOOD
+		"hit":
+			return UIStyle.GOLD
+	return UIStyle.BAD
+
+
+func _style_end_button() -> void:
+	if runner == null:
+		return
+	var ol := runner.end_turn_outlook()
+	var col := _end_colour(ol.state)
+	var base := col.darkened(0.62)
+	_end_btn.add_theme_stylebox_override("normal", UIStyle.box(base, 12, col, 2, 4))
+	_end_btn.add_theme_stylebox_override("hover", UIStyle.box(base.lightened(0.12), 12, UIStyle.GOLD, 3, 6))
+	_end_btn.add_theme_stylebox_override("pressed", UIStyle.box(base.darkened(0.2), 12, UIStyle.GOLD, 2))
+	_end_btn.add_theme_stylebox_override("disabled", UIStyle.box(Color(UIStyle.CHARCOAL_2, 0.8), 12, UIStyle.CHARCOAL_3, 2))
+
+
+## What ending the turn now does, on the button itself: an icon, the state
+## and the numbers ("SAFE · Brace blocks all 6", "HIT · -4 Grip").
+func end_turn_words() -> Array[String]:
+	var ol := runner.end_turn_outlook()
+	var it := runner.intent()
+	var line := ""
+	match ol.state:
+		"safe":
+			line = "Brace blocks all %d" % int(it.damage) if int(it.damage) > 0 else "Nothing to block"
+		"hit":
+			line = "-%d Grip" % int(ol.damage) + ("  (Brace blocks %d)" % int(ol.blocked) if int(ol.blocked) > 0 else "")
+		"fingertips":
+			line = "-%d Grip: Fingertips leaves you on %d" % [int(ol.damage), PitchRunner.FINGERTIPS_GRIP]
+		"fall":
+			line = "-%d Grip: the run ends" % int(ol.damage)
+		"summit":
+			line = "You're at the top"
+	return [String(END_STATES[ol.state][0]), line]
+
+
+func _paint_end_face(ci: Control) -> void:
+	if runner == null:
+		return
+	var r := Rect2(Vector2.ZERO, ci.size)
+	var dim := _end_btn.disabled
+	var ol := runner.end_turn_outlook()
+	var col := _end_colour(ol.state) if not dim else UIStyle.CHARCOAL_3.lightened(0.3)
+	HudIcon.paint(ci, END_STATES[ol.state][1], Vector2(30, r.size.y * 0.5), 30, col)
+	ci.draw_string(UIStyle.display_font(800), Vector2(56, 26), "END TURN  (Space)", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 64, 19, UIStyle.CREAM if not dim else UIStyle.CREAM_DIM)
+	if done:
+		return
+	var words := end_turn_words()
+	ci.draw_string(UIStyle.body_heavy(), Vector2(56, 48), "%s  ·  %s" % [words[0], words[1]], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 64, 13, col)
+
+
+# ---- The first lesson ----------------------------------------------------------
+
+const LESSON := [
+	["Moves climb", "Pick Reach or Pull Up with its number key, then press it again to play it. The gold line on the wall shows where it takes Jeff."],
+	["Brace blocks the hit", "Each move this turn raises Flow, so chaining moves climbs further. The mountain hits at the end of the turn (top right). Play Chalk Up: its Brace blocks the hit."],
+	["End the turn", "The End turn button says what the mountain's hit will do: green is safe, gold costs Grip, red ends the run. Press Space to end the turn."],
+	["Read the mountain", "Watch its next move and Brace when it's big. Reach the top before your Grip runs out."],
+]
+
+
+## Makes the first hand hold Chalk Up and at least one move, swapping in
+## from the draw pile.
+func _lesson_hand() -> void:
+	var moves := runner.hand.filter(func(c: PitchCard) -> bool: return c.kind == PitchCard.Kind.MOVE).size()
+	if not runner.hand.any(func(c: PitchCard) -> bool: return c.id == &"chalk_up"):
+		for i in range(runner.hand.size() - 1, -1, -1):
+			var c: PitchCard = runner.hand[i]
+			if c.kind != PitchCard.Kind.MOVE or moves > 1:
+				if runner.swap_into_hand(&"chalk_up", i) and c.kind == PitchCard.Kind.MOVE:
+					moves -= 1
+				break
+	if moves == 0:
+		for i in range(runner.hand.size() - 1, -1, -1):
+			if runner.hand[i].id != &"chalk_up":
+				runner.swap_into_hand(&"reach", i)
+				break
+
+
+func _lesson_after_play(c: PitchCard) -> void:
+	if lesson_step == 0 and c.kind == PitchCard.Kind.MOVE:
+		lesson_step = 1
+		if not runner.hand.any(func(h: PitchCard) -> bool: return h.fx.has("brace")) and runner.brace == 0:
+			lesson_step = 2
+	elif lesson_step == 1 and runner.brace > 0:
+		lesson_step = 2
+	elif lesson_step == 3:
+		_finish_lesson()
+
+
+func _lesson_after_end_turn() -> void:
+	if lesson_step in [0, 1, 2]:
+		lesson_step = 3
+
+
+func _finish_lesson() -> void:
+	if lesson_step < 0:
+		return
+	lesson_step = -1
+	lesson_done.emit()
+
+
+func _paint_coach(ci: Control) -> void:
+	if lesson_step < 0:
+		return
+	var r := Rect2(Vector2.ZERO, ci.size)
+	ci.draw_style_box(UIStyle.box(Color(UIStyle.CHARCOAL, 0.97), 14, UIStyle.GOLD, 3, 8), r)
+	var step: Array = LESSON[lesson_step]
+	ci.draw_string(UIStyle.body_heavy(), Vector2(18, 24), "FIRST CLIMB  ·  %d OF %d" % [lesson_step + 1, LESSON.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UIStyle.GOLD)
+	ci.draw_string(UIStyle.display_font(800), Vector2(18, 52), step[0], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 24, UIStyle.CREAM)
+	ci.draw_multiline_string(UIStyle.body_bold(), Vector2(18, 78), step[1], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 14, 3, UIStyle.CREAM)
+
+
+## A pulsing outline round what the lesson step is about.
+func _paint_spot(ci: Control) -> void:
+	if lesson_step < 0 or done:
+		return
+	var rect := Rect2()
+	match lesson_step:
+		0:
+			rect = Rect2(hand_box.position + Vector2(size.x * 0.5 - 450, 4), Vector2(900, 236))
+		1:
+			rect = Rect2(_intent.position, _intent.size)
+		2:
+			rect = Rect2(_end_btn.position, _end_btn.size)
+		3:
+			rect = Rect2(wall.position, wall.size)
+	var a := 0.55 + 0.35 * sin(Time.get_ticks_msec() / 220.0)
+	ci.draw_style_box(UIStyle.box(Color(0, 0, 0, 0), 14, Color(UIStyle.GOLD, a), 4), rect.grow(6))
