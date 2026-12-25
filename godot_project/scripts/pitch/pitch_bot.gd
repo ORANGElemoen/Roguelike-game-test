@@ -5,8 +5,11 @@ extends RefCounted
 ##            and keeps the one that climbs most for the Grip it costs
 ##   NOVICE   plays its moves biggest first, blocks only with what's left
 ##   RANDOM   plays affordable cards at random
+##   CAREFUL  a new player who reads the End turn warning: plays moves
+##            biggest first, but plays Brace first while the warning says
+##            they'd fall or lose more than a third of their Grip
 
-enum Style { SKILLED, NOVICE, RANDOM }
+enum Style { SKILLED, NOVICE, RANDOM, CAREFUL }
 
 var style: Style = Style.SKILLED
 var rng := RandomNumberGenerator.new()
@@ -29,6 +32,8 @@ func play_turn(r: PitchRunner) -> Dictionary:
 			_play_random(r)
 		Style.NOVICE:
 			_play_novice(r)
+		Style.CAREFUL:
+			_play_careful(r)
 		_:
 			_play_skilled(r)
 	if r.is_over():
@@ -80,6 +85,32 @@ func _play_novice(r: PitchRunner) -> void:
 		r.play(best)
 		if r.is_over():
 			return
+
+
+func _play_careful(r: PitchRunner) -> void:
+	var guard := 0
+	while guard < 20 and not r.is_over():
+		guard += 1
+		var out := r.end_turn_outlook()
+		var worried: bool = out.state in ["fall", "fingertips"] or int(out.damage) * 3 > r.grip
+		var best := -1
+		var best_key := -INF
+		for i in r.hand.size():
+			if not r.can_play(i):
+				continue
+			var c := r.hand[i]
+			var brace := float(c.fx.get("brace", 0)) + float(c.fx.get("brace_missing", 0)) * 10.0
+			var k := float(c.fx.get("m", 0)) + float(c.fx.get("m_per_move", 0)) * 2.0
+			if c.kind != PitchCard.Kind.MOVE:
+				k = -1.0
+			if worried and brace > 0.0:
+				k = 100.0 + brace
+			if k > best_key:
+				best_key = k
+				best = i
+		if best < 0:
+			return
+		r.play(best)
 
 
 func _play_skilled(r: PitchRunner) -> void:

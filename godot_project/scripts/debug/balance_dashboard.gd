@@ -49,6 +49,7 @@ func _initialize() -> void:
 		["smart", PitchExpeditionSim.Pick.SMART, PitchBot.Style.SKILLED],
 		["first", PitchExpeditionSim.Pick.FIRST, PitchBot.Style.SKILLED],
 		["novice", PitchExpeditionSim.Pick.FIRST, PitchBot.Style.NOVICE],
+		["careful", PitchExpeditionSim.Pick.FIRST, PitchBot.Style.CAREFUL],
 	]
 	var report := {"label": label, "runs": runs, "grade": grade, "players": {},
 		"knobs": {"escalate": PitchDefinition.escalate_default, "height": PitchRunSim.height_scale, "flow": PitchRunner.flow_step, "storm": PitchRunSim.storm_height}}
