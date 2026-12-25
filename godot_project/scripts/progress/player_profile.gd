@@ -26,6 +26,10 @@ var summits: int = 0
 var falls: int = 0
 var best_score: int = 0
 var best_sections: int = 0
+## Above the summit (v0.3 endless): the most pitches topped above it in one run.
+var best_above: int = 0
+## Whether the run just recorded beat best_above (for the end screen; not saved).
+var last_above_best: bool = false
 ## Major challenges (act cruxes) climbed in one run, the best so far.
 var best_acts_cleared: int = 0
 ## Totals over every run.
@@ -192,6 +196,7 @@ func to_dict() -> Dictionary:
 		"falls": falls,
 		"best_score": best_score,
 		"best_sections": best_sections,
+		"best_above": best_above,
 		"best_acts_cleared": best_acts_cleared,
 		"sections_climbed": sections_climbed,
 		"traders_visited": traders_visited,
@@ -233,6 +238,7 @@ func from_dict(d: Dictionary) -> void:
 	falls = int(d.get("falls", 0))
 	best_score = int(d.get("best_score", 0))
 	best_sections = int(d.get("best_sections", 0))
+	best_above = int(d.get("best_above", 0))
 	best_acts_cleared = int(d.get("best_acts_cleared", 0))
 	sections_climbed = int(d.get("sections_climbed", 0))
 	traders_visited = int(d.get("traders_visited", 0))
@@ -560,6 +566,8 @@ func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
 		falls += 1
 	best_score = maxi(best_score, int(r.score))
 	best_sections = maxi(best_sections, int(r.sections))
+	last_above_best = e.above > best_above
+	best_above = maxi(best_above, e.above)
 	best_acts_cleared = maxi(best_acts_cleared, int(r.acts_cleared))
 	sections_climbed += int(r.sections)
 	traders_visited += int(r.traders)

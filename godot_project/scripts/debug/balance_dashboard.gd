@@ -96,6 +96,7 @@ func _stats(sims: Array[PitchExpeditionSim], by_kit: Dictionary) -> Dictionary:
 	var deck := 0.0
 	var gear := 0.0
 	var fingertips := 0
+	var above: Array = []
 	var picked := {}
 	var offered := {}
 	var played := {}
@@ -114,6 +115,8 @@ func _stats(sims: Array[PitchExpeditionSim], by_kit: Dictionary) -> Dictionary:
 		gear += sm.gear
 		if sm.fingertips:
 			fingertips += 1
+		if sm.won:
+			above.append(int(sm.above))
 		builds[sm.build] = int(builds.get(sm.build, 0)) + 1
 		if not build_won.has(sm.build):
 			build_won[sm.build] = 0
@@ -163,6 +166,7 @@ func _stats(sims: Array[PitchExpeditionSim], by_kit: Dictionary) -> Dictionary:
 		"deck": deck / n,
 		"gear": gear / n,
 		"fingertips": 100.0 * fingertips / n,
+		"above": {"mean": _mean(above), "median": _median(above), "max": above.max() if not above.is_empty() else 0},
 		"builds": builds,
 		"summit_by_build": _rates(build_won, builds),
 		"card_pick": pick_rate,
@@ -184,6 +188,14 @@ func _by_kind(d: Dictionary, runs: int) -> Dictionary:
 		var b: Dictionary = d[k]
 		out[k] = {"per_run": float(b.n) / runs, "dmg": b.dmg / b.n, "turns": b.turns / b.n, "grip_in": b.grip_in / b.n, "topped": 100.0 * b.topped / b.n}
 	return out
+
+
+func _median(a: Array) -> float:
+	if a.is_empty():
+		return 0.0
+	var b := a.duplicate()
+	b.sort()
+	return float(b[b.size() / 2])
 
 
 func _mean(a: Array) -> float:
@@ -213,6 +225,8 @@ func _markdown(r: Dictionary) -> String:
 		L.append("- Falls (share of all runs): " + ", ".join(p.falls.map(func(f) -> String: return "%s %.0f%%" % [f[0], f[1]])))
 		L.append("- Summit by the build the deck ended as (runs): " + ", ".join(p.summit_by_build.keys().map(func(k) -> String: return "%s %.0f%% (%d)" % [k if k != "" else "none", p.summit_by_build[k], p.builds[k]])))
 		L.append("- End deck %.1f cards, rack %.1f gear, Fingertips used in %.0f%% of runs; builds %s" % [p.deck, p.gear, p.fingertips, str(p.builds)])
+		if p.has("above"):
+			L.append("- Above the summit (summited runs): %.1f pitches on average, median %d, most %d" % [p.above.mean, int(p.above.median), int(p.above.max)])
 		var cp: Dictionary = p.card_pick
 		var ids := cp.keys()
 		ids.sort_custom(func(a, b) -> bool: return cp[a][2] > cp[b][2])

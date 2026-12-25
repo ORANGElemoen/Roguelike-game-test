@@ -23,6 +23,7 @@ var selected: int = -1
 var _nodes: Array[Control] = []
 var _skip: Button
 var _open: bool = false
+var _asking: bool = false
 
 
 func _ready() -> void:
@@ -50,6 +51,41 @@ func choose(p_heading: String, p_sub: String, p_items: Array, p_skip: String = "
 	visible = false
 	_open = false
 	return i
+
+
+## A yes-or-no question on the same screen: Enter or the left button says
+## yes, S or Esc the right one. True for yes.
+func ask(p_heading: String, p_sub: String, yes_text: String, no_text: String) -> bool:
+	heading = p_heading
+	subheading = p_sub
+	items = []
+	skip_text = no_text
+	supplies = -1
+	selected = -1
+	_build()
+	_skip.position.x += 160
+	var yes := Button.new()
+	yes.text = "%s  (Enter)" % yes_text
+	yes.size = _skip.size + Vector2(60, 0)
+	yes.position = Vector2(_skip.position.x - 320 - 60, _skip.position.y)
+	yes.add_theme_font_override("font", UIStyle.display_font(800))
+	yes.add_theme_font_size_override("font_size", 18)
+	yes.add_theme_stylebox_override("normal", UIStyle.box(UIStyle.BURNT_DEEP, 12, UIStyle.GOLD, 2, 4))
+	yes.add_theme_stylebox_override("hover", UIStyle.box(UIStyle.BURNT, 12, UIStyle.GOLD, 2, 6))
+	yes.add_theme_color_override("font_color", UIStyle.CREAM)
+	yes.focus_mode = Control.FOCUS_NONE
+	yes.pressed.connect(func() -> void: _finish(0))
+	add_child(yes)
+	_nodes.append(yes)
+	_asking = true
+	visible = true
+	_open = true
+	PitchAudio.sfx("reward_popup", 1.0, -4.0)
+	var i: int = await chosen
+	_asking = false
+	visible = false
+	_open = false
+	return i == 0
 
 
 func affordable(i: int) -> bool:
@@ -161,6 +197,9 @@ func _unhandled_input(e: InputEvent) -> void:
 					(_nodes[j] as PitchCardView).selected = j == i
 					(_nodes[j] as PitchCardView).set_lift(1.0 if j == i else 0.0)
 				_nodes[j].queue_redraw()
+		get_viewport().set_input_as_handled()
+	elif e.keycode in [KEY_ENTER, KEY_KP_ENTER] and _asking:
+		_finish(0)
 		get_viewport().set_input_as_handled()
 	elif e.keycode in [KEY_ENTER, KEY_KP_ENTER] and selected >= 0:
 		_take(selected)

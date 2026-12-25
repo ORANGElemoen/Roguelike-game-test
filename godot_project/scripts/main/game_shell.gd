@@ -430,6 +430,22 @@ func start_special_run(special: StringName) -> void:
 ## normal run): which it was, and for a Daily Climb whether it beat the
 ## day's best.
 func special_end_note(e: ExpeditionState) -> String:
+	var above := above_note(e)
+	var special := _special_note(e)
+	if above != "" and special != "":
+		return above + " " + special
+	return above + special
+
+
+## "Above the summit: 4 pitches, 212 m (a new best)." ("" if none were tried).
+func above_note(e: ExpeditionState) -> String:
+	if e == null or e.status != ExpeditionState.Status.WON or (e.above == 0 and not e.above_fell):
+		return ""
+	var best := " (a new best)" if profile.last_above_best else " (your best is %d)" % profile.best_above
+	return "Above the summit: %d pitch%s, %s m%s." % [e.above, "" if e.above == 1 else "es", PitchFormat.metres(e.above_metres), best]
+
+
+func _special_note(e: ExpeditionState) -> String:
 	if e == null or e.special == &"":
 		return ""
 	if SpecialRuns.is_daily(e.special):
