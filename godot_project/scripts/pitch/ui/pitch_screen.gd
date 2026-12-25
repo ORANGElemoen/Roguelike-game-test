@@ -82,6 +82,11 @@ var _hover_index: int = -1
 ## up a D major pentatonic scale (Orange's ask, 25 Dec 2026).
 var _chain: int = 0
 const CHAIN_SCALE := [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]
+## When the last card was played and the last count chip landed (for the
+## pop effects), in seconds of _time.
+var _time: float = 0.0
+var _chain_at: float = -10.0
+var _chip_at: float = -10.0
 var _capture_dir: String = ""
 
 
@@ -103,6 +108,7 @@ func _ready() -> void:
 	_grip_shown = grip
 	_build()
 	runner.start()
+	_music_build()
 	if guided:
 		# The lesson needs a move and a Brace card in the first hand.
 		_lesson_hand()
@@ -349,6 +355,9 @@ func play_card(i: int) -> void:
 	var cp := chain_pitch(_chain)
 	PitchAudio.sfx("card_ching", cp, -2.0)
 	_chain += 1
+	_chain_at = _time
+	_shake = maxf(_shake, minf(0.3, 0.05 * _chain))
+	_music_build()
 	if _chain == 4:
 		PitchAudio.sfx("chain_peak", 1.0, -4.0)
 	var rec := runner.play(i)
@@ -372,6 +381,7 @@ func _present_play(rec: Dictionary, c: PitchCard) -> void:
 			_count_shown = k + 1
 			_flash_gear = _count_steps[k].get("gear", &"")
 			_count_sound(_count_steps[k], k)
+			_chip_at = _time
 			_count.queue_redraw()
 			_rack.queue_redraw()
 			if not fast:
@@ -451,6 +461,7 @@ func end_turn() -> void:
 	var fast := auto_play and auto_delay <= 0.0
 	var it: Dictionary = rec.get("intent", {})
 	_chain = 0
+	_music_build()
 	PitchAudio.sfx("turn_end", 1.0, -4.0)
 	match int(it.get("kind", 0)):
 		PitchDefinition.IntentKind.GUST:
@@ -508,6 +519,7 @@ func _leave() -> void:
 	if not done or not _result.visible:
 		return
 	_result.visible = false
+	PitchAudio.set_intensity(0.0)
 	finished.emit(runner.result())
 
 
@@ -611,7 +623,17 @@ func _gui_input(e: InputEvent) -> void:
 
 # ---- Drawing -----------------------------------------------------------------
 
+## The climbing music's second layer builds with the cards played this
+## turn and with how high Jeff is, and falls back at the mountain's turn.
+func _music_build() -> void:
+	var prog := clampf(runner.height / maxf(pitch.height, 1.0), 0.0, 1.0)
+	PitchAudio.set_intensity(clampf(0.12 + 0.18 * _chain + 0.25 * prog, 0.0, 1.0))
+
+
 func _process(delta: float) -> void:
+	_time += delta
+	if _time - _chain_at < 0.6 or _time - _chip_at < 0.4:
+		_count.queue_redraw()
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta)
 		position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake * 14.0
@@ -749,6 +771,25 @@ func _paint_count(ci: Control) -> void:
 		ci.draw_string(UIStyle.body_bold(), Vector2(18, 92), "Climbed %s of %s m this pitch." % [PitchFormat.metres(runner.height), PitchFormat.metres(pitch.height)], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 15, UIStyle.CREAM)
 		return
 	_paint_steps(ci, r, "LAST MOVE  %s" % _count_title.to_upper(), _count_steps.slice(0, mini(_count_shown, _count_steps.size())), _count_total, false)
+	_paint_chain(ci, r)
+
+
+## The cards played this turn as a rising run of notes in the panel's top
+## right: one bar per card, each a step taller, the newest one flashing.
+func _paint_chain(ci: Control, r: Rect2) -> void:
+	if _chain <= 0 or done:
+		return
+	var n := mini(_chain, 6)
+	var x0 := r.size.x - 18 - n * 14
+	var pop := clampf(1.0 - (_time - _chain_at) / 0.5, 0.0, 1.0)
+	for k in n:
+		var h := 8.0 + 4.0 * k
+		var bar := Rect2(Vector2(x0 + k * 14, 32 - h), Vector2(9, h))
+		var col := UIStyle.GOLD if k < 3 else UIStyle.MOMENTUM
+		if k == n - 1 and pop > 0.0:
+			ci.draw_style_box(UIStyle.box(Color(col, 0.35 * pop), 4), bar.grow(3.0 + 3.0 * pop))
+		ci.draw_style_box(UIStyle.box(col, 2), bar)
+	ci.draw_string(UIStyle.body_heavy(), Vector2(x0 - 78, 28), "CARD %d" % _chain if _chain < 4 else "CHAIN x%d" % _chain, HORIZONTAL_ALIGNMENT_RIGHT, 72, 12, UIStyle.GOLD)
 
 
 ## A move's count as chips (Climb 4 m, x Flow 1.5, + Chalk Bag 2 ...) and
@@ -765,11 +806,19 @@ func _paint_steps(ci: Control, r: Rect2, title: String, steps: Array, total: flo
 			x = 18.0
 			y += 26
 		var col := UIStyle.MOMENTUM if s.op == "+" else (UIStyle.BAD if s.op == "x" else UIStyle.CREAM)
-		ci.draw_style_box(UIStyle.box(col.darkened(0.6), 6, col, 1), Rect2(x, y - 15, w, 22))
+		var chip := Rect2(x, y - 15, w, 22)
+		# The chip that just landed pops: a brief glow around it.
+		if not preview and k == steps.size() - 1:
+			var pop := clampf(1.0 - (_time - _chip_at) / 0.35, 0.0, 1.0)
+			if pop > 0.0:
+				ci.draw_style_box(UIStyle.box(Color(col, 0.45 * pop), 8), chip.grow(2.0 + 4.0 * pop))
+		ci.draw_style_box(UIStyle.box(col.darkened(0.6), 6, col, 1), chip)
 		ci.draw_string(UIStyle.body_heavy(), Vector2(x + 8, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.CREAM)
 		x += w + 6
 	if total > 0.0:
-		ci.draw_string(UIStyle.display_font(900), Vector2(18, r.size.y - 12), "= %s m" % PitchFormat.metres(total), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, UIStyle.CREAM if not preview else UIStyle.GOLD)
+		# The total grows a little with each card in the turn.
+		var big := 0 if preview else mini(maxi(_chain - 1, 0), 3) * 3
+		ci.draw_string(UIStyle.display_font(900), Vector2(18, r.size.y - 12), "= %s m" % PitchFormat.metres(total), HORIZONTAL_ALIGNMENT_LEFT, -1, 32 + big, (UIStyle.GOLD if _chain >= 3 else UIStyle.CREAM) if not preview else UIStyle.GOLD)
 		if preview:
 			var left := maxf(0.0, pitch.height - runner.height)
 			var note := "Tops out!" if total >= left else "%s m left after it" % PitchFormat.metres(left - total)

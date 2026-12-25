@@ -36,3 +36,10 @@ static func play_sting(key: String) -> void:
 	var au := _node()
 	if au != null and au.has_method("play_sting"):
 		au.call("play_sting", key)
+
+
+## How much the climbing music's second layer plays (0..1).
+static func set_intensity(t: float) -> void:
+	var au := _node()
+	if au != null and au.has_method("set_intensity"):
+		au.call("set_intensity", t)
