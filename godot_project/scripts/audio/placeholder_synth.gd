@@ -18,6 +18,7 @@ const VARIANTS := {
 	"sfx/pullup_grunt": 3, "sfx/rockfall": 2, "sfx/ice_crack": 2, "sfx/slip_scrape": 2,
 	"sfx/wind_gust": 2, "sfx/coins": 2,
 	"sfx/page_turn": 2, "sfx/gerald_squeak": 2,
+	"sfx/card_ching": 2, "sfx/gear_clink": 2, "sfx/grab_crimp": 2,
 }
 
 ## key -> [root midi note, mode, bpm, style]. Modes: maj, dor, min.
@@ -253,6 +254,21 @@ static func make(key: String, variant: int = 0) -> AudioStream:
 			_tone(b, 0.0, 0.2, 390.0, 0.25, 520.0)
 		"sfx/gust_soft":
 			_noise(b, rng, 0.0, 1.6, 0.3, 0.035, "swell")
+		# v0.3 climb sounds (cloud-made files ship; these are only fallbacks).
+		"sfx/card_ching", "sfx/hint_show", "sfx/chain_peak", "sfx/flow_up":
+			_tone(b, 0.0, 0.03, 3200.0, 0.2)
+			_tone(b, 0.005, 0.35, 1174.7 * p, 0.35)
+		"sfx/terrain_bonus", "sfx/gear_clink", "sfx/pace_up":
+			_tone(b, 0.0, 0.12, 2200.0 * p, 0.25)
+			_tone(b, 0.06, 0.2, 1480.0, 0.2)
+		"sfx/metres_land", "sfx/turn_end", "sfx/brace_block", "sfx/brace_set":
+			_tone(b, 0.0, 0.3, 110.0, 0.6, 55.0)
+			_noise(b, rng, 0.0, 0.15, 0.3, 0.2, "decay")
+		"sfx/grab_crimp", "sfx/grab_dyno":
+			_noise(b, rng, 0.0, 0.12, 0.4, 0.4 * p, "decay")
+		"sfx/fingertips", "sfx/above_enter":
+			_noise(b, rng, 0.0, 1.0, 0.3, 0.05, "swell")
+			_tone(b, 0.3, 0.7, 293.7, 0.2)
 		"sfx/speech_blip":
 			for i in 4:
 				_tone(b, i * 0.07, 0.06, rng.randf_range(220.0, 330.0), 0.18)

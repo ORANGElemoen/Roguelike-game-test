@@ -12,10 +12,18 @@ static func _node() -> Node:
 	return tree.root.get_node_or_null(^"Audio")
 
 
-static func sfx(key: String, pitch: float = 1.0, db: float = 0.0, jitter: float = 0.0) -> void:
+## Plays a sound effect. [param key] may leave off "sfx/" (the pitch
+## screens name sounds by their short names). Until 25 Dec 2026 the short
+## name went to AudioManager as it was, which finds no file, so every v0.3
+## pitch sound was silent.
+static func sfx(key: String, pitch: float = 1.0, db: float = 0.0, min_gap: float = 0.0) -> void:
 	var au := _node()
 	if au != null and au.has_method("sfx"):
-		au.call("sfx", key, pitch, db, jitter)
+		au.call("sfx", full_key(key), pitch, db, min_gap)
+
+
+static func full_key(key: String) -> String:
+	return key if "/" in key else "sfx/" + key
 
 
 static func play_music(key: String) -> void:

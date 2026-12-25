@@ -599,3 +599,184 @@ def gust_soft(v):
     d = 1.8
     w = shaped_noise(d, smooth_random(d, 2, 500, 1100), lambda t: 900 + 0 * t, lambda t: np.sin(np.pi * np.clip(t / d, 0, 1)) ** 2)
     return fade(w, 0.05, 0.2)
+
+
+# ------------------------------------------------------------------ v0.3 climb (25 Dec 2026)
+# Orange's ask: a real click and a ching when a card fires, rising in pitch
+# with each card in a turn (the screen pitches these up along a scale), and
+# a sound for every new mechanic. All in D, like the rest of the game.
+
+@rec("sfx/card_ching", 0.9)
+def card_ching(v):
+    """A card firing: a crisp chip click, then a bright ching that rings."""
+    d = 0.6
+    click = metal_click(5200 + 300 * v, 0.03, 0.006) * 0.55
+    clack = modal([2850, 4400, 6100], [0.012, 0.008, 0.005], [1, 0.6, 0.35], 0.05) * 0.5
+    ching = bell(D6, 0.55, 0.22, 1.4) * 0.55
+    sparkle = mix(glass(D6 * 2, 0.4, 0.002) * 0.12, glass(A6, 0.45, 0.002) * 0.1)
+    out = mix(click, clack)
+    out = place(out, ching, 0.006)
+    out = place(out, sparkle, 0.012)
+    return out[:int(d * SR)]
+
+
+@rec("sfx/score_tick", 0.42)
+def score_tick_v03(v):
+    """One part of a move's count: a short poker-chip clack, high and dry."""
+    x = modal([3100, 4700, 6600], [0.010, 0.007, 0.004], [1, 0.55, 0.3], 0.07, 0.01)
+    x = mix(x, hp(noise(0.07), 4000) * exp_env(0.07, 0.0009, 0) * 0.35)
+    return mix(x, thump(420, 0.05, 0.008, 0.2, 0.0) * 0.25)
+
+
+@rec("sfx/score_mult_hit", 0.9)
+def score_mult_hit_v03(v):
+    """A multiplier in the count: a hard metal ching over a low knock."""
+    d = 0.7
+    ring = bell(A5, 0.6, 0.28, 1.5) * 0.7
+    hi = glass(A6, 0.5, 0.002) * 0.18
+    knock = thump(110, 0.18, 0.03, 0.5, 0.4, 2500) * 0.6
+    return place(mix(knock, metal_click(4800, 0.04, 0.01) * 0.5), mix(ring, hi), 0.004)[:int(d * SR)]
+
+
+@rec("sfx/terrain_bonus", 0.8)
+def terrain_bonus(v):
+    """The move matches the rock (x1.5): a stone knock and a quick shimmer up."""
+    d = 0.7
+    out = wood_knock(520, 0.12, 0.5) * 0.6
+    for i, f in enumerate([D5, Fs5, A5, D6]):
+        out = place(out, glock(f, 0.35) * (0.22 + 0.04 * i), 0.03 + 0.035 * i)
+    sweep = shaped_noise(0.35, lambda t: 2500 + 9000 * t, lambda t: 1500 + 0 * t, lambda t: np.sin(np.pi * np.clip(t / 0.35, 0, 1)))
+    return place(out, sweep * 0.12, 0.02)[:int(d * SR)]
+
+
+@rec("sfx/gear_clink", 0.7)
+def gear_clink(v):
+    """A piece of gear firing: two carabiners knocking together."""
+    out = metal_click(3600 + 250 * v, 0.07, 0.025) * 0.7
+    return place(out, metal_click(2700 + 150 * v, 0.09, 0.035) * 0.55, 0.028)[:int(0.18 * SR)]
+
+
+@rec("sfx/metres_land", 0.95)
+def metres_land(v):
+    """The count lands and Jeff moves up: a deep thock with a rush upward."""
+    d = 0.75
+    rush = shaped_noise(0.28, lambda t: 400 + 3500 * (t / 0.28) ** 1.5, lambda t: 700 + 0 * t, lambda t: (t / 0.28) ** 2)
+    out = rush * 0.35
+    hit = mix(thump(62, 0.45, 0.11, 0.7, 0.35, 900), thump(130, 0.2, 0.04, 0.3, 0.2) * 0.4)
+    out = place(out, hit, 0.26)
+    out = place(out, bell(D5, 0.4, 0.2, 0.8) * 0.18, 0.27)
+    return out[:int(d * SR)]
+
+
+@rec("sfx/grab_crimp", 0.75)
+def grab_crimp(v):
+    """Fingertips on a thin edge: a tight chalky tick and a little scrape."""
+    d = 0.3
+    tick = modal([2300 + 200 * v, 3700, 5200], [0.012, 0.008, 0.005], [1, 0.5, 0.3], 0.06, 0.02)
+    chalk = bp(noise(0.12), 2500, 8000) * hann_env(0.12, 0.2) * 0.35
+    return place(mix(tick * 0.7, thump(190, 0.08, 0.015, 0.2, 0.3) * 0.4), chalk, 0.01)[:int(d * SR)]
+
+
+@rec("sfx/grab_dyno", 0.9)
+def grab_dyno(v):
+    """A dyno: a whoosh up through the air, then a hard slap on the catch."""
+    d = 0.65
+    whoosh = shaped_noise(0.32, lambda t: 300 + 2600 * (t / 0.32), lambda t: 500 + 0 * t, lambda t: np.sin(np.pi * np.clip(t / 0.32, 0, 1)) ** 1.2)
+    out = whoosh * 0.55
+    slap = mix(lp(noise(0.04), 4000) * exp_env(0.04, 0.004, 0.0003), thump(120, 0.14, 0.025, 0.4, 0.3) * 0.7)
+    out = place(out, slap, 0.3)
+    swing = bp(noise(0.2), 600, 2000) * hann_env(0.2, 0.3) * 0.2
+    return place(out, swing, 0.34)[:int(d * SR)]
+
+
+@rec("sfx/brace_set", 0.8)
+def brace_set(v):
+    """Bracing: a carabiner clip, the rope pulled tight, a low settle."""
+    d = 0.55
+    out = metal_click(3300, 0.06, 0.02) * 0.6
+    out = place(out, metal_click(4300, 0.08, 0.03) * 0.5, 0.04)
+    tight = creak(0.18, 50, 90, (300, 700, 1400), 0.2) * 0.35
+    out = place(out, tight, 0.08)
+    return place(out, thump(75, 0.25, 0.06, 0.3, 0.3, 900) * 0.6, 0.12)[:int(d * SR)]
+
+
+@rec("sfx/brace_block", 0.9)
+def brace_block(v):
+    """Brace soaks up a hit: a heavy shield clang that rings out."""
+    d = 0.9
+    clang = modal([380, 913, 1520, 2470, 3300], [0.35, 0.22, 0.14, 0.09, 0.05], [1, 0.7, 0.5, 0.3, 0.2], d, 0.01)
+    out = mix(clang * 0.55, thump(70, 0.35, 0.08, 0.5, 0.5, 1500) * 0.8)
+    out = place(out, bell(A4, 0.7, 0.4) * 0.25, 0.01)
+    return reverb(out, 0.35, 0.15)[:int(d * SR)]
+
+
+@rec("sfx/pace_up", 0.7)
+def pace_up(v):
+    """Pace: a quick upward whoosh with two rising plucks."""
+    d = 0.5
+    w = shaped_noise(0.3, lambda t: 600 + 4000 * (t / 0.3), lambda t: 600 + 0 * t, lambda t: np.sin(np.pi * np.clip(t / 0.3, 0, 1)))
+    out = w * 0.4
+    out = place(out, karplus(A4, 0.3, 0.994, 0.7) * 0.4, 0.06)
+    return place(out, karplus(D5, 0.35, 0.995, 0.75) * 0.45, 0.15)[:int(d * SR)]
+
+
+@rec("sfx/flow_up", 0.55)
+def flow_up(v):
+    """Flow rising between moves: a soft rising two-note marimba."""
+    out = marimba(Fs5, 0.2) * 0.6
+    return place(out, marimba(A5, 0.25) * 0.7, 0.07)[:int(0.35 * SR)]
+
+
+@rec("sfx/turn_end", 0.85)
+def turn_end(v):
+    """End turn: the mountain's move. A low drum and a short swell."""
+    d = 0.9
+    out = drum(55, 0.8, 0.25, 0.35)
+    swell = lp(noise(0.6), 900) * ar_env(0.6, 0.35, 0.2, 2.0) * 0.4
+    out = place(out, swell, 0.0)
+    return place(out, horn(D2 * 2, 0.6, 0.15, 0.35, 8, 700) * 0.25, 0.05)[:int(d * SR)]
+
+
+@rec("sfx/fingertips", 0.85)
+def fingertips(v):
+    """Fingertips: two heartbeats, a scrape, and a tight held note."""
+    d = 1.5
+    out = silence(d)
+    for i in range(2):
+        out = place(out, thump(55, 0.18, 0.05, 0.2, 0.1) * 0.9, 0.05 + 0.38 * i)
+        out = place(out, thump(48, 0.16, 0.045, 0.2, 0.1) * 0.6, 0.2 + 0.38 * i)
+    scrape = bp(noise(0.4), 1500, 6000) * hann_env(0.4, 0.15) * (1 + 0.8 * lp(noise(0.4), 60)) * 0.35
+    out = place(out, scrape, 0.12)
+    out = place(out, strings([D4, G4, A4], 0.9, 0.15, 0.4, 1800) * 0.35, 0.55)
+    return reverb(out, 0.4, 0.15)[:int(d * SR)]
+
+
+@rec("sfx/hint_show", 0.6)
+def hint_show(v):
+    """The route hint lights up: three soft rising marimba notes."""
+    out = silence(0.6)
+    for i, f in enumerate([D5, Fs5, A5]):
+        out = place(out, marimba(f, 0.3) * 0.55, 0.06 * i)
+    return out
+
+
+@rec("sfx/above_enter", 0.85)
+def above_enter(v):
+    """Climbing on above the summit: wind rising and a far horn."""
+    d = 2.0
+    wind = shaped_noise(d, lambda t: 300 + 500 * np.sin(np.pi * t / d), lambda t: 400 + 0 * t, lambda t: np.sin(np.pi * np.clip(t / d, 0, 1)) ** 1.5)
+    out = wind * 0.5
+    out = place(out, horn(D4, 1.4, 0.4, 0.6, 8, 1200) * 0.4, 0.3)
+    out = place(out, horn(A4, 1.0, 0.3, 0.5, 8, 1300) * 0.3, 0.8)
+    return reverb(out, 0.8, 0.25, 2500)[:int(d * SR)]
+
+
+@rec("sfx/chain_peak", 0.85)
+def chain_peak(v):
+    """Four or more cards in one turn: a bright flourish over the ching."""
+    d = 0.9
+    out = silence(d)
+    for i, f in enumerate([D6, Fs6, A6, D6 * 2]):
+        out = place(out, glock(f, 0.5) * (0.25 + 0.05 * i), 0.04 * i)
+    cym = hp(noise(0.7), 6000) * hann_env(0.7, 0.2) * 0.12
+    return reverb(place(out, cym, 0.0), 0.4, 0.18)[:int(d * SR)]
