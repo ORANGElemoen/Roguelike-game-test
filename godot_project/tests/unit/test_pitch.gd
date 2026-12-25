@@ -203,6 +203,16 @@ func test_a_whole_run_plays_headless_on_the_real_mountain() -> void:
 
 
 
+func test_flash_climbs_and_braces() -> void:
+	var r := _runner(["flash", "reach", "reach", "reach", "reach"], [], 30.0, 60)
+	for i in r.hand.size():
+		if r.hand[i].id == &"flash":
+			r.play(i)
+			break
+	assert_eq(r.brace, 3)
+	assert_true(r.height > 0.0)
+
+
 func test_hang_tough_braces_at_least_three() -> void:
 	var r := _runner(["hang_tough", "reach", "reach", "reach", "reach"], [], 30.0, 60)
 	for i in r.hand.size():

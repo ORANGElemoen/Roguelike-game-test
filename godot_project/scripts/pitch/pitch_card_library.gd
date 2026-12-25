@@ -108,7 +108,7 @@ static func _build() -> Array[Dictionary]:
 	L.append(_c(&"iron_will", "Iron Will", K.POWER, 2, &"grip", &"rare", &"", {"keep_brace": true}, "Brace no longer clears between turns this pitch.", "", {"cost": 1}))
 	# --- The Hum: chain many moves in one turn
 	L.append(_c(&"quick_feet", "Quick Feet", K.MOVE, 0, &"hum", &"common", &"crimp", {"m": 2, "draw": 1}, "Climb {m} m. Draw {draw}."))
-	L.append(_c(&"flash", "Flash", K.MOVE, 1, &"hum", &"common", &"crimp", {"m": 3, "flow_add": 0.5}, "Climb {m} m. Flow +{flow_add}."))
+	L.append(_c(&"flash", "Flash", K.MOVE, 1, &"hum", &"common", &"crimp", {"m": 3, "flow_add": 0.5, "brace": 3}, "Climb {m} m. Flow +{flow_add}. Brace {brace}."))
 	L.append(_c(&"find_the_rhythm", "Find the Rhythm", K.SKILL, 1, &"hum", &"common", &"", {"draw": 2}, "Draw {draw} cards.", "", {"cost": 0}))
 	L.append(_c(&"in_the_zone", "In the Zone", K.SKILL, 1, &"hum", &"uncommon", &"", {"per_move_bonus": 2}, "Every move this turn climbs {per_move_bonus} m more."))
 	L.append(_c(&"send_it", "Send It", K.MOVE, 2, &"hum", &"uncommon", &"dyno", {"m_per_move": 4}, "Climb {m_per_move} m for each move already played this turn."))
