@@ -329,7 +329,7 @@ static func page_panel(grade: int) -> Dictionary:
 ## "Grade III · Short trails · 1974".
 static func page_heading(grade: int) -> String:
 	var g := clampi(grade, 0, PAGES.size() - 1)
-	var name: String = DifficultyGrades.NAMES[g]
+	var name: String = DifficultyGrades.name_of(g)
 	return ("%s · %d" % [name, PAGE_YEARS[g]]) if g == 0 else ("Grade %d · %s · %d" % [g, name, PAGE_YEARS[g]])
 
 

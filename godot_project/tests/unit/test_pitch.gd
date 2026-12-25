@@ -192,6 +192,32 @@ func test_the_camp_above_a_crux_gives_back_most_of_the_missing_grip() -> void:
 	assert_eq(e.grip, 20 + int(round(40 * ExpeditionState.PITCH_ACT_CAMP_SHARE)))
 
 
+func test_v03_grades_change_the_pitch_run() -> void:
+	var config: ExpeditionConfig = load("res://resources/expedition/expedition_config.tres")
+	var e0 := RunSetup.make(config, 5, 0, &"starter")
+	e0.begin_pitch_run()
+	var e8 := RunSetup.make(config, 5, 8, &"starter")
+	e8.begin_pitch_run()
+	assert_eq(e8.max_grip, ExpeditionState.PITCH_MAX_GRIP - DifficultyGrades.PITCH_GRIP_LOSS)
+	assert_eq(e8.grip, e8.max_grip)
+	var node: MapNode = null
+	for n in e0.map.nodes:
+		if n.is_climb() and n.kind != MapNode.Kind.CRUX:
+			node = n
+			break
+	var p0 := e0.make_pitch(node)
+	var p8 := e8.make_pitch(node)
+	assert_true(p8.height > p0.height, "Grade 4+ pitches are taller")
+	assert_true(int(p8.intent(1).damage) >= int(p0.intent(1).damage) + DifficultyGrades.PITCH_HIT_ADD, "Grade 7+ hits are bigger")
+	assert_true(e8.pitch_camp_share(MapNode.Kind.REST_CAMP) < e0.pitch_camp_share(MapNode.Kind.REST_CAMP))
+	assert_eq(e8.pitch_camp_share(MapNode.Kind.SUPPLY_CACHE), 0.0)
+	var old := ExpeditionGame.use_pitch
+	ExpeditionGame.use_pitch = true
+	assert_true(DifficultyGrades.rule_text(2, config).contains("%d Grip" % (ExpeditionState.PITCH_MAX_GRIP - DifficultyGrades.PITCH_GRIP_LOSS)))
+	assert_eq(DifficultyGrades.label(3), "Grade 3 · Short rests")
+	ExpeditionGame.use_pitch = old
+
+
 func test_a_whole_run_plays_headless_on_the_real_mountain() -> void:
 	var config: ExpeditionConfig = load("res://resources/expedition/expedition_config.tres")
 	var sim := PitchExpeditionSim.play(config, 12, PitchExpeditionSim.Pick.SMART)

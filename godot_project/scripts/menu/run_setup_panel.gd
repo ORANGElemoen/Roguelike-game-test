@@ -456,7 +456,7 @@ func _draw_ui() -> void:
 	for i in _tablet_rects.size():
 		_draw_tablet(i, _tablet_rects[i], k)
 	var g := chosen_grade()
-	var name := "STANDARD" if g == 0 else "GRADE %s  ·  %s" % [ROMAN[g], String(DifficultyGrades.NAMES[g]).to_upper()]
+	var name := "STANDARD" if g == 0 else "GRADE %s  ·  %s" % [ROMAN[g], DifficultyGrades.name_of(g).to_upper()]
 	var col := UIStyle.CREAM.lerp(Color("bcd6f2"), clampf(_mood_v / 8.0, 0.0, 1.0))
 	var ny: float = (_tablet_rects[0] as Rect2).end.y + 40 * k
 	_ui.draw_string_outline(UIStyle.display_font(800), Vector2(x, ny), name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(28 * k), 5, UIStyle.INK)

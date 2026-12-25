@@ -155,7 +155,7 @@ static func create(p_config: ExpeditionConfig, p_seed: int, p_deck: PlayerDeck =
 ## Switches a fresh run to the v0.3 climb: Grip 60, the kit's v0.3 deck.
 func begin_pitch_run() -> void:
 	pitch_mode = true
-	max_grip = PITCH_MAX_GRIP
+	max_grip = PITCH_MAX_GRIP - int(pitch_rules().grip_loss)
 	grip = max_grip
 	climb_deck = PitchCardLibrary.starter_deck(KIT_BUILDS.get(kit, &""))
 	gear.clear()
@@ -169,11 +169,31 @@ func begin_pitch_run() -> void:
 func make_pitch(node: MapNode) -> PitchDefinition:
 	var storm := node.kind == MapNode.Kind.TECHNICAL
 	var crux := node.kind == MapNode.Kind.CRUX
+	var rules := pitch_rules()
 	var h := PitchRunSim.crux_height(node.act) if crux else PitchRunSim.pitch_height(node.act, node.row, storm)
+	h = roundf(h * float(rules.height))
 	var p := PitchDefinition.make(h, node.act, hash([seed, node.id, "pitch"]), crux, storm)
 	p.title = node.title()
-	p.grade_dmg = 1.0 + 0.06 * grade
+	p.grade_dmg = float(rules.dmg)
+	p.hit_add = int(rules.hit_add)
+	p.escalate += float(rules.escalate_add)
 	return p
+
+
+## The v0.3 grade's numbers for this run (DifficultyGrades.pitch_rules).
+func pitch_rules() -> Dictionary:
+	return DifficultyGrades.pitch_rules(grade)
+
+
+## The share of your most Grip a rest camp or supply cache gives back.
+func pitch_camp_share(kind: MapNode.Kind) -> float:
+	var r := pitch_rules()
+	return float(r.camp_heal) if kind == MapNode.Kind.REST_CAMP else float(r.cache_heal)
+
+
+## Supplies a supply cache gives in a v0.3 run.
+func pitch_cache_supplies() -> int:
+	return roundi(config.supply_cache_supplies * float(pitch_rules().cache_supplies))
 
 
 ## Takes a pitch's result back into the run (v0.3). Fingertips already
@@ -210,7 +230,7 @@ func finish_pitch(node: MapNode, result: PitchResult) -> void:
 			status = Status.WON
 			end_reason = LoreText.SUMMIT_REASON
 		elif node.kind == MapNode.Kind.CRUX:
-			last_act_camp = {"grip": int(round((max_grip - grip) * PITCH_ACT_CAMP_SHARE)), "stamina": 0}
+			last_act_camp = {"grip": int(round((max_grip - grip) * float(pitch_rules().act_camp))), "stamina": 0}
 			grip += int(last_act_camp.grip)
 	else:
 		status = Status.LOST
@@ -497,10 +517,10 @@ func camp_gain(node: MapNode) -> Dictionary:
 		var sup2 := 0
 		match node.kind:
 			MapNode.Kind.REST_CAMP:
-				heal = int(round(max_grip * PITCH_CAMP_HEAL))
+				heal = int(round(max_grip * pitch_camp_share(node.kind)))
 			MapNode.Kind.SUPPLY_CACHE:
-				heal = int(round(max_grip * PITCH_CACHE_HEAL))
-				sup2 = config.supply_cache_supplies
+				heal = int(round(max_grip * pitch_camp_share(node.kind)))
+				sup2 = pitch_cache_supplies()
 		return {"grip": mini(heal, max_grip - grip), "stamina": 0, "supplies": sup2}
 	var g := 0
 	var s := 0

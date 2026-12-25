@@ -69,7 +69,7 @@ func set_items(unlocked: Array) -> void:
 		if String(u.get("kind", "")) == "grade":
 			var g := int(u.get("id", 0))
 			# Since Stage 8 a grade opens for one kit: name the kit under it.
-			var why := String(DifficultyGrades.NAMES[clampi(g, 0, 8)])
+			var why := DifficultyGrades.name_of(clampi(g, 0, 8))
 			var kit := StringName(u.get("kit", ""))
 			if Unlocks.KITS.has(kit):
 				why = "%s kit" % Unlocks.kit_preset(kit).display_name

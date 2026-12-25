@@ -656,7 +656,7 @@ func _build_note() -> void:
 			status = "Opens when you reach the summit at Grade %d." % (grade - 1)
 		_note_lines = [
 			["GRADE %s OF VIII  ·  %s" % [ROMAN[grade], "OPEN" if open else "LOCKED"], 12, GREEN if open else UIStyle.BURNT_DEEP, UIStyle.body_heavy()],
-			[String(DifficultyGrades.NAMES[grade]).to_upper(), 24, UIStyle.INK, UIStyle.display_font(800)],
+			[DifficultyGrades.name_of(grade).to_upper(), 24, UIStyle.INK, UIStyle.display_font(800)],
 			[DifficultyGrades.rule_text(grade, _base_config), 15, UIStyle.INK_SOFT, UIStyle.body_bold()],
 			[status, 14, UIStyle.INK, UIStyle.body_heavy()],
 			["A summit here earns %s." % LoreText.page_label(grade), 14, UIStyle.INK_SOFT, UIStyle.body_bold()],

@@ -121,7 +121,7 @@ func _draw_board() -> void:
 	for g in cols:
 		var cx := gx + col_w * (g + 0.5)
 		UIStyle.draw_text_centered(board, UIStyle.display_font(800), Vector2(cx, head_y - 6), ROMAN[g], 17, CHALK)
-		UIStyle.draw_text_centered(board, UIStyle.body_bold(), Vector2(cx, head_y + 12), String(DifficultyGrades.NAMES[g]), 11, Color(CHALK, 0.55))
+		UIStyle.draw_text_centered(board, UIStyle.body_bold(), Vector2(cx, head_y + 12), DifficultyGrades.name_of(g), 11, Color(CHALK, 0.55))
 	# One row per kit.
 	var row_h := 66.0
 	var y0 := head_y + 30
