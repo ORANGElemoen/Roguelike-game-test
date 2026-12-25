@@ -1,0 +1,12 @@
+{
+  "tool": "Stable Diffusion Forge on Orange's PC, img2img",
+  "task": "Old Cams gear icon: paint over the proper Blender cam so the shape stays a cam",
+  "why": "28 text-only tries painted shields, a controller and a camera. Starting from a correct 3D shape at low denoise keeps the four toothed lobes, the stem and the red sling.",
+  "branch": "claude/v03-style-samples; pull first, add only concept_art/v03_samples/, push",
+  "init_image": "concept_art/v03_samples/s4_gear_old_cams_blender_v2.png (1024x1024, rendered in the cloud by blender_source/equipment/build_gear_old_cams_v2.py)",
+  "settings": "sd_xl_base_1.0, img2img at 1024x1024, DPM++ 2M Karras, 30 steps, CFG 6. Two denoise levels, 4 takes each: 0.38 (seeds 1501-1504) and 0.48 (seeds 1511-1514). If ControlNet canny or lineart is installed, also run 0.6 with it at weight 0.7 (seeds 1521-1524). No hires fix.",
+  "prompt": "a single battered spring-loaded camming device climbing cam, four toothed aluminium lobes worn grey-gold with scratches, one flexible steel stem, a faded red sewn sling loop, game item icon, centred on a plain dark background, stylised painterly fantasy illustration, expressive textured brushwork, bold readable silhouette, illustrated adventure book art, warm light from the top left, muted plum shadows",
+  "negative": "text, letters, numbers, watermark, logo, border, frame, UI, several objects, shield, camera, controller, padlock, bell, axe, toy, plastic, glossy, 3d render, photorealistic, blurry",
+  "save_as": "concept_art/v03_samples/s4_gear_old_cams_paint_d{denoise}_take{n}.png",
+  "after": "Add one row of the takes to a contact sheet concept_art/v03_samples/contact_sheet_cams.png with the Blender render first, push, and report which take keeps four lobes, the stem and the sling clearly readable at 128 px."
+}
