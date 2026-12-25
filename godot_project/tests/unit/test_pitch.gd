@@ -27,7 +27,7 @@ func test_every_card_builds_and_has_text() -> void:
 func test_upgrades_raise_numbers() -> void:
 	assert_eq(int(PitchCardLibrary.make(&"reach", true).fx.m), 6)
 	assert_eq(int(PitchCardLibrary.make(&"clip_in", true).fx.brace), 13)
-	assert_eq(PitchCardLibrary.make(&"lock_off", true).cost, 1)
+	assert_eq(PitchCardLibrary.make(&"lock_off", true).cost, 0)
 
 
 func test_a_turn_draws_five_and_gives_three_stamina() -> void:
@@ -200,3 +200,13 @@ func test_a_whole_run_plays_headless_on_the_real_mountain() -> void:
 	var sm := sim.summary()
 	assert_true(sm.metres > 0.0)
 	assert_eq(int(sm.grip_at_act[0]), ExpeditionState.PITCH_MAX_GRIP)
+
+
+
+func test_hang_tough_braces_at_least_three() -> void:
+	var r := _runner(["hang_tough", "reach", "reach", "reach", "reach"], [], 30.0, 60)
+	for i in r.hand.size():
+		if r.hand[i].id == &"hang_tough":
+			r.play(i)
+			break
+	assert_eq(r.brace, 3)

@@ -99,6 +99,7 @@ func _stats(sims: Array[PitchExpeditionSim], by_kit: Dictionary) -> Dictionary:
 	var gear_picked := {}
 	var gear_offered := {}
 	var builds := {}
+	var build_won := {}
 	for s in sims:
 		var sm := s.summary()
 		if sm.won:
@@ -111,6 +112,10 @@ func _stats(sims: Array[PitchExpeditionSim], by_kit: Dictionary) -> Dictionary:
 		if sm.fingertips:
 			fingertips += 1
 		builds[sm.build] = int(builds.get(sm.build, 0)) + 1
+		if not build_won.has(sm.build):
+			build_won[sm.build] = 0
+		if sm.won:
+			build_won[sm.build] += 1
 		for a in 3:
 			if int(sm.grip_at_act[a]) >= 0:
 				grip_act[a].append(int(sm.grip_at_act[a]))
@@ -156,10 +161,18 @@ func _stats(sims: Array[PitchExpeditionSim], by_kit: Dictionary) -> Dictionary:
 		"gear": gear / n,
 		"fingertips": 100.0 * fingertips / n,
 		"builds": builds,
+		"summit_by_build": _rates(build_won, builds),
 		"card_pick": pick_rate,
 		"card_plays_per_run": plays_per_run,
 		"gear_pick": gear_rate,
 	}
+
+
+func _rates(won: Dictionary, n: Dictionary) -> Dictionary:
+	var out := {}
+	for k in n:
+		out[k] = 100.0 * int(won.get(k, 0)) / maxi(1, int(n[k]))
+	return out
 
 
 func _by_kind(d: Dictionary, runs: int) -> Dictionary:
@@ -195,6 +208,7 @@ func _markdown(r: Dictionary) -> String:
 		keys.sort_custom(func(a, b) -> bool: return a.substr(a.length() - 1) + a < b.substr(b.length() - 1) + b)
 		L.append("- Per stop kind (per run, Grip in, damage, turns, topped): " + "; ".join(keys.map(func(k) -> String: return "%s %.1f, %.0f in, %.1f dmg, %.1f t, %.0f%%" % [k, bk[k].per_run, bk[k].grip_in, bk[k].dmg, bk[k].turns, bk[k].topped])))
 		L.append("- Falls (share of all runs): " + ", ".join(p.falls.map(func(f) -> String: return "%s %.0f%%" % [f[0], f[1]])))
+		L.append("- Summit by the build the deck ended as (runs): " + ", ".join(p.summit_by_build.keys().map(func(k) -> String: return "%s %.0f%% (%d)" % [k if k != "" else "none", p.summit_by_build[k], p.builds[k]])))
 		L.append("- End deck %.1f cards, rack %.1f gear, Fingertips used in %.0f%% of runs; builds %s" % [p.deck, p.gear, p.fingertips, str(p.builds)])
 		var cp: Dictionary = p.card_pick
 		var ids := cp.keys()

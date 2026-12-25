@@ -335,6 +335,8 @@ func play(i: int) -> Dictionary:
 		_gain_pace(int(fx.pace))
 	if fx.has("per_move_bonus"):
 		per_move_bonus += int(fx.per_move_bonus)
+	if fx.has("brace_per_move"):
+		brace += int(fx.brace_per_move) * moves_this_turn
 	if fx.has("brace_missing"):
 		brace += int((max_grip - grip) * float(fx.brace_missing))
 	if c.kind == PitchCard.Kind.MOVE:
