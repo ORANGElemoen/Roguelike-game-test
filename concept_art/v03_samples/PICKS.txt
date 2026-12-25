@@ -1,0 +1,5 @@
+﻿Picks after the reruns (nothing is in the game):
+S1 Jeff: s1_jeff_reach_redo3_take7 (teal helmet, beard, arm reaching high). Also good: redo3 take4 and take5.
+S2 pitch bands: take 2 (kept).  S3 Body Weight: s3_card_body_weight_redo_take3.  S5 serac: take 3.  S6 panel: take 2.
+S4 Old Cams: s4_gear_old_cams_redo4_take1 is the best of 24 redo tries and is only a stand-in: four lobes, stem and red sling read at icon size, but it is flat, not painted. Forge can't paint a cam from text. Needs a proper Blender cam painted over, not a block-out.
+Sheets: contact_sheet.png (first round), contact_sheet_redo.png (round 2), contact_sheet_redo_final.png (S1 rows, S4 rows).
