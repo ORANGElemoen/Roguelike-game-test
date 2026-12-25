@@ -41,6 +41,8 @@ func _initialize() -> void:
 					PitchRunSim.height_scale = float(kv[1])
 				"flow":
 					PitchRunner.flow_step = float(kv[1])
+				"hints":
+					PitchBot.hint_budget = int(kv[1])
 				"storm":
 					PitchRunSim.storm_height = float(kv[1])
 	var config: ExpeditionConfig = load(CONFIG)

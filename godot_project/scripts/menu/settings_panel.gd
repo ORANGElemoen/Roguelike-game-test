@@ -26,6 +26,7 @@ var run_opening: SettingSlider
 ## Jeff's lines while climbing: his voice, and his speech bubbles.
 var jeff_voice: SettingSlider
 var jeff_bubbles: SettingSlider
+var route_hints: SettingSlider
 var voice_mode: SettingSlider
 var text_size: SettingSlider
 var shake: SettingSlider
@@ -75,6 +76,8 @@ func _build() -> void:
 	jeff_voice.value_changed.connect(func(v: float) -> void: GameSettings.set_jeff_voice(roundi(v) == 1))
 	jeff_bubbles = _picker("Jeff's speech bubbles", 2, func(v: float) -> String: return "On" if roundi(v) == 1 else "Off")
 	jeff_bubbles.value_changed.connect(func(v: float) -> void: GameSettings.set_jeff_bubbles(roundi(v) == 1))
+	route_hints = _picker("Route hints (Grade 0)", 2, func(v: float) -> String: return "On" if roundi(v) == 1 else "Off")
+	route_hints.value_changed.connect(func(v: float) -> void: GameSettings.set_route_hints(roundi(v) == 1))
 	text_size = _picker("Text size", GameSettings.TEXT_SIZE_NAMES.size(), func(v: float) -> String: return GameSettings.TEXT_SIZE_NAMES[clampi(roundi(v), 0, GameSettings.TEXT_SIZE_NAMES.size() - 1)])
 	text_size.value_changed.connect(func(v: float) -> void:
 		GameSettings.set_text_size(roundi(v))
@@ -125,7 +128,7 @@ func _build() -> void:
 	back_button.primary = true
 	back_button.pressed.connect(close)
 	body.add_child(back_button)
-	_rows = [master, music, sfx, ambience, voices, voice_mode, text_size, shake, flashes, colour_blind, tips, brightness, graphics, display, resolution, fps, run_opening, jeff_voice, jeff_bubbles, reset_button, controls_button, back_button]
+	_rows = [master, music, sfx, ambience, voices, voice_mode, text_size, shake, flashes, colour_blind, tips, brightness, graphics, display, resolution, fps, run_opening, jeff_voice, jeff_bubbles, route_hints, reset_button, controls_button, back_button]
 	for i in _rows.size():
 		var idx := i
 		_rows[i].hovered.connect(func() -> void: _set_focus(idx))
@@ -190,6 +193,8 @@ func _layout_body() -> void:
 	_place(jeff_voice, rx, y)
 	y += ROW_STEP
 	_place(jeff_bubbles, rx, y)
+	y += ROW_STEP
+	_place(route_hints, rx, y)
 	var by := panel_size.y - 62.0
 	for b in [reset_button, controls_button, back_button]:
 		b.size = Vector2(220, 46)
@@ -238,6 +243,7 @@ func _read_values() -> void:
 	run_opening.value = GameSettings.run_opening
 	jeff_voice.value = 1.0 if GameSettings.jeff_voice else 0.0
 	jeff_bubbles.value = 1.0 if GameSettings.jeff_bubbles else 0.0
+	route_hints.value = 1.0 if GameSettings.route_hints else 0.0
 	text_size.value = GameSettings.text_size
 	shake.value = 1.0 if GameSettings.screen_shake else 0.0
 	flashes.value = 1.0 if GameSettings.reduce_flashes else 0.0

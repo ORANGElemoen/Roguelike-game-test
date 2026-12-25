@@ -65,6 +65,8 @@ static var run_opening: int = 0
 ## his voice and his speech bubbles, each on or off.
 static var jeff_voice: bool = true
 static var jeff_bubbles: bool = true
+## Route hints on the pitch screen at Grade 0 (H shows a good line).
+static var route_hints: bool = true
 static var brightness: float = 1.0
 ## GraphicsQuality.Level: Low, Medium or High.
 static var graphics: int = GraphicsQuality.DEFAULT
@@ -101,6 +103,7 @@ static func load_settings() -> void:
 	run_opening = clampi(int(cfg.get_value("ui", "run_opening", run_opening)), 0, RunOpening.MODE_NAMES.size() - 1)
 	jeff_voice = bool(cfg.get_value("audio", "jeff_voice", jeff_voice))
 	jeff_bubbles = bool(cfg.get_value("ui", "jeff_bubbles", jeff_bubbles))
+	route_hints = bool(cfg.get_value("ui", "route_hints", route_hints))
 	brightness = clampf(float(cfg.get_value("video", "brightness", brightness)), BRIGHTNESS_MIN, BRIGHTNESS_MAX)
 	graphics = clampi(int(cfg.get_value("video", "graphics", graphics)), 0, GraphicsQuality.NAMES.size() - 1)
 	display = clampi(int(cfg.get_value("video", "display", display)), 0, DISPLAY_NAMES.size() - 1)
@@ -132,6 +135,7 @@ static func save_settings() -> void:
 	cfg.set_value("ui", "run_opening", run_opening)
 	cfg.set_value("audio", "jeff_voice", jeff_voice)
 	cfg.set_value("ui", "jeff_bubbles", jeff_bubbles)
+	cfg.set_value("ui", "route_hints", route_hints)
 	cfg.set_value("video", "brightness", brightness)
 	cfg.set_value("video", "graphics", graphics)
 	cfg.set_value("video", "display", display)
@@ -157,6 +161,7 @@ static func reset_to_defaults() -> void:
 	run_opening = 0
 	jeff_voice = true
 	jeff_bubbles = true
+	route_hints = true
 	brightness = 1.0
 	graphics = GraphicsQuality.DEFAULT
 	display = Display.WINDOWED
@@ -207,6 +212,10 @@ static func set_jeff_voice(on: bool) -> void:
 
 static func set_jeff_bubbles(on: bool) -> void:
 	jeff_bubbles = on
+
+
+static func set_route_hints(on: bool) -> void:
+	route_hints = on
 
 
 static func set_run_opening(mode: int) -> void:
