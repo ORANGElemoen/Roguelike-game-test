@@ -129,6 +129,10 @@ func _is_moment(id: StringName) -> bool:
 	if game == null or game.expedition == null or game.expedition.status != ExpeditionState.Status.CLIMBING:
 		return false
 	var enc: Node = game.encounter
+	# A v0.3 run teaches only the map for now; the pitch's guided first
+	# turn replaces the old climb lessons (task 3 of the v0.3 audit).
+	if game.expedition.pitch_mode and id not in [&"map_first", &"map_back"]:
+		return false
 	var editor_open: bool = game.deck_editor.is_open() or (enc != null and enc.get("_editor") != null and enc._editor.is_open())
 	match id:
 		&"map_first":

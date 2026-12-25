@@ -36,3 +36,13 @@ Plan: Claude Doc "Summit Tally v0.3 vision and plan". Roadmap and audit: Claude 
 ## Status
 
 The pitch runs on its own (F6 on pitch_screen.tscn). Putting it into the run (map, rewards, Prue, events, saves) is the next pull request.
+
+## The pitch in the full run (wiring, 2026-12-25)
+
+- `ExpeditionGame.use_pitch` (default true) puts every new run in pitch mode: `ExpeditionState.begin_pitch_run()` gives the 10-card starter deck (plus the kit's card), an empty 5-slot rack and 60 Grip. The old climb stays behind `use_pitch = false`; the four older flow suites run with it off until their scenarios are ported.
+- A climb on the map opens `PitchScreen` with the run's deck, rack and Grip. Heights come from `PitchRunSim.pitch_height` (storm x1.4) and `crux_height`. The result goes back through `finish_pitch`: Grip, metres (also the score), Supplies, Fingertips, the act camp (+10 Grip) and the win on the last crux.
+- After a topped pitch: a gear pick (storm or crux only), then a card pick. A second copy of a card you already own becomes its + version.
+- Rest camps heal 30% of max Grip, caches 10% plus Supplies. Prue sells 3 cards and 2 gear (prices in `PitchCardLibrary.PRUE_PRICES` and `PitchGear.PRUE_PRICES`). Events scale their rewards to pitch numbers.
+- D on the map shows the deck and rack (`PitchDeckView`). The map's act panel and route panels describe pitches, not the v0.2 climb.
+- Tests: `tests/run_pitch_flow_tests.gd` (8 scenarios). Screenshots: `scripts/debug/pitch_run_capture.gd -- --out=DIR` under xvfb.
+- Balance is not done: the `--smoke-expedition` autopilot fell in all 15 seeds tried, mostly in Act II (The Great Icefall). The pitch-only sim summits 38% with a skilled player, so the gap is in the run around the pitches (picks, healing, Act II). That's the next task.

@@ -1,0 +1,30 @@
+class_name PitchAudio
+extends RefCounted
+## Forwards the pitch screens' sounds to the Audio autoload (AudioManager).
+## The pitch scripts call this instead of naming Audio, because the test
+## runners compile them with --script, where autoload names aren't known.
+
+
+static func _node() -> Node:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or tree.root == null:
+		return null
+	return tree.root.get_node_or_null(^"Audio")
+
+
+static func sfx(key: String, pitch: float = 1.0, db: float = 0.0, jitter: float = 0.0) -> void:
+	var au := _node()
+	if au != null and au.has_method("sfx"):
+		au.call("sfx", key, pitch, db, jitter)
+
+
+static func play_music(key: String) -> void:
+	var au := _node()
+	if au != null and au.has_method("play_music"):
+		au.call("play_music", key)
+
+
+static func play_sting(key: String) -> void:
+	var au := _node()
+	if au != null and au.has_method("play_sting"):
+		au.call("play_sting", key)

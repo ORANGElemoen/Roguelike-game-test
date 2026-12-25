@@ -68,7 +68,7 @@ func setup(c: PitchCard, key: String = "") -> PitchCardView:
 func _on_hover(on: bool) -> void:
 	hovered = on
 	if on:
-		Audio.sfx("card_hover", randf_range(0.95, 1.05), -8.0, 0.04)
+		PitchAudio.sfx("card_hover", randf_range(0.95, 1.05), -8.0, 0.04)
 	set_lift(1.0 if on or selected else 0.0)
 	hover_changed.emit(self, on)
 	queue_redraw()
@@ -131,9 +131,15 @@ func _draw() -> void:
 	UIStyle.draw_ribbon(self, rib, acc.darkened(0.35), 6.0)
 	UIStyle.draw_text_centered(self, UIStyle.body_heavy(), rib.get_center() + Vector2(0, 1), " · ".join(bits), 10, UIStyle.CREAM)
 	# Title.
+	# Title: in the space right of the cost gem, shrunk until it fits.
 	var title := card.display_title()
-	var ts := 19 if title.length() < 12 else 16
-	UIStyle.draw_text_centered(self, UIStyle.display_font(800), Vector2(size.x * 0.5 + 10, 24), title, ts, UIStyle.INK)
+	var tfont := UIStyle.display_font(800)
+	var left := 40.0 if card.kind != PitchCard.Kind.STATUS else 10.0
+	var room := size.x - left - 10.0
+	var ts := 19
+	while ts > 11 and tfont.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x > room:
+		ts -= 1
+	UIStyle.draw_text_centered(self, tfont, Vector2(left + room * 0.5, 24), title, ts, UIStyle.INK)
 	# Cost gem.
 	if card.kind != PitchCard.Kind.STATUS:
 		var gc := Vector2(22, 22)

@@ -1,0 +1,298 @@
+extends SceneTree
+## Flow tests for the v0.3 run: the real expedition scene with the
+## turn-based pitch in it (map → pitch → reward picks → map, Prue's stall,
+## the deck view, a fall, a save and load).
+##
+##   godot --headless --script res://tests/run_pitch_flow_tests.gd
+##
+## Exit code 0 = all passed.
+
+const EXPEDITION_SCENE := "res://scenes/main/expedition.tscn"
+const MAX_FRAMES := 20000
+
+var game: ExpeditionGame
+var failures: PackedStringArray = []
+var _scenario: String = ""
+var _total := 0
+
+
+func _initialize() -> void:
+	ExpeditionGame.use_pitch = true
+	StoryScene.auto_skip = true
+	_run.call_deferred()
+
+
+func _run() -> void:
+	for name in [
+		"a_new_run_starts_with_the_pitch_deck",
+		"keys_play_a_pitch_and_the_run_carries_on",
+		"a_topped_pitch_offers_a_card_and_1_twice_takes_it",
+		"d_opens_the_deck_view_and_closes_it",
+		"prue_sells_a_card_for_supplies",
+		"a_fall_ends_the_run",
+		"the_deck_and_rack_survive_a_save",
+		"a_storm_pitch_offers_gear_first",
+	]:
+		_total += 1
+		_scenario = name
+		var before := failures.size()
+		await _start_game(7)
+		await call(name)
+		await _stop_game()
+		if failures.size() == before:
+			print("  PASS  pitch_flow::%s" % name)
+	for f in failures:
+		printerr("  FAIL  pitch_flow::%s" % f)
+	print("%d pitch flow tests, %d failed" % [_total, failures.size()])
+	quit(0 if failures.is_empty() else 1)
+
+
+# ---- Scenarios -----------------------------------------------------------------
+
+func a_new_run_starts_with_the_pitch_deck() -> void:
+	var e := game.expedition
+	_check(e.pitch_mode, "a new run is in pitch mode")
+	_check(e.climb_deck.size() == PitchCardLibrary.starter_deck(&"").size(), "the starter deck has %d cards, got %d" % [PitchCardLibrary.starter_deck(&"").size(), e.climb_deck.size()])
+	_check(e.gear.is_empty(), "the rack starts empty")
+	_check(e.grip == ExpeditionState.PITCH_MAX_GRIP, "Grip starts full at %d, got %d" % [ExpeditionState.PITCH_MAX_GRIP, e.grip])
+
+
+## Picks and plays cards by key, ends turns with Space, then Enter on the
+## result; the run goes back to the map with metres counted.
+func keys_play_a_pitch_and_the_run_carries_on() -> void:
+	var log_before := game.expedition.climb_log.size()
+	await _enter_first_climb()
+	_check(game.encounter is PitchScreen, "a climb opens the pitch screen")
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		return
+	var frames := 0
+	while not enc.is_section_over() and frames < MAX_FRAMES:
+		frames += 1
+		var played := false
+		for i in enc.runner.hand.size():
+			if enc.runner.can_play(i):
+				_press(KEY_1 + i)
+				_press(KEY_1 + i)
+				await _frames(2)
+				played = true
+				break
+		if not played:
+			_press(KEY_SPACE)
+			await _frames(2)
+		while enc.busy and frames < MAX_FRAMES:
+			frames += 1
+			await process_frame
+	_check(enc.is_section_over(), "the pitch ends")
+	_press(KEY_ENTER)
+	await _back_on_map(true)
+	var e := game.expedition
+	_check(e.climb_log.size() == log_before + 1, "the pitch is logged")
+	if e.status == ExpeditionState.Status.CLIMBING:
+		_check(e.metres > 0.0, "metres are counted")
+		_check(e.score == int(e.metres), "score is the metres")
+		_check(game.map_screen.accepting_input, "the map takes keys again")
+
+
+func a_topped_pitch_offers_a_card_and_1_twice_takes_it() -> void:
+	var size_before := game.expedition.climb_deck.size()
+	await _enter_first_climb()
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	_auto(enc)
+	var saw_pick := false
+	var frames := 0
+	while frames < MAX_FRAMES:
+		frames += 1
+		await process_frame
+		if game.pick_screen.is_open():
+			saw_pick = true
+			_press(KEY_1)
+			await _frames(3)
+		elif game.encounter == null and game.map_screen.is_inside_tree() and game.map_screen.accepting_input:
+			break
+	var e := game.expedition
+	if e.status != ExpeditionState.Status.CLIMBING:
+		return  # a fall gets no reward
+	_check(saw_pick, "a topped pitch opens the card pick")
+	_check(e.climb_deck.size() == size_before + 1 or e.climb_deck.any(func(k: String) -> bool: return k.ends_with("+")), "the picked card is in the deck")
+
+
+func d_opens_the_deck_view_and_closes_it() -> void:
+	game.map_screen.handle_key(KEY_D)
+	await _frames(2)
+	_check(game.pitch_deck_view.is_open(), "D on the map opens the deck view")
+	_check(not game.map_screen.accepting_input, "the map waits while it shows")
+	_press(KEY_ESCAPE)
+	await _frames(3)
+	_check(not game.pitch_deck_view.is_open(), "Esc closes it")
+	_check(game.map_screen.accepting_input, "the map takes keys again")
+
+
+func prue_sells_a_card_for_supplies() -> void:
+	var e := game.expedition
+	e.deck.add_supplies(500)
+	var node := _first_node_of(MapNode.Kind.SHOP)
+	if node == null:
+		_check(false, "the mountain has no trader")
+		return
+	var stock := game.prue_stock(node)
+	_check(stock.size() == 5, "Prue has 3 cards and 2 gear, got %d" % stock.size())
+	var supplies := e.deck.supplies
+	var size_before := e.climb_deck.size()
+	game.visit_trader(node)
+	await _frames(3)
+	_check(game.pick_screen.is_open(), "Prue's stall opens")
+	_press(KEY_1)
+	await _frames(2)
+	_check(e.deck.supplies == supplies, "the first press only picks")
+	_press(KEY_1)
+	await _frames(3)
+	_check(e.deck.supplies == supplies - int(stock[0].price), "the card cost %d Supplies" % int(stock[0].price))
+	_check(e.climb_deck.size() == size_before + 1 or e.climb_deck.any(func(k: String) -> bool: return k.ends_with("+")), "the card is in the deck")
+	_press(KEY_S)
+	await _frames(3)
+	_check(not game.pick_screen.is_open(), "S leaves the stall")
+
+
+func a_fall_ends_the_run() -> void:
+	var e := game.expedition
+	e.fingertips_used = true
+	e.grip = 1
+	await _enter_first_climb()
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	# Space only: no moves and no Brace, so the mountain's first hit lands.
+	var frames := 0
+	while not enc.is_section_over() and frames < MAX_FRAMES:
+		frames += 1
+		if not enc.busy:
+			_press(KEY_SPACE)
+		await _frames(2)
+	await _back_on_map(false)
+	_check(e.status == ExpeditionState.Status.LOST, "1 Grip with Fingertips spent falls")
+	_check(game.map_screen.end_panel.visible, "the end panel shows after a fall")
+	game.map_screen.handle_key(KEY_ENTER)
+	await _frames(2)
+	_check(game.expedition.status == ExpeditionState.Status.CLIMBING and game.expedition.pitch_mode, "Enter starts a new pitch run")
+	_check(game.expedition.climb_deck.size() == PitchCardLibrary.starter_deck(&"").size(), "the new run starts from the starter deck")
+
+
+func the_deck_and_rack_survive_a_save() -> void:
+	var e := game.expedition
+	e.add_climb_card(&"flash")
+	e.add_gear(&"chalk_bag")
+	e.add_gear(&"ice_axe")
+	e.metres = 123.5
+	e.pitches_topped = 3
+	var data := RunSave.to_dict(e, null)
+	var back: Dictionary = RunSave.from_dict(JSON.parse_string(JSON.stringify(data)), game.config)
+	_check(not back.is_empty(), "the save loads")
+	if back.is_empty():
+		return
+	var e2: ExpeditionState = back.expedition
+	_check(e2.pitch_mode, "pitch mode is kept")
+	_check(e2.climb_deck == e.climb_deck, "the deck is kept: %s" % [e2.climb_deck])
+	_check(e2.gear == e.gear, "the rack is kept: %s" % [e2.gear])
+	_check(is_equal_approx(e2.metres, 123.5) and e2.pitches_topped == 3, "metres and pitches are kept")
+
+
+func a_storm_pitch_offers_gear_first() -> void:
+	var node := _first_node_of(MapNode.Kind.TECHNICAL)
+	if node == null:
+		_check(false, "the mountain has no storm pitch")
+		return
+	var offer := game.pitch_gear_offer(node, 3)
+	_check(offer.size() == 3, "three pieces of gear are offered, got %d" % offer.size())
+	var seen := {}
+	for g in offer:
+		seen[g] = true
+	_check(seen.size() == offer.size(), "no piece is offered twice")
+
+
+# ---- Helpers -------------------------------------------------------------------
+
+func _auto(enc: PitchScreen) -> void:
+	enc.auto_play = true
+	enc._bot = PitchBot.new(PitchBot.Style.SKILLED, enc.pitch.seed)
+	enc._autoplay.call_deferred()
+
+
+func _first_node_of(kind: MapNode.Kind) -> MapNode:
+	for n in game.expedition.map.nodes:
+		if n.kind == kind:
+			return n
+	return null
+
+
+func _start_game(seed: int) -> void:
+	game = load(EXPEDITION_SCENE).instantiate()
+	root.add_child(game)
+	await _frames(2)
+	game.new_expedition(seed)
+	await _frames(2)
+
+
+func _stop_game() -> void:
+	game.queue_free()
+	await _frames(3)
+
+
+func _enter_first_climb() -> void:
+	for n in game.expedition.reachable():
+		if n.is_climb():
+			game.map_screen.select(n.id)
+			game.map_screen.handle_key(KEY_ENTER)
+			break
+	var frames := 0
+	while game.encounter == null and frames < 600:
+		await process_frame
+		if not game.loading.is_busy():
+			frames += 1
+	var t := Time.get_ticks_msec()
+	while game.loading.is_busy() and Time.get_ticks_msec() - t < 15000:
+		await process_frame
+
+
+## Waits for the map, taking the first pick on any reward pick on the way.
+func _back_on_map(take: bool) -> void:
+	var frames := 0
+	while frames < MAX_FRAMES:
+		frames += 1
+		await process_frame
+		if game.pick_screen.is_open():
+			_press(KEY_1 if take else KEY_S)
+			await _frames(2)
+			continue
+		var enc := game.encounter as PitchScreen
+		if enc != null and enc.is_section_over():
+			_press(KEY_ENTER)
+			await _frames(2)
+			continue
+		if game.encounter == null and game.map_screen.is_inside_tree() and (game.map_screen.accepting_input or game.map_screen.end_panel.visible) and not game.loading.is_busy():
+			return
+	_check(false, "stuck: did not get back to the map")
+
+
+func _press(key: Key) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = key
+	ev.pressed = true
+	root.push_input(ev)
+	var up := ev.duplicate()
+	up.pressed = false
+	root.push_input(up)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		failures.append("%s: %s" % [_scenario, message])

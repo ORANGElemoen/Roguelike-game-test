@@ -17,6 +17,8 @@ extends RefCounted
 ##   draw_plus      draw this many more cards each turn
 ##   sent_supplies  Supplies per 10 m past the top
 
+## What Prue charges for gear, by rarity, in Supplies.
+const PRUE_PRICES := {&"common": 90, &"uncommon": 120, &"rare": 160}
 const RACK_SIZE := 5
 
 var id: StringName

@@ -28,6 +28,19 @@ var chosen: int = -1
 var success: bool = true
 var result_text: String = ""
 var changes: PackedStringArray = []
+## v0.3 run (ExpeditionState.pitch_mode): Grip numbers scale to the 60
+## Grip of a pitch run, Stamina (which no longer carries between climbs)
+## becomes a little Grip, points become Supplies, and the cards are v0.3
+## cards. Per choice the card key gained, and the deck cards an upgrade or
+## a trade would touch.
+var pitch: bool = false
+var pitch_gains: Array = []
+var pitch_fail_gains: Array = []
+var pitch_upgrade: String = ""
+var pitch_lose: String = ""
+const PITCH_GRIP_SCALE := 0.6
+const PITCH_STAMINA_TO_GRIP := 0.2
+const PITCH_POINTS_TO_SUPPLIES := 0.1
 
 
 static func make(e: ExpeditionState, node: MapNode, pool: CardPool) -> MapEventVisit:
@@ -39,6 +52,20 @@ static func make(e: ExpeditionState, node: MapNode, pool: CardPool) -> MapEventV
 		return v
 	var rng := RandomNumberGenerator.new()
 	rng.seed = v.seed
+	if e.pitch_mode:
+		v.pitch = true
+		var taken: Array = []
+		for c in v.event.choices:
+			v.pitch_gains.append(_pick_pitch_card(c.outcome, rng, taken))
+			v.pitch_fail_gains.append(_pick_pitch_card(c.fail_outcome, rng, taken))
+			v.gains.append(null)
+			v.fail_gains.append(null)
+		var ups := e.climb_deck.filter(func(k: String) -> bool: return not k.ends_with("+"))
+		if not ups.is_empty():
+			v.pitch_upgrade = ups[rng.randi() % ups.size()]
+		if e.climb_deck.size() > 6:
+			v.pitch_lose = e.climb_deck[rng.randi() % e.climb_deck.size()]
+		return v
 	var taken: Array[CardDefinition] = []
 	for c in v.event.choices:
 		v.gains.append(_pick_card(c.outcome, e.deck, pool, rng, taken))
@@ -91,6 +118,24 @@ func describe(o: MapEventOutcome, gain: CardDefinition) -> PackedStringArray:
 	if o == null or o.is_empty():
 		out.append("Nothing changes")
 		return out
+	if pitch:
+		var n := _pitch_numbers(o)
+		var key := _pitch_gain_for(o)
+		if o.lose_card and pitch_lose != "":
+			out.append("Give away %s" % PitchCardLibrary.from_key(pitch_lose).display_title())
+		if key != "":
+			out.append("Gain %s (%s)" % [PitchCardLibrary.from_key(key).display_title(), String(PitchCardLibrary.rows()[StringName(key)].rarity)])
+		if o.upgrade_card and pitch_upgrade != "":
+			out.append("Upgrade %s to %s+" % [PitchCardLibrary.from_key(pitch_upgrade).title, PitchCardLibrary.from_key(pitch_upgrade).title])
+		if int(n.max_grip) != 0:
+			out.append("%s max Grip" % UIStyle.signed(int(n.max_grip)))
+		if int(n.grip) != 0:
+			out.append("%s Grip" % UIStyle.signed(int(n.grip)))
+		if int(n.supplies) != 0:
+			out.append("%s Supplies" % UIStyle.signed(int(n.supplies)))
+		if out.is_empty():
+			out.append("Nothing changes")
+		return out
 	if o.lose_card and lose_target != null:
 		out.append("Give away %s" % lose_target.display_name)
 	if gain != null:
@@ -137,6 +182,31 @@ func apply(o: MapEventOutcome, gain: CardDefinition, e: ExpeditionState) -> Pack
 	var out: PackedStringArray = []
 	if o == null:
 		return out
+	if pitch:
+		var n := _pitch_numbers(o)
+		if int(n.max_grip) != 0:
+			var mb := e.max_grip
+			e.max_grip = maxi(e.max_grip + int(n.max_grip), 12)
+			out.append("%s max Grip (now %d)" % [UIStyle.signed(e.max_grip - mb), e.max_grip])
+		var g0 := e.grip
+		e.grip = clampi(e.grip + int(n.grip), 1, e.max_grip)
+		if e.grip != g0:
+			out.append("%s Grip" % UIStyle.signed(e.grip - g0))
+		if int(n.supplies) != 0 and e.deck != null:
+			var sb := e.deck.supplies
+			e.deck.add_supplies(int(n.supplies))
+			out.append("%s Supplies" % UIStyle.signed(e.deck.supplies - sb))
+		if o.lose_card and pitch_lose != "" and pitch_lose in e.climb_deck:
+			e.climb_deck.erase(pitch_lose)
+			out.append("Gave away %s" % PitchCardLibrary.from_key(pitch_lose).display_title())
+		var key := _pitch_gain_for(o)
+		if key != "":
+			out.append("Gained %s" % e.add_climb_card(StringName(key)))
+		if o.upgrade_card and pitch_upgrade != "" and pitch_upgrade in e.climb_deck:
+			e.climb_deck[e.climb_deck.find(pitch_upgrade)] = pitch_upgrade + "+"
+			out.append("%s is now %s+" % [PitchCardLibrary.from_key(pitch_upgrade).title, PitchCardLibrary.from_key(pitch_upgrade).title])
+		e.changed.emit()
+		return out
 	if o.max_grip != 0:
 		var before := e.max_grip
 		e.max_grip = maxi(e.max_grip + o.max_grip, 20)
@@ -171,8 +241,47 @@ func apply(o: MapEventOutcome, gain: CardDefinition, e: ExpeditionState) -> Pack
 	return out
 
 
+## The outcome's numbers in a v0.3 run (see [member pitch]).
+func _pitch_numbers(o: MapEventOutcome) -> Dictionary:
+	var grip := int(round(o.grip * PITCH_GRIP_SCALE)) + int(round(o.stamina * PITCH_STAMINA_TO_GRIP))
+	return {"grip": grip, "max_grip": int(round(o.max_grip * PITCH_GRIP_SCALE)), "supplies": o.supplies + int(round(o.score * PITCH_POINTS_TO_SUPPLIES))}
+
+
+func _pitch_gain_for(o: MapEventOutcome) -> String:
+	if event == null:
+		return ""
+	for i in event.choices.size():
+		if event.choices[i].outcome == o and i < pitch_gains.size():
+			return pitch_gains[i]
+		if event.choices[i].fail_outcome == o and i < pitch_fail_gains.size():
+			return pitch_fail_gains[i]
+	return ""
+
+
+## A v0.3 card for an outcome that gains a card, by its rarity.
+static func _pick_pitch_card(o: MapEventOutcome, rng: RandomNumberGenerator, taken: Array) -> String:
+	if o == null or o.gain_card_rarity < 0:
+		return ""
+	var want: StringName = [&"common", &"uncommon", &"rare"][clampi(o.gain_card_rarity, 0, 2)]
+	var pool := PitchCardLibrary.ids_by(func(r: Dictionary) -> bool: return r.rarity == want and String(r.id) not in taken)
+	if pool.is_empty():
+		return ""
+	var id := String(pool[rng.randi() % pool.size()])
+	taken.append(id)
+	return id
+
+
 func _fill(text: String, gain: CardDefinition, upgraded: CardDefinition) -> String:
 	var t := text
+	if pitch:
+		var gk := ""
+		if chosen >= 0:
+			gk = pitch_gains[chosen] if success else pitch_fail_gains[chosen]
+		t = t.replace("{gain}", PitchCardLibrary.from_key(gk).display_title() if gk != "" else "a card")
+		t = t.replace("{lose}", PitchCardLibrary.from_key(pitch_lose).display_title() if pitch_lose != "" else "a card")
+		t = t.replace("{upgrade}", PitchCardLibrary.from_key(pitch_upgrade).title if pitch_upgrade != "" else "Your card")
+		t = t.replace("{upgraded}", (PitchCardLibrary.from_key(pitch_upgrade).title + "+") if pitch_upgrade != "" else "its + version")
+		return t
 	t = t.replace("{gain}", gain.display_name if gain != null else "a card")
 	t = t.replace("{lose}", lose_target.display_name if lose_target != null else "a card")
 	t = t.replace("{upgrade}", upgraded.display_name if upgraded != null else "Your card")

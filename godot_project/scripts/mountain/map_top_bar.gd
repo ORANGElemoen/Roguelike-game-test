@@ -11,6 +11,8 @@ var stamina_bar: ResourceBar
 var title: String = "THE MOUNTAIN"
 var subtitle: String = ""
 var score: int = 0
+## v0.3 run: no Stamina between climbs, the score is metres climbed.
+var pitch_mode: bool = false
 var sections: int = 0
 var seed_text: String = ""
 
@@ -51,6 +53,8 @@ func show_values(expedition: ExpeditionState, animate: bool = true) -> void:
 	var act := expedition.map.act(act_i)
 	subtitle = "%s  ·  %s  ·  %s" % [expedition.act_label(act_i), act.display_name, expedition.map.weathers[act_i].display_name]
 	score = expedition.score
+	pitch_mode = expedition.pitch_mode
+	stamina_bar.visible = not pitch_mode
 	sections = expedition.sections_climbed
 	seed_text = "%d Supplies  ·  seed %d" % [expedition.deck.supplies if expedition.deck else 0, expedition.seed]
 	queue_redraw()
@@ -80,9 +84,12 @@ func _draw() -> void:
 	var f := UIStyle.display_font(800)
 	var st := UIStyle.thousands(score)
 	var sw := f.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-	draw_string(UIStyle.body_heavy(), Vector2(w - 24 - maxf(sw, 120), 22), "EXPEDITION SCORE", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UIStyle.CREAM_DIM)
+	if pitch_mode:
+		st += " m"
+		sw = f.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	draw_string(UIStyle.body_heavy(), Vector2(w - 24 - maxf(sw, 120), 22), "METRES CLIMBED" if pitch_mode else "EXPEDITION SCORE", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UIStyle.CREAM_DIM)
 	draw_string(f, Vector2(w - 24 - sw, 50), st, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UIStyle.GOLD)
-	var sec := "%d section%s climbed" % [sections, "" if sections == 1 else "s"]
+	var sec := ("%d pitch%s topped" % [sections, "" if sections == 1 else "es"]) if pitch_mode else ("%d section%s climbed" % [sections, "" if sections == 1 else "s"])
 	var x2 := stamina_bar.position.x + stamina_bar.size.x + 34
 	if x2 + 150 < w - 24 - maxf(sw, 120):
 		draw_line(Vector2(x2 - 16, 12), Vector2(x2 - 16, BAND_H - 12), Color(UIStyle.SANDSTONE, 0.25), 1.0)

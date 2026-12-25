@@ -260,6 +260,12 @@ func _show_weather() -> void:
 	weather_panel.art_id = &""
 	weather_panel.sentence = "%s %s." % [w.description, act.subtitle]
 	weather_panel.section_title = "WEATHER THIS ACT"
+	if expedition.pitch_mode:
+		weather_panel.section_title = "THE PITCHES THIS ACT"
+		weather_panel.rows = pitch_rows(a, act)
+		weather_panel.footer = ""
+		weather_panel.refresh()
+		return
 	var rows: Array = []
 	if w.hazard_severity_add != 0:
 		rows.append([HudIcon.Kind.HAZARD, "Hazard damage", "%s Grip" % UIStyle.signed(w.hazard_severity_add), Color("ff9a7a")])
@@ -275,6 +281,21 @@ func _show_weather() -> void:
 	weather_panel.rows = rows
 	weather_panel.footer = ""
 	weather_panel.refresh()
+
+
+## The act panel in a v0.3 run: what the pitches are like (heights, how
+## hard the mountain hits) and the major challenge at the top.
+static func pitch_rows(a: int, act: ActDefinition) -> Array:
+	var hit: Array = PitchDefinition.HIT_RANGES[clampi(a, 0, PitchDefinition.HIT_RANGES.size() - 1)]
+	var rows: Array = [
+		[HudIcon.Kind.FLAG, "Pitch height", "%d to %d m" % [int(PitchRunSim.pitch_height(a, 0)), int(PitchRunSim.pitch_height(a, PitchRunSim.ACT_HEIGHTS.size() - 1))], UIStyle.CREAM],
+		[HudIcon.Kind.HAZARD, "Mountain's first hit", "%d to %d Grip" % [hit[0], hit[1]], Color("ff9a7a")],
+		[HudIcon.Kind.GRIP, "Storm pitches", "x%s taller, gear after" % str(PitchRunSim.STORM_HEIGHT), UIStyle.GRIP],
+	]
+	if act != null and act.crux_name != "":
+		rows.append([-2, "AT THE TOP: %s" % act.crux_name.to_upper(), "", UIStyle.GOLD])
+		rows.append([HudIcon.Kind.FLAG, "Major challenge", "%d m, gear after" % int(PitchRunSim.crux_height(a)), UIStyle.GOLD])
+	return rows
 
 
 ## The act's major challenge for the act panel, from the act's first stop,
@@ -397,6 +418,9 @@ func _fit_node_panel() -> void:
 
 func _climb_panel(n: MapNode) -> void:
 	var p := node_panel
+	if expedition.pitch_mode:
+		_pitch_panel(n)
+		return
 	var route := n.route
 	p.title = route.display_name.to_upper()
 	p.title_color = UIStyle.GOLD if n.kind == MapNode.Kind.CRUX else UIStyle.SANDSTONE_LIGHT
@@ -488,9 +512,45 @@ static func no_choice_forecast(e: ExpeditionState, n: MapNode) -> Dictionary:
 	return {"completed": result.completed, "grip": state.grip, "stamina": state.stamina, "fall_on": fall_on, "target_met": result.target_met}
 
 
+## A climb in a v0.3 run: the pitch's height, its three bands of rock, the
+## mountain's first two moves and what topping it brings.
+func _pitch_panel(n: MapNode) -> void:
+	var p := node_panel
+	var pd := expedition.make_pitch(n)
+	p.title = n.title().to_upper()
+	p.title_color = UIStyle.GOLD if n.kind == MapNode.Kind.CRUX else UIStyle.SANDSTONE_LIGHT
+	if n.kind == MapNode.Kind.CRUX:
+		p.art_id = CardArt.pick(&"map_summit", &"hazard")
+		p.sentence = "The act's major challenge: a long pitch where the mountain hits hard from the first turn."
+	elif n.kind == MapNode.Kind.TECHNICAL:
+		p.art_id = CardArt.pick(CardArt.act_art(&"map_climb", n.act), &"hazard")
+		p.sentence = "A storm pitch: taller, and the mountain hits a quarter harder. Gear waits at the top."
+	else:
+		p.art_id = CardArt.pick(CardArt.act_art(&"map_climb", n.act), &"start")
+		p.sentence = "A pitch of rock. Climb to the top before your Grip runs out."
+	p.section_title = "WHAT IT TAKES"
+	var rows: Array = [
+		[HudIcon.Kind.FLAG, "Height", "%s m" % PitchFormat.metres(pd.height), UIStyle.GOLD],
+		[HudIcon.Kind.HAZARD, "The mountain's first move", String(pd.intent(1).text), Color("ff9a7a")],
+		[HudIcon.Kind.HAZARD, "Then", String(pd.intent(2).text), Color("ff9a7a")],
+	]
+	rows.append([-2, "THE ROCK, BOTTOM TO TOP", "", UIStyle.SANDSTONE_LIGHT])
+	for i in pd.bands.size():
+		rows.append([HudIcon.Kind.MOVE, pd.band_name(i), "x%s %s moves" % [str(PitchDefinition.BAND_MULT), String(pd.bands[i]).capitalize()], UIStyle.CREAM])
+	rows.append([-2, "AT THE TOP", "", UIStyle.SANDSTONE_LIGHT])
+	if n.kind != MapNode.Kind.CLIMB:
+		rows.append([HudIcon.Kind.SCORE, "Pick a piece of gear", "1 of 3", UIStyle.GOLD])
+	rows.append([HudIcon.Kind.SCORE, "Pick a card", "1 of 3", UIStyle.GOLD])
+	rows.append([HudIcon.Kind.SCORE, "Supplies", "15, more if you go past", UIStyle.GOLD])
+	p.rows = rows
+
+
 func _camp_panel(n: MapNode, reach: bool) -> void:
 	var p := node_panel
 	var cfg := expedition.config
+	if expedition.pitch_mode:
+		_pitch_camp_panel(n, reach)
+		return
 	p.title = n.kind_name().to_upper()
 	p.title_color = UIStyle.COOL if n.kind == MapNode.Kind.REST_CAMP else Color("a9d08a")
 	p.art_id = CardArt.pick(&"map_rest" if n.kind == MapNode.Kind.REST_CAMP else &"map_supply", &"rest")
@@ -515,8 +575,41 @@ func _camp_panel(n: MapNode, reach: bool) -> void:
 	p.rows = rows
 
 
+## A camp or cache in a v0.3 run: it heals a share of your Grip.
+func _pitch_camp_panel(n: MapNode, reach: bool) -> void:
+	var p := node_panel
+	var camp := n.kind == MapNode.Kind.REST_CAMP
+	p.title = n.kind_name().to_upper()
+	p.title_color = UIStyle.COOL if camp else Color("a9d08a")
+	p.art_id = CardArt.pick(&"map_rest" if camp else &"map_supply", &"rest")
+	p.sentence = "Pitch the tent, eat and sleep before the climb ahead." if camp else "A cache left by an earlier expedition: Supplies, food and dry chalk."
+	p.section_title = "WHAT YOU GET"
+	var share := ExpeditionState.PITCH_CAMP_HEAL if camp else ExpeditionState.PITCH_CACHE_HEAL
+	var rows: Array = [[HudIcon.Kind.GRIP, "Grip back", "%d%% of your most" % int(round(share * 100.0)), UIStyle.GRIP]]
+	if not camp and expedition.config.supply_cache_supplies > 0:
+		rows.append([HudIcon.Kind.SCORE, "Supplies, to spend at Prue's", "+%d" % expedition.config.supply_cache_supplies, UIStyle.GOLD])
+	if reach:
+		var gain := expedition.camp_gain(n)
+		rows.append([-2, "FROM WHERE YOU ARE (MAX %d)" % expedition.max_grip, "", UIStyle.CREAM_DIM])
+		rows.append([HudIcon.Kind.GRIP, "Grip after", "%d" % (expedition.grip + int(gain.grip)), UIStyle.GRIP])
+	p.rows = rows
+
+
 func _trader_panel(n: MapNode) -> void:
 	var p := node_panel
+	if expedition.pitch_mode:
+		p.title = "PRUE'S STALL"
+		p.title_color = MapIcon.colour(n.kind).lightened(0.2)
+		p.art_id = CardArt.pick(&"map_trader", &"rest")
+		p.sentence = "Prue and Biscuit, camped on the trail. Spend Supplies on cards and gear."
+		p.section_title = "FOR SALE"
+		p.rows = [
+			[HudIcon.Kind.FLAG, "Three cards and two gear", "", UIStyle.CREAM],
+			[HudIcon.Kind.SCORE, "Cards: common, uncommon, rare", "%d / %d / %d" % [PitchCardLibrary.PRUE_PRICES.common, PitchCardLibrary.PRUE_PRICES.uncommon, PitchCardLibrary.PRUE_PRICES.rare], UIStyle.GOLD],
+			[HudIcon.Kind.SCORE, "Gear: common, uncommon, rare", "%d / %d / %d" % [PitchGear.PRUE_PRICES.common, PitchGear.PRUE_PRICES.uncommon, PitchGear.PRUE_PRICES.rare], UIStyle.GOLD],
+			[HudIcon.Kind.SCORE, "Your Supplies", "%d" % expedition.deck.supplies, UIStyle.GOLD],
+		]
+		return
 	p.title = "TRAVELLING TRADER"
 	p.title_color = MapIcon.colour(n.kind).lightened(0.2)
 	p.art_id = CardArt.pick(&"map_trader", &"rest")
@@ -547,6 +640,9 @@ func _event_panel(n: MapNode) -> void:
 		[HudIcon.Kind.GRIP, "You can't fall at an event", "Grip stays 1+", UIStyle.GRIP],
 		[HudIcon.Kind.STAMINA, "Stamina after the walk", "%d" % mini(expedition.stamina + expedition.config.trail_stamina, expedition.max_stamina), UIStyle.STAMINA],
 	]
+	if expedition.pitch_mode:
+		p.rows[1] = [HudIcon.Kind.SCORE, "Cards, Supplies or Grip", "", UIStyle.GOLD]
+		p.rows.remove_at(3)
 
 
 func show_end() -> void:

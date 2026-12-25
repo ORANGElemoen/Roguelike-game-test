@@ -8,6 +8,8 @@ const TAGS: Array[StringName] = [&"crimp", &"jug", &"dyno"]
 const BAND_NAMES := {&"crimp": "Crimpy slab", &"jug": "Jug ledges", &"dyno": "Ice corner"}
 ## Terrain bonus for a move whose hold type matches the band.
 const BAND_MULT := 1.5
+## The mountain's first hit on a pitch, low and high, by act.
+const HIT_RANGES := [[4, 6], [6, 9], [9, 12]]
 
 enum IntentKind { ROCKFALL, GUST, PUMP, SERAC }
 
@@ -38,7 +40,7 @@ static func make(p_height: float, p_act: int, p_seed: int, crux: bool = false, s
 	rng.seed = hash([p_seed, "bands"])
 	for i in 3:
 		p.bands.append(TAGS[rng.randi() % TAGS.size()])
-	var ranges := [[4, 6], [6, 9], [9, 12]]
+	var ranges := HIT_RANGES
 	var r: Array = ranges[clampi(p_act, 0, 2)]
 	p.dmg_lo = r[0]
 	p.dmg_hi = r[1]

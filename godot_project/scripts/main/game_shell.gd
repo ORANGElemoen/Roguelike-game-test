@@ -863,6 +863,9 @@ func _make_game(packed: PackedScene, state: ExpeditionState, p_stats: RunStats, 
 	game.expedition_started.connect(_on_expedition_started)
 	game.map_ready.connect(save_run)
 	game.section_finished.connect(_on_section_finished)
+	game.pitch_finished.connect(func(node: MapNode, result: PitchResult) -> void:
+		if stats != null and game != null:
+			stats.record_pitch(node, result))
 	game.expedition_ended.connect(_on_expedition_ended)
 	add_child(game)
 	# The Menu plaque sits over the map: points under it can't be picked.

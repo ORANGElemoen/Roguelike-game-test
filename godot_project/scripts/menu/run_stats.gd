@@ -41,6 +41,22 @@ func record_section(expedition: ExpeditionState, node: MapNode, result: Encounte
 	})
 
 
+## v0.3: a pitch ended. "moves" holds the cards played, "metres" the height.
+func record_pitch(node: MapNode, result: PitchResult) -> void:
+	sections.append({
+		"title": node.title(),
+		"act": node.act,
+		"kind": int(node.kind),
+		"moves": result.cards_played,
+		"score": int(result.metres),
+		"metres": result.metres,
+		"completed": result.topped,
+		"peak_multiplier": 1.0,
+		"triggers": 0,
+		"smashed": result.overshoot >= result.height * 0.25,
+	})
+
+
 func moves_climbed() -> int:
 	var n := 0
 	for s in sections:
@@ -49,7 +65,13 @@ func moves_climbed() -> int:
 
 
 func height_climbed() -> int:
-	return moves_climbed() * METRES_PER_MOVE
+	var m := 0.0
+	var any_pitch := false
+	for s in sections:
+		if s.has("metres"):
+			m += float(s.metres)
+			any_pitch = true
+	return int(m) if any_pitch else moves_climbed() * METRES_PER_MOVE
 
 
 func sections_cleared() -> int:

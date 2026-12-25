@@ -18,6 +18,9 @@ var _total := 0
 
 
 func _initialize() -> void:
+	# These suites cover the v0.2 climb screen, kept behind this switch until
+	# their scenarios are ported to the v0.3 pitch (tests/run_pitch_flow_tests.gd).
+	ExpeditionGame.use_pitch = false
 	GameSettings.path = "user://test_flow_settings.cfg"
 	# Profiles, run saves, progress and tips in a test folder.
 	SaveProfiles.root = "user://test_flow_profiles"

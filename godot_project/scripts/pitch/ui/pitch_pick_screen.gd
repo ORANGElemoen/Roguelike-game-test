@@ -1,0 +1,185 @@
+class_name PitchPickScreen
+extends Control
+## One screen for every v0.3 pick: a card reward after a pitch, a gear
+## reward after a storm pitch or a crux, and Prue's stall. Items are cards
+## (drawn as PitchCardView) or gear (drawn as tiles), each with an optional
+## price in Supplies.
+##
+## Keys: 1-6 pick, the same key again or Enter takes it, S or Esc skips
+## (leaves). A click takes an item at once.
+##
+##   var i: int = await pick.choose(heading, sub, items, skip_text, supplies)
+## items: [{"kind": "card" | "gear", "id": StringName, "price": int}]
+## Returns the index taken, or -1 for skip.
+
+signal chosen(index: int)
+
+var heading: String = ""
+var subheading: String = ""
+var skip_text: String = "Skip"
+var supplies: int = -1
+var items: Array = []
+var selected: int = -1
+var _nodes: Array[Control] = []
+var _skip: Button
+var _open: bool = false
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	visible = false
+
+
+func is_open() -> bool:
+	return _open
+
+
+func choose(p_heading: String, p_sub: String, p_items: Array, p_skip: String = "Skip", p_supplies: int = -1) -> int:
+	heading = p_heading
+	subheading = p_sub
+	items = p_items
+	skip_text = p_skip
+	supplies = p_supplies
+	selected = -1
+	_build()
+	visible = true
+	_open = true
+	PitchAudio.sfx("reward_popup", 1.0, -4.0)
+	var i: int = await chosen
+	visible = false
+	_open = false
+	return i
+
+
+func affordable(i: int) -> bool:
+	return supplies < 0 or int(items[i].get("price", 0)) <= supplies
+
+
+func _build() -> void:
+	for n in _nodes:
+		n.queue_free()
+	_nodes.clear()
+	var vs := get_viewport_rect().size
+	size = vs
+	var n := items.size()
+	var w := 172.0
+	var gap := 26.0
+	var x0 := (vs.x - (n * w + (n - 1) * gap)) * 0.5
+	for i in n:
+		var it: Dictionary = items[i]
+		var node: Control
+		if it.kind == "card":
+			var key := String(it.id)
+			var v := PitchCardView.new().setup(PitchCardLibrary.from_key(key), str(i + 1))
+			v.pressed.connect(func(_v) -> void: _take(i))
+			node = v
+		else:
+			node = _gear_tile(StringName(it.id), str(i + 1))
+		node.position = Vector2(x0 + i * (w + gap), vs.y * 0.5 - 130)
+		if node is PitchCardView:
+			(node as PitchCardView).home = node.position
+			(node as PitchCardView).playable = affordable(i)
+		add_child(node)
+		_nodes.append(node)
+	_skip = Button.new()
+	_skip.text = "%s  (S)" % skip_text
+	_skip.position = Vector2(vs.x * 0.5 - 140, vs.y - 110)
+	_skip.size = Vector2(280, 50)
+	_skip.add_theme_font_override("font", UIStyle.display_font(800))
+	_skip.add_theme_font_size_override("font_size", 18)
+	_skip.add_theme_stylebox_override("normal", UIStyle.box(UIStyle.CHARCOAL_2, 12, UIStyle.SANDSTONE, 2))
+	_skip.add_theme_stylebox_override("hover", UIStyle.box(UIStyle.CHARCOAL_3, 12, UIStyle.GOLD, 2))
+	_skip.add_theme_color_override("font_color", UIStyle.CREAM)
+	_skip.focus_mode = Control.FOCUS_NONE
+	_skip.pressed.connect(func() -> void: _finish(-1))
+	add_child(_skip)
+	_nodes.append(_skip)
+	queue_redraw()
+
+
+func _gear_tile(id: StringName, key: String) -> Control:
+	var g := PitchGear.get_gear(id)
+	var tile := PitchPanel.new()
+	tile.size = PitchCardView.SIZE
+	tile.mouse_filter = Control.MOUSE_FILTER_STOP
+	var idx := items.size()
+	for j in items.size():
+		if StringName(items[j].id) == id and items[j].kind == "gear":
+			idx = j
+	tile.painter = func(ci: Control) -> void:
+		var r := Rect2(Vector2.ZERO, ci.size)
+		var lit := selected == idx
+		ci.draw_style_box(UIStyle.box(UIStyle.EARTH_DEEP, 11, UIStyle.GOLD if lit else UIStyle.SANDSTONE, 4 if lit else 2, 6), r)
+		UIStyle.draw_parchment(ci, r.grow(-6), 7)
+		var tex := ArtSlots.texture("gear", [String(id)])
+		var art := Rect2(14, 42, r.size.x - 28, 84)
+		if tex != null:
+			UIStyle.draw_rounded_texture(ci, tex, art, 3.0)
+		else:
+			UIStyle.draw_vgradient(ci, art, UIStyle.SANDSTONE_LIGHT, UIStyle.EARTH)
+			HudIcon.paint(ci, HudIcon.Kind.MULTIPLIER if g.is_multiplier() else HudIcon.Kind.MOVE, art.get_center(), 44, UIStyle.CREAM)
+		UIStyle.draw_text_centered(ci, UIStyle.display_font(800), Vector2(r.size.x * 0.5, 24), g.title, 17 if g.title.length() < 14 else 14, UIStyle.INK)
+		UIStyle.draw_ribbon(ci, Rect2(8, art.end.y - 8, r.size.x - 16, 20), UIStyle.EARTH, 6.0)
+		UIStyle.draw_text_centered(ci, UIStyle.body_heavy(), Vector2(r.size.x * 0.5, art.end.y + 3), "GEAR · %s" % String(g.rarity).to_upper(), 10, UIStyle.CREAM)
+		ci.draw_multiline_string(UIStyle.body_bold(), Vector2(14, art.end.y + 34), g.text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, 13, 4, UIStyle.INK)
+		UIStyle.draw_keycap(ci, Rect2(Vector2(r.size.x - 34, r.size.y - 32), Vector2(24, 22)), key)
+	tile.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			_take(idx))
+	return tile
+
+
+func _take(i: int) -> void:
+	if not _open or i < 0 or i >= items.size():
+		return
+	if not affordable(i):
+		PitchAudio.sfx("ui_back", 1.0, -6.0)
+		return
+	PitchAudio.sfx("card_picked" if items[i].kind == "card" else "rope_clip", 1.0, -3.0)
+	_finish(i)
+
+
+func _finish(i: int) -> void:
+	if not _open:
+		return
+	chosen.emit(i)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not _open or not (e is InputEventKey and e.pressed and not e.echo):
+		return
+	var label := OS.get_keycode_string(e.keycode)
+	if label.is_valid_int() and int(label) >= 1 and int(label) <= items.size():
+		var i := int(label) - 1
+		if selected == i:
+			_take(i)
+		else:
+			selected = i
+			for j in _nodes.size():
+				if _nodes[j] is PitchCardView:
+					(_nodes[j] as PitchCardView).selected = j == i
+					(_nodes[j] as PitchCardView).set_lift(1.0 if j == i else 0.0)
+				_nodes[j].queue_redraw()
+		get_viewport().set_input_as_handled()
+	elif e.keycode in [KEY_ENTER, KEY_KP_ENTER] and selected >= 0:
+		_take(selected)
+		get_viewport().set_input_as_handled()
+	elif e.keycode in [KEY_S, KEY_ESCAPE]:
+		_finish(-1)
+		get_viewport().set_input_as_handled()
+
+
+func _draw() -> void:
+	if not _open:
+		return
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.04, 0.05, 0.82))
+	UIStyle.draw_text_centered(self, UIStyle.display_font(900), Vector2(size.x * 0.5, size.y * 0.5 - 210), heading, 38, UIStyle.GOLD, 6)
+	UIStyle.draw_text_centered(self, UIStyle.body_bold(), Vector2(size.x * 0.5, size.y * 0.5 - 172), subheading, 17, UIStyle.CREAM)
+	for i in items.size():
+		var p := int(items[i].get("price", 0))
+		if p > 0 and i < _nodes.size():
+			var c: Vector2 = _nodes[i].position + Vector2(PitchCardView.SIZE.x * 0.5, PitchCardView.SIZE.y + 24)
+			UIStyle.draw_text_centered(self, UIStyle.display_font(800), c, "%d Supplies" % p, 18, UIStyle.GOLD if affordable(i) else UIStyle.BAD, 4)
+	if supplies >= 0:
+		UIStyle.draw_text_centered(self, UIStyle.body_heavy(), Vector2(size.x * 0.5, size.y - 130), "You have %d Supplies" % supplies, 15, UIStyle.CREAM_DIM)
