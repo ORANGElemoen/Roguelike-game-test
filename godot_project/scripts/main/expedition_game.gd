@@ -256,6 +256,8 @@ func _on_node_confirmed(id: int) -> void:
 			text += ", +%d Supplies" % int(gain.supplies)
 		map_screen.toast(text, UIStyle.COOL)
 		map_screen.view.focus_on_current()
+	if expedition.status == ExpeditionState.Status.WON and expedition.pitch_mode and not _smoke and above_offered:
+		await _climb_above()
 	map_screen.accepting_input = true
 	in_section = false
 	if expedition.status == ExpeditionState.Status.CLIMBING:
@@ -346,14 +348,34 @@ func _climb(node: MapNode) -> void:
 ## v0.3: swaps the map for the pitch, waits for it to end, then the
 ## rewards: a card pick after every topped pitch, and a gear pick after a
 ## storm pitch or a crux.
+## Above the summit (v0.3 endless): after a summit, Claude asks whether to
+## climb on; each pitch above is harder, until a fall. The summit counts
+## either way. False skips the question (tests that end at the summit).
+var above_offered: bool = true
+
+
+func _climb_above() -> void:
+	var go: bool = await pick_screen.ask("SUMMIT!", "Old Tally keeps going above the summit. Your summit is counted. Climb on, each pitch harder than the last, until you fall?", "Climb above the summit", "Head down")
+	if not go:
+		return
+	var g := expedition.begin_above()
+	if g > 0:
+		map_screen.toast("A rest by the summit register: +%d Grip" % g, UIStyle.GOLD, 2.6)
+	while not expedition.above_fell and is_inside_tree():
+		await _climb_pitch(expedition.above_node(expedition.above))
+
+
 func _climb_pitch(node: MapNode) -> void:
+	var above := expedition.is_above(node)
 	var act_def := config.acts[node.act]
-	var first_in_act := node.act not in _acts_shown
+	var first_in_act := node.act not in _acts_shown and not above
 	if first_in_act:
 		_acts_shown.append(node.act)
 	var intro := LoreText.act_intro(node.act)
 	var line := intro if first_in_act and intro != "" else LoadingScreen.next_line()
 	var kicker := "%s · %s  ·  %s" % [expedition.act_label(node.act).to_upper(), act_def.display_name.to_upper(), expedition.section_label(node).to_upper()]
+	if above:
+		kicker = "ABOVE THE SUMMIT  ·  PITCH %d  ·  %s M ABOVE" % [node.id - ExpeditionState.ABOVE_BASE + 1, PitchFormat.metres(expedition.above_metres)]
 	loading.begin(&"climb", kicker, node.title(), line, ScreenArt.act_backdrop(node.act), [PITCH_SCENE], 2, first_in_act and not _smoke)
 	var files := await loading.load_files()
 	var packed: PackedScene = files.get(PITCH_SCENE)
@@ -409,6 +431,10 @@ func _climb_pitch(node: MapNode) -> void:
 		_reward_text = ""
 	if expedition.fingertips_just_now:
 		map_screen.toast("You hung on by your fingertips: %d Grip left. The next fall ends the run." % expedition.grip, UIStyle.CREAM, 4.5)
+	if above:
+		if result.topped and not expedition.last_act_camp.is_empty():
+			map_screen.toast("A camp above the summit: +%d Grip" % int(expedition.last_act_camp.grip), UIStyle.GOLD, 3.0)
+		return
 	if result.topped and not expedition.last_act_camp.is_empty():
 		var next_intro := LoreText.act_intro(node.act + 1)
 		map_screen.toast("Camp above %s: +%d Grip. %s · %s" % [node.title(), int(expedition.last_act_camp.grip), expedition.act_label(node.act + 1), next_intro if next_intro != "" else config.acts[node.act + 1].display_name], UIStyle.GOLD, 4.0)
@@ -424,7 +450,7 @@ func pitch_gear_offer(node: MapNode, n: int = 3) -> Array[StringName]:
 
 
 func pitch_reward_step(node: MapNode, result: PitchResult) -> void:
-	if not result.topped or expedition.status != ExpeditionState.Status.CLIMBING:
+	if not result.topped or (expedition.status != ExpeditionState.Status.CLIMBING and not expedition.is_above(node)):
 		return
 	var storm := node.kind == MapNode.Kind.TECHNICAL
 	var crux := node.kind == MapNode.Kind.CRUX

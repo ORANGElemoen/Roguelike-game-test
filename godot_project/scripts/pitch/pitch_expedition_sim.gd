@@ -48,7 +48,31 @@ static func play(config: ExpeditionConfig, seed: int, p_pick: Pick = Pick.SMART,
 	return sim
 
 
+## The pitches climbed above the summit (kept apart so the per-act numbers
+## stay about the mountain itself).
+var above_rows: Array = []
+## Whether a summited run climbs on above the summit until it falls.
+static var climb_above: bool = true
+
+
 func _run() -> void:
+	_run_mountain()
+	if climb_above and e.status == ExpeditionState.Status.WON:
+		_climb_above()
+
+
+## Above the summit: one pitch after another, each harder, until a fall
+## (capped at 40 so a run always ends).
+func _climb_above() -> void:
+	e.begin_above()
+	while not e.above_fell and e.above < 40:
+		var node := e.above_node(e.above)
+		_climb(node)
+		if not e.above_fell:
+			_reward(node)
+
+
+func _run_mountain() -> void:
 	var guard := 0
 	while e.status == ExpeditionState.Status.CLIMBING and guard < 200:
 		guard += 1
@@ -121,9 +145,12 @@ func _climb(node: MapNode) -> void:
 	row.fingertips = res.fingertips_used
 	row.grip_out = res.grip_after
 	row.metres = res.metres
-	pitches.append(row)
+	if e.is_above(node):
+		above_rows.append(row)
+	else:
+		pitches.append(row)
 	e.finish_pitch(node, res)
-	if res.topped and e.status == ExpeditionState.Status.CLIMBING:
+	if res.topped and e.status == ExpeditionState.Status.CLIMBING and not e.is_above(node):
 		_reward(node)
 
 
@@ -269,4 +296,6 @@ func summary() -> Dictionary:
 		"bought": bought,
 		"stops": stops,
 		"fingertips": e.fingertips_used,
+		"above": e.above,
+		"above_metres": e.above_metres,
 	}

@@ -279,6 +279,40 @@ func test_choose_your_climb_lists_each_kits_v03_deck() -> void:
 	assert_eq(PitchCardLibrary.starter_counts(&"alpinist")[0], [&"flash", 1], "the kit card comes first")
 
 
+func test_pitches_above_the_summit_get_harder_and_end_on_a_fall() -> void:
+	var config: ExpeditionConfig = load("res://resources/expedition/expedition_config.tres")
+	var e := RunSetup.make(config, 5, 0, &"starter")
+	e.begin_pitch_run()
+	e.status = ExpeditionState.Status.WON
+	e.grip = 20
+	var g := e.begin_above()
+	assert_eq(g, int(round(40 * float(e.pitch_rules().act_camp))), "a rest at the summit register")
+	var n0 := e.above_node(0)
+	var n4 := e.above_node(4)
+	assert_true(e.is_above(n0) and n0.title() != "", "pitches above have their own names")
+	assert_eq(e.above_node(2).kind, MapNode.Kind.TECHNICAL, "every third is a storm pitch")
+	assert_eq(n4.kind, MapNode.Kind.CRUX, "every fifth is crux-hard")
+	var p0 := e.make_pitch(e.above_node(0))
+	var p5 := e.make_pitch(e.above_node(5))
+	assert_true(p5.grade_dmg > p0.grade_dmg and p5.height > p0.height, "each pitch above is harder")
+	var r := PitchResult.new()
+	r.topped = true
+	r.grip_after = 30
+	r.metres = 50.0
+	r.height = 50.0
+	var m := e.metres
+	e.finish_pitch(n0, r)
+	assert_eq(e.above, 1)
+	assert_eq(e.metres, m + 50.0, "metres above add to the score")
+	assert_eq(e.status, ExpeditionState.Status.WON, "the summit still counts")
+	var f := PitchResult.new()
+	f.topped = false
+	f.grip_after = 0
+	e.finish_pitch(e.above_node(1), f)
+	assert_true(e.above_fell, "a fall ends the climb above")
+	assert_eq(e.status, ExpeditionState.Status.WON, "and the run is still a summit")
+
+
 func test_a_whole_run_plays_headless_on_the_real_mountain() -> void:
 	var config: ExpeditionConfig = load("res://resources/expedition/expedition_config.tres")
 	var sim := PitchExpeditionSim.play(config, 12, PitchExpeditionSim.Pick.SMART)

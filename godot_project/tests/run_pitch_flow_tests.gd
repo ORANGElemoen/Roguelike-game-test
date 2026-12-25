@@ -35,6 +35,7 @@ func _run() -> void:
 		"the_first_pitch_teaches_moves_brace_and_end_turn",
 		"end_turn_says_what_the_hit_will_do",
 		"h_shows_a_good_line_and_it_climbs_what_it_says",
+		"after_the_summit_enter_climbs_above_until_a_fall",
 	]:
 		_total += 1
 		_scenario = name
@@ -303,6 +304,43 @@ func h_shows_a_good_line_and_it_climbs_what_it_says() -> void:
 	for v in enc.views:
 		_check(v.hint_step == 0, "no card keeps a hint number once hidden")
 	PitchScreen.hints_shown = false
+
+
+## After a summit the game asks whether to climb above it; Enter says yes,
+## the next pitch is above the summit, and a fall there ends it with the
+## summit still counted.
+func after_the_summit_enter_climbs_above_until_a_fall() -> void:
+	var e := game.expedition
+	e.status = ExpeditionState.Status.WON
+	var done := [false]
+	var run := func() -> void:
+		await game._climb_above()
+		done[0] = true
+	run.call()
+	await _frames(3)
+	_check(game.pick_screen.is_open(), "the game asks whether to climb above the summit")
+	_press(KEY_ENTER)
+	var frames := 0
+	while (game.encounter == null or game.loading.is_busy()) and frames < 3000:
+		frames += 1
+		await process_frame
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch above the summit")
+		return
+	_check(enc.header_kicker.begins_with("ABOVE THE SUMMIT"), "the pitch says it's above the summit: %s" % enc.header_kicker)
+	enc.runner.grip = 1
+	enc.runner.fingertips_ready = false
+	enc.runner.brace = 0
+	_press(KEY_SPACE)
+	frames = 0
+	while not done[0] and frames < 6000:
+		frames += 1
+		if enc.is_section_over():
+			_press(KEY_ENTER)
+		await process_frame
+	_check(done[0], "the climb above ends after the fall")
+	_check(e.above_fell and e.status == ExpeditionState.Status.WON, "a fall above the summit keeps the summit")
 
 
 # ---- Helpers -------------------------------------------------------------------

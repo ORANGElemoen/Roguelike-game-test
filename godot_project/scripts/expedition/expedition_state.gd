@@ -127,6 +127,24 @@ var pitches_topped: int = 0
 ## Every metre climbed this run (the tally), and the biggest single move.
 var metres: float = 0.0
 var best_move: float = 0.0
+## Above the summit (v0.3 endless): after the summit you may climb on, one
+## pitch after another, each harder, until you fall. The summit still counts;
+## the metres above it add to the score. Ids of these pitches start here.
+const ABOVE_BASE := 100000
+## Each pitch above the summit hits this much harder than the one before,
+## and is this much taller (balance step 12).
+const ABOVE_DMG := 0.1
+const ABOVE_HEIGHT := 0.04
+## A camp every this many pitches above the summit, giving back this share
+## of your most Grip.
+const ABOVE_CAMP_EVERY := 4
+const ABOVE_CAMP_HEAL := 0.3
+const ABOVE_NAMES := ["The Juniper Ledge", "June's Traverse", "The Sent-Up Slab", "Kevin's Chimney", "The Tally Stone", "The Long Spine", "Biscuit's Gully", "The Quiet Arete", "Mags's Window", "The Last Mark"]
+## Pitches topped above the summit, their metres, and whether the run ended
+## with a fall up there.
+var above: int = 0
+var above_metres: float = 0.0
+var above_fell: bool = false
 ## v0.3 Grip: smaller numbers than v0.2's 100.
 const PITCH_MAX_GRIP := 60
 ## Rest camp heals this share of max Grip; a supply cache a little.
@@ -173,15 +191,43 @@ func begin_pitch_run() -> void:
 ## The pitch at a map stop: its height by act and row, storm for a
 ## technical climb, the act's crux for a major challenge. Same seed, same
 ## pitch, so a reload or a retry plays it the same way.
+## Before the first pitch above the summit: a rest by the summit register,
+## like the camp above each crux. Returns the Grip it gave back.
+func begin_above() -> int:
+	var g := int(round((max_grip - grip) * float(pitch_rules().act_camp)))
+	grip += g
+	last_act_camp = {"grip": g, "stamina": 0}
+	return g
+
+
+func is_above(node: MapNode) -> bool:
+	return node != null and node.id >= ABOVE_BASE
+
+
+## The [param n]th pitch above the summit (0 = the first): a storm pitch every
+## third, a crux-hard one every fifth.
+func above_node(n: int) -> MapNode:
+	var node := MapNode.new()
+	node.id = ABOVE_BASE + n
+	node.act = maxi(0, map.act_count() - 1) if map != null else 2
+	node.row = 3
+	node.kind = MapNode.Kind.CRUX if (n + 1) % 5 == 0 else (MapNode.Kind.TECHNICAL if (n + 1) % 3 == 0 else MapNode.Kind.CLIMB)
+	node.label = ABOVE_NAMES[n % ABOVE_NAMES.size()] + ("" if n < ABOVE_NAMES.size() else " %d" % (n / ABOVE_NAMES.size() + 1))
+	return node
+
+
 func make_pitch(node: MapNode) -> PitchDefinition:
 	var storm := node.kind == MapNode.Kind.TECHNICAL
 	var crux := node.kind == MapNode.Kind.CRUX
 	var rules := pitch_rules()
 	var h := PitchRunSim.crux_height(node.act) if crux else PitchRunSim.pitch_height(node.act, node.row, storm)
 	h = roundf(h * float(rules.height))
+	var depth := node.id - ABOVE_BASE + 1 if is_above(node) else 0
+	if depth > 0:
+		h = roundf(h * (1.0 + ABOVE_HEIGHT * depth))
 	var p := PitchDefinition.make(h, node.act, hash([seed, node.id, "pitch"]), crux, storm)
 	p.title = node.title()
-	p.grade_dmg = float(rules.dmg)
+	p.grade_dmg = float(rules.dmg) * (1.0 + ABOVE_DMG * depth)
 	p.hit_add = int(rules.hit_add)
 	p.start_pace = int(rules.start_pace)
 	p.escalate += float(rules.escalate_add)
@@ -234,6 +280,21 @@ func finish_pitch(node: MapNode, result: PitchResult) -> void:
 	best_move = maxf(best_move, result.biggest_move)
 	score = int(metres)
 	climbing_id = -1
+	if is_above(node):
+		if result.topped:
+			pitches_topped += 1
+			above += 1
+			above_metres += result.metres
+			if deck != null:
+				deck.add_supplies(result.supplies())
+			if above % ABOVE_CAMP_EVERY == 0:
+				last_act_camp = {"grip": mini(int(round(max_grip * ABOVE_CAMP_HEAL)), max_grip - grip), "stamina": 0}
+				grip += int(last_act_camp.grip)
+		else:
+			above_fell = true
+			end_reason = LoreText.SUMMIT_REASON
+		changed.emit()
+		return
 	if result.topped:
 		pitches_topped += 1
 		sections_climbed += 1

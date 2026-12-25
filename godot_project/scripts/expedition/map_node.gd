@@ -36,6 +36,8 @@ var target_points: int = 0
 var slip_grip: int = 0
 ## The map event at an EVENT point (MapEventLibrary id; "" for other kinds).
 var event_id: StringName = &""
+## A name for a point that isn't on the map (the pitches above the summit).
+var label: String = ""
 
 
 func is_climb() -> bool:
@@ -66,6 +68,8 @@ static func name_of(k: Kind) -> String:
 
 
 func title() -> String:
+	if label != "":
+		return label
 	if route != null:
 		return route.display_name
 	return kind_name()
