@@ -229,6 +229,8 @@ func _on_node_confirmed(id: int) -> void:
 	section_kind = node.kind
 	map_screen.accepting_input = false
 	var trail := expedition.last_trail_stamina
+	if expedition.last_trail_grip > 0 and not _smoke:
+		map_screen.toast("+%d Grip on the walk to %s" % [expedition.last_trail_grip, node.title()], UIStyle.GRIP, 0.7)
 	if node.is_climb():
 		map_screen.refresh()
 		if trail > 0 and not _smoke:

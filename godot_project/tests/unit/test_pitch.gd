@@ -218,6 +218,56 @@ func test_v03_grades_change_the_pitch_run() -> void:
 	ExpeditionGame.use_pitch = old
 
 
+func _special_run(special: StringName, date: String = "") -> ExpeditionState:
+	var config: ExpeditionConfig = load("res://resources/expedition/expedition_config.tres")
+	var e := SpecialRuns.make(config, special, date)
+	e.begin_pitch_run()
+	return e
+
+
+## A date whose Daily Climb has twist [param id].
+func _date_with(id: StringName) -> String:
+	for d in 400:
+		var t := Time.get_datetime_dict_from_unix_time(1798761600 + d * 86400)
+		var date := DailyClimb.date_key(int(t.year), int(t.month), int(t.day))
+		if DailyClimb.twist_ids(date).has(id):
+			return date
+	return ""
+
+
+func test_daily_twists_work_in_a_pitch_run() -> void:
+	var gift := _special_run(SpecialRuns.DAILY, _date_with(&"gift"))
+	assert_true(gift.climb_deck.has(String(DailyClimb.pitch_gift_card(gift.daily_date))), "the gift card is in the climbing deck")
+	var cold := _special_run(SpecialRuns.DAILY, _date_with(&"cold_snap"))
+	assert_eq(cold.grip, cold.max_grip - DailyClimb.PITCH_COLD_GRIP)
+	var warm := _special_run(SpecialRuns.DAILY, _date_with(&"warm_camps"))
+	assert_true(absf(warm.pitch_camp_share(MapNode.Kind.REST_CAMP) - (ExpeditionState.PITCH_CAMP_HEAL + DailyClimb.PITCH_CAMP_ADD)) < 0.001)
+	var light := _special_run(SpecialRuns.DAILY, _date_with(&"long_light"))
+	light.grip = 30
+	for n in light.reachable():
+		light.enter(n.id)
+		break
+	var next := light.reachable()
+	if not next.is_empty():
+		light.enter(next[0].id)
+		assert_eq(light.last_trail_grip, DailyClimb.PITCH_TRAIL_GRIP, "Long Light gives Grip on the walk")
+
+
+func test_challenge_routes_work_in_a_pitch_run() -> void:
+	assert_eq(_special_run(&"glass_grip").max_grip, ChallengeRoutes.PITCH_GLASS_GRIP)
+	var solo := _special_run(&"free_solo")
+	assert_eq(solo.max_grip, ExpeditionState.PITCH_MAX_GRIP + ChallengeRoutes.PITCH_FREE_SOLO_GRIP)
+	var crux: MapNode = null
+	for n in solo.map.nodes:
+		if n.kind == MapNode.Kind.CRUX:
+			crux = n
+	assert_true(solo.pitch_gear_offer(crux).is_empty(), "Free Solo offers no gear")
+	var haul := _special_run(&"long_haul")
+	assert_eq(float(haul.pitch_rules().act_camp), 0.0)
+	var storm := _special_run(&"storm_front")
+	assert_eq(storm.make_pitch(crux).hit_add, ChallengeRoutes.PITCH_STORM_ADD)
+
+
 func test_a_whole_run_plays_headless_on_the_real_mountain() -> void:
 	var config: ExpeditionConfig = load("res://resources/expedition/expedition_config.tres")
 	var sim := PitchExpeditionSim.play(config, 12, PitchExpeditionSim.Pick.SMART)

@@ -38,6 +38,8 @@ var sections_climbed: int = 0
 var deck: PlayerDeck
 ## Stamina the last walk between route points restored (for the map's feedback).
 var last_trail_stamina: int = 0
+## Grip the last walk gave back in a v0.3 run (Long Light).
+var last_trail_grip: int = 0
 ## What the camp after the last major challenge restored ({} if none).
 var last_act_camp: Dictionary = {}
 ## How the expedition ended (for the end screen).
@@ -155,9 +157,14 @@ static func create(p_config: ExpeditionConfig, p_seed: int, p_deck: PlayerDeck =
 ## Switches a fresh run to the v0.3 climb: Grip 60, the kit's v0.3 deck.
 func begin_pitch_run() -> void:
 	pitch_mode = true
-	max_grip = PITCH_MAX_GRIP - int(pitch_rules().grip_loss)
-	grip = max_grip
+	var rules := pitch_rules()
+	max_grip = PITCH_MAX_GRIP - int(rules.grip_loss) + int(rules.max_grip_add)
+	if int(rules.max_grip_fixed) > 0:
+		max_grip = int(rules.max_grip_fixed)
+	grip = clampi(max_grip + int(rules.start_grip_add), 1, max_grip)
 	climb_deck = PitchCardLibrary.starter_deck(KIT_BUILDS.get(kit, &""))
+	if StringName(rules.gift) != &"":
+		climb_deck.append(String(rules.gift))
 	gear.clear()
 	if kit == &"traders_purse" and deck != null:
 		deck.supplies = maxi(deck.supplies, TRADERS_PURSE_SUPPLIES)
@@ -176,13 +183,19 @@ func make_pitch(node: MapNode) -> PitchDefinition:
 	p.title = node.title()
 	p.grade_dmg = float(rules.dmg)
 	p.hit_add = int(rules.hit_add)
+	p.start_pace = int(rules.start_pace)
 	p.escalate += float(rules.escalate_add)
 	return p
 
 
-## The v0.3 grade's numbers for this run (DifficultyGrades.pitch_rules).
+## The v0.3 numbers for this run: the grade's (DifficultyGrades.pitch_rules)
+## with a Daily Climb's twists or a challenge route's rule on top
+## (SpecialRuns.pitch_rules_on). Worked out from the grade and the special
+## each time, so a loaded run plays by the same rules.
 func pitch_rules() -> Dictionary:
-	return DifficultyGrades.pitch_rules(grade)
+	var r := DifficultyGrades.pitch_rules(grade)
+	r.merge({"max_grip_add": 0, "max_grip_fixed": 0, "start_grip_add": 0, "trail_grip": 0, "no_gear": false, "gift": &"", "start_pace": 0})
+	return SpecialRuns.pitch_rules_on(r, special, daily_date)
 
 
 ## The share of your most Grip a rest camp or supply cache gives back.
@@ -267,6 +280,8 @@ func pitch_card_offer(node: MapNode, rare_bonus: int) -> Array[StringName]:
 
 
 func pitch_gear_offer(node: MapNode, n: int = 3) -> Array[StringName]:
+	if bool(pitch_rules().no_gear):
+		return []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed, node.id, "pitch_gear"])
 	var ids: Array = PitchGear.all().keys().filter(func(g) -> bool: return g not in gear)
@@ -357,6 +372,11 @@ func enter(id: int) -> MapNode:
 	if not can_enter(id):
 		return null
 	last_trail_stamina = 0
+	last_trail_grip = 0
+	if current_id >= 0 and pitch_mode:
+		# Long Light (a Daily Climb twist): the walk gives some Grip back.
+		last_trail_grip = mini(int(pitch_rules().trail_grip), max_grip - grip)
+		grip += last_trail_grip
 	if current_id >= 0 and not pitch_mode:
 		# PROPOSAL: the walk between route points restores some Stamina.
 		last_trail_stamina = mini(config.trail_stamina, max_stamina - stamina)

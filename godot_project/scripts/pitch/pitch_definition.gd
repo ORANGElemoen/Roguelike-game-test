@@ -29,8 +29,10 @@ static var escalate_default: float = 0.15
 var seed: int = 0
 ## Damage multiplier from the grade.
 var grade_dmg: float = 1.0
-## Flat Grip added to every hit (Grade 7, Storm season).
+## Flat Grip added to every hit (Grade 8 and Storm Front).
 var hit_add: int = 0
+## Pace the climber starts the pitch with (Free Solo: moving light).
+var start_pace: int = 0
 var _intents: Array[Dictionary] = []
 
 

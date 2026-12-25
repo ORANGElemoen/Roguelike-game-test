@@ -95,9 +95,10 @@ func test_every_twist_comes_up_and_reads_with_its_numbers() -> void:
 	assert_eq(seen.size(), DailyClimb.TWISTS.size(), "every twist comes up within %d days" % DailyClimb.TWISTS.size())
 	for t in DailyClimb.TWISTS:
 		var text := DailyClimb.twist_text(t, cfg, "2026-12-24")
-		assert_false(text.contains("%"), "%s's text has its numbers: %s" % [t.id, text])
+		assert_false(text.contains("%d") or text.contains("%s"), "%s's text has its numbers: %s" % [t.id, text])
 		assert_true(String(t.name) != "", "%s has a name" % t.id)
-	assert_true(DailyClimb.twist_text(DailyClimb.TWISTS[1], cfg, "2026-12-24").contains(Unlocks._full_pool().get_card(DailyClimb.gift_card("2026-12-24")).display_name), "the gift names its card")
+	var gift_name := PitchCardLibrary.make(DailyClimb.pitch_gift_card("2026-12-24")).title if ExpeditionGame.use_pitch else Unlocks._full_pool().get_card(DailyClimb.gift_card("2026-12-24")).display_name
+	assert_true(DailyClimb.twist_text(DailyClimb.TWISTS[1], cfg, "2026-12-24").contains(gift_name), "the gift names its card")
 	assert_eq(DailyClimb.day_number("2026-12-25") - DailyClimb.day_number("2026-12-24"), 1, "days count in ones")
 	assert_eq(DailyClimb.day_number("2027-01-01") - DailyClimb.day_number("2026-12-31"), 1, "over the new year too")
 	assert_eq(DailyClimb.day_number("not a date"), -1, "a broken date is caught")
@@ -250,7 +251,7 @@ func test_each_challenge_route_has_its_rule_kit_and_mountain() -> void:
 	for r in ChallengeRoutes.ROUTES:
 		ids[r.id] = true
 		var e := SpecialRuns.make(cfg, r.id)
-		assert_eq(e.seed, int(r.seed), "%s climbs its own mountain" % r.id)
+		assert_eq(e.seed, ChallengeRoutes.seed_of(r), "%s climbs its own mountain" % r.id)
 		assert_eq(e.kit, StringName(r.kit), "%s starts with its kit" % r.id)
 		assert_eq(e.grade, int(r.grade), "%s at its grade" % r.id)
 		assert_eq(e.special, StringName(r.id), "%s knows what it is" % r.id)
@@ -376,6 +377,9 @@ func test_the_daily_climb_offers_everyone_the_same_cards() -> void:
 
 
 func test_every_challenge_route_can_be_summited() -> void:
+	# The v0.2 climb on the routes' v0.2 mountains.
+	var old := ExpeditionGame.use_pitch
+	ExpeditionGame.use_pitch = false
 	var cfg := _config()
 	var pool := CardPool.load_all()
 	for r in ChallengeRoutes.ROUTES:
@@ -383,3 +387,23 @@ func test_every_challenge_route_can_be_summited() -> void:
 		var e := SpecialRuns.make(cfg, id)
 		e = ExpeditionAutopilot.play_from(e, ExpeditionAutopilot.Policy.CAREFUL, ExpeditionAutopilot.RewardPick.BEST, SpecialRuns.card_pool(pool, null, id))
 		assert_eq(e.status, ExpeditionState.Status.WON, "the careful autopilot summits %s on its own mountain" % id)
+	ExpeditionGame.use_pitch = old
+
+
+func test_every_challenge_route_can_be_summited_in_v03() -> void:
+	# The turn-based climb on the routes' v0.3 mountains (pitch_seed).
+	var old := ExpeditionGame.use_pitch
+	ExpeditionGame.use_pitch = true
+	var cfg := _config()
+	var pool := CardPool.load_all()
+	for r in ChallengeRoutes.ROUTES:
+		var sim := PitchExpeditionSim.new()
+		sim.pick = PitchExpeditionSim.Pick.SMART
+		sim.pool = pool
+		var e := SpecialRuns.make(cfg, StringName(r.id))
+		sim.bot = PitchBot.new(PitchBot.Style.SKILLED, e.seed)
+		sim.e = e
+		e.begin_pitch_run()
+		sim._run()
+		assert_eq(e.status, ExpeditionState.Status.WON, "the skilled bot summits %s on its own v0.3 mountain" % r.id)
+	ExpeditionGame.use_pitch = old

@@ -362,7 +362,7 @@ func _draw_detail(k: float) -> void:
 	var id := StringName(route.id)
 	var open := ChallengeRoutes.is_open(id, profile)
 	_ui.draw_string(hand, p + Vector2(0, 30 * k), String(route.name), HORIZONTAL_ALIGNMENT_LEFT, w * 0.6, int(26 * k), ink)
-	var meta := "Mountain %d" % int(route.seed)
+	var meta := "Mountain %d" % ChallengeRoutes.seed_of(route)
 	var mw := UIStyle.body_heavy().get_string_size(meta, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k)).x
 	_ui.draw_string(UIStyle.body_heavy(), p + Vector2(w - mw, 26 * k), meta, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), soft)
 	_ui.draw_multiline_string(UIStyle.body_heavy(), p + Vector2(0, 54 * k), ChallengeRoutes.rule_text(route), HORIZONTAL_ALIGNMENT_LEFT, w, int(14 * k), 3, ink)
