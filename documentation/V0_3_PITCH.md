@@ -102,3 +102,10 @@ Three full runs at real speed (`scripts/debug/feel_driver.gd`: a new player thro
 - **Mags's pitch tips** close when the pitch ends; her major-challenge note sat over the gear pick after the crux.
 - **Long map messages** (the camp above a crux and the next act's line) wrap on a dark plate between the side panels instead of running across the map.
 - Tests: unit `test_same_rock_bands_join_into_one_stretch`, `test_the_rack_moves_and_swaps_in_place`; pitch flow `the_rack_reorders_in_the_deck_view`, `a_full_rack_asks_which_piece_to_swap`. Pictures: `scripts/debug/playtest_polish_capture.gd -- --out=DIR` under xvfb.
+
+## Cards that fly (2026-12-26, Orange's pick from the playtest)
+
+- A played card flies from the hand to what it acts on (a move to Jeff on the wall, a skill to your stats, a power to the powers line), shrinks and fades; the cards left slide together at once.
+- New cards are dealt in from the bottom left one after another (with a draw sound), and at End turn the cards left in the hand are swept off to the bottom right as the mountain moves.
+- The autopilot at full speed (`auto_play` with no delay) skips all of it. `PitchScreen._fly_card`, `_close_gap`, `_sweep_hand`, `_slide`.
+- Test: pitch flow `a_played_card_flies_and_the_hand_closes_up`. Frames: `scripts/debug/flying_cards_capture.gd`.
