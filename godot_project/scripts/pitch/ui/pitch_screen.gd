@@ -97,6 +97,27 @@ var _time: float = 0.0
 var _chain_at: float = -10.0
 var _chip_at: float = -10.0
 var _capture_dir: String = ""
+## Feel pass (26 Dec 2026): sparks, the draw and discard piles, the turn
+## banner, the stamina gems' pops and the Grip bar's trail.
+var _sparks: Array = []
+var _draw_pile: PitchPanel
+var _discard_pile: PitchPanel
+var _pile_tip: PitchPanel
+var _pile_tip_cards: Array = []
+var _pile_tip_title: String = ""
+var _banner: Dictionary = {}
+var _stam_seen: int = -1
+var _stam_pops: Dictionary = {}
+var _stam_fill_at: float = -10.0
+var _grip_trail: float = 60.0
+var _grip_flash_at: float = -10.0
+var _drag_ready: bool = false
+var _drag_view: PitchCardView
+var _drag_grab: Vector2 = Vector2.ZERO
+var _drag_last: Vector2 = Vector2.ZERO
+var _last_turn_banner: int = 0
+const DRAW_PILE_AT := Vector2(34, 0)
+const PILE_SIZE := Vector2(104, 140)
 
 
 func _ready() -> void:
@@ -115,6 +136,7 @@ func _ready() -> void:
 	runner = PitchRunner.new()
 	runner.setup(pitch, deck_keys, gear, grip, max_grip, fingertips_ready, pitches_topped)
 	_grip_shown = grip
+	_grip_trail = grip
 	_build()
 	runner.start()
 	_music_build()
@@ -128,6 +150,9 @@ func _ready() -> void:
 			first.text = "Rockfall 5"
 		lesson_step = 0
 	_refresh_hand()
+	if not _fast() and _capture_dir == "":
+		_intro()
+	_show_turn_banner()
 	PitchAudio.play_music(("music/challenge_act%d" if pitch.is_crux else "music/climb_act%d") % (act + 1))
 	if auto_play:
 		_bot = PitchBot.new(PitchBot.Style.SKILLED, pitch.seed)
@@ -238,6 +263,19 @@ func _build() -> void:
 	hand_box.size = Vector2(W, 250)
 	hand_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hand_box)
+	# The draw pile (bottom left) the hand is dealt from, and the discard
+	# pile (bottom right) played and swept cards go to. Hover one for its cards.
+	_draw_pile = PitchPanel.make(self, Rect2(Vector2(28, size.y - PILE_SIZE.y - 40), PILE_SIZE), func(ci: Control) -> void: _paint_pile(ci, true))
+	_discard_pile = PitchPanel.make(self, Rect2(Vector2(size.x - PILE_SIZE.x - 28, size.y - PILE_SIZE.y - 40), PILE_SIZE), func(ci: Control) -> void: _paint_pile(ci, false))
+	for pile in [_draw_pile, _discard_pile]:
+		pile.mouse_filter = Control.MOUSE_FILTER_STOP
+		pile.pivot_offset = PILE_SIZE * 0.5
+		var is_draw: bool = pile == _draw_pile
+		pile.mouse_entered.connect(func() -> void: _show_pile_tip(is_draw))
+		pile.mouse_exited.connect(func() -> void: _pile_tip.visible = false)
+	_pile_tip = PitchPanel.make(self, Rect2(0, 0, 230, 100), _paint_pile_tip)
+	_pile_tip.visible = false
+	_pile_tip.z_index = 60
 	_result = PitchPanel.make(self, Rect2(W * 0.5 - 300, 150, 600, 340), _paint_result)
 	_result.visible = false
 	_result.z_index = 50
@@ -279,6 +317,20 @@ func _build() -> void:
 
 # ---- Hand --------------------------------------------------------------------
 
+## Where hand card [param i] of [param n] sits and how it tilts: a gentle
+## fan, the middle card highest, each one turned a little more toward the
+## edges (like a hand of cards held up).
+func _hand_slot(i: int, n: int) -> Array:
+	var cw := PitchCardView.SIZE.x
+	var gap := 6.0
+	if n > 5:
+		gap = maxf(-60.0, (720.0 - n * cw) / float(n - 1))
+	var x0 := (size.x - (n * cw + (n - 1) * gap)) * 0.5
+	var t := float(i) - float(n - 1) * 0.5
+	var y := 2.0 + t * t * 2.0
+	return [Vector2(x0 + i * (cw + gap), y), deg_to_rad(2.6 * t)]
+
+
 func _refresh_hand() -> void:
 	# Where each card sat, so the cards that stay slide to their new place
 	# instead of jumping, and new ones are dealt in from the draw pile.
@@ -288,31 +340,46 @@ func _refresh_hand() -> void:
 		v.queue_free()
 	views.clear()
 	var n := runner.hand.size()
-	var gap := 12.0
-	var cw := PitchCardView.SIZE.x
-	if n > 5:
-		gap = -24.0
-	var total := n * cw + (n - 1) * gap
-	var x0 := (size.x - total) * 0.5
 	var animate := not _fast()
 	var dealt := 0
+	var from_pile := _draw_pile.position + PILE_SIZE * 0.5 - PitchCardView.SIZE * 0.5 - hand_box.position if _draw_pile != null else Vector2(-PitchCardView.SIZE.x, 120)
 	for i in n:
 		var v := PitchCardView.new().setup(runner.hand[i], HAND_KEYS[i] if i < HAND_KEYS.size() else "")
-		v.home = Vector2(x0 + i * (cw + gap), 12)
+		var slot := _hand_slot(i, n)
+		v.home = slot[0]
+		v.fan_angle = slot[1]
+		v.rotation = slot[1]
+		v.pivot_offset = Vector2(PitchCardView.SIZE.x * 0.5, PitchCardView.SIZE.y)
+		v.zoom = 0.1
+		v.in_hand = true
+		v.draggable = true
 		v.position = v.home
 		v.pressed.connect(_on_card_pressed)
 		v.hover_changed.connect(_on_card_hover)
+		v.drag_started.connect(_on_drag_started)
+		v.drag_moved.connect(_on_drag_moved)
+		v.drag_released.connect(_on_drag_released)
 		hand_box.add_child(v)
 		views.append(v)
 		if animate:
 			if was.has(v.card):
 				_slide(v, was[v.card], 0.0, 0.16)
 			else:
-				# Dealt from the draw pile (off the bottom left), one after another.
-				_slide(v, Vector2(-PitchCardView.SIZE.x, 120), 0.05 * dealt, 0.22)
+				# Dealt from the draw pile, one after another, turning over
+				# into place.
+				_slide(v, from_pile, 0.06 * dealt, 0.3)
+				v.scale = Vector2(0.45, 0.45)
+				v.rotation = -0.5
+				var tw := v.create_tween().set_parallel(true)
+				tw.tween_property(v, "scale", Vector2.ONE, 0.3).set_delay(0.06 * dealt).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 				dealt += 1
 	if animate and dealt > 0:
 		PitchAudio.sfx("card_draw", 1.0, -10.0, 0.08)
+		if _draw_pile != null:
+			UIFeel.pop(_draw_pile, 0.08, 0.2)
+	if _draw_pile != null:
+		_draw_pile.queue_redraw()
+		_discard_pile.queue_redraw()
 	_compute_hint()
 	_update_cards()
 
@@ -320,14 +387,12 @@ func _refresh_hand() -> void:
 ## The cards left in the hand slide together at once when one is played.
 func _close_gap() -> void:
 	var n := views.size()
-	var gap := 12.0
-	var cw := PitchCardView.SIZE.x
-	if n > 5:
-		gap = -24.0
-	var x0 := (size.x - (n * cw + (n - 1) * gap)) * 0.5
 	for i in n:
 		var v := views[i]
-		v.home = Vector2(x0 + i * (cw + gap), 12)
+		var slot := _hand_slot(i, n)
+		v.home = slot[0]
+		v.fan_angle = slot[1]
+		v.nudge = 0.0
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_slide(v, v.position, 0.04, 0.16)
 
@@ -351,35 +416,67 @@ func _slide(v: PitchCardView, from: Vector2, delay: float, time: float) -> void:
 ## fades there, so a play reads as the card doing something.
 func _fly_card(v: PitchCardView, c: PitchCard) -> void:
 	var from := v.global_position - global_position
+	var rot := v.rotation
+	var sc := v.scale
 	v.get_parent().remove_child(v)
 	add_child(v)
+	v.in_hand = false
+	v.dragging = false
 	v.z_index = 44
-	v.position = from
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Keep it exactly where it was on screen while the pivot moves to its centre.
 	v.pivot_offset = PitchCardView.SIZE * 0.5
-	var to := Vector2(140, 240) - PitchCardView.SIZE * 0.5
+	v.rotation = rot
+	v.scale = sc
+	v.position = from
+	var target := Vector2(140, 240)
+	var col := UIStyle.COOL
 	if c.kind == PitchCard.Kind.MOVE:
-		to = wall.position + Vector2(wall.jeff_x(), wall.y_of(runner.height)) - PitchCardView.SIZE * 0.5
+		target = wall.position + Vector2(wall.jeff_x(), wall.y_of(runner.height))
+		col = UIStyle.GOLD
 	elif c.kind == PitchCard.Kind.POWER:
-		to = Vector2(140, 360) - PitchCardView.SIZE * 0.5
-	var tw := v.create_tween().set_parallel(true)
-	tw.tween_property(v, "position", to, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tw.tween_property(v, "scale", Vector2.ONE * 0.3, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tw.tween_property(v, "rotation", deg_to_rad(randf_range(-10.0, 10.0)), 0.3)
-	tw.tween_property(v, "modulate:a", 0.0, 0.12).set_delay(0.2)
-	tw.chain().tween_callback(v.queue_free)
+		target = Vector2(140, 360)
+		col = UIStyle.MOMENTUM
+	var to := target - PitchCardView.SIZE * 0.5
+	var tw := v.create_tween()
+	# Picked up: it straightens and grows for a beat, then flies.
+	tw.set_parallel(true)
+	tw.tween_property(v, "scale", Vector2.ONE * 1.14, 0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(v, "rotation", 0.0, 0.08)
+	tw.tween_property(v, "position", v.position + Vector2(0, -18), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.chain().set_parallel(true)
+	tw.tween_property(v, "position", to, 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(v, "scale", Vector2.ONE * 0.3, 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(v, "rotation", deg_to_rad(randf_range(-12.0, 12.0)), 0.26)
+	tw.tween_property(v, "modulate:a", 0.0, 0.1).set_delay(0.18)
+	tw.chain().tween_callback(func() -> void:
+		_burst(target, col, 14, 190.0)
+		if _discard_pile != null:
+			_discard_pile.queue_redraw())
+	tw.tween_callback(v.queue_free)
 
 
 ## At End turn the cards left in the hand are swept off to the discard
 ## (off the bottom right) as the mountain moves.
 func _sweep_hand() -> void:
 	var k := 0
+	var to := _discard_pile.position + PILE_SIZE * 0.5 - PitchCardView.SIZE * 0.5 - hand_box.position if _discard_pile != null else Vector2(size.x + 40, 160)
 	for v in views:
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.in_hand = false
+		v.pivot_offset = PitchCardView.SIZE * 0.5
 		var tw := v.create_tween().set_parallel(true)
-		tw.tween_property(v, "position", Vector2(size.x + 40, v.position.y + 160), 0.28).set_delay(0.03 * k).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-		tw.tween_property(v, "modulate:a", 0.0, 0.28).set_delay(0.03 * k)
+		tw.tween_property(v, "position", to, 0.3).set_delay(0.04 * k).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.tween_property(v, "scale", Vector2.ONE * 0.5, 0.3).set_delay(0.04 * k).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.tween_property(v, "rotation", deg_to_rad(8.0 + 4.0 * k), 0.3).set_delay(0.04 * k)
+		tw.tween_property(v, "modulate:a", 0.0, 0.12).set_delay(0.04 * k + 0.2)
 		k += 1
+	if _discard_pile != null and k > 0:
+		var pile := _discard_pile
+		get_tree().create_timer(0.3 + 0.04 * k).timeout.connect(func() -> void:
+			if is_instance_valid(pile):
+				UIFeel.pop(pile, 0.1, 0.25)
+				pile.queue_redraw())
 
 
 func _update_cards() -> void:
@@ -389,6 +486,7 @@ func _update_cards() -> void:
 		v.reason = runner.why_not(i)
 		v.selected = i == selected
 		v.live_metres = runner.score_move(v.card).metres if v.card.kind == PitchCard.Kind.MOVE else -1.0
+		v.glow_playable = v.playable and lesson_step < 0
 		v.queue_redraw()
 	_update_ghost()
 	_stats.queue_redraw()
@@ -411,6 +509,14 @@ func _update_cards() -> void:
 
 func _on_card_hover(v: PitchCardView, on: bool) -> void:
 	_hover_index = views.find(v) if on else (-1 if views.find(v) == _hover_index else _hover_index)
+	# The hand opens round the card under the pointer.
+	for k in views.size():
+		if views[k].dragging:
+			continue
+		var push := 0.0
+		if _hover_index >= 0 and k != _hover_index:
+			push = (-1.0 if k < _hover_index else 1.0) * (26.0 if absi(k - _hover_index) == 1 else 14.0)
+		views[k].set_nudge(push)
 	_update_ghost()
 	_count.queue_redraw()
 
@@ -422,6 +528,86 @@ func _update_ghost() -> void:
 		wall.ghost = float(pv.get("height", runner.height))
 	else:
 		wall.ghost = -1.0
+
+
+# ---- Drag to play ----------------------------------------------------------------
+
+## A card picked up out of the hand follows the pointer; let go above the
+## hand to play it, anywhere else and it drops back into place.
+func _on_drag_started(v: PitchCardView) -> void:
+	if busy or done:
+		v.dragging = false
+		return
+	_drag_view = v
+	_drag_grab = v.grab_offset()
+	_drag_last = get_global_mouse_position()
+	v.set_lift(1.0)
+	v.z_index = 30
+	v.scale = Vector2.ONE * 1.06
+	selected = views.find(v)
+	_hover_index = selected
+	PitchAudio.sfx("card_pickup", 1.0, -8.0)
+	_update_cards()
+	for k in views.size():
+		if views[k] != v:
+			views[k].set_nudge(0.0)
+
+
+func _on_drag_moved(v: PitchCardView, at: Vector2) -> void:
+	if v != _drag_view:
+		return
+	v.global_position = at - _drag_grab
+	# It leans into the way it's moving.
+	var vx := at.x - _drag_last.x
+	_drag_last = at
+	v.rotation = lerpf(v.rotation, clampf(vx * 0.02, -0.35, 0.35), 0.35)
+	var was := _drag_ready
+	_drag_ready = at.y < hand_box.global_position.y - 10.0
+	if _drag_ready != was:
+		var i := views.find(v)
+		if _drag_ready and i >= 0 and runner.can_play(i):
+			PitchAudio.sfx("card_hover", 1.2, -6.0)
+	_fx_dirty = true
+	if _fx != null:
+		_fx.queue_redraw()
+
+
+func _on_drag_released(v: PitchCardView, _at: Vector2) -> void:
+	if v != _drag_view:
+		return
+	_drag_view = null
+	var i := views.find(v)
+	var ready := _drag_ready
+	_drag_ready = false
+	_fx_dirty = true
+	if ready and i >= 0 and runner.can_play(i) and not busy and not done:
+		play_card(i)
+		return
+	if ready and i >= 0:
+		play_card(i)  # refused: says why and shakes
+	# Back into its place in the fan.
+	selected = -1
+	v.set_lift(0.0)
+	v.z_index = 0
+	var tw := v.create_tween().set_parallel(true)
+	tw.tween_property(v, "scale", Vector2.ONE, 0.18)
+	tw.tween_property(v, "position", v.home, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(v, "rotation", v.fan_angle, 0.22)
+	_update_cards()
+
+
+## The wall lights up while a card is held over it, as the place to drop it.
+func _paint_drop_zone(ci: Control) -> void:
+	if _drag_view == null or not is_instance_valid(_drag_view):
+		return
+	var i := views.find(_drag_view)
+	var ok := i >= 0 and runner.can_play(i)
+	var r := Rect2(wall.position - Vector2(10, 10), wall.size + Vector2(20, 20))
+	var col := UIStyle.GOLD if ok else UIStyle.BAD
+	var a := 0.9 if _drag_ready else 0.35
+	ci.draw_style_box(UIStyle.box(Color(col, 0.08 if _drag_ready else 0.0), 16, Color(col, a), 3), r)
+	var msg := ("Let go to play" if _drag_ready else "Drag up to play") if ok else runner.why_not(i)
+	UIStyle.draw_text_centered(ci, UIStyle.display_font(800), Vector2(r.get_center().x, r.end.y + 20), msg, 18, Color(col, a), 5)
 
 
 func _on_card_pressed(v: PitchCardView) -> void:
@@ -443,6 +629,7 @@ func play_card(i: int) -> void:
 	if not runner.can_play(i):
 		PitchAudio.sfx("ui_back", 1.0, -6.0)
 		if i < views.size():
+			views[i].deny()
 			_float(views[i].global_position + Vector2(20, -10) - global_position, runner.why_not(i), UIStyle.BAD)
 		return
 	busy = true
@@ -477,6 +664,7 @@ func play_card(i: int) -> void:
 
 func _present_play(rec: Dictionary, c: PitchCard) -> void:
 	_grip_shown = runner.grip
+	_grip_trail = maxf(_grip_trail, runner.grip)
 	if c.kind == PitchCard.Kind.MOVE:
 		_count_title = c.display_title()
 		_count_steps = rec.steps
@@ -514,6 +702,8 @@ func _present_play(rec: Dictionary, c: PitchCard) -> void:
 		# Left of Jeff on the rock, so the number isn't drawn over him.
 		# Kept low enough that, rising, it stays inside the wall (not the header).
 		_float(Vector2(wall.position.x + 52, maxf(wall.position.y + wall.y_of(runner.height) - 8, wall.position.y + 96)), "+%s m" % PitchFormat.metres(rec.metres), UIStyle.GOLD, 28 if big else 22)
+		# Chalk dust where Jeff's hand lands, more for a bigger move.
+		_burst(wall.position + Vector2(wall.jeff_x(), wall.y_of(runner.height)), UIStyle.CREAM, 10 + mini(20, int(rec.metres)), 150.0 + 6.0 * float(rec.metres))
 		if not fast:
 			await get_tree().create_timer(0.25, false).timeout
 	else:
@@ -533,6 +723,7 @@ func _present_play(rec: Dictionary, c: PitchCard) -> void:
 		elif c.fx.has("draw"):
 			PitchAudio.sfx("card_draw", 1.0, -6.0)
 		_float(Vector2(140, 250), msg, UIStyle.COOL, 20)
+		_burst(Vector2(110, 240), UIStyle.COOL if not c.fx.has("heal") else UIStyle.GOOD, 12, 140.0)
 		if not (auto_play and auto_delay <= 0.0):
 			await get_tree().create_timer(0.15, false).timeout
 
@@ -588,8 +779,17 @@ func end_turn() -> void:
 		_shake = 0.35 + minf(0.5, dmg / 30.0)
 		PitchAudio.sfx("grip_lost", 1.0, -3.0)
 		_float(Vector2(170, 164), "-%d Grip" % dmg, UIStyle.BAD, 28)
+		_grip_flash_at = _time
+		_burst(_stats.position + Vector2(16 + (_stats.size.x - 32) * clampf(float(runner.grip) / max_grip, 0.0, 1.0), 47), UIStyle.BAD, 16, 200.0)
+		# The lost Grip shows as a pale chunk that drains away after a beat.
+		var tr := create_tween()
+		tr.tween_interval(0.0 if fast else 0.45)
+		tr.tween_property(self, "_grip_trail", float(runner.grip), 0.0 if fast else 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	elif blocked > 0:
 		_float(Vector2(130, 262), "Blocked %d" % blocked, UIStyle.COOL, 24)
+		_burst(Vector2(110, 240), UIStyle.COOL, 18, 220.0)
+	if dmg <= 0:
+		_grip_trail = float(runner.grip)
 	if rec.get("fingertips", false):
 		PitchAudio.sfx("fingertips", 1.0, -2.0)
 		_float(Vector2(size.x * 0.5 - 120, 140), "FINGERTIPS! Hanging on with %d Grip" % runner.grip, UIStyle.GOLD, 24)
@@ -616,6 +816,7 @@ func end_turn() -> void:
 	_count.queue_redraw()
 	_lesson_after_end_turn()
 	_refresh_hand()
+	_show_turn_banner()
 
 
 func _finish() -> void:
@@ -768,14 +969,34 @@ func _process(delta: float) -> void:
 		_count.queue_redraw()
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta)
-		position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake * 14.0
+		# Settings → Screen shake off keeps the screen still (the hit still
+		# reads from the numbers, the sparks and the Grip bar's flash).
+		position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake * 14.0 if GameSettings.screen_shake else Vector2.ZERO
 	elif position != Vector2.ZERO:
 		position = Vector2.ZERO
+	if not _sparks.is_empty():
+		for sp in _sparks:
+			sp.t += delta
+			sp.v *= 1.0 - 2.6 * delta
+			sp.v.y += 260.0 * delta
+			sp.p += sp.v * delta
+		_sparks = _sparks.filter(func(sp) -> bool: return sp.t < sp.life)
+		_fx_dirty = true
+	if not _banner.is_empty():
+		_banner.t += delta
+		if _banner.t > 1.3:
+			_banner = {}
+		_fx_dirty = true
+	_stam_anim()
+	if _time - _grip_flash_at < 0.5 or absf(_grip_trail - _grip_shown) > 0.01 or _time - _stam_fill_at < 0.5 or not _stam_pops.is_empty():
+		_stats.queue_redraw()
+	if _drag_view != null:
+		_fx_dirty = true
 	for f in _float_texts:
 		f.t += delta
 	_float_texts = _float_texts.filter(func(f) -> bool: return f.t < 1.4)
 	if _fx != null and (not _float_texts.is_empty() or _fx_dirty):
-		_fx_dirty = not _float_texts.is_empty()
+		_fx_dirty = not _float_texts.is_empty() or not _sparks.is_empty() or not _banner.is_empty() or _drag_view != null
 		_fx.queue_redraw()
 
 
@@ -787,6 +1008,11 @@ func _float(at: Vector2, text: String, col: Color, size_px: int = 20) -> void:
 
 
 func _paint_floats(ci: Control) -> void:
+	_paint_drop_zone(ci)
+	for sp in _sparks:
+		var k: float = 1.0 - sp.t / sp.life
+		ci.draw_circle(sp.p, sp.size * (0.4 + 0.6 * k), Color(sp.col, k))
+	_paint_banner(ci)
 	for f in _float_texts:
 		var a := clampf(1.4 - f.t, 0.0, 1.0)
 		# A quick pop in: a touch bigger for the first tenth of a second.
@@ -812,9 +1038,18 @@ func _paint_stats(ci: Control) -> void:
 	# Grip bar.
 	ci.draw_string(b, Vector2(16, 26), "GRIP  your life", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.GRIP)
 	var bar := Rect2(16, 34, r.size.x - 32, 26)
+	var fl := clampf(1.0 - (_time - _grip_flash_at) / 0.45, 0.0, 1.0)
+	if fl > 0.0:
+		bar.position.x += sin(_time * 70.0) * 4.0 * fl
 	ci.draw_style_box(UIStyle.box(UIStyle.GRIP_DEEP.darkened(0.5), 6), bar)
 	var frac := clampf(_grip_shown / max_grip, 0.0, 1.0)
+	var trail := clampf(_grip_trail / max_grip, 0.0, 1.0)
+	if trail > frac:
+		ci.draw_style_box(UIStyle.box(Color("f4c2a0"), 6), Rect2(bar.position, Vector2(bar.size.x * trail, bar.size.y)))
 	ci.draw_style_box(UIStyle.box(UIStyle.GRIP, 6), Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)))
+	UIStyle.draw_vgradient(ci, Rect2(bar.position + Vector2(3, 2), Vector2(maxf(0.0, bar.size.x * frac - 6), bar.size.y * 0.35)), Color(1, 1, 1, 0.22), Color(1, 1, 1, 0))
+	if fl > 0.0:
+		ci.draw_style_box(UIStyle.box(Color(1, 0.95, 0.9, 0.55 * fl), 6), bar)
 	UIStyle.draw_text_centered(ci, f, bar.get_center() + Vector2(0, -1), "%d / %d" % [int(round(_grip_shown)), max_grip], 17, UIStyle.CREAM, 4)
 	var pe := runner.preview_end_turn() if not runner.is_over() and _hit_shown.is_empty() else {}
 	if not pe.is_empty() and int(pe.damage) > 0:
@@ -828,7 +1063,21 @@ func _paint_stats(ci: Control) -> void:
 	var pips := maxi(runner.stamina, PitchRunner.STAMINA)
 	for i in pips:
 		var c := Vector2(30 + i * 34, 134)
-		UIStyle.draw_gem(ci, c, 13, UIStyle.STAMINA if i < runner.stamina else UIStyle.CHARCOAL_3, UIStyle.STAMINA_DEEP if i < runner.stamina else UIStyle.CHARCOAL_2)
+		var full := i < runner.stamina
+		var rad := 13.0
+		if full:
+			# A new turn's gems pop in one after another.
+			var ft := clampf((_time - _stam_fill_at - 0.07 * i) / 0.3, 0.0, 1.0)
+			rad = 13.0 * (0.4 + 0.6 * ft + 0.25 * sin(ft * PI))
+			if _time < _stam_fill_at + 0.07 * i:
+				full = false
+		UIStyle.draw_gem(ci, c, 13.0 if not full else rad, UIStyle.STAMINA if full else UIStyle.CHARCOAL_3, UIStyle.STAMINA_DEEP if full else UIStyle.CHARCOAL_2)
+		if _stam_pops.has(i):
+			# Spent: the gem bursts into a ring of light and shrinks away.
+			var pt := clampf((_time - float(_stam_pops[i])) / 0.35, 0.0, 1.0)
+			ci.draw_arc(c, 13.0 + 14.0 * pt, 0, TAU, 24, Color(UIStyle.COOL, 1.0 - pt), 3.0, true)
+			if pt < 1.0:
+				UIStyle.draw_gem(ci, c, 13.0 * (1.0 - pt), UIStyle.STAMINA, UIStyle.STAMINA_DEEP)
 	# Brace, Pace, Flow.
 	var rows := [
 		["BRACE", str(runner.brace), "blocks the next hit", UIStyle.COOL],
@@ -841,7 +1090,8 @@ func _paint_stats(ci: Control) -> void:
 		ci.draw_string(f, Vector2(90, y + 2), row[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIStyle.CREAM)
 		ci.draw_string(UIStyle.body_font(), Vector2(16, y + 20), row[2], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24, 12, UIStyle.CREAM_DIM)
 		y += 42
-	var piles := "Draw %d · Discard %d" % [runner.draw_pile.size(), runner.discard.size()]
+	# The draw and discard piles sit by the hand now; powers still list here.
+	var piles := ""
 	if not runner.powers.is_empty():
 		var names: PackedStringArray = []
 		for p in runner.powers:
@@ -1286,3 +1536,155 @@ func _paint_spot(ci: Control) -> void:
 			rect = Rect2(wall.position, wall.size)
 	var a := 0.55 + 0.35 * sin(Time.get_ticks_msec() / 220.0)
 	ci.draw_style_box(UIStyle.box(Color(0, 0, 0, 0), 14, Color(UIStyle.GOLD, a), 4), rect.grow(6))
+
+
+# ---- Feel: sparks, piles, banner, intro -------------------------------------------
+
+## A puff of [param n] sparks at [param at] (screen space), flying out at up
+## to [param speed] px/s and falling as they fade.
+func _burst(at: Vector2, col: Color, n: int, speed: float = 160.0) -> void:
+	if _fast():
+		return
+	for k in n:
+		var a := randf() * TAU
+		var sp := randf_range(0.35, 1.0) * speed
+		_sparks.append({"p": at, "v": Vector2(cos(a), sin(a) - 0.6) * sp, "t": 0.0, "life": randf_range(0.35, 0.7), "col": col.lightened(randf() * 0.3), "size": randf_range(2.0, 4.5)})
+	_fx_dirty = true
+
+
+## Watches Stamina: a gem that's spent pops out; a new turn's gems pop in.
+func _stam_anim() -> void:
+	if runner == null:
+		return
+	var now := runner.stamina
+	if _stam_seen < 0:
+		_stam_seen = now
+		_stam_fill_at = _time
+	elif now < _stam_seen:
+		for k in range(now, _stam_seen):
+			_stam_pops[k] = _time
+		_stam_seen = now
+	elif now > _stam_seen:
+		# Refilled at End turn: they pop in with the new hand, not before.
+		_stam_fill_at = _time + (0.6 if busy and not _fast() else 0.0)
+		_stam_pops.clear()
+		_stam_seen = now
+	for k in _stam_pops.keys():
+		if _time - float(_stam_pops[k]) > 0.4:
+			_stam_pops.erase(k)
+
+
+## A ribbon across the wall at the start of each turn: TURN 2, and the
+## mountain's move at its end.
+func _show_turn_banner() -> void:
+	if _fast() or done or runner == null or runner.is_over() or runner.turn <= 0 or runner.turn == _last_turn_banner:
+		return
+	_last_turn_banner = runner.turn
+	var it := runner.intent()
+	_banner = {"text": "TURN %d" % runner.turn, "sub": "Then the mountain: %s" % String(it.get("text", "")), "t": 0.0}
+	_fx_dirty = true
+
+
+func _paint_banner(ci: Control) -> void:
+	if _banner.is_empty():
+		return
+	var t: float = _banner.t
+	var slide := 0.0
+	if t < 0.22:
+		slide = -1.0 + ease(t / 0.22, 0.25)
+	elif t > 1.05:
+		slide = ease((t - 1.05) / 0.25, 3.0)
+	var a := clampf(1.0 - absf(slide), 0.0, 1.0)
+	var w := 340.0
+	var c := Vector2(wall.position.x + wall.size.x * 0.5 + slide * 420.0, wall.position.y + wall.size.y * 0.42)
+	var r := Rect2(c - Vector2(w * 0.5, 34), Vector2(w, 68))
+	UIStyle.draw_ribbon(ci, r.grow(2), Color(UIStyle.INK, 0.9 * a), 16)
+	UIStyle.draw_ribbon(ci, r, Color(UIStyle.EARTH_DEEP.lerp(UIStyle.BURNT_DEEP, 0.5), 0.96 * a), 14)
+	UIStyle.draw_text_centered(ci, UIStyle.display_font(900), c + Vector2(0, -10), String(_banner.text), 32, Color(UIStyle.GOLD, a), 5, Color(0.08, 0.05, 0.04, a))
+	UIStyle.draw_text_centered(ci, UIStyle.body_heavy(), c + Vector2(0, 19), String(_banner.sub), 14, Color(UIStyle.CREAM, a), 3, Color(0.08, 0.05, 0.04, a))
+
+
+## The screen comes together when a pitch opens: the panels slide in from
+## their sides and fade up, a beat apart.
+func _intro() -> void:
+	var parts := [[_header, Vector2(0, -30)], [_stats, Vector2(-60, 0)], [_end_btn, Vector2(-60, 0)], [wall, Vector2(0, 40)],
+		[_intent, Vector2(60, 0)], [_rack, Vector2(60, 0)], [_count, Vector2(60, 0)], [_hint_btn, Vector2(0, -30)],
+		[_draw_pile, Vector2(-60, 0)], [_discard_pile, Vector2(60, 0)]]
+	var k := 0
+	for part in parts:
+		var c: Control = part[0]
+		if c == null:
+			continue
+		var home: Vector2 = c.position
+		c.position = home + part[1]
+		c.modulate.a = 0.0
+		var tw := c.create_tween().set_parallel(true)
+		tw.tween_property(c, "position", home, 0.38).set_delay(0.035 * k).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(c, "modulate:a", 1.0, 0.3).set_delay(0.035 * k)
+		k += 1
+
+
+## A pile as a stack of card backs with its count (the more cards, the
+## taller the stack); an empty pile is a dashed outline.
+func _paint_pile(ci: Control, is_draw: bool) -> void:
+	if runner == null:
+		return
+	var n := runner.draw_pile.size() if is_draw else runner.discard.size()
+	var back := Rect2(Vector2(10, 8), Vector2(84, 108))
+	if n == 0:
+		ci.draw_style_box(UIStyle.box(Color(UIStyle.CHARCOAL, 0.45), 9, Color(UIStyle.CREAM_DIM, 0.35), 2), back)
+	var layers := clampi(ceili(n / 3.0), 0, 4)
+	for k in range(layers - 1, -1, -1):
+		# Bottom card first, each one under the top a little lower and left.
+		PitchScreen.paint_card_back(ci, Rect2(back.position + Vector2(-2.0 * k, 3.0 * k), back.size))
+	var gc := Vector2(back.get_center().x, back.end.y - 4)
+	UIStyle.draw_gem(ci, gc, 15, UIStyle.SANDSTONE if is_draw else UIStyle.CHARCOAL_3.lightened(0.2), UIStyle.EARTH)
+	UIStyle.draw_text_centered(ci, UIStyle.display_font(900), gc + Vector2(0, -1), str(n), 15, UIStyle.CREAM, 4)
+	UIStyle.draw_text_centered(ci, UIStyle.body_heavy(), Vector2(back.get_center().x, ci.size.y - 4), "DRAW" if is_draw else "DISCARD", 12, UIStyle.CREAM_DIM, 3)
+
+
+## The back of a v0.3 card: a charcoal face, a sandstone frame and Old
+## Tally's peak with the summit flag.
+static func paint_card_back(ci: CanvasItem, r: Rect2) -> void:
+	ci.draw_style_box(UIStyle.box(UIStyle.EARTH_DEEP, 9, Color.TRANSPARENT, 0, 4), r)
+	ci.draw_style_box(UIStyle.box(UIStyle.CHARCOAL_2, 7), r.grow(-3))
+	ci.draw_style_box(UIStyle.box(Color(0, 0, 0, 0), 5, UIStyle.SANDSTONE.darkened(0.2), 2), r.grow(-8))
+	var c := r.get_center()
+	var hw := r.size.x * 0.28
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-hw, hw * 0.7), c + Vector2(0, -hw * 0.9), c + Vector2(hw, hw * 0.7)]), UIStyle.BURNT_DEEP)
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-hw * 0.32, -hw * 0.5), c + Vector2(0, -hw * 0.9), c + Vector2(hw * 0.32, -hw * 0.5)]), UIStyle.CREAM)
+	ci.draw_line(c + Vector2(0, -hw * 0.9), c + Vector2(0, -hw * 1.5), UIStyle.CREAM_DIM, 1.5)
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -hw * 1.5), c + Vector2(hw * 0.45, -hw * 1.35), c + Vector2(0, -hw * 1.2)]), UIStyle.BURNT)
+	UIStyle.draw_diamond(ci, c + Vector2(0, hw * 1.15), 4.0, UIStyle.GOLD)
+
+
+func _show_pile_tip(is_draw: bool) -> void:
+	if runner == null:
+		return
+	var cards: Array = runner.draw_pile if is_draw else runner.discard
+	var counts := {}
+	for c in cards:
+		var t: String = c.display_title()
+		counts[t] = int(counts.get(t, 0)) + 1
+	var names := counts.keys()
+	names.sort()
+	_pile_tip_cards = []
+	for nm in names:
+		_pile_tip_cards.append("%s  x%d" % [nm, counts[nm]] if int(counts[nm]) > 1 else String(nm))
+	_pile_tip_title = ("DRAW PILE · %d (in no order)" if is_draw else "DISCARD · %d (back next shuffle)") % cards.size()
+	var h := 40.0 + 19.0 * maxi(1, _pile_tip_cards.size())
+	var pile := _draw_pile if is_draw else _discard_pile
+	_pile_tip.size = Vector2(250, h)
+	_pile_tip.position = Vector2(clampf(pile.position.x + PILE_SIZE.x * 0.5 - 125.0, 8.0, size.x - 258.0), pile.position.y - h - 8.0)
+	_pile_tip.visible = true
+	_pile_tip.queue_redraw()
+
+
+func _paint_pile_tip(ci: Control) -> void:
+	var r := Rect2(Vector2.ZERO, ci.size)
+	ci.draw_style_box(UIStyle.box(Color(UIStyle.CHARCOAL, 0.97), 10, UIStyle.SANDSTONE, 2, 6), r)
+	ci.draw_string(UIStyle.body_heavy(), Vector2(14, 24), _pile_tip_title, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24, 12, UIStyle.GOLD)
+	if _pile_tip_cards.is_empty():
+		ci.draw_string(UIStyle.body_bold(), Vector2(14, 46), "Empty", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UIStyle.CREAM_DIM)
+	for k in _pile_tip_cards.size():
+		ci.draw_string(UIStyle.body_bold(), Vector2(14, 46 + 19 * k), String(_pile_tip_cards[k]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24, 14, UIStyle.CREAM)

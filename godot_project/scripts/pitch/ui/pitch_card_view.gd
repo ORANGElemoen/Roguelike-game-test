@@ -8,6 +8,11 @@ extends Control
 
 signal pressed(view: PitchCardView)
 signal hover_changed(view: PitchCardView, on: bool)
+## Drag to play (hand cards with [member draggable]): picked up past a few
+## pixels, moved, and let go at a point on screen (global).
+signal drag_started(view: PitchCardView)
+signal drag_moved(view: PitchCardView, at: Vector2)
+signal drag_released(view: PitchCardView, at: Vector2)
 
 const SIZE := Vector2(164, 232)
 
@@ -53,10 +58,39 @@ var home: Vector2 = Vector2.ZERO
 var lift: float = 0.0:
 	set(v):
 		lift = v
-		position = home + Vector2(0, -26.0 * lift)
+		_place()
 		queue_redraw()
+## Sideways push while a neighbour is hovered (the hand opens around it).
+var nudge: float = 0.0:
+	set(v):
+		nudge = v
+		_place()
+## How much a hovered card grows (hand cards: 0.1 = 10 % bigger).
+var zoom: float = 0.0
+## In the hand: the fan's tilt for this card (radians), a slow idle sway, a
+## lean toward the pointer, drag to play and a glow when it can be played.
+var in_hand: bool = false:
+	set(v):
+		in_hand = v
+		set_process(v)
+var fan_angle: float = 0.0
+var draggable: bool = false
+var dragging: bool = false
+## Breathing blue edge: this card can be played now.
+var glow_playable: bool = false
 var _tex: Texture2D
 var _lift_tween: Tween
+var _nudge_tween: Tween
+var _phase: float = randf() * TAU
+var _t: float = 0.0
+var _press_at: Vector2 = Vector2.ZERO
+var _press_on: bool = false
+var _grab: Vector2 = Vector2.ZERO
+## 1 → 0 after a refused play: the cost gem flashes red and the card shakes.
+var _deny: float = 0.0:
+	set(v):
+		_deny = v
+		queue_redraw()
 
 
 ## Looks up this card's chalk mark in the current profile (rewards, Prue and
@@ -98,6 +132,60 @@ static func draw_cover(ci: CanvasItem, tex: Texture2D, rect: Rect2, radius: floa
 	ci.draw_colored_polygon(pts, modulate, uvs, tex)
 
 
+func _init() -> void:
+	set_process(false)
+
+
+func _place() -> void:
+	if dragging:
+		return
+	position = home + Vector2(nudge, -26.0 * lift)
+	if zoom > 0.0:
+		scale = Vector2.ONE * (1.0 + zoom * lift)
+
+
+## Pushes the card sideways (the hand opening round a hovered neighbour).
+func set_nudge(x: float) -> void:
+	if not is_inside_tree():
+		nudge = x
+		return
+	if _nudge_tween and _nudge_tween.is_valid():
+		_nudge_tween.kill()
+	_nudge_tween = create_tween()
+	_nudge_tween.tween_property(self, "nudge", x, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## A refused play: the card shakes its head and its cost gem flashes.
+func deny() -> void:
+	_deny = 1.0
+	if not is_inside_tree():
+		return
+	var tw := create_tween()
+	tw.tween_property(self, "_deny", 0.0, 0.5)
+	if in_hand:
+		return  # _process adds the shake to the hand's own tilt
+	var base := rotation
+	var sh := create_tween()
+	for k in 4:
+		sh.tween_property(self, "rotation", base + deg_to_rad(5.0 if k % 2 == 0 else -5.0) * (1.0 - k * 0.2), 0.04)
+	sh.tween_property(self, "rotation", base, 0.05)
+
+
+func _process(delta: float) -> void:
+	if not in_hand or dragging:
+		return
+	_t += delta
+	# The fan's tilt, eased out while lifted, plus a slow sway and, when
+	# hovered, a lean toward the pointer.
+	var target := fan_angle * (1.0 - lift) + deg_to_rad(0.8) * sin(_t * 1.4 + _phase) * (1.0 - lift)
+	if hovered:
+		var lx := clampf((get_local_mouse_position().x - size.x * 0.5) / (size.x * 0.5), -1.0, 1.0)
+		target += deg_to_rad(3.0) * lx
+	rotation = lerpf(rotation, target, clampf(delta * 12.0, 0.0, 1.0)) + deg_to_rad(7.0) * sin(_deny * 38.0) * _deny * _deny
+	if hovered or glow_playable:
+		queue_redraw()
+
+
 func setup(c: PitchCard, key: String = "") -> PitchCardView:
 	card = c
 	key_text = key
@@ -114,6 +202,8 @@ func setup(c: PitchCard, key: String = "") -> PitchCardView:
 
 
 func _on_hover(on: bool) -> void:
+	if dragging:
+		return
 	hovered = on
 	if on:
 		PitchAudio.sfx("card_hover", randf_range(0.95, 1.05), -8.0, 0.04)
@@ -134,9 +224,39 @@ func set_lift(t: float) -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		pressed.emit(self)
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if not draggable:
+			if e.pressed:
+				pressed.emit(self)
+				accept_event()
+			return
+		# Draggable: a click plays on release; moving past a few pixels
+		# first picks the card up instead.
+		if e.pressed:
+			_press_on = true
+			_press_at = e.global_position
+			_grab = e.global_position - global_position
+		else:
+			if dragging:
+				dragging = false
+				drag_released.emit(self, e.global_position)
+			elif _press_on:
+				pressed.emit(self)
+			_press_on = false
 		accept_event()
+	elif e is InputEventMouseMotion and _press_on:
+		var at: Vector2 = e.global_position
+		if not dragging and at.distance_to(_press_at) > 8.0:
+			dragging = true
+			drag_started.emit(self)
+		if dragging:
+			drag_moved.emit(self, at)
+		accept_event()
+
+
+## Where the card was grabbed, from its top left (for following the pointer).
+func grab_offset() -> Vector2:
+	return _grab
 
 
 func accent() -> Color:
@@ -148,6 +268,12 @@ func _draw() -> void:
 		return
 	var r := Rect2(Vector2.ZERO, size)
 	var acc := accent()
+	if in_hand and not dragging:
+		# A slow bob, drawn (not moved), so the card's place stays its home.
+		draw_set_transform(Vector2(0, 2.0 * sin(_t * 1.1 + _phase) * (1.0 - lift)))
+	if glow_playable and playable and not selected and hint_step == 0:
+		var g := 0.5 + 0.5 * sin(_t * 2.6 + _phase)
+		draw_style_box(UIStyle.box(Color(0, 0, 0, 0), 15, Color(UIStyle.STAMINA, 0.25 + 0.25 * g + 0.3 * lift), 3), r.grow(4 + 2 * g))
 	draw_style_box(UIStyle.box(Color(0, 0, 0, 0), 12, Color.TRANSPARENT, 0, int(6 + lift * 10)), r.grow(-2))
 	if selected:
 		draw_style_box(UIStyle.box(Color(0, 0, 0, 0), 14, UIStyle.GOLD, 4), r.grow(5))
@@ -195,7 +321,7 @@ func _draw() -> void:
 	# Cost gem.
 	if card.kind != PitchCard.Kind.STATUS:
 		var gc := Vector2(22, 22)
-		UIStyle.draw_gem(self, gc, 15, UIStyle.STAMINA, UIStyle.STAMINA_DEEP)
+		UIStyle.draw_gem(self, gc, 15 + 3.0 * _deny, UIStyle.STAMINA.lerp(UIStyle.BAD, _deny), UIStyle.STAMINA_DEEP.lerp(UIStyle.GRIP_DEEP, _deny))
 		UIStyle.draw_text_centered(self, UIStyle.display_font(900), gc + Vector2(0, -1), str(card.cost), 17, UIStyle.CREAM, 4)
 	# Rules text.
 	var text := card.text()
@@ -212,6 +338,10 @@ func _draw() -> void:
 		UIStyle.draw_keycap(self, Rect2(Vector2(size.x - kw - 10, size.y - 32), Vector2(kw, 22)), key_text)
 	if not playable:
 		draw_style_box(UIStyle.box(Color(0.08, 0.06, 0.05, 0.42), 9), r.grow(-3))
+	elif (hovered or dragging) and in_hand:
+		# Foil-like light that follows the pointer across the card.
+		var t := clampf(get_local_mouse_position().x / size.x, 0.0, 1.0)
+		UIFeel.draw_shine(self, UIStyle.rounded_rect_points(r.grow(-3), 9.0), 0.15 + 0.7 * t, 0.12)
 	if hint_step > 0:
 		# The route hint's order: a green numbered badge on the top edge.
 		var bc := Vector2(size.x - 18, -4)
