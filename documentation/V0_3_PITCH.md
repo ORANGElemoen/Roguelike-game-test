@@ -64,3 +64,12 @@ The pitch runs on its own (F6 on pitch_screen.tscn). Putting it into the run (ma
 - **Controller:** ← → (the D-pad) step through the hand and the reward or Prue's offer; A (Enter) plays or takes. The hidden pitch screen no longer eats Enter while the reward pick is up.
 - Screenshots: `scripts/debug/how_to_play_capture.gd` (each page), `scripts/debug/guided_v03_capture.gd` (each guided tip).
 - Tests: unit `test_tutorial.gd` (both guides, numbers, pictures, no v0.2 words), tutorial flow `the_v03_guided_climb_teaches_its_moments`, pitch flow `arrows_pick_a_card_and_enter_plays_it`.
+
+## Progression for v0.3 (2026-12-26)
+
+- **Milestones** (`Unlocks.milestones()`): in v0.3 the six card milestones open gear instead of v0.2 cards (`Unlocks.PITCH_GEAR`): Three runs → Headlamp, Sharpened → Prusik Knot, Clear Act II → Summiteer's Watch, High score (2,500 m in one run) → Summit Flag, The summit → Tally Stick, Grade III summit → Belay Plate. The other seven gear are open from the start. Locked gear stays out of rewards and Prue (`ExpeditionState.locked_gear`, set by GameShell from the profile; empty in tests and the balance tools, so the balance numbers are for a player with everything open).
+- **Chalk line in metres** (`ChalkLine.PITCH_STEPS`, `PlayerProfile.pitch_lifetime_metres`): kept apart from v0.2's points. Marks at 1,000 m (Big Wall card), 3,200 (picture), 5,600 (Lock Off card), 8,000 (board line) up to 80,000. Pictures and board lines opened on either line stay open.
+- **Guidebook** (`Guidebook.PITCH_GOALS`): 18 goals. New: Send it (15 m past the top), Into the storm (a storm pitch with no Grip lost), Not a scratch (three clean pitches in a row), Big numbers (a 40 m move), Fully racked, Travel light (Act III with 14 cards or fewer), Higher still (three pitches above the summit). Build goals read the v0.3 deck (`pitch_leading_build`). v0.2 ticks still load.
+- **End screen**: metres climbed, pitches topped, biggest move; rows for pitches, above the summit, best pitch, deck and rack. Unlocks show the gear or the v0.3 card itself.
+- **Tally board** lines read in pitches and metres; Progress shows the best run in metres.
+- Tests: `tests/unit/test_v03_progression.gd`. v0.2's progression tests run with `use_pitch` off (`v02_only` in test_case.gd). Screenshots: `scripts/debug/v03_progress_capture.gd`.

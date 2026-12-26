@@ -41,12 +41,17 @@ func set_items(unlocked: Array) -> void:
 	for u in unlocked:
 		if String(u.get("kind", "")) == "chalk":
 			var i := int(u.get("id", -1))
-			if i < 0 or i >= ChalkLine.STEPS.size():
+			if i < 0 or i >= ChalkLine.steps().size():
 				continue
-			var st: Dictionary = ChalkLine.STEPS[i]
-			var why := "Chalk line · %s" % UIStyle.thousands(int(st.at))
+			var st: Dictionary = ChalkLine.steps()[i]
+			var why := "Chalk line · %s" % ChalkLine.amount(int(st.at))
 			match String(st.kind):
 				"card":
+					if ExpeditionGame.use_pitch:
+						var pc := PitchCardLibrary.make(StringName(st.id))
+						if pc != null:
+							items.append(["pcard", [pc], pc.title, why, 0])
+						continue
 					var c := pool.get_card(StringName(st.id))
 					if c != null:
 						items.append(["card", [c], c.display_name, why, 0])
@@ -78,7 +83,11 @@ func set_items(unlocked: Array) -> void:
 		var m := Unlocks.milestone(StringName(u.get("id", "")))
 		if m.is_empty():
 			continue
-		if m.kind == Unlocks.Kind.CARD:
+		if m.kind == Unlocks.Kind.GEAR:
+			var g := PitchGear.get_gear(StringName(m.reward))
+			if g != null:
+				items.append(["gear", [StringName(m.reward)], g.title, String(m.title), 0])
+		elif m.kind == Unlocks.Kind.CARD:
 			var cs: Array = []
 			var names: PackedStringArray = []
 			for id in Unlocks.cards_of(m):
@@ -107,6 +116,26 @@ func set_items(unlocked: Array) -> void:
 		var holder := Control.new()
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var cards: Array = it[1]
+		if it[0] in ["pcard", "gear"]:
+			# v0.3: a pitch card or a piece of gear, drawn at the compact card's size.
+			var node: Control
+			if it[0] == "pcard":
+				node = PitchCardView.new().setup(cards[0])
+			else:
+				var tile := PitchPanel.new()
+				tile.size = PitchCardView.SIZE
+				var gid: StringName = cards[0]
+				tile.painter = func(ci: Control) -> void: PitchPickScreen.paint_gear(ci, gid)
+				node = tile
+			node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			node.scale = Vector2.ONE * (CardView.COMPACT_SIZE.y / PitchCardView.SIZE.y)
+			holder.add_child(node)
+			holder.size = PitchCardView.SIZE * node.scale
+			holder.pivot_offset = holder.size * 0.5
+			holder.modulate.a = 0.0
+			add_child(holder)
+			_holders.append(holder)
+			continue
 		for i in cards.size():
 			var v := CardView.new()
 			v.setup(cards[i], CardView.Layout.COMPACT, i)
@@ -194,7 +223,8 @@ func play(delay: float = 0.55) -> void:
 		t.tween_callback(func() -> void:
 			if _holders[i] != null:
 				for c in (_holders[i] as Control).get_children():
-					(c as CardView).flash())
+					if c is CardView:
+						(c as CardView).flash())
 		var b := create_tween()
 		b.tween_interval(delay + i * 0.38 + 0.18)
 		b.tween_method(func(v: float) -> void:

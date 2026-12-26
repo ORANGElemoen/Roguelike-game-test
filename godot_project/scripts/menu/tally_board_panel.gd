@@ -84,7 +84,7 @@ func _draw_board() -> void:
 	var row_h := minf(ROW_H, (slate.size.y - 70.0) / per_col)
 	var big := int(clampf(row_h * 0.45, 20.0, 27.0))
 	for i in TallyBoard.LINES.size():
-		var l: Array = TallyBoard.LINES[i]
+		var l: Array = TallyBoard.line(TallyBoard.LINES[i][0])
 		var got := profile != null and profile.board.has(String(l[0]))
 		var col := i / per_col
 		var row := i % per_col

@@ -3,6 +3,10 @@ extends "res://tests/test_case.gd"
 ## lifetime total in PlayerProfile), Mags's guidebook (Guidebook) and the
 ## pictures and board lines they open. Uses test files in user://.
 
+
+func _init() -> void:
+	v02_only = true  # the v0.2 game's progression; v0.3's is in test_v03_progression.gd
+
 const CONFIG := "res://resources/expedition/expedition_config.tres"
 const PROFILE := "user://test_every_run_counts_profile.json"
 

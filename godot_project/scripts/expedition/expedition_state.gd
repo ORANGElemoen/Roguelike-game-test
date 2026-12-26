@@ -158,6 +158,12 @@ const PITCH_ACT_CAMP_SHARE := 0.75
 ## The build each kit's deck leans to (v0.3 starter decks).
 const KIT_BUILDS := {&"starter": &"", &"alpinist": &"hum", &"big_wall": &"haul", &"traders_purse": &""}
 const TRADERS_PURSE_SUPPLIES := 60
+## v0.3 gear and cards the player hasn't opened yet (Unlocks.locked_gear,
+## Unlocks.pitch_locked_cards): rewards and Prue don't offer them. Set by
+## GameShell from the profile for the run it starts; empty (all open) in
+## tests and the balance tools.
+static var locked_gear: Array[StringName] = []
+static var locked_cards: Array[StringName] = []
 
 
 ## A new expedition on the mountain for [param p_seed]. Without a deck it
@@ -322,7 +328,7 @@ func finish_pitch(node: MapNode, result: PitchResult) -> void:
 func pitch_card_offer(node: MapNode, rare_bonus: int) -> Array[StringName]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed, node.id, "pitch_reward"])
-	var pool := PitchCardLibrary.reward_pool()
+	var pool := PitchCardLibrary.reward_pool().filter(func(id: StringName) -> bool: return id not in locked_cards)
 	var w := {&"common": 60, &"uncommon": 30, &"rare": 10 + rare_bonus + rare_pity}
 	var out: Array[StringName] = []
 	var guard := 0
@@ -350,7 +356,7 @@ func pitch_gear_offer(node: MapNode, n: int = 3) -> Array[StringName]:
 		return []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed, node.id, "pitch_gear"])
-	var ids: Array = PitchGear.all().keys().filter(func(g) -> bool: return g not in gear)
+	var ids: Array = PitchGear.all().keys().filter(func(g) -> bool: return g not in gear and g not in locked_gear)
 	var out: Array[StringName] = []
 	while out.size() < n and not ids.is_empty():
 		out.append(ids.pop_at(rng.randi() % ids.size()))
@@ -362,7 +368,7 @@ func prue_stock(node: MapNode) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed, node.id, "prue"])
 	var items: Array = []
-	var pool := PitchCardLibrary.reward_pool()
+	var pool := PitchCardLibrary.reward_pool().filter(func(id: StringName) -> bool: return id not in locked_cards)
 	while items.size() < 3 and not pool.is_empty():
 		var id: StringName = pool.pop_at(rng.randi() % pool.size())
 		items.append({"kind": "card", "id": id, "price": PitchCardLibrary.PRUE_PRICES[PitchCardLibrary.rows()[id].rarity]})

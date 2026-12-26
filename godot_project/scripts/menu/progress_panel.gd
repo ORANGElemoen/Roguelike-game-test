@@ -145,7 +145,7 @@ func _build() -> void:
 	add_child(guide_panel)
 	ladder_panel = LadderPanel.new()
 	add_child(ladder_panel)
-	for m in Unlocks.MILESTONES:
+	for m in Unlocks.milestones():
 		if m.id == &"summit_grade_3":
 			_star_milestone = m
 		else:
@@ -165,15 +165,15 @@ func _update_hints() -> void:
 
 func open_for(p: PlayerProfile) -> void:
 	profile = p
-	guide_button.subtitle = "G  ·  %d of %d ticked" % [p.goals_done.size(), Guidebook.GOALS.size()]
+	guide_button.subtitle = "G  ·  %d of %d ticked" % [Guidebook.done_count(p), Guidebook.goals().size()]
 	chips = [
 		["RUNS FINISHED", str(p.runs_finished), HudIcon.Kind.MOVE],
 		["SUMMITS", str(p.summits), HudIcon.Kind.FLAG],
-		["BEST SCORE", UIStyle.thousands(p.best_score), HudIcon.Kind.SCORE],
+		["BEST RUN", "%s m" % UIStyle.thousands(p.pitch_best_metres), HudIcon.Kind.SCORE] if ExpeditionGame.use_pitch else ["BEST SCORE", UIStyle.thousands(p.best_score), HudIcon.Kind.SCORE],
 		["KIT LADDERS  ·  L", "%d of %d" % [LadderPanel.ticked_count(p), LadderPanel.cell_count()], HudIcon.Kind.DIFFICULT],
 	]
 	rows = []
-	for m in Unlocks.MILESTONES:
+	for m in Unlocks.milestones():
 		rows.append([String(m.goal), Unlocks.reward_text(m), p.has_unlocked(m.id)])
 	_top = -1
 	for i in _trail.size():
@@ -575,13 +575,13 @@ func _draw_mini_ladders(at: Vector2, k: float, appear: float) -> void:
 
 ## The chalk line: lifetime points, the bar to the next mark, what it opens.
 func _draw_chalk_line(x: float, y: float, k: float) -> void:
-	var total := profile.lifetime_score
+	var total := profile.chalk_total()
 	var marks := ChalkLine.reached(total)
 	var w := 300 * k
 	var f := UIStyle.body_heavy()
-	_left.draw_string(f, Vector2(x, y), "THE CHALK LINE  %d OF %d MARKS" % [marks, ChalkLine.STEPS.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), UIStyle.SANDSTONE_LIGHT)
+	_left.draw_string(f, Vector2(x, y), "THE CHALK LINE  %d OF %d MARKS" % [marks, ChalkLine.steps().size()], HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), UIStyle.SANDSTONE_LIGHT)
 	var seg := ChalkLine.segment(total)
-	var nums := "%s / %s" % [UIStyle.thousands(total), UIStyle.thousands(int(seg[1]))] if int(seg[1]) > int(seg[0]) else UIStyle.thousands(total)
+	var nums := "%s / %s" % [UIStyle.thousands(total), ChalkLine.amount(int(seg[1]))] if int(seg[1]) > int(seg[0]) else ChalkLine.amount(total)
 	var nw := f.get_string_size(nums, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k)).x
 	_left.draw_string(f, Vector2(x + w - nw, y), nums, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UIStyle.GOLD)
 	var frac := ChalkLine.fraction(total) * clampf(intro * 1.5, 0.0, 1.0)
@@ -680,6 +680,23 @@ func _build_note() -> void:
 func _add_reward(m: Dictionary, got: bool) -> void:
 	var cards: Array[CardDefinition] = []
 	var label := ""
+	if m.kind == Unlocks.Kind.GEAR:
+		# v0.3: a piece of gear, as Prue's stall draws it.
+		_note_lines.append([("UNLOCKED " if got else "UNLOCKS ") + "THIS GEAR", 12, UIStyle.BURNT_DEEP, UIStyle.body_heavy()])
+		var tile := PitchPanel.new()
+		tile.size = PitchCardView.SIZE
+		var gid := StringName(m.reward)
+		tile.painter = func(ci: Control) -> void:
+			PitchPickScreen.paint_gear(ci, gid)
+			if not got:
+				ci.draw_rect(Rect2(Vector2.ZERO, ci.size), Color(0.05, 0.04, 0.04, 0.45))
+				UIStyle.draw_text_centered(ci, UIStyle.display_font(800), ci.size * 0.5, "LOCKED", 22, UIStyle.CREAM, 5)
+		var sc := (CardView.FULL_SIZE.y * 0.74) / PitchCardView.SIZE.y
+		tile.scale = Vector2(sc, sc)
+		tile.position = Vector2((NOTE_W - PitchCardView.SIZE.x * sc) * 0.5, 0)
+		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_reward_holder.add_child(tile)
+		return
 	if m.kind == Unlocks.Kind.CARD:
 		for id in Unlocks.cards_of(m):
 			var c := Unlocks._full_pool().get_card(id)

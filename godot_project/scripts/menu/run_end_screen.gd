@@ -173,6 +173,8 @@ func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = [], p_befor
 		cards_line = "Best section: %s.  " % String(best.get("title", ""))
 	cards_line += ("New cards: %s." % ", ".join(names)) if not names.is_empty() else "No new cards this run."
 	cards_line += "  Mountain seed %d." % e.seed
+	if e.pitch_mode:
+		_pitch_lines(e, stats, where)
 	_cards.text = cards_line
 	stats_shown = false
 	_apply_stats_shown()
@@ -180,6 +182,39 @@ func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = [], p_befor
 	_set_focus(2)
 	reveal.play()
 	_fill_chalk()
+
+
+## A v0.3 run's numbers: metres and pitches, not v0.2's score, combos and
+## card triggers.
+func _pitch_lines(e: ExpeditionState, stats: RunStats, where: String) -> void:
+	var best := stats.best_section()
+	var sent := stats.smashed_count()
+	headline = [
+		["METRES CLIMBED", UIStyle.thousands(e.score), UIStyle.GOLD],
+		["PITCHES TOPPED", str(stats.sections_cleared()), UIStyle.SANDSTONE_LIGHT],
+		["BIGGEST MOVE", "%s m" % PitchFormat.metres(e.best_move), UIStyle.CREAM],
+	]
+	var gear_names: PackedStringArray = []
+	for g in e.gear:
+		gear_names.append(PitchGear.get_gear(g).title)
+	stat_rows = [
+		["Metres climbed", "%s m" % UIStyle.thousands(e.score), HudIcon.Kind.ARROW_UP],
+		["Of the mountain", "%d%%" % roundi(stats.mountain_fraction(e) * 100.0), HudIcon.Kind.FLAG],
+		["Highest point", where, HudIcon.Kind.FLAG],
+		["Pitches topped", "%d of %d" % [stats.sections_cleared(), stats.sections.size()] + ("  ·  %d sent" % sent if sent > 0 else ""), HudIcon.Kind.FLAG],
+		["Major challenges", str(stats.major_challenges_cleared()), HudIcon.Kind.DIFFICULT],
+		["Above the summit", ("%d pitch%s, %s m" % [e.above, "" if e.above == 1 else "es", PitchFormat.metres(e.above_metres)]) if e.above > 0 else "-", HudIcon.Kind.ARROW_UP],
+		["Camps, Prue, events", str(stats.stops_visited(e)), HudIcon.Kind.REST],
+		["Best pitch", ("%s m, %s" % [UIStyle.thousands(int(best.score)), String(best.get("title", ""))]) if not best.is_empty() else "-", HudIcon.Kind.SCORE],
+		["Biggest move", "%s m" % PitchFormat.metres(e.best_move), HudIcon.Kind.MOVE],
+		["Cards played", str(stats.moves_climbed()), HudIcon.Kind.MOMENTUM],
+		["Deck and rack", "%d cards · %d gear" % [e.climb_deck.size(), e.gear.size()], HudIcon.Kind.WARD],
+		["Grip left", "%d of %d" % [e.grip, e.max_grip], HudIcon.Kind.GRIP],
+		["Time on the mountain", RunStats.format_time(stats.play_seconds), -1],
+	]
+	cards_line = ("Best pitch: %s.  " % String(best.get("title", ""))) if not best.is_empty() else ""
+	cards_line += ("Gear: %s." % ", ".join(gear_names)) if not gear_names.is_empty() else "No gear this run."
+	cards_line += "  Mountain seed %d." % e.seed
 
 
 ## "7 of 9", and how many of them were smashed (twice the target, Stage 6).
@@ -379,9 +414,9 @@ func _draw_chalk() -> void:
 	var f := UIStyle.body_heavy()
 	_chalk.draw_string(f, Vector2(0, 13), "THE CHALK LINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.SANDSTONE_LIGHT)
 	var hw := f.get_string_size("THE CHALK LINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	_chalk.draw_string(f, Vector2(hw + 10, 13), "+%s this run" % UIStyle.thousands(gained), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.GOLD)
+	_chalk.draw_string(f, Vector2(hw + 10, 13), "+%s this run" % ChalkLine.amount(gained), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.GOLD)
 	var seg := ChalkLine.segment(now)
-	var tot := "%s of %s" % [UIStyle.thousands(now), UIStyle.thousands(int(seg[1]))] if int(seg[1]) > int(seg[0]) else UIStyle.thousands(now)
+	var tot := "%s of %s" % [UIStyle.thousands(now), ChalkLine.amount(int(seg[1]))] if int(seg[1]) > int(seg[0]) else ChalkLine.amount(now)
 	var tw := f.get_string_size(tot, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	_chalk.draw_string(f, Vector2(w - tw, 13), tot, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.CREAM)
 	# What was on the line before this run is fainter than what it added.

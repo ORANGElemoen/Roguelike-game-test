@@ -1,6 +1,10 @@
 extends "res://tests/test_case.gd"
 ## Hazard kinds (Draining, Rattling, Numbing) and card batch 3 (22 Dec 2026).
 
+
+func _init() -> void:
+	v02_only = true  # the v0.2 game's progression; v0.3's is in test_v03_progression.gd
+
 const HK := BeatDefinition.HazardKind
 
 

@@ -212,8 +212,21 @@ static func kit_origin(kit_id: StringName) -> String:
 	return KIT_ORIGINS.get(kit_id, "")
 
 
+## v0.3: who hands over the gear a card milestone opens (Unlocks.PITCH_GEAR).
+const PITCH_MILESTONE_GIFTS := {
+	&"finish_3_runs": "Mags took a headlamp down from the inn's hooks: \"You'll want this more than I do.\"",
+	&"upgrade_a_card": "You found the knot drawn in the margin of the register's inside cover.",
+	&"clear_act_2": "Hennie gave you Grandad Arthur's old watch. It still ticks louder when the weather turns.",
+	&"score_goal": "The mountain left a flag on the tally board, beside your name.",
+	&"summit": "It was tucked in the summit register's tin. June's notches are on it.",
+	&"summit_grade_3": "June remembers enough to show you how to rig it.",
+}
+
+
 ## Who hands over a milestone's reward, or "".
 static func milestone_gift(milestone_id: StringName) -> String:
+	if ExpeditionGame.use_pitch and PITCH_MILESTONE_GIFTS.has(milestone_id):
+		return PITCH_MILESTONE_GIFTS[milestone_id]
 	return MILESTONE_GIFTS.get(milestone_id, "")
 
 

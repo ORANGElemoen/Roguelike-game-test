@@ -3,6 +3,10 @@ extends "res://tests/test_case.gd"
 ## starting kits (Unlocks), the profile between runs (PlayerProfile) and
 ## the run setup (RunSetup). Uses test files in user://.
 
+
+func _init() -> void:
+	v02_only = true  # the v0.2 game's progression; v0.3's is in test_v03_progression.gd
+
 const CONFIG := "res://resources/expedition/expedition_config.tres"
 const PROFILE := "user://test_profile.json"
 const SAVE := "user://test_progress_run_save.json"
