@@ -439,3 +439,31 @@ func test_the_rack_moves_and_swaps_in_place() -> void:
 	assert_true(e.replace_gear(2, &"headlamp"))
 	assert_eq(e.gear[2], &"headlamp")
 	assert_false(e.replace_gear(0, &"ice_axe"), "a piece already on the rack can't go on twice")
+
+
+func test_each_major_challenge_has_its_own_moves() -> void:
+	var K := PitchDefinition.IntentKind
+	var a1 := PitchDefinition.make(96.0, 0, 3, true)
+	assert_eq(int(a1.intent(3).kind), K.BLOCK, "the Old Buttress drops a loose block on turn 3")
+	assert_true(PitchDefinition.is_big(a1.intent(3)), "a loose block is warned like a serac")
+	assert_eq(int(a1.intent(2).pump), 2, "pumped forearms add two Pumped cards")
+	var a2 := PitchDefinition.make(191.0, 1, 3, true)
+	assert_eq(int(a2.intent(3).kind), K.SERAC, "the Great Icefall drops a serac every third turn")
+	assert_true(int(a2.intent(6).damage) > int(a2.intent(3).damage), "each serac is bigger than the last")
+	assert_eq(int(a2.intent(5).stamina_down), 1, "bitter cold takes Stamina")
+	var a3 := PitchDefinition.make(383.0, 2, 3, true)
+	assert_eq(int(a3.intent(4).kind), K.SERAC, "a cornice breaks on turn 4")
+	assert_eq(int(a3.intent(2).draw_down), 1, "a whiteout hides a card")
+	# The whiteout really draws one fewer card the next turn.
+	var r := PitchRunner.new()
+	r.setup(a3, PitchCardLibrary.starter_deck(), [], 60, 60)
+	r.start()
+	assert_eq(r.hand.size(), 5)
+	r.end_turn()
+	r.end_turn()
+	assert_eq(r.turn, 3)
+	assert_eq(r.hand.size(), 4, "after the whiteout the hand has 4 cards")
+	# Plain pitches keep the old pattern.
+	var plain := PitchDefinition.make(60.0, 0, 3)
+	for t in range(1, 9):
+		assert_false(plain.intent(t).has("crux"), "a plain pitch has no major-challenge moves")

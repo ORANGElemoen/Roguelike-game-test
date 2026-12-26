@@ -488,10 +488,12 @@ func end_turn() -> void:
 	_music_build()
 	PitchAudio.sfx("turn_end", 1.0, -4.0)
 	match int(it.get("kind", 0)):
-		PitchDefinition.IntentKind.GUST:
-			PitchAudio.sfx("wind_gust", 1.0, -3.0)
+		PitchDefinition.IntentKind.GUST, PitchDefinition.IntentKind.WHITEOUT:
+			PitchAudio.sfx("wind_gust", 0.9 if int(it.get("kind", 0)) == PitchDefinition.IntentKind.WHITEOUT else 1.0, -3.0)
 		PitchDefinition.IntentKind.SERAC:
 			PitchAudio.sfx("ice_crack", 0.8, -2.0)
+		PitchDefinition.IntentKind.BLOCK:
+			PitchAudio.sfx("rockfall", 0.75, -1.0)
 		_:
 			PitchAudio.sfx("rockfall", 1.0, -3.0)
 	if blocked > 0:
@@ -770,21 +772,35 @@ func _paint_intent(ci: Control) -> void:
 	var it := runner.intent()
 	var nx := runner.next_intent()
 	ci.draw_string(UIStyle.body_heavy(), Vector2(18, 26), "THE MOUNTAIN, AT THE END OF THIS TURN", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.75, 0.68))
-	ci.draw_string(UIStyle.display_font(900), Vector2(18, 70), String(it.text), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 34, UIStyle.CREAM)
+	_draw_fit(ci, String(it.text), Vector2(18, 70), r.size.x - 36, 34)
 	var then := "Then: %s.   The mountain hits a little harder every turn." % nx.text
 	var warn := ""
 	var in2 := runner.intent_in(2)
-	if int(it.kind) == PitchDefinition.IntentKind.SERAC:
-		warn = "A serac is coming down this turn. Brace for it."
-	elif int(nx.kind) == PitchDefinition.IntentKind.SERAC:
+	if PitchDefinition.is_big(it):
+		warn = "Big hit this turn. Brace for it."
+	elif PitchDefinition.is_big(nx):
 		then = "Next turn: %s! Save a Brace card for it." % nx.text
-	elif int(in2.kind) == PitchDefinition.IntentKind.SERAC:
+	elif PitchDefinition.is_big(in2):
 		warn = "In 2 turns: %s." % in2.text
+	if pitch.is_crux and warn == "":
+		# A major challenge names itself and its moves in the warning's place.
+		var cm: Array = PitchDefinition.crux_moves(act)
+		ci.draw_string(UIStyle.body_heavy(), Vector2(r.size.x - 300, 26), String(cm[0]).to_upper() + "  ·  MAJOR CHALLENGE", HORIZONTAL_ALIGNMENT_RIGHT, 282, 12, UIStyle.GOLD)
 	if warn != "":
 		var wr := Rect2(r.size.x - 250, 12, 234, 24)
 		ci.draw_style_box(UIStyle.box(UIStyle.BAD, 6), wr)
 		ci.draw_string(UIStyle.body_heavy(), wr.position + Vector2(8, 17), warn, HORIZONTAL_ALIGNMENT_LEFT, wr.size.x - 12, 12, UIStyle.CREAM)
-	ci.draw_string(UIStyle.body_bold(), Vector2(18, 100), then, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 14, Color(1, 0.8, 0.75) if int(nx.kind) != PitchDefinition.IntentKind.SERAC else UIStyle.GOLD)
+	ci.draw_string(UIStyle.body_bold(), Vector2(18, 100), then, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 14, Color(1, 0.8, 0.75) if not PitchDefinition.is_big(nx) else UIStyle.GOLD)
+
+
+## The mountain's move as a headline, shrunk to fit the panel ("Pumped
+## forearms 4, adds 2 Pumped cards" ran off its edge at full size).
+static func _draw_fit(ci: Control, text: String, at: Vector2, width: float, size_px: int) -> void:
+	var f := UIStyle.display_font(900)
+	var px := size_px
+	while px > 18 and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+		px -= 1
+	ci.draw_string(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, width, px, UIStyle.CREAM)
 
 
 ## The move that just landed and what it did, while End turn plays out.
@@ -793,7 +809,7 @@ func _paint_hit(ci: Control, r: Rect2) -> void:
 	var dmg := int(_hit_shown.damage)
 	var blocked := int(_hit_shown.blocked)
 	ci.draw_string(UIStyle.body_heavy(), Vector2(18, 26), "THE MOUNTAIN MOVES", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.75, 0.68))
-	ci.draw_string(UIStyle.display_font(900), Vector2(18, 70), String(it.get("text", "")), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 34, UIStyle.CREAM)
+	_draw_fit(ci, String(it.get("text", "")), Vector2(18, 70), r.size.x - 36, 34)
 	var line := ""
 	var col := UIStyle.BAD
 	if dmg == 0 and blocked > 0:

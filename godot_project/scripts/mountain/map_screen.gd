@@ -308,12 +308,13 @@ static func pitch_rows(a: int, act: ActDefinition) -> Array:
 	var hit: Array = PitchDefinition.HIT_RANGES[clampi(a, 0, PitchDefinition.HIT_RANGES.size() - 1)]
 	var rows: Array = [
 		[HudIcon.Kind.FLAG, "Pitch height", "%d to %d m" % [int(PitchRunSim.pitch_height(a, 0)), int(PitchRunSim.pitch_height(a, PitchRunSim.ACT_HEIGHTS.size() - 1))], UIStyle.CREAM],
-		[HudIcon.Kind.HAZARD, "Mountain's first hit", "%d to %d Grip" % [hit[0], hit[1]], Color("ff9a7a")],
+		[HudIcon.Kind.HAZARD, "Mountain's first hit", "%d to %d Grip" % [roundi(hit[0] * PitchDefinition.hit_scale), roundi(hit[1] * PitchDefinition.hit_scale)], Color("ff9a7a")],
 		[HudIcon.Kind.GRIP, "Storm pitches", "x%s taller, gear after" % str(PitchRunSim.STORM_HEIGHT), UIStyle.GRIP],
 	]
 	if act != null and act.crux_name != "":
 		rows.append([-2, "AT THE TOP: %s" % act.crux_name.to_upper(), "", UIStyle.GOLD])
 		rows.append([HudIcon.Kind.FLAG, "Major challenge", "%d m, gear after" % int(PitchRunSim.crux_height(a)), UIStyle.GOLD])
+		rows.append([HudIcon.Kind.HAZARD, String(PitchDefinition.crux_moves(a)[1]), "", Color("ff9a7a")])
 	return rows
 
 
@@ -540,7 +541,7 @@ func _pitch_panel(n: MapNode) -> void:
 	p.title_color = UIStyle.GOLD if n.kind == MapNode.Kind.CRUX else UIStyle.SANDSTONE_LIGHT
 	if n.kind == MapNode.Kind.CRUX:
 		p.art_id = CardArt.pick(&"map_summit", &"hazard")
-		p.sentence = "The act's major challenge: a long pitch where the mountain hits hard from the first turn."
+		p.sentence = "The act's major challenge, with moves of its own. %s" % String(PitchDefinition.crux_moves(n.act)[1])
 	elif n.kind == MapNode.Kind.TECHNICAL:
 		p.art_id = CardArt.pick(CardArt.act_art(&"map_climb", n.act), &"hazard")
 		p.sentence = "A storm pitch: taller, and the mountain hits a quarter harder. Gear waits at the top."
