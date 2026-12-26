@@ -24,7 +24,7 @@ var supplies: int = -1
 var items: Array = []
 var selected: int = -1
 var _nodes: Array[Control] = []
-var _skip: Button
+var _skip: FeelButton
 var _open: bool = false
 var _asking: bool = false
 
@@ -67,16 +67,9 @@ func ask(p_heading: String, p_sub: String, yes_text: String, no_text: String) ->
 	selected = -1
 	_build()
 	_skip.position.x += 160
-	var yes := Button.new()
-	yes.text = "%s  (Enter)" % yes_text
-	yes.size = _skip.size + Vector2(60, 0)
+	var yes := FeelButton.make(yes_text, FeelButton.Tone.PRIMARY, "Enter", _skip.size + Vector2(60, 0))
 	yes.position = Vector2(_skip.position.x - 320 - 60, _skip.position.y)
-	yes.add_theme_font_override("font", UIStyle.display_font(800))
-	yes.add_theme_font_size_override("font_size", 18)
-	yes.add_theme_stylebox_override("normal", UIStyle.box(UIStyle.BURNT_DEEP, 12, UIStyle.GOLD, 2, 4))
-	yes.add_theme_stylebox_override("hover", UIStyle.box(UIStyle.BURNT, 12, UIStyle.GOLD, 2, 6))
-	yes.add_theme_color_override("font_color", UIStyle.CREAM)
-	yes.focus_mode = Control.FOCUS_NONE
+	yes.attention = true
 	yes.pressed.connect(func() -> void: _finish(0))
 	add_child(yes)
 	_nodes.append(yes)
@@ -134,16 +127,8 @@ func _build() -> void:
 			node.add_child(tag)
 		add_child(node)
 		_nodes.append(node)
-	_skip = Button.new()
-	_skip.text = "%s  (S)" % skip_text
-	_skip.position = Vector2(vs.x * 0.5 - 140, vs.y - 110)
-	_skip.size = Vector2(280, 50)
-	_skip.add_theme_font_override("font", UIStyle.display_font(800))
-	_skip.add_theme_font_size_override("font_size", 18)
-	_skip.add_theme_stylebox_override("normal", UIStyle.box(UIStyle.CHARCOAL_2, 12, UIStyle.SANDSTONE, 2))
-	_skip.add_theme_stylebox_override("hover", UIStyle.box(UIStyle.CHARCOAL_3, 12, UIStyle.GOLD, 2))
-	_skip.add_theme_color_override("font_color", UIStyle.CREAM)
-	_skip.focus_mode = Control.FOCUS_NONE
+	_skip = FeelButton.make(skip_text, FeelButton.Tone.SECONDARY, "S", Vector2(280, 54))
+	_skip.position = Vector2(vs.x * 0.5 - 140, vs.y - 112)
 	_skip.pressed.connect(func() -> void: _finish(-1))
 	add_child(_skip)
 	_nodes.append(_skip)
@@ -275,6 +260,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		_take(selected)
 		get_viewport().set_input_as_handled()
 	elif e.keycode in [KEY_S, KEY_ESCAPE]:
+		if _skip != null:
+			UIFeel.press(_skip)
 		_finish(-1)
 		get_viewport().set_input_as_handled()
 

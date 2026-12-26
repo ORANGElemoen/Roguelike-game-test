@@ -40,7 +40,7 @@ signal lesson_done
 ## this turn, numbered on the cards. It stays on until turned off.
 var hints_allowed: bool = true
 static var hints_shown: bool = false
-var _hint_btn: Button
+var _hint_btn: FeelButton
 var _hint_bot: PitchBot
 ## The line as hand indices in play order, its metres and End turn words.
 var hint_line: Array[int] = []
@@ -60,8 +60,9 @@ var _intent: PitchPanel
 var _rack: PitchPanel
 var _count: PitchPanel
 var _header: PitchPanel
-var _end_btn: Button
+var _end_btn: FeelButton
 var _result: PitchPanel
+var _go_btn: FeelButton
 var _veil: ColorRect
 var _count_steps: Array = []
 var _count_shown: int = 0
@@ -217,18 +218,12 @@ func _build() -> void:
 	_intent = PitchPanel.make(self, Rect2(W - 624, 64, 600, 120), _paint_intent)
 	_rack = PitchPanel.make(self, Rect2(W - 624, 196, 600, 128), _paint_rack)
 	_count = PitchPanel.make(self, Rect2(W - 624, 332, 600, 120), _paint_count)
-	_end_btn = Button.new()
-	_end_btn.text = ""
-	_end_btn.position = Vector2(24, 388)
-	_end_btn.size = Vector2(280, 62)
-	_end_btn.add_theme_font_override("font", UIStyle.display_font(800))
-	_end_btn.add_theme_font_size_override("font_size", 20)
-	_end_btn.add_theme_stylebox_override("normal", UIStyle.box(UIStyle.BURNT_DEEP, 12, UIStyle.BURNT, 2, 4))
-	_end_btn.add_theme_stylebox_override("hover", UIStyle.box(UIStyle.BURNT, 12, UIStyle.GOLD, 2, 6))
-	_end_btn.add_theme_stylebox_override("pressed", UIStyle.box(UIStyle.BURNT_DEEP.darkened(0.2), 12, UIStyle.GOLD, 2))
-	_end_btn.add_theme_color_override("font_color", UIStyle.CREAM)
+	# End turn: the shared plaque, coloured by what ending now does, with
+	# its own face (icon, state, numbers) painted on top.
+	_end_btn = FeelButton.make("", FeelButton.Tone.CUSTOM, "", Vector2(280, 66))
+	_end_btn.position = Vector2(24, 386)
+	_end_btn.face_only = true
 	_end_btn.pressed.connect(end_turn)
-	_end_btn.focus_mode = Control.FOCUS_NONE
 	add_child(_end_btn)
 	_end_face = Control.new()
 	_end_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -236,14 +231,22 @@ func _build() -> void:
 	_end_btn.add_child(_end_face)
 	_end_face.position = Vector2.ZERO
 	_end_face.size = _end_btn.size
+	_end_btn.button_down.connect(_end_face.queue_redraw)
+	_end_btn.button_up.connect(_end_face.queue_redraw)
 	hand_box = Control.new()
 	hand_box.position = Vector2(0, size.y - 250)
 	hand_box.size = Vector2(W, 250)
 	hand_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hand_box)
-	_result = PitchPanel.make(self, Rect2(W * 0.5 - 300, 170, 600, 300), _paint_result)
+	_result = PitchPanel.make(self, Rect2(W * 0.5 - 300, 150, 600, 340), _paint_result)
 	_result.visible = false
 	_result.z_index = 50
+	_result.pivot_offset = _result.size * 0.5
+	_go_btn = FeelButton.make("Go on", FeelButton.Tone.PRIMARY, "Enter", Vector2(240, 52))
+	_go_btn.position = Vector2(_result.size.x * 0.5 - 120, _result.size.y - 70)
+	_go_btn.attention = true
+	_go_btn.pressed.connect(_leave)
+	_result.add_child(_go_btn)
 	# A dim veil under the result, so the half-empty panels behind it recede.
 	_veil = ColorRect.new()
 	_veil.color = Color(0.04, 0.03, 0.05, 0.55)
@@ -258,16 +261,9 @@ func _build() -> void:
 	_spot.z_index = 40
 	_spot.draw.connect(func() -> void: _paint_spot(_spot))
 	add_child(_spot)
-	_hint_btn = Button.new()
-	_hint_btn.position = Vector2(W - 264, 14)
-	_hint_btn.size = Vector2(240, 42)
-	_hint_btn.add_theme_font_override("font", UIStyle.body_heavy())
-	_hint_btn.add_theme_font_size_override("font_size", 15)
-	_hint_btn.add_theme_stylebox_override("normal", UIStyle.box(Color(UIStyle.CHARCOAL, 0.92), 10, UIStyle.GOOD, 2, 3))
-	_hint_btn.add_theme_stylebox_override("hover", UIStyle.box(UIStyle.CHARCOAL_3, 10, UIStyle.GOLD, 2, 4))
-	_hint_btn.add_theme_stylebox_override("pressed", UIStyle.box(UIStyle.CHARCOAL, 10, UIStyle.GOLD, 2))
-	_hint_btn.add_theme_color_override("font_color", UIStyle.CREAM)
-	_hint_btn.focus_mode = Control.FOCUS_NONE
+	_hint_btn = FeelButton.make("", FeelButton.Tone.GOOD, "H", Vector2(250, 44))
+	_hint_btn.position = Vector2(W - 274, 12)
+	_hint_btn.font_px = 15
 	_hint_btn.pressed.connect(toggle_hint)
 	add_child(_hint_btn)
 	_coach = PitchPanel.make(self, Rect2(W - 624, 332, 600, 120), _paint_coach)
@@ -401,7 +397,7 @@ func _update_cards() -> void:
 	_header.queue_redraw()
 	_end_btn.disabled = busy or done
 	_hint_btn.visible = hints_allowed and lesson_step < 0 and not done
-	_hint_btn.text = ("Hide the line  (H)" if hints_shown else "Show a good line  (H)")
+	_hint_btn.text = ("Hide the line" if hints_shown else "Show a good line")
 	for k in views.size():
 		views[k].hint_step = (hint_line.find(k) + 1) if hint_on() and not busy else 0
 	_style_end_button()
@@ -736,9 +732,12 @@ func _unhandled_input(e: InputEvent) -> void:
 			play_card(selected)
 		get_viewport().set_input_as_handled()
 	elif e.keycode == KEY_SPACE:
+		if not busy and not done:
+			UIFeel.press(_end_btn)
 		end_turn()
 		get_viewport().set_input_as_handled()
 	elif e.keycode == KEY_H and hints_allowed and lesson_step < 0:
+		UIFeel.press(_hint_btn)
 		toggle_hint()
 		get_viewport().set_input_as_handled()
 	elif e.keycode == KEY_ESCAPE and selected >= 0:
@@ -1039,7 +1038,6 @@ func _paint_result(ci: Control) -> void:
 	for l in lines:
 		UIStyle.draw_text_centered(ci, UIStyle.body_bold(), Vector2(r.size.x * 0.5, y), l, 18, UIStyle.CREAM)
 		y += 28
-	UIStyle.draw_text_centered(ci, UIStyle.body_heavy(), Vector2(r.size.x * 0.5, r.size.y - 22), "Enter to go on", 14, UIStyle.CREAM_DIM)
 
 
 # ---- End turn button ------------------------------------------------------------
@@ -1066,12 +1064,20 @@ func _style_end_button() -> void:
 	if runner == null:
 		return
 	var ol := runner.end_turn_outlook()
-	var col := _end_colour(ol.state)
-	var base := col.darkened(0.62)
-	_end_btn.add_theme_stylebox_override("normal", UIStyle.box(base, 12, col, 2, 4))
-	_end_btn.add_theme_stylebox_override("hover", UIStyle.box(base.lightened(0.12), 12, UIStyle.GOLD, 3, 6))
-	_end_btn.add_theme_stylebox_override("pressed", UIStyle.box(base.darkened(0.2), 12, UIStyle.GOLD, 2))
-	_end_btn.add_theme_stylebox_override("disabled", UIStyle.box(Color(UIStyle.CHARCOAL_2, 0.8), 12, UIStyle.CHARCOAL_3, 2))
+	match ol.state:
+		"safe", "summit":
+			_end_btn.accent = Color("4f7a3a")
+		"hit":
+			_end_btn.accent = UIStyle.BURNT_DEEP
+		_:
+			_end_btn.accent = Color("8f2a1e")
+	# Nothing left worth playing: End turn is the thing to press next.
+	var any := false
+	for k in runner.hand.size():
+		if runner.can_play(k):
+			any = true
+			break
+	_end_btn.attention = not any and not busy and not done and lesson_step < 0
 
 
 ## What ending the turn now does, on the button itself: an icon, the state
@@ -1097,16 +1103,24 @@ func end_turn_words() -> Array[String]:
 func _paint_end_face(ci: Control) -> void:
 	if runner == null:
 		return
-	var r := Rect2(Vector2.ZERO, ci.size)
+	var r := Rect2(Vector2.ZERO, ci.size - Vector2(0, 4))
+	if _end_btn.get_draw_mode() in [BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED]:
+		r.position.y += 3.0
 	var dim := _end_btn.disabled
 	var ol := runner.end_turn_outlook()
 	var col := _end_colour(ol.state) if not dim else UIStyle.CHARCOAL_3.lightened(0.3)
-	HudIcon.paint(ci, END_STATES[ol.state][1], Vector2(30, r.size.y * 0.5), 30, col)
-	ci.draw_string(UIStyle.display_font(800), Vector2(56, 26), "END TURN  (Space)", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 64, 19, UIStyle.CREAM if not dim else UIStyle.CREAM_DIM)
+	if not dim:
+		col = col.lightened(0.25)
+	HudIcon.paint(ci, END_STATES[ol.state][1], r.position + Vector2(34, r.size.y * 0.5), 28, col)
+	ci.draw_string_outline(UIStyle.display_font(800), r.position + Vector2(58, 27), "END TURN", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 4, Color(0.08, 0.05, 0.04))
+	ci.draw_string(UIStyle.display_font(800), r.position + Vector2(58, 27), "END TURN", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UIStyle.CREAM if not dim else UIStyle.CREAM_DIM)
+	var kw := UIStyle.keycap_width("Space")
+	UIStyle.draw_keycap(ci, Rect2(r.position + Vector2(r.size.x - kw - 18, 10), Vector2(kw, 20)), "Space")
 	if done:
 		return
 	var words := end_turn_words()
-	ci.draw_string(UIStyle.body_heavy(), Vector2(56, 48), "%s  ·  %s" % [words[0], words[1]], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 64, 13, col)
+	ci.draw_string_outline(UIStyle.body_heavy(), r.position + Vector2(58, 49), "%s  ·  %s" % [words[0], words[1]], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 72, 13, 3, Color(0.08, 0.05, 0.04, 0.8))
+	ci.draw_string(UIStyle.body_heavy(), r.position + Vector2(58, 49), "%s  ·  %s" % [words[0], words[1]], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 72, 13, col)
 
 
 # ---- Route hints -----------------------------------------------------------------
