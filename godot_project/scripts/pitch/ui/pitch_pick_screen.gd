@@ -27,6 +27,11 @@ var _nodes: Array[Control] = []
 var _skip: FeelButton
 var _open: bool = false
 var _asking: bool = false
+## 0 → 1 as the heading drops in.
+var _head_t: float = 1.0:
+	set(v):
+		_head_t = v
+		queue_redraw()
 
 
 func _ready() -> void:
@@ -84,6 +89,25 @@ func ask(p_heading: String, p_sub: String, yes_text: String, no_text: String) ->
 	return i == 0
 
 
+## The offer turns over onto the table one card after another, and the
+## heading drops in (UI and game feel pass, 26 Dec 2026).
+func _deal_in() -> void:
+	_head_t = 0.0
+	var k := 0
+	for n in _nodes:
+		if not (n is PitchCardView or n is PitchPanel):
+			continue
+		n.scale = Vector2(0.02, 1.0)
+		n.modulate.a = 0.0
+		var tw := n.create_tween().set_parallel(true)
+		tw.tween_property(n, "scale", Vector2.ONE, 0.26).set_delay(0.12 + 0.08 * k).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(n, "modulate:a", 1.0, 0.12).set_delay(0.12 + 0.08 * k)
+		tw.chain().tween_callback(func() -> void: PitchAudio.sfx("card_hover", 0.9 + 0.05 * k, -10.0))
+		k += 1
+	var th := create_tween()
+	th.tween_property(self, "_head_t", 1.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 func affordable(i: int) -> bool:
 	return supplies < 0 or int(items[i].get("price", 0)) <= supplies
 
@@ -114,6 +138,10 @@ func _build() -> void:
 		if node is PitchCardView:
 			(node as PitchCardView).home = node.position
 			(node as PitchCardView).playable = affordable(i)
+			(node as PitchCardView).zoom = 0.08
+		else:
+			UIFeel.attach(node, false)
+		node.pivot_offset = PitchCardView.SIZE * 0.5
 		if it.get("sale", false):
 			# A SALE tag on the card's top edge, a child so it draws over the
 			# card and lifts with it.
@@ -129,6 +157,7 @@ func _build() -> void:
 		_nodes.append(node)
 	_skip = FeelButton.make(skip_text, FeelButton.Tone.SECONDARY, "S", Vector2(280, 54))
 	_skip.position = Vector2(vs.x * 0.5 - 140, vs.y - 112)
+	_deal_in()
 	_skip.pressed.connect(func() -> void: _finish(-1))
 	add_child(_skip)
 	_nodes.append(_skip)
@@ -270,8 +299,19 @@ func _draw() -> void:
 	if not _open:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.04, 0.05, 0.82))
-	UIStyle.draw_text_centered(self, UIStyle.display_font(900), Vector2(size.x * 0.5, size.y * 0.5 - 210), heading, 38, UIStyle.GOLD, 6)
-	UIStyle.draw_text_centered(self, UIStyle.body_bold(), Vector2(size.x * 0.5, size.y * 0.5 - 172), subheading, 17, UIStyle.CREAM)
+	# A warm pool of light under the offer, so the cards sit on something.
+	var pool := Vector2(size.x * 0.5, size.y * 0.5 - 10)
+	for k in 6:
+		var rr := Vector2(560.0 - 60.0 * k, 190.0 - 22.0 * k)
+		draw_set_transform(pool, 0.0, Vector2(1.0, rr.y / rr.x))
+		draw_circle(Vector2.ZERO, rr.x, Color(UIStyle.SANDSTONE, 0.025))
+	draw_set_transform(Vector2.ZERO)
+	var drop := (1.0 - _head_t) * -24.0
+	var hw := UIStyle.display_font(900).get_string_size(heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x * 0.5 + 26.0
+	UIStyle.draw_text_centered(self, UIStyle.display_font(900), Vector2(size.x * 0.5, size.y * 0.5 - 210 + drop), heading, 38, Color(UIStyle.GOLD, clampf(_head_t, 0.0, 1.0)), 6)
+	UIStyle.draw_diamond(self, Vector2(size.x * 0.5 - hw * clampf(_head_t, 0.0, 1.0), size.y * 0.5 - 196 + drop), 4.0, UIStyle.SANDSTONE)
+	UIStyle.draw_diamond(self, Vector2(size.x * 0.5 + hw * clampf(_head_t, 0.0, 1.0), size.y * 0.5 - 196 + drop), 4.0, UIStyle.SANDSTONE)
+	UIStyle.draw_text_centered(self, UIStyle.body_bold(), Vector2(size.x * 0.5, size.y * 0.5 - 172), subheading, 17, Color(UIStyle.CREAM, clampf(_head_t, 0.0, 1.0)))
 	for i in items.size():
 		var p := int(items[i].get("price", 0))
 		if p > 0 and i < _nodes.size():
