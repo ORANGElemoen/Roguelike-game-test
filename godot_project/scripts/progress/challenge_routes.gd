@@ -95,6 +95,8 @@ static func index_of(id: StringName) -> int:
 static func rule_text(r: Dictionary) -> String:
 	if ExpeditionGame.use_pitch:
 		match StringName(r.get("id", &"")):
+			&"prues_run":
+				return "Prue's stall turns up four times as often, but supply caches hold no Supplies: you spend what you carry."
 			&"glass_grip":
 				return "You start and top out at %d Grip." % PITCH_GLASS_GRIP
 			&"long_haul":

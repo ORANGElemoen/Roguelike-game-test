@@ -130,6 +130,10 @@ static func pitch_twist_text(t: Dictionary, date: String) -> String:
 			return "Hennie's lit every fire: rest camps give back %d%% more of your most Grip." % roundi(PITCH_CAMP_ADD * 100.0)
 		&"cold_snap":
 			return "You start %d Grip below your most, but with %d Supplies more for the cold." % [PITCH_COLD_GRIP, COLD_SUPPLIES]
+		&"hard_rock":
+			return "Storm pitches come twice as often, and each one ends in a gear pick."
+		&"prues_day":
+			return "Prue's out on every trail: her stall turns up three times as often."
 	return ""
 
 

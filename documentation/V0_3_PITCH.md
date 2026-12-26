@@ -73,3 +73,10 @@ The pitch runs on its own (F6 on pitch_screen.tscn). Putting it into the run (ma
 - **End screen**: metres climbed, pitches topped, biggest move; rows for pitches, above the summit, best pitch, deck and rack. Unlocks show the gear or the v0.3 card itself.
 - **Tally board** lines read in pitches and metres; Progress shows the best run in metres.
 - Tests: `tests/unit/test_v03_progression.gd`. v0.2's progression tests run with `use_pitch` off (`v02_only` in test_case.gd). Screenshots: `scripts/debug/v03_progress_capture.gd`.
+
+## Mags's tips and the last v0.2 words (2026-12-26)
+
+- **Mags's first-time tips in v0.3** (`MagsTips.PITCH_ORDER`): the first storm pitch, the first serac warning, Prue's stall (v0.2's line), the first major challenge and the first Fingertips catch. Text only for now: the four new lines aren't in the voice script yet (`voice_lines.gd`, `lines.csv`), so a Kokoro pass can add them later. Screenshots: `scripts/debug/mags_tips_v03_capture.gd`.
+- **The map's act panel** in v0.3 shows only the act's scene ("Rock, pine forest and warm air."), not v0.2's weather rules ("Damp holds cost a little more Grip").
+- **Daily Climb** Hard Rock and Prue's Day, and the **Prue's Run** route, speak of storm pitches and Prue's stall in v0.3.
+- Still v0.2 in words: Mags's morning lines for each grade (`LoreText.MORNING_GRADE`, e.g. "Grade four. Slips cost more now.") are recorded voices, so they wait for a voice pass.

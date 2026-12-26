@@ -115,7 +115,7 @@ func current_moment() -> StringName:
 		if shell == null or shell.game == null or shell.game.encounter == null:
 			_slip_pending = false
 		return &""
-	for id in MagsTips.ORDER:
+	for id in MagsTips.order():
 		if not MagsTips.has_seen(id) and _is_moment(id):
 			return id
 	return &""
@@ -126,9 +126,21 @@ func current_moment() -> StringName:
 func _still_there() -> bool:
 	if shell == null or shell.game == null:
 		return false
+	if shell.game.expedition != null and shell.game.expedition.pitch_mode:
+		match moment:
+			&"trader":
+				return _prue_open()
+			&"p_fingertips":
+				return shell.game.encounter == null
+		return shell.game.encounter is PitchScreen
 	if moment == &"trader":
 		return shell.game.trader_screen.is_open()
 	return shell.game.encounter != null
+
+
+func _prue_open() -> bool:
+	var pk: PitchPickScreen = shell.game.pick_screen
+	return pk != null and pk.is_open() and pk.heading == "PRUE'S STALL"
 
 
 func _can_show() -> bool:
@@ -151,9 +163,8 @@ func _can_show() -> bool:
 func _is_moment(id: StringName) -> bool:
 	var game := shell.game
 	var enc: Node = game.encounter
-	# Mags's tips speak about the v0.2 climb; a v0.3 run gets its own later.
 	if game.expedition != null and game.expedition.pitch_mode:
-		return false
+		return _is_pitch_moment(id)
 	match id:
 		&"hazard":
 			return _window_kind(enc) == DecisionWindow.Kind.HAZARD
@@ -164,6 +175,32 @@ func _is_moment(id: StringName) -> bool:
 		&"major":
 			return enc != null and enc.route != null and enc.route.is_major_challenge() \
 					and _window_kind(enc) == DecisionWindow.Kind.BEFORE_CLIMB
+	return false
+
+
+## v0.3's moments: on a pitch waiting for a card (its own lesson done),
+## at Prue's stall, or back on the map after Fingertips caught you.
+func _is_pitch_moment(id: StringName) -> bool:
+	var game := shell.game
+	var ps := game.encounter as PitchScreen
+	var on_pitch := ps != null and ps.visible and ps.runner != null and ps.runner.turn >= 1 \
+			and ps.lesson_step < 0 and not ps.busy and not ps.done
+	match id:
+		&"p_storm":
+			return on_pitch and ps.pitch.is_storm
+		&"p_major":
+			return on_pitch and ps.pitch.is_crux
+		&"p_serac":
+			if not on_pitch:
+				return false
+			for t in [ps.runner.turn, ps.runner.turn + 1, ps.runner.turn + 2]:
+				if int(ps.pitch.intent(t).kind) == PitchDefinition.IntentKind.SERAC:
+					return true
+			return false
+		&"trader":
+			return _prue_open()
+		&"p_fingertips":
+			return game.expedition.fingertips_used and shell._map_idle()
 	return false
 
 
@@ -219,7 +256,7 @@ func _layout() -> void:
 		return
 	var s := UIStyle.text_scale()
 	var vs := size
-	var trader := moment == &"trader"
+	var trader := moment in [&"trader", &"p_fingertips"]
 	var w := minf((WIDTH_TRADER if trader else WIDTH) * s, vs.x - 32.0)
 	var text_w := w - PORTRAIT.x - PAD * 3
 	_text.custom_minimum_size.x = text_w
