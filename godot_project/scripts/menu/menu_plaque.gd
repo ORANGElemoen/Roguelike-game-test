@@ -25,10 +25,23 @@ var focused: bool = false:
 			return
 		focused = v
 		create_tween().tween_property(self, "_glow", 1.0 if v else 0.0, 0.12)
+		if is_inside_tree() and not disabled:
+			UIFeel.hover(self, v)
+			if v:
+				_shine = 0.0
+				create_tween().tween_property(self, "_shine", 1.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 var primary: bool = false
 var _glow: float = 0.0:
 	set(v):
 		_glow = v
+		queue_redraw()
+var _shine: float = 0.0:
+	set(v):
+		_shine = v
+		queue_redraw()
+var _down: float = 0.0:
+	set(v):
+		_down = v
 		queue_redraw()
 
 ## Emitted when the mouse moves onto this button (the menu moves focus).
@@ -42,32 +55,25 @@ func _ready() -> void:
 	if size.x < 1.0:
 		size = Vector2(320, 54)
 	mouse_entered.connect(func() -> void: hovered.emit())
+	resized.connect(func() -> void: pivot_offset = size * 0.5)
+	pivot_offset = size * 0.5
 
 
 func _draw() -> void:
-	var r := Rect2(Vector2.ZERO, size)
 	var base := UIStyle.BURNT if primary else UIStyle.EARTH
-	if disabled:
-		base = UIStyle.CHARCOAL_3
-	var fill := base.lightened(0.14 * _glow)
-	# Glow behind when focused.
-	if _glow > 0.01 and not disabled:
-		UIStyle.draw_ribbon(self, r.grow(4), Color(UIStyle.GOLD, 0.35 * _glow), 16)
-	UIStyle.draw_ribbon(self, r.grow(1), UIStyle.INK, 16)
-	UIStyle.draw_ribbon(self, r.grow(-2), fill, 15)
-	UIStyle.draw_vgradient(self, Rect2(20, 4, size.x - 40, size.y * 0.42), Color(1, 1, 1, 0.12 + 0.08 * _glow), Color(1, 1, 1, 0))
-	draw_texture_rect(UIStyle.grain(), Rect2(18, 4, size.x - 36, size.y - 8), true, Color(1, 0.9, 0.75, 0.06))
+	var face := FeelButton.paint_plaque(self, size, base, _glow, _shine, _down, disabled)
 	# A small diamond marks the focused button.
 	if _glow > 0.01 and not disabled:
-		UIStyle.draw_diamond(self, Vector2(30, size.y * 0.5), 5.0 * _glow, UIStyle.GOLD)
+		UIStyle.draw_diamond(self, Vector2(30, face.get_center().y), 5.0 * _glow, UIStyle.GOLD)
 	var f := UIStyle.display_font(800)
 	var col := UIStyle.CREAM_DIM.darkened(0.25) if disabled else UIStyle.CREAM
 	var fs := 21
+	var cy := face.get_center().y
 	if subtitle == "":
-		UIStyle.draw_text_centered(self, f, Vector2(size.x * 0.5, size.y * 0.5 - 1), text, fs, col, 4)
+		UIStyle.draw_text_centered(self, f, Vector2(size.x * 0.5, cy - 1), text, fs, col, 4)
 	else:
-		UIStyle.draw_text_centered(self, f, Vector2(size.x * 0.5, size.y * 0.5 - 8), text, fs, col, 4)
-		UIStyle.draw_text_centered(self, UIStyle.body_bold(), Vector2(size.x * 0.5, size.y * 0.5 + 13), subtitle, 13, UIStyle.CREAM_DIM if not disabled else UIStyle.CREAM_DIM.darkened(0.35))
+		UIStyle.draw_text_centered(self, f, Vector2(size.x * 0.5, cy - 8), text, fs, col, 4)
+		UIStyle.draw_text_centered(self, UIStyle.body_bold(), Vector2(size.x * 0.5, cy + 13), subtitle, 13, UIStyle.CREAM_DIM if not disabled else UIStyle.CREAM_DIM.darkened(0.35))
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -88,4 +94,8 @@ func press() -> void:
 		MenuSounds.play(&"back")
 	else:
 		MenuSounds.play(&"click")
+	UIFeel.press(self)
+	_down = 1.0
+	if is_inside_tree():
+		create_tween().tween_property(self, "_down", 0.0, 0.16).set_delay(0.06)
 	pressed.emit()
