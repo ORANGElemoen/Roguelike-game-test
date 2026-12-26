@@ -40,6 +40,7 @@ func _run() -> void:
 		"the_rack_reorders_in_the_deck_view",
 		"a_full_rack_asks_which_piece_to_swap",
 		"a_played_card_flies_and_the_hand_closes_up",
+		"dragging_a_card_up_plays_it_and_a_short_drag_puts_it_back",
 	]:
 		_total += 1
 		_scenario = name
@@ -214,6 +215,64 @@ func a_played_card_flies_and_the_hand_closes_up() -> void:
 	await create_timer(0.8).timeout
 	if not enc.is_section_over():
 		_check(enc.views.size() == enc.runner.hand.size() and enc.views.all(func(v: PitchCardView) -> bool: return v.position.distance_to(v.home) < 1.0), "the next hand is dealt in")
+
+
+## Drag to play (UI and game feel pass, 26 Dec 2026), by real mouse events:
+## a card let go over the wall is played; one let go in the hand drops back
+## home, and a plain click still plays.
+func dragging_a_card_up_plays_it_and_a_short_drag_puts_it_back() -> void:
+	await _enter_first_climb()
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	await _wait_idle(enc)
+	await create_timer(0.8).timeout
+	var i := _hand_index(enc, func(c: PitchCard) -> bool: return true)
+	if i < 0:
+		_check(false, "nothing playable")
+		return
+	var n := enc.runner.hand.size()
+	var v := enc.views[i]
+	var start := v.get_global_rect().get_center()
+	# A short drag that stays in the hand: back home, nothing played.
+	_mouse_button(start, true)
+	await _frames(1)
+	_mouse_move(start + Vector2(30, -20))
+	await _frames(2)
+	_check(v.dragging, "moving past a few pixels picks the card up")
+	_mouse_button(start + Vector2(30, -20), false)
+	await create_timer(0.45).timeout
+	_check(enc.runner.hand.size() == n, "let go in the hand: nothing is played")
+	_check(v.position.distance_to(v.home) < 1.0, "and the card drops back home")
+	# Dragged up over the wall: played.
+	start = v.get_global_rect().get_center()
+	var wall_at := enc.wall.get_global_rect().get_center()
+	_mouse_button(start, true)
+	await _frames(1)
+	for k in 6:
+		_mouse_move(start.lerp(wall_at, (k + 1) / 6.0))
+		await _frames(1)
+	_check(enc._drag_ready, "over the wall it's ready to play")
+	_mouse_button(wall_at, false)
+	await _wait_idle(enc)
+	_check(enc.runner.hand.size() < n or enc.is_section_over(), "let go over the wall: the card is played")
+
+
+func _mouse_move(at: Vector2) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = at
+	e.global_position = at
+	root.push_input(e, true)
+
+
+func _mouse_button(at: Vector2, down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.position = at
+	e.global_position = at
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = down
+	root.push_input(e, true)
 
 
 func d_opens_the_deck_view_and_closes_it() -> void:
