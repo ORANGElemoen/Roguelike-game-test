@@ -98,6 +98,22 @@ func band_rect(i: int) -> Rect2:
 	return Rect2(w.position.x, w.end.y - (i + 1) * bh, w.size.x, bh)
 
 
+## Bands of the same rock next to each other are one stretch of that rock:
+## [first band, last band] for each stretch, bottom up. They're painted as
+## one band with one name, so two "Crimpy slab" bands in a row don't look
+## like two different bands that happen to look alike.
+func runs() -> Array:
+	return pitch.stretches()
+
+
+## The rect of the stretch of rock band [param i] belongs to.
+func run_rect(i: int) -> Rect2:
+	for run in runs():
+		if i >= run[0] and i <= run[1]:
+			return band_rect(run[0]).merge(band_rect(run[1]))
+	return band_rect(i)
+
+
 ## Which painted variant a band uses (seeded, so a pitch always looks the same).
 func band_variant(i: int) -> int:
 	var v := absi(hash([pitch.seed, i])) % 2
@@ -125,13 +141,14 @@ func _draw() -> void:
 	# Frame: a dark carved border the rock sits in.
 	draw_style_box(UIStyle.box(Color(0.05, 0.04, 0.05, 0.55), 10, Color.TRANSPARENT, 0, 12), w.grow(6))
 	draw_style_box(UIStyle.box(UIStyle.CHARCOAL, 8, UIStyle.EDGE, 2), w.grow(5))
-	for i in pitch.bands.size():
-		_draw_band(i, light)
-	for i in range(1, pitch.bands.size()):
-		_draw_seam(band_rect(i).end.y, i)
+	var stretches := runs()
+	for run in stretches:
+		_draw_band(run[0], light)
+	for k in range(1, stretches.size()):
+		_draw_seam(band_rect(stretches[k][0]).end.y, stretches[k][0])
 	_draw_rope()
-	for i in pitch.bands.size():
-		_draw_band_label(i)
+	for run in stretches:
+		_draw_band_label(run[0])
 	_draw_gauge()
 	_draw_top()
 	_draw_ghost()
@@ -143,7 +160,7 @@ func _draw() -> void:
 
 func _draw_band(i: int, light: Color) -> void:
 	var tag := pitch.bands[i]
-	var rb := band_rect(i)
+	var rb := run_rect(i)
 	var tex := art("%s_%d.webp" % [tag, band_variant(i)])
 	if tex == null:
 		UIStyle.draw_vgradient(self, rb, BAND_COLOURS.get(tag, Color.GRAY), BAND_DARK.get(tag, Color.DIM_GRAY))
@@ -184,8 +201,9 @@ func _draw_seam(y: float, i: int) -> void:
 ## chip. The band Jeff is on gets a gold edge.
 func _draw_band_label(i: int) -> void:
 	var tag := pitch.bands[i]
-	var rb := band_rect(i)
-	var here := pitch.band_index(minf(shown, pitch.height - 0.01)) == i and not fell
+	var rb := run_rect(i)
+	var at := pitch.band_index(minf(shown, pitch.height - 0.01))
+	var here := run_rect(at) == rb and not fell
 	var name := pitch.band_name(i).to_upper()
 	var mult := "x%s %s moves" % [str(PitchDefinition.BAND_MULT), TAG_NAMES.get(tag, "")]
 	var f_name := UIStyle.display_font(800)

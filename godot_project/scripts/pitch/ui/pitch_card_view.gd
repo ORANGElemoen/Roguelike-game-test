@@ -26,7 +26,10 @@ const ART := {
 }
 
 ## Gear with no gear/<id> painting that shows the object in a card painting.
-const GEAR_ART := {&"chalk_bag": &"chalk_bag", &"summiteers_watch": &"summiteers_watch", &"jug_gloves": &"sticky_gloves"}
+## Sticky Rubber, Belay Plate, Headlamp and Crimp Tape borrow v0.2 card
+## paintings of the same kit until they have their own (playtest, 26 Dec 2026).
+const GEAR_ART := {&"chalk_bag": &"chalk_bag", &"summiteers_watch": &"summiteers_watch", &"jug_gloves": &"sticky_gloves",
+	&"sticky_rubber": &"approach_shoes", &"belay_plate": &"bolt_anchor", &"headlamp": &"climbing_helmet", &"crimp_tape": &"crimp_focus"}
 
 const BUILD_COLOURS := {&"grip": Color("e0803a"), &"hum": Color("f2b542"), &"haul": Color("58ade0"), &"edge": Color("e85d43"), &"any": Color("9acb6c"), &"start": Color("cbb99b"), &"status": Color("6a5a64")}
 

@@ -86,3 +86,19 @@ The pitch runs on its own (F6 on pitch_screen.tscn). Putting it into the run (ma
 - Recorded her four v0.3 tips (storm pitch, serac warning, major pitch, Fingertips) and re-recorded her grade 1, 3, 4 and 8 mornings, whose words now name that grade's v0.3 rule (thin air, short rests, steeper pitches, loose rock). Grades 2, 5, 6 and 7 already fit and keep their recordings.
 - Recorded in the cloud with Kokoro v1.0 (kokoro-onnx), voice af_nicole, speed 0.9, American English: the closest match to her existing PC recordings by far. Each sentence is rendered on its own and joined with 0.9 s of quiet, with 0.29 s before and 0.75 s after, then loudness-matched to her other lines (about -19.5 LUFS, peaks at -1 dB), mono 24 kHz Ogg Vorbis.
 - The voice catalog now lists the v0.3 tips too, so VOICE_SCRIPT.md and lines.csv include them (regenerated with scripts/tools/write_voice_script.gd).
+
+## Playtest polish (2026-12-26)
+
+Three full runs at real speed (`scripts/debug/feel_driver.gd`: a new player through the guided climb, a returning player, a careful player), then these fixes:
+
+- **Floating numbers show.** +12 m, -5 Grip, Blocked 6, Brace 5 and FINGERTIPS were drawn under the panels and the wall, so none of them showed. They now draw on their own layer on top, with a small pop; the metres float sits left of Jeff instead of on him.
+- **The mountain's move lands on screen.** For End turn's half second the mountain panel shows the move that hit ("Rockfall 6 · Brace blocked 5. You lose 1 Grip.") and the header keeps the turn it hit on, before the next turn's move appears. Before, the next move replaced it at once.
+- **Result panel:** "Topped a 38 m pitch in 3 turns" (was "38 of 38 m in 3 turns"), "Fell at 31 of 120 m on turn 3", and a dim veil behind it so the empty panels recede.
+- **Same rock, one band.** Two or three bands of the same rock in a row are painted as one stretch with one name (the wall) and listed once with where it sits, e.g. "Crimpy slab (lower two thirds)" (the map's route panel). `PitchDefinition.stretches()`. The terrain bonus is unchanged.
+- **The gear rack can be reordered** in the deck view (D on the map): click a piece or press Tab (RB/LB), then ← → or click a slot, Enter or a click to put it down. The rack shows as tiles with the firing order, and a line says what a plain Reach climbs with the rack as it stands (`PitchDeckView.rack_example`). The rule said order matters, but the rack was read-only and kept pick order.
+- **A full rack asks which piece to swap.** Taking gear with five on the rack used to do nothing, silently (rewards) or refund at Prue's stall. Now "YOUR RACK IS FULL" asks which piece to take off; the new piece takes its slot. `ExpeditionGame._rack_gear`, `ExpeditionState.replace_gear`, `move_gear`, `rack_full`.
+- **Gear paintings:** Sticky Rubber, Belay Plate, Headlamp and Crimp Tape borrow v0.2 card paintings of the same kit (approach shoes, a bolt and carabiner, a helmet, crimps) until they have their own. Ice Axe, Prusik Knot, Nana June's Rope, Tally Stick and Summit Flag still need art.
+- **End screen:** a kit unlocked in v0.3 shows its v0.3 card (Alpinist: Flash), not three v0.2 cards.
+- **Mags's pitch tips** close when the pitch ends; her major-challenge note sat over the gear pick after the crux.
+- **Long map messages** (the camp above a crux and the next act's line) wrap on a dark plate between the side panels instead of running across the map.
+- Tests: unit `test_same_rock_bands_join_into_one_stretch`, `test_the_rack_moves_and_swaps_in_place`; pitch flow `the_rack_reorders_in_the_deck_view`, `a_full_rack_asks_which_piece_to_swap`. Pictures: `scripts/debug/playtest_polish_capture.gd -- --out=DIR` under xvfb.

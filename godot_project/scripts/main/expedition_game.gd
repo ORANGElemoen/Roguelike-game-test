@@ -495,8 +495,7 @@ func pitch_reward_step(node: MapNode, result: PitchResult) -> void:
 		var items: Array = gear_offer.map(func(g) -> Dictionary: return {"kind": "gear", "id": g})
 		var head := "STORM PITCH DONE" if storm else "MAJOR CHALLENGE DONE"
 		var gi: int = await pick_screen.choose(head, "Pick a piece of gear for your rack. It fires on every move, left to right.", items, "No gear")
-		if gi >= 0:
-			expedition.add_gear(gear_offer[gi])
+		if gi >= 0 and await _rack_gear(gear_offer[gi]):
 			texts.append(PitchGear.get_gear(gear_offer[gi]).title)
 	var citems: Array = cards.map(func(c) -> Dictionary: return {"kind": "card", "id": c})
 	var sub := "Pick a card for your deck, or skip to keep it lean."
@@ -587,6 +586,25 @@ const PRUE_GEAR_PRICES := PitchGear.PRUE_PRICES
 
 
 ## A v0.3 rest camp: Rest (heal, as before) or Train (upgrade one card).
+## Puts gear [param id] on the rack. When the rack is full, asks which
+## piece to take off for it (the new piece takes that slot); false if the
+## player keeps the rack as it is. Before this a full rack swallowed the
+## pick with no word (playtest, 26 Dec 2026).
+func _rack_gear(id: StringName) -> bool:
+	if expedition.add_gear(id):
+		return true
+	if not expedition.rack_full() or id in expedition.gear:
+		return false
+	var items: Array = expedition.gear.map(func(g) -> Dictionary: return {"kind": "gear", "id": g})
+	var slot: int = await pick_screen.choose("YOUR RACK IS FULL", "Take one piece off to make room for %s. It goes in that piece's place." % PitchGear.get_gear(id).title, items, "Keep my rack")
+	if slot < 0:
+		return false
+	var old_title := PitchGear.get_gear(expedition.gear[slot]).title
+	expedition.replace_gear(slot, id)
+	map_screen.toast("%s off the rack, %s on." % [old_title, PitchGear.get_gear(id).title], UIStyle.MOMENTUM, 2.4)
+	return true
+
+
 ## Returns true when Jeff trained (no heal); false to rest as usual.
 func _camp_trains(node: MapNode) -> bool:
 	var options := expedition.train_options()
@@ -654,8 +672,7 @@ func _visit_prue(node: MapNode) -> void:
 		PitchAudio.sfx("buy", 1.0, -3.0)
 		if it.kind == "card":
 			expedition.add_climb_card(it.id)
-		elif not expedition.add_gear(it.id):
-			map_screen.toast("Your rack is full.", UIStyle.BAD, 2.0)
+		elif not await _rack_gear(it.id):
 			expedition.deck.add_supplies(int(it.price))
 			continue
 		stock.remove_at(i)

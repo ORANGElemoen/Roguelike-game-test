@@ -398,3 +398,44 @@ func test_camps_train_a_card_and_prue_lightens_the_pack() -> void:
 	while e.climb_deck.size() > ExpeditionState.MIN_DECK:
 		e.climb_deck.pop_back()
 	assert_true(e.remove_options().is_empty() and not e.remove_card(e.climb_deck[0]), "Prue won't thin the deck below six")
+
+
+func test_same_rock_bands_join_into_one_stretch() -> void:
+	var p := PitchDefinition.make(60.0, 0, 3)
+	p.bands = [&"crimp", &"crimp", &"dyno"] as Array[StringName]
+	assert_eq(p.stretches(), [[0, 1], [2, 2]])
+	assert_eq(p.stretch_where([0, 1]), "lower two thirds")
+	assert_eq(p.stretch_where([2, 2]), "")
+	p.bands = [&"jug", &"dyno", &"dyno"] as Array[StringName]
+	assert_eq(p.stretch_where(p.stretches()[1]), "upper two thirds")
+	p.bands = [&"jug", &"jug", &"jug"] as Array[StringName]
+	assert_eq(p.stretches(), [[0, 2]])
+	assert_eq(p.stretch_where([0, 2]), "whole pitch")
+	# The wall paints a stretch as one band: one rect from its bottom band to its top.
+	var w := PitchWall.new()
+	w.size = Vector2(300, 380)
+	p.bands = [&"crimp", &"crimp", &"dyno"] as Array[StringName]
+	w.set_pitch(p)
+	assert_true(w.run_rect(0).is_equal_approx(w.run_rect(1)), "bands 1 and 2 share a stretch")
+	assert_true(w.run_rect(0).is_equal_approx(w.band_rect(0).merge(w.band_rect(1))), "the stretch covers both bands")
+	assert_true(w.run_rect(2).is_equal_approx(w.band_rect(2)), "the dyno band stands alone")
+	w.free()
+
+
+func test_the_rack_moves_and_swaps_in_place() -> void:
+	var e := ExpeditionState.new()
+	e.gear = [&"ice_axe", &"chalk_bag"] as Array[StringName]
+	var x1 := float(PitchDeckView.rack_example(e).metres)
+	assert_true(e.move_gear(1, 0))
+	assert_eq(e.gear, [&"chalk_bag", &"ice_axe"] as Array[StringName])
+	var x2 := float(PitchDeckView.rack_example(e).metres)
+	assert_true(x2 > x1, "an add before the multiplier climbs further (%.2f vs %.2f)" % [x2, x1])
+	assert_true(absf(x2 - (4.0 + 2.0) * 1.3) < 0.01, "Reach 4 + Chalk Bag 2, x1.3 = 7.8 (got %.2f)" % x2)
+	assert_false(e.move_gear(0, 5), "no slot 5 in a rack of two")
+	assert_false(e.rack_full())
+	e.gear = [&"chalk_bag", &"old_cams", &"crimp_tape", &"jug_gloves", &"ice_axe"] as Array[StringName]
+	assert_true(e.rack_full())
+	assert_false(e.add_gear(&"headlamp"), "a full rack takes no more")
+	assert_true(e.replace_gear(2, &"headlamp"))
+	assert_eq(e.gear[2], &"headlamp")
+	assert_false(e.replace_gear(0, &"ice_axe"), "a piece already on the rack can't go on twice")
