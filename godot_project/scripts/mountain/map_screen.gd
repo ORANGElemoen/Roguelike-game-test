@@ -626,7 +626,7 @@ func _trader_panel(n: MapNode) -> void:
 		p.sentence = "Prue and Biscuit, camped on the trail. Spend Supplies on cards and gear."
 		p.section_title = "FOR SALE"
 		p.rows = [
-			[HudIcon.Kind.FLAG, "Three cards and two gear", "", UIStyle.CREAM],
+			[HudIcon.Kind.FLAG, "Three cards (one on sale, half price) and two gear", "", UIStyle.CREAM],
 			[HudIcon.Kind.SCORE, "Cards: common, uncommon, rare", "%d / %d / %d" % [PitchCardLibrary.PRUE_PRICES.common, PitchCardLibrary.PRUE_PRICES.uncommon, PitchCardLibrary.PRUE_PRICES.rare], UIStyle.GOLD],
 			[HudIcon.Kind.SCORE, "Gear: common, uncommon, rare", "%d / %d / %d" % [PitchGear.PRUE_PRICES.common, PitchGear.PRUE_PRICES.uncommon, PitchGear.PRUE_PRICES.rare], UIStyle.GOLD],
 			[HudIcon.Kind.SCORE, "Your Supplies", "%d" % expedition.deck.supplies, UIStyle.GOLD],

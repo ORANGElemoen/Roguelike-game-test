@@ -363,7 +363,12 @@ func pitch_gear_offer(node: MapNode, n: int = 3) -> Array[StringName]:
 	return out
 
 
-## Prue's stall in a v0.3 run: three cards and two gear, prices by rarity.
+## What a card on sale at Prue's stall costs: half, rounded to 5 Supplies.
+static func sale_price(full: int) -> int:
+	return int(round(full * PRUE_SALE / 5.0)) * 5
+
+
+## Prue's stall in a v0.3 run: three cards (one on sale) and two gear, prices by rarity.
 func prue_stock(node: MapNode) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed, node.id, "prue"])
@@ -372,6 +377,13 @@ func prue_stock(node: MapNode) -> Array:
 	while items.size() < 3 and not pool.is_empty():
 		var id: StringName = pool.pop_at(rng.randi() % pool.size())
 		items.append({"kind": "card", "id": id, "price": PitchCardLibrary.PRUE_PRICES[PitchCardLibrary.rows()[id].rarity]})
+	# One card is on sale ("she'll tell you it's a mistake"): half price, so
+	# a first stall after two pitches has something you can buy.
+	if not items.is_empty():
+		var it: Dictionary = items[rng.randi() % items.size()]
+		it.full = it.price
+		it.price = sale_price(int(it.price))
+		it.sale = true
 	for g in pitch_gear_offer(node, 2):
 		items.append({"kind": "gear", "id": g, "price": PitchGear.PRUE_PRICES[PitchGear.get_gear(g).rarity]})
 	if climb_deck.size() > MIN_DECK:
@@ -395,6 +407,8 @@ func add_climb_card(id: StringName) -> String:
 ## take a card out of the deck for Supplies.
 const TRAIN_CHOICES := 6
 const REMOVE_PRICE := 60
+## The share of the full price a card on sale costs at Prue's stall.
+const PRUE_SALE := 0.5
 ## Prue won't thin a deck below this many cards.
 const MIN_DECK := 6
 

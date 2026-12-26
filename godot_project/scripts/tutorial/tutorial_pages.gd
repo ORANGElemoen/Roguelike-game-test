@@ -389,7 +389,8 @@ static func pitch_guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 		"Gear is always on. It sits in the rack and fires on every move, left to right.",
 		[
 			"[b]Up to %d pieces.[/b] You get to pick gear after a storm pitch or a major challenge, and Prue sells some." % n.rack,
-			"[b]Order matters:[/b] gear works on the running total. An add after a multiplier is worth less, so adds go first and multipliers after.",
+			"[b]Order matters:[/b] gear works on the running total. An add after a multiplier is worth less, so adds go first and multipliers after. Change the order on the map: press D, click a piece (or Tab), then the arrows.",
+			"[b]A full rack:[/b] taking a new piece asks which one to take off. The new piece goes in its place.",
 			"[b]See it work:[/b] each piece lights up in the count panel when a move uses it.",
 		]))
 	pages.append(_page(&"topout", "Topping out",
@@ -412,7 +413,7 @@ static func pitch_guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 		[
 			"[b]Rest camp:[/b] get back %d%% of your most Grip." % n.camp_heal,
 			"[b]Supply cache:[/b] +%d Supplies and %d%% of your most Grip." % [n.cache_supplies, n.cache_heal],
-			"[b]Prue's stall:[/b] three cards (%d, %d or %d Supplies by rarity) and two pieces of gear (%d, %d or %d). Pick one with its number, the same again buys it. Leave when you're done." % [n.card_prices[0], n.card_prices[1], n.card_prices[2], n.gear_prices[0], n.gear_prices[1], n.gear_prices[2]],
+			"[b]Prue's stall:[/b] three cards (%d, %d or %d Supplies by rarity, one of them on sale at half price) and two pieces of gear (%d, %d or %d). Pick one with its number, the same again buys it. Leave when you're done." % [n.card_prices[0], n.card_prices[1], n.card_prices[2], n.gear_prices[0], n.gear_prices[1], n.gear_prices[2]],
 			"[b]Event (?):[/b] a short story and two or three choices: cards, Supplies or Grip, some of them a gamble. You can't fall at an event.",
 			"[b]The camp above each major challenge[/b] gives back %d%% of the Grip you're missing before the next act." % n.act_camp,
 		]))
@@ -458,7 +459,7 @@ static func pitch_lessons(config: ExpeditionConfig = null) -> Dictionary:
 			_tip("PICK A REWARD", "Take 1 of 3 cards, or skip: a lean deck draws its best cards. A second copy of a card makes it a + card.", &"pick_cards"),
 		],
 		&"deck_first": [
-			_tip("YOUR DECK AND RACK", "Every card you own, and your gear rack (up to %d pieces). Gear comes after storm pitches and major challenges, and from Prue. D or Esc closes this." % n.rack, &"", &"rope"),
+			_tip("YOUR DECK AND RACK", "Every card you own, and your gear rack (up to %d pieces). Gear comes after storm pitches and major challenges, and from Prue. Click a piece or press Tab, then arrows, to change the order it fires in. D or Esc closes this." % n.rack, &"", &"rope"),
 		],
 		&"map_back": [
 			_tip("BACK ON THE MOUNTAIN", "Your Grip carried over. When it's low, head for a Rest camp (%d%% of your most Grip) or a Supply cache (Supplies and %d%%)." % [n.camp_heal, n.cache_heal], &"map_top"),

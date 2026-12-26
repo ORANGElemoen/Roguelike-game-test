@@ -121,6 +121,17 @@ func _build() -> void:
 		if node is PitchCardView:
 			(node as PitchCardView).home = node.position
 			(node as PitchCardView).playable = affordable(i)
+		if it.get("sale", false):
+			# A SALE tag on the card's top edge, a child so it draws over the
+			# card and lifts with it.
+			var tag := Control.new()
+			tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tag.position = Vector2(PitchCardView.SIZE.x * 0.5 - 34, -12)
+			tag.size = Vector2(68, 24)
+			tag.draw.connect(func() -> void:
+				tag.draw_style_box(UIStyle.box(UIStyle.BAD, 6, UIStyle.CREAM, 2, 3), Rect2(Vector2.ZERO, tag.size))
+				UIStyle.draw_text_centered(tag, UIStyle.display_font(800), tag.size * 0.5 + Vector2(0, 1), "SALE", 15, UIStyle.CREAM, 0))
+			node.add_child(tag)
 		add_child(node)
 		_nodes.append(node)
 	_skip = Button.new()
@@ -279,5 +290,13 @@ func _draw() -> void:
 		if p > 0 and i < _nodes.size():
 			var c: Vector2 = _nodes[i].position + Vector2(PitchCardView.SIZE.x * 0.5, PitchCardView.SIZE.y + 24)
 			UIStyle.draw_text_centered(self, UIStyle.display_font(800), c, "%d Supplies" % p, 18, UIStyle.GOLD if affordable(i) else UIStyle.BAD, 4)
+			if items[i].get("sale", false):
+				# The full price struck through under the sale price (the SALE
+				# tag rides on the card itself, see _build).
+				var was := "was %d" % int(items[i].get("full", p))
+				var wc := c + Vector2(0, 22)
+				var ww := UIStyle.body_heavy().get_string_size(was, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+				UIStyle.draw_text_centered(self, UIStyle.body_heavy(), wc, was, 13, UIStyle.CREAM_DIM, 0)
+				draw_line(wc + Vector2(-ww * 0.5 - 2, -1), wc + Vector2(ww * 0.5 + 2, -1), UIStyle.CREAM_DIM, 1.5)
 	if supplies >= 0:
 		UIStyle.draw_text_centered(self, UIStyle.body_heavy(), Vector2(size.x * 0.5, size.y - 130), "You have %d Supplies" % supplies, 15, UIStyle.CREAM_DIM)
