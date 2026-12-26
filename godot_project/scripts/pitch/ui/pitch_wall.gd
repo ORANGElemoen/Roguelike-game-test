@@ -114,6 +114,14 @@ func run_rect(i: int) -> Rect2:
 	return band_rect(i)
 
 
+## The painting set for a band's rock: Act I's dyno band is the sandstone
+## overhang (overhang_1/2), not the ice corner.
+func art_name(tag: StringName) -> String:
+	if tag == &"dyno" and pitch != null and pitch.act == 0 and art("overhang_1.webp") != null:
+		return "overhang"
+	return String(tag)
+
+
 ## Which painted variant a band uses (seeded, so a pitch always looks the same).
 func band_variant(i: int) -> int:
 	var v := absi(hash([pitch.seed, i])) % 2
@@ -161,7 +169,7 @@ func _draw() -> void:
 func _draw_band(i: int, light: Color) -> void:
 	var tag := pitch.bands[i]
 	var rb := run_rect(i)
-	var tex := art("%s_%d.webp" % [tag, band_variant(i)])
+	var tex := art("%s_%d.webp" % [art_name(tag), band_variant(i)])
 	if tex == null:
 		UIStyle.draw_vgradient(self, rb, BAND_COLOURS.get(tag, Color.GRAY), BAND_DARK.get(tag, Color.DIM_GRAY))
 	else:

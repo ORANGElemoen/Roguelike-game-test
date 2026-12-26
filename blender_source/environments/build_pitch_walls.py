@@ -13,6 +13,9 @@ Bands (style guide section 7):
   jug    warm sandstone, big flat blocky ledges with plum shadows
   crimp  grey slab, fine horizontal edges and thin cracks
   dyno   ice corner: teal-white ice flows and icicles over dark slate
+  overhang  Act I's dyno band (26 Dec 2026): a steep warm sandstone roof,
+         big jutting lips with deep plum shade under them and a few far-apart
+         holds you'd have to jump between; the Lower Slopes have no ice
 
 Run (bpy module, cloud):  python3.11 build_pitch_walls.py OUT_DIR [--samples=N] [--only=jug_1]
 Run (desktop Blender):    blender --background --python build_pitch_walls.py -- OUT_DIR
@@ -41,6 +44,8 @@ TONES = {
     "slate": ["#8696a0", "#5b6a75", "#3e4a56", "#2a323f"],
     "ice": ["#f1fbfa", "#b5e4e7", "#6db6c1", "#3f8597"],
     "ice_alt": ["#e3f5f6", "#9fd6dc", "#5aa3b2", "#356f84"],
+    "roof": ["#f0b47c", "#cc8250", "#94503a", "#5a2f34"],
+    "roof_alt": ["#e6a46e", "#bd7446", "#874836", "#522b31"],
 }
 
 
@@ -219,7 +224,32 @@ def build_dyno(seed):
     paint(o, tone, seed)
 
 
-BUILDERS = {"jug": build_jug, "crimp": build_crimp, "dyno": build_dyno}
+def build_overhang(seed):
+    """Act I's dyno band: an overhanging sandstone roof. Wide horizontal
+    tiers, each leaning out toward its top lip (a roof edge that catches the
+    light, deep shade under it), and a few big rounded holds far apart."""
+    rng = random.Random(seed)
+    holds = [(rng.uniform(-W * 0.48, W * 0.48), rng.uniform(-H * 0.45, H * 0.45), rng.uniform(0.14, 0.22)) for _ in range(4)]
+
+    def depth(x, z):
+        tier = 0.95
+        wob = 0.10 * noise.noise(Vector((x * 0.9, 0.0, seed))) + 0.04 * math.sin(x * 2.3 + seed)
+        u = ((z + wob) / tier) % 1.0
+        lean = 0.45 * u ** 1.8          # leans out toward the lip
+        under = -0.22 * max(0.0, 1.0 - u / 0.16)  # the shadowed cut under it
+        f1, f2, p = cells(x, z, 1.6, 0.8, seed)
+        block = 0.03 * hash01(p, seed) - 0.02 * max(0.0, 1.0 - (f2 - f1) / 0.04)
+        hold = 0.0
+        for hx, hz, r in holds:
+            d2 = ((x - hx) ** 2 + ((z - hz) * 1.4) ** 2) / (r * r)
+            if d2 < 1.0:
+                hold = max(hold, 0.16 * math.sqrt(1.0 - d2))
+        return lean + under + block + hold
+    o = surface("wall", depth, decimate=0.08)
+    paint(o, lambda c: "roof" if math.sin(c.z * 5.0 + seed * 0.3) > -0.2 else "roof_alt", seed)
+
+
+BUILDERS = {"jug": build_jug, "crimp": build_crimp, "dyno": build_dyno, "overhang": build_overhang}
 
 
 def setup(samples, out_path):
@@ -250,7 +280,7 @@ def setup(samples, out_path):
 def render(tag, variant, out_dir, samples):
     reset()
     flat_material()
-    seed = {"jug": 3, "crimp": 17, "dyno": 29}[tag] + variant * 101
+    seed = {"jug": 3, "crimp": 17, "dyno": 29, "overhang": 41}[tag] + variant * 101
     BUILDERS[tag](seed)
     path = os.path.join(out_dir, f"raw_{tag}_{variant + 1}.png")
     setup(samples, path)
@@ -269,7 +299,7 @@ def main():
         if a.startswith("--only="):
             only = a.split("=")[1]
     os.makedirs(out_dir, exist_ok=True)
-    for tag in ("jug", "crimp", "dyno"):
+    for tag in ("jug", "crimp", "dyno", "overhang"):
         for v in range(2):
             name = f"{tag}_{v + 1}"
             if only and only not in (tag, name):

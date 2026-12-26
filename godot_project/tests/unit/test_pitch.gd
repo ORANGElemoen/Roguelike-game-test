@@ -365,7 +365,7 @@ func test_hang_tough_braces_at_least_three() -> void:
 
 
 func test_the_wall_has_painted_rock_and_jeff_for_every_band_and_pose() -> void:
-	for tag in [&"jug", &"crimp", &"dyno"]:
+	for tag in [&"jug", &"crimp", &"dyno", &"overhang"]:
 		for v in [1, 2]:
 			assert_true(PitchWall.art("%s_%d.webp" % [tag, v]) != null, "%s painting %d" % [tag, v])
 	for pose in ["reach_l", "reach_r", "top", "fall"]:
@@ -488,3 +488,24 @@ func test_prue_puts_one_card_on_sale() -> void:
 		assert_eq(int(it.price), ExpeditionState.sale_price(int(it.full)))
 		assert_eq(int(it.full), int(PitchCardLibrary.PRUE_PRICES[PitchCardLibrary.rows()[it.id].rarity]))
 	assert_true(stalls > 0, "the mountain has a stall")
+
+
+func test_act_one_has_an_overhang_not_an_ice_corner() -> void:
+	var p1 := PitchDefinition.make(60.0, 0, 3)
+	p1.bands = [&"dyno", &"jug", &"crimp"] as Array[StringName]
+	assert_eq(p1.band_name(0), "Overhang")
+	var p2 := PitchDefinition.make(120.0, 1, 3)
+	p2.bands = [&"dyno", &"jug", &"crimp"] as Array[StringName]
+	assert_eq(p2.band_name(0), "Ice corner")
+	var w := PitchWall.new()
+	w.pitch = p1
+	assert_eq(w.art_name(&"dyno"), "overhang")
+	assert_eq(w.art_name(&"jug"), "jug")
+	w.pitch = p2
+	assert_eq(w.art_name(&"dyno"), "dyno")
+	w.free()
+
+
+func test_every_gear_has_a_picture() -> void:
+	for id in PitchGear.all():
+		assert_true(PitchCardView.gear_art(id) != null, "%s has a picture" % id)
