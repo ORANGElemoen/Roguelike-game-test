@@ -80,3 +80,9 @@ The pitch runs on its own (F6 on pitch_screen.tscn). Putting it into the run (ma
 - **The map's act panel** in v0.3 shows only the act's scene ("Rock, pine forest and warm air."), not v0.2's weather rules ("Damp holds cost a little more Grip").
 - **Daily Climb** Hard Rock and Prue's Day, and the **Prue's Run** route, speak of storm pitches and Prue's stall in v0.3.
 - Still v0.2 in words: Mags's morning lines for each grade (`LoreText.MORNING_GRADE`, e.g. "Grade four. Slips cost more now.") are recorded voices, so they wait for a voice pass.
+
+## Mags's v0.3 voice lines (2026-12-26)
+
+- Recorded her four v0.3 tips (storm pitch, serac warning, major pitch, Fingertips) and re-recorded her grade 1, 3, 4 and 8 mornings, whose words now name that grade's v0.3 rule (thin air, short rests, steeper pitches, loose rock). Grades 2, 5, 6 and 7 already fit and keep their recordings.
+- Recorded in the cloud with Kokoro v1.0 (kokoro-onnx), voice af_nicole, speed 0.9, American English: the closest match to her existing PC recordings by far. Each sentence is rendered on its own and joined with 0.9 s of quiet, with 0.29 s before and 0.75 s after, then loudness-matched to her other lines (about -19.5 LUFS, peaks at -1 dB), mono 24 kHz Ogg Vorbis.
+- The voice catalog now lists the v0.3 tips too, so VOICE_SCRIPT.md and lines.csv include them (regenerated with scripts/tools/write_voice_script.gd).
