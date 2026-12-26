@@ -97,7 +97,7 @@ Three full runs at real speed (`scripts/debug/feel_driver.gd`: a new player thro
 - **Same rock, one band.** Two or three bands of the same rock in a row are painted as one stretch with one name (the wall) and listed once with where it sits, e.g. "Crimpy slab (lower two thirds)" (the map's route panel). `PitchDefinition.stretches()`. The terrain bonus is unchanged.
 - **The gear rack can be reordered** in the deck view (D on the map): click a piece or press Tab (RB/LB), then ← → or click a slot, Enter or a click to put it down. The rack shows as tiles with the firing order, and a line says what a plain Reach climbs with the rack as it stands (`PitchDeckView.rack_example`). The rule said order matters, but the rack was read-only and kept pick order.
 - **A full rack asks which piece to swap.** Taking gear with five on the rack used to do nothing, silently (rewards) or refund at Prue's stall. Now "YOUR RACK IS FULL" asks which piece to take off; the new piece takes its slot. `ExpeditionGame._rack_gear`, `ExpeditionState.replace_gear`, `move_gear`, `rack_full`.
-- **Gear paintings:** Sticky Rubber, Belay Plate, Headlamp and Crimp Tape borrow v0.2 card paintings of the same kit (approach shoes, a bolt and carabiner, a helmet, crimps) until they have their own. Ice Axe, Prusik Knot, Nana June's Rope, Tally Stick and Summit Flag still need art.
+- **Gear paintings:** Sticky Rubber, Belay Plate, Headlamp and Crimp Tape borrow v0.2 card paintings of the same kit (approach shoes, a bolt and carabiner, a helmet, crimps) until they have their own. Ice Axe, Prusik Knot, Nana June's Rope, Tally Stick and Summit Flag got cloud stand-ins later the same day (below).
 - **End screen:** a kit unlocked in v0.3 shows its v0.3 card (Alpinist: Flash), not three v0.2 cards.
 - **Mags's pitch tips** close when the pitch ends; her major-challenge note sat over the gear pick after the crux.
 - **Long map messages** (the camp above a crux and the next act's line) wrap on a dark plate between the side panels instead of running across the map.
@@ -109,3 +109,10 @@ Three full runs at real speed (`scripts/debug/feel_driver.gd`: a new player thro
 - New cards are dealt in from the bottom left one after another (with a draw sound), and at End turn the cards left in the hand are swept off to the bottom right as the mountain moves.
 - The autopilot at full speed (`auto_play` with no delay) skips all of it. `PitchScreen._fly_card`, `_close_gap`, `_sweep_hand`, `_slide`.
 - Test: pitch flow `a_played_card_flies_and_the_hand_closes_up`. Frames: `scripts/debug/flying_cards_capture.gd`.
+
+## Act I rock and gear art (2026-12-26, Orange's pick from the playtest)
+
+- **Act I's dyno band is an overhang, not an ice corner.** Ice on the Lower Slopes didn't fit the act. An Act I dyno band is now called "Overhang" and painted as a dark leaning roof of warm sandstone with a few big holds (`overhang_1/2.webp`, from `build_pitch_walls.py` `build_overhang`). Acts II and III keep the ice corner. The terrain bonus is unchanged. `PitchDefinition.ACT_BAND_NAMES`, `PitchWall.art_name`.
+- **Every gear piece has a picture.** Ice Axe, Prusik Knot, Tally Stick and Summit Flag get flat-faceted Blender props on a painted sandstone backdrop (`blender_source/props/build_gear_icons.py`, then `paint_gear_icons.py`); Nana June's Rope uses a crop of the tutorial rope painting. Saved as `assets/ui/gear/<id>.webp`.
+- **Waits for Forge (PC art session, back about Dec 30):** real paintings for these five gear and for the four that borrow v0.2 card paintings (Sticky Rubber, Belay Plate, Headlamp, Crimp Tape); a painted pass over the overhang would also help, since in game it reads close to Jug Ledges.
+- Tests: unit `test_act_one_has_an_overhang_not_an_ice_corner`, `test_every_gear_has_a_picture`. Picture: `scripts/debug/act1_art_capture.gd`.

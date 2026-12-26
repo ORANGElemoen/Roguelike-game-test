@@ -6,6 +6,8 @@ extends RefCounted
 
 const TAGS: Array[StringName] = [&"crimp", &"jug", &"dyno"]
 const BAND_NAMES := {&"crimp": "Crimpy slab", &"jug": "Jug ledges", &"dyno": "Ice corner"}
+## Act I's warm rock has no ice: its dyno band is a sandstone roof (26 Dec 2026).
+const ACT_BAND_NAMES := {0: {&"dyno": "Overhang"}}
 ## Terrain bonus for a move whose hold type matches the band.
 const BAND_MULT := 1.5
 ## A serac's hit is this many times the turn's hit.
@@ -186,7 +188,8 @@ static func crux_moves(p_act: int) -> Array:
 
 
 func band_name(i: int) -> String:
-	return BAND_NAMES.get(bands[i], "Rock")
+	var own: Dictionary = ACT_BAND_NAMES.get(act, {})
+	return own.get(bands[i], BAND_NAMES.get(bands[i], "Rock"))
 
 
 ## Bands of the same rock next to each other, as stretches bottom up:

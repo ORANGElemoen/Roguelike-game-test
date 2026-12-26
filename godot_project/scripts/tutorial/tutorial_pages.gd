@@ -374,7 +374,7 @@ static func pitch_guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 		[
 			"[b]The count:[/b] (the card's metres + Pace) x Flow x terrain, then your gear left to right, then the card's own extras.",
 			"[b]Flow[/b] starts at x1 each turn and rises +%s with every move you play, so chain your moves in one turn." % UIStyle.mult_text(n.flow_step),
-			"[b]Terrain:[/b] each pitch has three bands of rock (crimpy slab, jug ledges, ice corner). A move whose hold matches the band Jeff is on climbs x%s." % UIStyle.mult_text(n.band_mult),
+			"[b]Terrain:[/b] each pitch has three bands of rock (crimpy slab, jug ledges, and an overhang on the Lower Slopes or an ice corner higher up). A move whose hold matches the band Jeff is on climbs x%s." % UIStyle.mult_text(n.band_mult),
 			"[b]Pace[/b] (Long Haul cards) adds metres to every move for the rest of the pitch.",
 		]))
 	pages.append(_page(&"cards", "Your cards",
