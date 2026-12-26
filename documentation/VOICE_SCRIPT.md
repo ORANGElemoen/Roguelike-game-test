@@ -9,7 +9,7 @@ Every line a character says, with the file name the game looks for. Written by `
 3. Save it under the exact name in the File column, inside `godot_project/assets/audio/voice/`. `.ogg` is best; `.wav` and `.mp3` work too.
 4. Press F5. The game plays your file in place of the placeholder voice. Lines you haven't recorded keep the placeholder (Settings > Spoken lines: With placeholders), or stay silent (Recorded only).
 
-The words are always on screen as well, so a missing file never breaks anything. Total: 158 lines.
+The words are always on screen as well, so a missing file never breaks anything. Total: 162 lines.
 
 ## Jeff (43 lines)
 
@@ -93,7 +93,7 @@ Lily Morrow, Jeff's mum, in her fifties; grew up in Tallyford, now runs a dive s
 | --- | --- | --- |
 | `lily/lily_reply_3.ogg` | Juniper House, after Jeff reads her grade 3 page | She never told me she climbed it with me in mind. |
 
-## Mags (53 lines)
+## Mags (57 lines)
 
 Mags, landlady of the Sent-Down Inn. Dry, warm, unflappable; tea solves everything. Sent down 212 times herself.
 
@@ -112,15 +112,19 @@ Mags, landlady of the Sent-Down Inn. Dry, warm, unflappable; tea solves everythi
 | `mags/mags_tip_slip.ogg` | Mags's tip: the first slip on a profile | A slip's not a fall, love. June's words. It costs you Grip and breaks the hum, that's all. Run out of Grip, though, and it's my doorstep. |
 | `mags/mags_tip_trader.ogg` | Mags's tip: the first trader on a profile | That's Prue and Biscuit. She takes Supplies, not money. Whatever's on sale, she'll tell you it's a mistake. Buy it anyway. |
 | `mags/mags_tip_major.ogg` | Mags's tip: the first major challenge on a profile | This is one of the big three, love. Each one plays by its own rules, so read them before you start. And breathe. |
+| `mags/mags_tip_p_storm.ogg` | Mags's tip (v0.3): the first storm pitch on a profile | Storm coming in, love. Taller pitch, harder hits. Get your Brace up early and don't dawdle. The gear at the top is worth it. |
+| `mags/mags_tip_p_serac.ogg` | Mags's tip (v0.3): the first serac warning on a profile | See that red warning? That's a serac, love. You've two turns to get your Brace up. Don't make me come and fetch you. |
+| `mags/mags_tip_p_major.ogg` | Mags's tip (v0.3): the first major challenge pitch on a profile | This is one of the big three, love. It hits hard from the first turn. Top it and there's a camp above with a proper fire. |
+| `mags/mags_tip_p_fingertips.ogg` | Mags's tip (v0.3): the first time Fingertips catches you on a profile | Fingertips, love. That's your one catch for the climb. Next time it's my doorstep and a cup of tea. |
 | `mags/mags_morning_first.ogg` | Morning at the inn: the first run on a profile | Your name's on the board now, love. Let's see how long it stays short. |
-| `mags/mags_morning_grade_1.ogg` | Morning at the inn: the first run at Grade 1 | Grade one. The mountain wants a bigger tally now. Don't think. Hum. |
+| `mags/mags_morning_grade_1.ogg` | Morning at the inn: the first run at Grade 1 | Grade one. Thin air up there, so every hit lands a bit harder. Don't think. Hum. |
 | `mags/mags_morning_grade_2.ogg` | Morning at the inn: the first run at Grade 2 | Grade two. Cold hands. June wore Arthur's awful gloves for this one. |
-| `mags/mags_morning_grade_3.ogg` | Morning at the inn: the first run at Grade 3 | Grade three. June did this one with a baby waiting at home. Short walks, love. |
-| `mags/mags_morning_grade_4.ogg` | Morning at the inn: the first run at Grade 4 | Grade four. Slips cost more now. A slip's not a fall, mind. |
+| `mags/mags_morning_grade_3.ogg` | Morning at the inn: the first run at Grade 3 | Grade three. Short rests. June did this one with a baby waiting at home. Sit down when you can, love. |
+| `mags/mags_morning_grade_4.ogg` | Morning at the inn: the first run at Grade 4 | Grade four. Steeper pitches, every one a bit taller. A slip's not a fall, mind. |
 | `mags/mags_morning_grade_5.ogg` | Morning at the inn: the first run at Grade 5 | Grade five. The camps are cold up there. Take the good flask. |
 | `mags/mags_morning_grade_6.ogg` | Morning at the inn: the first run at Grade 6 | Grade six. The tins run thin. Leave something for whoever's next. |
 | `mags/mags_morning_grade_7.ogg` | Morning at the inn: the first run at Grade 7 | Grade seven. Storm season. She climbed through every one of them, for you. |
-| `mags/mags_morning_grade_8.ogg` | Morning at the inn: the first run at Grade 8 | Grade eight. Heavy packs. Nobody but June has ever finished this one. Yet. |
+| `mags/mags_morning_grade_8.ogg` | Morning at the inn: the first run at Grade 8 | Grade eight. Loose rock. Every hit bites a bit harder. Nobody but June has ever finished this one. Yet. |
 | `mags/mags_morning_how_was_she.ogg` | Morning at the inn: after a summit that brought a new page | How was she? |
 | `mags/mags_morning_run_10.ogg` | Morning at the inn: run 10 | Ten lines on the board. June had ten by her second summer. |
 | `mags/mags_morning_run_25.ogg` | Morning at the inn: run 25 | Twenty-five. You're taking up half my board, love. |

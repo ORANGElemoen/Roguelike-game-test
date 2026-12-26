@@ -158,7 +158,12 @@ static func _build() -> void:
 		for i in lines.size():
 			_add("mags_fall_act%d_%s" % [a + 1, _n(i)], "mags", quoted(lines[i]), lines[i], "End screen after a fall in Act %d" % (a + 1))
 	# Mags's first-time tips (MagsTips).
-	for moment in MagsTips.ORDER:
+	# v0.3 adds four of its own (PITCH_ORDER shares "trader" with ORDER).
+	var tips: Array = MagsTips.ORDER.duplicate()
+	for moment in MagsTips.PITCH_ORDER:
+		if not tips.has(moment):
+			tips.append(moment)
+	for moment in tips:
 		_add(MagsTips.voice_id(moment), "mags", MagsTips.line(moment), "", String(MagsTips.WHEN[moment]))
 	# Prue.
 	for moment in LoreText.PRUE_LINES:

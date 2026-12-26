@@ -502,17 +502,18 @@ static func event_character(event_id: StringName) -> StringName:
 ## The first run on a profile, after the prologue.
 const MORNING_FIRST := "Your name's on the board now, love. Let's see how long it stays short."
 
-## The first run at each grade (1 to 8), tied to June's page for it.
+## The first run at each grade (1 to 8), tied to June's page for it and
+## naming that grade's v0.3 rule (DifficultyGrades.pitch_rules).
 const MORNING_GRADE := [
 	"",
-	"Grade one. The mountain wants a bigger tally now. Don't think. Hum.",
+	"Grade one. Thin air up there, so every hit lands a bit harder. Don't think. Hum.",
 	"Grade two. Cold hands. June wore Arthur's awful gloves for this one.",
-	"Grade three. June did this one with a baby waiting at home. Short walks, love.",
-	"Grade four. Slips cost more now. A slip's not a fall, mind.",
+	"Grade three. Short rests. June did this one with a baby waiting at home. Sit down when you can, love.",
+	"Grade four. Steeper pitches, every one a bit taller. A slip's not a fall, mind.",
 	"Grade five. The camps are cold up there. Take the good flask.",
 	"Grade six. The tins run thin. Leave something for whoever's next.",
 	"Grade seven. Storm season. She climbed through every one of them, for you.",
-	"Grade eight. Heavy packs. Nobody but June has ever finished this one. Yet.",
+	"Grade eight. Loose rock. Every hit bites a bit harder. Nobody but June has ever finished this one. Yet.",
 ]
 
 ## The morning after a summit that brought back a new page: Mags asks,
