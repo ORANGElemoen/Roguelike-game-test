@@ -261,6 +261,9 @@ func _show_weather() -> void:
 	weather_panel.sentence = "%s %s." % [w.description, act.subtitle]
 	weather_panel.section_title = "WEATHER THIS ACT"
 	if expedition.pitch_mode:
+		# v0.2's weather changed the climb's costs ("Damp holds cost a little
+		# more Grip"); v0.3's pitches don't use them, so only the scene stays.
+		weather_panel.sentence = "%s." % act.subtitle
 		weather_panel.section_title = "THE PITCHES THIS ACT"
 		weather_panel.rows = pitch_rows(a, act)
 		weather_panel.footer = ""

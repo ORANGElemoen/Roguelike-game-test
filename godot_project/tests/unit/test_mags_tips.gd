@@ -54,3 +54,16 @@ func test_the_note_stays_up_while_mags_speaks() -> void:
 	GameSettings.voices = 0
 	assert_eq(MagsTipToast.voice_seconds(&"hazard"), 0.0, "with voices off, reading time only")
 	GameSettings.voices = before
+
+
+func test_v03_has_its_own_tips() -> void:
+	var old := ExpeditionGame.use_pitch
+	ExpeditionGame.use_pitch = true
+	assert_eq(MagsTips.order(), MagsTips.PITCH_ORDER, "a v0.3 game uses v0.3's moments")
+	for m in MagsTips.PITCH_ORDER:
+		assert_true(MagsTips.line(m) != "" and MagsTips.TITLES.has(m) and MagsTips.WHEN.has(m), "%s has a line, a title and a when" % m)
+		for word in ["hazard", "slip", "safer", "target"]:
+			assert_false(MagsTips.line(m).to_lower().contains(word), "%s says nothing from v0.2 (%s)" % [m, word])
+	ExpeditionGame.use_pitch = false
+	assert_eq(MagsTips.order(), MagsTips.ORDER, "v0.2 keeps its own")
+	ExpeditionGame.use_pitch = old

@@ -14,8 +14,17 @@ const FILE_NAME := "mags_tips.cfg"
 ## The moments, in the order they usually come up on a first run.
 const ORDER: Array[StringName] = [&"hazard", &"slip", &"trader", &"major"]
 
+## v0.3's moments (the turn-based climb): the first storm pitch, the first
+## serac warning, Prue's stall, the first major challenge and the first
+## time Fingertips catches you. The trader line is the same as v0.2's.
+const PITCH_ORDER: Array[StringName] = [&"p_storm", &"p_serac", &"trader", &"p_major", &"p_fingertips"]
+
 ## Mags's line for each moment (her voice: dry, warm, tea solves everything).
 const LINES := {
+	&"p_storm": "Storm coming in, love. Taller pitch, harder hits. Get your Brace up early and don't dawdle. The gear at the top is worth it.",
+	&"p_serac": "See that red warning? That's a serac, love. You've two turns to get your Brace up. Don't make me come and fetch you.",
+	&"p_major": "This is one of the big three, love. It hits hard from the first turn. Top it and there's a camp above with a proper fire.",
+	&"p_fingertips": "Fingertips, love. That's your one catch for the climb. Next time it's my doorstep and a cup of tea.",
 	&"hazard": "That's the mountain asking you a question, love. Answer it with a card, take the long way round, or take the knock. Best have your answer before it lands.",
 	&"slip": "A slip's not a fall, love. June's words. It costs you Grip and breaks the hum, that's all. Run out of Grip, though, and it's my doorstep.",
 	&"trader": "That's Prue and Biscuit. She takes Supplies, not money. Whatever's on sale, she'll tell you it's a mistake. Buy it anyway.",
@@ -24,6 +33,10 @@ const LINES := {
 
 ## The small heading over each tip.
 const TITLES := {
+	&"p_storm": "YOUR FIRST STORM PITCH",
+	&"p_serac": "YOUR FIRST SERAC",
+	&"p_major": "YOUR FIRST MAJOR CHALLENGE",
+	&"p_fingertips": "FINGERTIPS",
 	&"hazard": "YOUR FIRST HAZARD",
 	&"slip": "YOUR FIRST SLIP",
 	&"trader": "YOUR FIRST TRADER",
@@ -32,11 +45,20 @@ const TITLES := {
 
 ## When each line plays, for the voice script.
 const WHEN := {
+	&"p_storm": "Mags's tip (v0.3): the first storm pitch on a profile",
+	&"p_serac": "Mags's tip (v0.3): the first serac warning on a profile",
+	&"p_major": "Mags's tip (v0.3): the first major challenge pitch on a profile",
+	&"p_fingertips": "Mags's tip (v0.3): the first time Fingertips catches you on a profile",
 	&"hazard": "Mags's tip: the first hazard on a profile",
 	&"slip": "Mags's tip: the first slip on a profile",
 	&"trader": "Mags's tip: the first trader on a profile",
 	&"major": "Mags's tip: the first major challenge on a profile",
 }
+
+## The moments for the game being played.
+static func order() -> Array[StringName]:
+	return PITCH_ORDER if ExpeditionGame.use_pitch else ORDER
+
 
 ## Where to save; tests point this somewhere else ("" = the active profile's folder).
 static var path: String = ""
