@@ -178,3 +178,13 @@ The dashboard takes `--set=escalate=0.15 --set=height=1.25 --set=storm=1.2 --set
 - **Gain (400 runs per kit, Grade 0):** the good-picks player, who trains when Grip is at 70% or more and has a spare Chalk Up removed when Supplies are left, summits 50% → 55% (training alone 54%). The take-the-first-card player always rests and is unchanged at 42%, so the gain is for skill, not free.
 - **Risk:** a player who trains at low Grip can fall in the next act; the Rest tile shows the heal and current Grip. Grade 0 gets a little easier for skilled play.
 - **Test:** unit test test_camps_train_a_card_and_prue_lightens_the_pack; the Prue flow test now expects the sixth tile; Free Solo's v0.3 mountain seed moved 37 → 41 so the skilled bot still proves it climbable. Dashboard knobs: --set=train=9 turns training off, --set=lighten=0 turns removal off.
+
+## Step 14: longer pitches (26 Dec 2026, Orange's pick from the playtest)
+
+- **Problem:** a pitch ended in about 3 turns (dashboard: plain 3.3, storm 4.1, crux 4.4; 1.8 to 3.5 by build in pitch_diag). Powers (they last the pitch), Pace, the two-turn serac warning and the storm's growing hits rarely mattered, and a deck barely cycled once.
+- **Why it matters:** the turn is the game's decision. Three turns a pitch leaves one real plan (climb or Brace) and no time for anything set up to pay.
+- **Solution:** plain and storm pitches are 1.4 times taller (Act I 53 to 81 m, was 38 to 58), cruxes 1.3 times (96, 191 and 383 m, were 74, 147 and 294), the mountain's first hit is 10% lighter (`PitchDefinition.hit_scale` 0.9) and its hits grow 9% a turn instead of 15% (`escalate_default`), so a whole pitch hurts about as much as before.
+- **Gain (120 runs per kit, Grade 0):** turns per pitch plain 4.5, storm 5.6, crux 5.6 (was 3.3, 4.1, 4.4). Summit rates held: good picks 57% (was 59%), first picks 49% (46%), careful 1% (1%). Powers get played more (good picks per run: Belay 1.0 → 1.4, Iron Will 0.4 → 0.8, Train 0.2 → 0.5).
+- **Grades** still step down: good picks 57/49/39/36/31/25/22/19/12% at grades 0 to 8 (40 runs per kit from Grade 1), first picks 49/43/40/39/39/38/29/22/8%.
+- **Risk:** runs take about a third longer to play. Long Haul with good picks summits 50% (58% before) while first-pick Long Haul rose to 48% (36%), so Pace didn't gain as much as hoped: a Pace deck Braces little, and more turns mean more hits. Train is still rarely worth its 2 Stamina.
+- **Test:** all suites, including `test_every_challenge_route_can_be_summited_in_v03`; dashboard `--set=height=`, `--set=crux=`, `--set=hits=`, `--set=escalate=` try other numbers.

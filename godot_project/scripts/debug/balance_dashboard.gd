@@ -45,6 +45,10 @@ func _initialize() -> void:
 					PitchBot.hint_budget = int(kv[1])
 				"storm":
 					PitchRunSim.storm_height = float(kv[1])
+				"crux":
+					PitchRunSim.crux_scale = float(kv[1])
+				"hits":
+					PitchDefinition.hit_scale = float(kv[1])
 				"train":
 					PitchExpeditionSim.train_at = float(kv[1])
 				"lighten":

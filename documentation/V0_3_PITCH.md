@@ -9,7 +9,7 @@ Plan: Claude Doc "Summit Tally v0.3 vision and plan". Roadmap and audit: Claude 
 | Turn | Draw 5 cards (`HAND_SIZE`), get 3 Stamina (`STAMINA`) | `PitchRunner.begin_turn` |
 | Cards | Moves gain metres, Skills do something else, Powers last the pitch, Status cards can't be played | `PitchCard`, `PitchCardLibrary` |
 | The mountain | Shows its move for the end of this turn and the next one: Rockfall, Gust (-1 Stamina next turn), Pump (adds a Pumped card), Serac (x1.8, Act II on) | `PitchDefinition.intent` |
-| Storm | Each turn's hit grows 20% (`escalate`) | `PitchDefinition` |
+| Storm | Each turn's hit grows 9% (`escalate`; 15% before 26 Dec 2026) | `PitchDefinition` |
 | Brace | Blocks the hit, clears between turns unless a card or gear keeps it | `PitchRunner.end_turn` |
 | Metres | (card metres + Pace + In the Zone) x Flow x terrain, then the gear rack left to right on the running total, then the card's own multipliers and hits | `PitchRunner.score_move` |
 | Flow | x1 each turn, +0.25 per move (+gear, +powers, +card) | `PitchRunner.play` |

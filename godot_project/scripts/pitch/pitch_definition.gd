@@ -24,10 +24,13 @@ var title: String = "Pitch"
 ## Damage range per turn before the storm grows, and the growth per turn.
 var dmg_lo: int = 4
 var dmg_hi: int = 6
-var escalate: float = 0.15
+var escalate: float = 0.09
 ## How much harder the mountain hits each turn on new pitches (a balance
 ## knob the dashboard can set with --set=escalate=...).
-static var escalate_default: float = 0.15
+static var escalate_default: float = 0.09
+## Scales the mountain's first hit on every pitch (a balance knob the
+## dashboard can set with --set=hits=...).
+static var hit_scale: float = 0.9
 var seed: int = 0
 ## Damage multiplier from the grade.
 var grade_dmg: float = 1.0
@@ -80,6 +83,7 @@ func _roll(t: int) -> Dictionary:
 	var base := float(rng.randi_range(dmg_lo, dmg_hi))
 	if is_crux:
 		base = dmg_hi
+	base *= hit_scale
 	if is_storm:
 		base *= 1.25
 	var dmg := int(round(base * (1.0 + escalate * (t - 1)) * grade_dmg))
