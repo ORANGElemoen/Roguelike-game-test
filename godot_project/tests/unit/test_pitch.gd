@@ -467,3 +467,24 @@ func test_each_major_challenge_has_its_own_moves() -> void:
 	var plain := PitchDefinition.make(60.0, 0, 3)
 	for t in range(1, 9):
 		assert_false(plain.intent(t).has("crux"), "a plain pitch has no major-challenge moves")
+
+
+func test_prue_puts_one_card_on_sale() -> void:
+	assert_eq(ExpeditionState.sale_price(50), 25)
+	assert_eq(ExpeditionState.sale_price(75), 40)
+	assert_eq(ExpeditionState.sale_price(110), 55)
+	var e := ExpeditionState.create(load("res://resources/expedition/expedition_config.tres"), 5)
+	e.begin_pitch_run()
+	var stalls := 0
+	for node in e.map.nodes:
+		if node.kind != MapNode.Kind.SHOP:
+			continue
+		stalls += 1
+		var stock := e.prue_stock(node)
+		var sales := stock.filter(func(it: Dictionary) -> bool: return it.get("sale", false))
+		assert_eq(sales.size(), 1, "one card on sale at each stall")
+		var it: Dictionary = sales[0]
+		assert_eq(it.kind, "card")
+		assert_eq(int(it.price), ExpeditionState.sale_price(int(it.full)))
+		assert_eq(int(it.full), int(PitchCardLibrary.PRUE_PRICES[PitchCardLibrary.rows()[it.id].rarity]))
+	assert_true(stalls > 0, "the mountain has a stall")

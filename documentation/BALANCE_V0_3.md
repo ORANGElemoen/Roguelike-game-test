@@ -201,3 +201,12 @@ The dashboard takes `--set=escalate=0.15 --set=height=1.25 --set=storm=1.2 --set
 - **Gain (120 runs per kit, Grade 0):** summit rates unchanged (good picks 58%, first picks 47%). Damage per crux: Act I 5.8 → 8.3, Act II 15.9 → 21.3 (falls there 4% → 7% of runs), Act III 23.0 → 19.2 (falls 8% → 4%), so the Icefall is now the hardest of the three, as in the lore.
 - **Risk:** Act II's crux is harder for new players. The pitches above the summit that are crux-hard use the Summit's moves.
 - **Test:** unit `test_each_major_challenge_has_its_own_moves`; pictures `scripts/debug/crux_moves_capture.gd`.
+
+## Step 16: a first Prue's stall you can use (26 Dec 2026, Orange's pick)
+
+- **Problem:** in the playtest the first stall came after two pitches with 34 Supplies, and nothing cost less than 50, so the first visit was a shop you could only look at.
+- **Why it matters:** the stall is where a player first steers a build on purpose; a dead first visit teaches them to skip it. Prue's own line already promised a sale ("Whatever's on sale, she'll tell you it's a mistake") that v0.3 didn't have.
+- **Solution:** one of Prue's three cards is on sale at half price, rounded to 5 Supplies (25, 40 or 55 by rarity; `ExpeditionState.PRUE_SALE`, `sale_price`). The card wears a SALE tag and the full price is struck through under the sale price. How to play, the map's stall panel and the stall all say so.
+- **Gain (120 runs per kit, Grade 0):** good picks 58% → 59%, first picks 47% → 50%: a small lift, mostly for players who would have left the stall empty-handed.
+- **Risk:** cheaper cards make decks grow a little faster; Lighten the pack (60) still costs full price.
+- **Test:** unit `test_prue_puts_one_card_on_sale`.
