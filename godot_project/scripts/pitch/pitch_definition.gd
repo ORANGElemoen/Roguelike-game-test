@@ -115,3 +115,27 @@ func _roll(t: int) -> Dictionary:
 
 func band_name(i: int) -> String:
 	return BAND_NAMES.get(bands[i], "Rock")
+
+
+## Bands of the same rock next to each other, as stretches bottom up:
+## [first band, last band] each. Two Crimpy slab bands in a row are one
+## stretch of crimpy slab (the wall and the map show them as one).
+func stretches() -> Array:
+	var out: Array = []
+	for i in bands.size():
+		if not out.is_empty() and bands[out[-1][1]] == bands[i]:
+			out[-1][1] = i
+		else:
+			out.append([i, i])
+	return out
+
+
+## Where a stretch sits on the pitch, for the map's list: "" for one band,
+## else "whole pitch", "lower two thirds" or "upper two thirds".
+func stretch_where(run: Array) -> String:
+	var n: int = run[1] - run[0] + 1
+	if n <= 1:
+		return ""
+	if n >= bands.size():
+		return "whole pitch"
+	return "lower two thirds" if run[0] == 0 else "upper two thirds"

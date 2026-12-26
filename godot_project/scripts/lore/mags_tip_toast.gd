@@ -132,7 +132,10 @@ func _still_there() -> bool:
 				return _prue_open()
 			&"p_fingertips":
 				return shell.game.encounter == null
-		return shell.game.encounter is PitchScreen
+		# The pitch tips go when the pitch ends: the hidden pitch screen
+		# stays under the reward pick, and the note covered the picks.
+		var ps := shell.game.encounter as PitchScreen
+		return ps != null and ps.visible and not ps.done
 	if moment == &"trader":
 		return shell.game.trader_screen.is_open()
 	return shell.game.encounter != null

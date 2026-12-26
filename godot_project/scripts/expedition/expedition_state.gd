@@ -459,6 +459,33 @@ func add_gear(id: StringName) -> bool:
 	return true
 
 
+## True when the rack has no room for another piece.
+func rack_full() -> bool:
+	return gear.size() >= PitchGear.RACK_SIZE
+
+
+## Swaps the piece in rack slot [param slot] for [param id], in the same
+## place (a full rack: the new piece takes the old one's spot in the order).
+func replace_gear(slot: int, id: StringName) -> bool:
+	if slot < 0 or slot >= gear.size() or id in gear:
+		return false
+	gear[slot] = id
+	changed.emit()
+	return true
+
+
+## Moves the piece in rack slot [param from] to slot [param to] (the rack
+## fires left to right, so order matters). False if either is off the rack.
+func move_gear(from: int, to: int) -> bool:
+	if from < 0 or from >= gear.size() or to < 0 or to >= gear.size() or from == to:
+		return false
+	var g := gear[from]
+	gear.remove_at(from)
+	gear.insert(to, g)
+	changed.emit()
+	return true
+
+
 ## The config without the grade's rules (for the rules' own text).
 func config_base() -> ExpeditionConfig:
 	return base_config if base_config != null else config

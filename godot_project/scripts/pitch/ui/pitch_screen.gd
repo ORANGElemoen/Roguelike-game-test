@@ -62,15 +62,23 @@ var _count: PitchPanel
 var _header: PitchPanel
 var _end_btn: Button
 var _result: PitchPanel
+var _veil: ColorRect
 var _count_steps: Array = []
 var _count_shown: int = 0
 var _count_total: float = 0.0
 var _count_title: String = ""
 var _flash_gear: StringName = &""
 var _float_texts: Array = []
+## Floating words (+12 m, -5 Grip, Blocked 6, Brace 5) draw on this layer,
+## above the panels and the wall, so they're never hidden under them.
+var _fx: Control
+var _fx_dirty: bool = false
 var _shake: float = 0.0
 var _grip_shown: float = 60.0
 var _last_damage: Dictionary = {}
+## The mountain's move while it lands (End turn's half second): the intent
+## panel shows the move that hit and what it did, before the next turn's.
+var _hit_shown: Dictionary = {}
 var _bot: PitchBot
 var _end_face: Control
 var _coach: PitchPanel
@@ -236,6 +244,14 @@ func _build() -> void:
 	_result = PitchPanel.make(self, Rect2(W * 0.5 - 300, 170, 600, 300), _paint_result)
 	_result.visible = false
 	_result.z_index = 50
+	# A dim veil under the result, so the half-empty panels behind it recede.
+	_veil = ColorRect.new()
+	_veil.color = Color(0.04, 0.03, 0.05, 0.55)
+	_veil.size = size
+	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_veil.z_index = 49
+	_veil.visible = false
+	add_child(_veil)
 	_spot = Control.new()
 	_spot.size = size
 	_spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -257,6 +273,12 @@ func _build() -> void:
 	_coach = PitchPanel.make(self, Rect2(W - 624, 332, 600, 120), _paint_coach)
 	_coach.z_index = 41
 	_coach.visible = false
+	_fx = Control.new()
+	_fx.size = size
+	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fx.z_index = 45
+	_fx.draw.connect(func() -> void: _paint_floats(_fx))
+	add_child(_fx)
 
 
 # ---- Hand --------------------------------------------------------------------
@@ -405,7 +427,9 @@ func _present_play(rec: Dictionary, c: PitchCard) -> void:
 		if big:
 			_shake = 0.5
 			PitchAudio.sfx("combo_big", 1.0, -4.0)
-		_float(Vector2(wall.position.x + 170, wall.position.y + wall.y_of(runner.height) - 20), "+%s m" % PitchFormat.metres(rec.metres), UIStyle.GOLD, 28 if big else 22)
+		# Left of Jeff on the rock, so the number isn't drawn over him.
+		# Kept low enough that, rising, it stays inside the wall (not the header).
+		_float(Vector2(wall.position.x + 52, maxf(wall.position.y + wall.y_of(runner.height) - 8, wall.position.y + 96)), "+%s m" % PitchFormat.metres(rec.metres), UIStyle.GOLD, 28 if big else 22)
 		if not fast:
 			await get_tree().create_timer(0.25, false).timeout
 	else:
@@ -475,9 +499,9 @@ func end_turn() -> void:
 	if dmg > 0:
 		_shake = 0.35 + minf(0.5, dmg / 30.0)
 		PitchAudio.sfx("grip_lost", 1.0, -3.0)
-		_float(Vector2(140, 120), "-%d Grip" % dmg, UIStyle.BAD, 26)
+		_float(Vector2(170, 164), "-%d Grip" % dmg, UIStyle.BAD, 28)
 	elif blocked > 0:
-		_float(Vector2(140, 200), "Blocked %d" % blocked, UIStyle.COOL, 22)
+		_float(Vector2(130, 262), "Blocked %d" % blocked, UIStyle.COOL, 24)
 	if rec.get("fingertips", false):
 		PitchAudio.sfx("fingertips", 1.0, -2.0)
 		_float(Vector2(size.x * 0.5 - 120, 140), "FINGERTIPS! Hanging on with %d Grip" % runner.grip, UIStyle.GOLD, 24)
@@ -485,7 +509,13 @@ func end_turn() -> void:
 	tw.tween_property(self, "_grip_shown", float(runner.grip), 0.0 if fast else 0.4)
 	tw.tween_callback(_stats.queue_redraw)
 	if not fast:
+		_hit_shown = {"intent": it, "damage": dmg, "blocked": blocked, "fingertips": rec.get("fingertips", false)}
+		_intent.queue_redraw()
+		_header.queue_redraw()
 		await get_tree().create_timer(0.55, false).timeout
+		_hit_shown = {}
+		_intent.queue_redraw()
+		_header.queue_redraw()
 	busy = false
 	if runner.fell:
 		wall.fell = true
@@ -509,6 +539,7 @@ func _finish() -> void:
 		if runner.overshoot() > 0.0:
 			PitchAudio.sfx("target_reached", 1.0, -3.0)
 	_result.visible = true
+	_veil.visible = true
 	_result.queue_redraw()
 	if auto_play:
 		await get_tree().create_timer(0.05 if auto_delay <= 0.0 else 1.0, false).timeout
@@ -519,6 +550,7 @@ func _leave() -> void:
 	if not done or not _result.visible:
 		return
 	_result.visible = false
+	_veil.visible = false
 	PitchAudio.set_intensity(0.0)
 	finished.emit(runner.result())
 
@@ -651,26 +683,33 @@ func _process(delta: float) -> void:
 	for f in _float_texts:
 		f.t += delta
 	_float_texts = _float_texts.filter(func(f) -> bool: return f.t < 1.4)
-	if not _float_texts.is_empty() or _shake > 0.0:
-		queue_redraw()
+	if _fx != null and (not _float_texts.is_empty() or _fx_dirty):
+		_fx_dirty = not _float_texts.is_empty()
+		_fx.queue_redraw()
 
 
 func _float(at: Vector2, text: String, col: Color, size_px: int = 20) -> void:
 	_float_texts.append({"at": at, "text": text, "col": col, "size": size_px, "t": 0.0})
-	queue_redraw()
+	_fx_dirty = true
+	if _fx != null:
+		_fx.queue_redraw()
 
 
-func _draw() -> void:
+func _paint_floats(ci: Control) -> void:
 	for f in _float_texts:
 		var a := clampf(1.4 - f.t, 0.0, 1.0)
+		# A quick pop in: a touch bigger for the first tenth of a second.
+		var grow := 1.0 + 0.25 * clampf(1.0 - f.t / 0.12, 0.0, 1.0)
+		var px := int(f.size * grow)
 		var p: Vector2 = f.at + Vector2(0, -40.0 * f.t)
-		draw_string_outline(UIStyle.display_font(800), p, f.text, HORIZONTAL_ALIGNMENT_LEFT, -1, f.size, 6, Color(0.05, 0.03, 0.03, a))
-		draw_string(UIStyle.display_font(800), p, f.text, HORIZONTAL_ALIGNMENT_LEFT, -1, f.size, Color(f.col, a))
+		ci.draw_string_outline(UIStyle.display_font(800), p, f.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Color(0.05, 0.03, 0.03, a))
+		ci.draw_string(UIStyle.display_font(800), p, f.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(f.col, a))
 
 
 func _paint_header(ci: Control) -> void:
 	ci.draw_string(UIStyle.body_heavy(), Vector2(0, 16), header_kicker, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIStyle.CREAM_DIM)
-	var t := header_title + ("   ·   turn %d" % runner.turn if runner.turn > 0 else "")
+	var tn := runner.turn - (1 if not _hit_shown.is_empty() and not runner.is_over() else 0)
+	var t := header_title + ("   ·   turn %d" % tn if tn > 0 else "")
 	ci.draw_string(UIStyle.display_font(800), Vector2(0, 44), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UIStyle.CREAM)
 
 
@@ -686,7 +725,7 @@ func _paint_stats(ci: Control) -> void:
 	var frac := clampf(_grip_shown / max_grip, 0.0, 1.0)
 	ci.draw_style_box(UIStyle.box(UIStyle.GRIP, 6), Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)))
 	UIStyle.draw_text_centered(ci, f, bar.get_center() + Vector2(0, -1), "%d / %d" % [int(round(_grip_shown)), max_grip], 17, UIStyle.CREAM, 4)
-	var pe := runner.preview_end_turn() if not runner.is_over() else {}
+	var pe := runner.preview_end_turn() if not runner.is_over() and _hit_shown.is_empty() else {}
 	if not pe.is_empty() and int(pe.damage) > 0:
 		var after := clampf(float(runner.grip - int(pe.damage)) / max_grip, 0.0, 1.0)
 		ci.draw_rect(Rect2(bar.position.x + bar.size.x * after, bar.position.y, bar.size.x * (frac - after), bar.size.y), Color(UIStyle.BAD, 0.45 + 0.2 * sin(Time.get_ticks_msec() / 200.0)))
@@ -723,6 +762,9 @@ func _paint_stats(ci: Control) -> void:
 func _paint_intent(ci: Control) -> void:
 	var r := Rect2(Vector2.ZERO, ci.size)
 	ci.draw_style_box(UIStyle.box(Color(0.24, 0.09, 0.1, 0.94), 14, Color(0.94, 0.43, 0.35), 3, 6), r)
+	if not _hit_shown.is_empty():
+		_paint_hit(ci, r)
+		return
 	if runner.turn == 0 or runner.is_over():
 		return
 	var it := runner.intent()
@@ -743,6 +785,31 @@ func _paint_intent(ci: Control) -> void:
 		ci.draw_style_box(UIStyle.box(UIStyle.BAD, 6), wr)
 		ci.draw_string(UIStyle.body_heavy(), wr.position + Vector2(8, 17), warn, HORIZONTAL_ALIGNMENT_LEFT, wr.size.x - 12, 12, UIStyle.CREAM)
 	ci.draw_string(UIStyle.body_bold(), Vector2(18, 100), then, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 14, Color(1, 0.8, 0.75) if int(nx.kind) != PitchDefinition.IntentKind.SERAC else UIStyle.GOLD)
+
+
+## The move that just landed and what it did, while End turn plays out.
+func _paint_hit(ci: Control, r: Rect2) -> void:
+	var it: Dictionary = _hit_shown.intent
+	var dmg := int(_hit_shown.damage)
+	var blocked := int(_hit_shown.blocked)
+	ci.draw_string(UIStyle.body_heavy(), Vector2(18, 26), "THE MOUNTAIN MOVES", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.75, 0.68))
+	ci.draw_string(UIStyle.display_font(900), Vector2(18, 70), String(it.get("text", "")), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 34, UIStyle.CREAM)
+	var line := ""
+	var col := UIStyle.BAD
+	if dmg == 0 and blocked > 0:
+		line = "Your Brace blocked all of it."
+		col = UIStyle.GOOD
+	elif dmg == 0:
+		line = "It missed you."
+		col = UIStyle.GOOD
+	elif blocked > 0:
+		line = "Brace blocked %d. You lose %d Grip." % [blocked, dmg]
+	else:
+		line = "You lose %d Grip." % dmg
+	if _hit_shown.get("fingertips", false):
+		line += "  Fingertips caught you!"
+		col = UIStyle.GOLD
+	ci.draw_string(UIStyle.body_heavy(), Vector2(18, 100), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 16, col)
 
 
 func _paint_rack(ci: Control) -> void:
@@ -850,7 +917,10 @@ func _paint_result(ci: Control) -> void:
 		head = "SENT IT!"
 	UIStyle.draw_text_centered(ci, f, Vector2(r.size.x * 0.5, 56), head, 44, UIStyle.GOLD if res.topped else UIStyle.BAD, 6)
 	var lines: PackedStringArray = []
-	lines.append("%s of %s m in %d turns" % [PitchFormat.metres(res.metres), PitchFormat.metres(res.height), res.turns])
+	if res.topped:
+		lines.append("Topped a %s m pitch in %d %s" % [PitchFormat.metres(res.height), res.turns, "turn" if res.turns == 1 else "turns"])
+	else:
+		lines.append("Fell at %s of %s m on turn %d" % [PitchFormat.metres(res.metres), PitchFormat.metres(res.height), res.turns])
 	if res.overshoot > 0.0:
 		lines.append("+%s m past the top" % PitchFormat.metres(res.overshoot))
 	lines.append("Grip %d → %d" % [res.grip_before, res.grip_after])

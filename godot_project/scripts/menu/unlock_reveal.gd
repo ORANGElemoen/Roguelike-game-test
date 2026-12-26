@@ -100,6 +100,14 @@ func set_items(unlocked: Array) -> void:
 				items.append(["card", cs, names[0] if names.size() == 1 else "%d new cards" % names.size(), String(m.title), 0])
 		else:
 			var preset := Unlocks.kit_preset(m.reward)
+			if ExpeditionGame.use_pitch:
+				# v0.3: the kit is the plain ten cards with its own first card
+				# in a Chalk Up's place, so show that card (the purse has none).
+				var kc: String = PitchCardLibrary.KIT_CARD.get(ExpeditionState.KIT_BUILDS.get(StringName(m.reward), &""), "reach")
+				var pk := PitchCardLibrary.make(StringName(kc))
+				if pk != null:
+					items.append(["pcard", [pk], "%s kit" % preset.display_name, String(m.title), 0])
+					continue
 			var cs: Array = []
 			for c in preset.build:
 				if cs.size() < 3:

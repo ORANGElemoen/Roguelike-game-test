@@ -37,6 +37,8 @@ func _run() -> void:
 		"h_shows_a_good_line_and_it_climbs_what_it_says",
 		"after_the_summit_enter_climbs_above_until_a_fall",
 		"arrows_pick_a_card_and_enter_plays_it",
+		"the_rack_reorders_in_the_deck_view",
+		"a_full_rack_asks_which_piece_to_swap",
 	]:
 		_total += 1
 		_scenario = name
@@ -123,6 +125,67 @@ func a_topped_pitch_offers_a_card_and_1_twice_takes_it() -> void:
 		return  # a fall gets no reward
 	_check(saw_pick, "a topped pitch opens the card pick")
 	_check(e.climb_deck.size() == size_before + 1 or e.climb_deck.any(func(k: String) -> bool: return k.ends_with("+")), "the picked card is in the deck")
+
+
+func the_rack_reorders_in_the_deck_view() -> void:
+	var e := game.expedition
+	for g in [&"chalk_bag", &"ice_axe", &"crimp_tape"]:
+		e.add_gear(g)
+	var before := float(PitchDeckView.rack_example(e).metres)
+	game.map_screen.handle_key(KEY_D)
+	await _frames(2)
+	var dv := game.pitch_deck_view
+	_check(dv.is_open(), "D opens the deck view")
+	_press(KEY_TAB)
+	await _frames(2)
+	_check(dv.held == 0, "Tab picks up the first piece, got %d" % dv.held)
+	_press(KEY_RIGHT)
+	await _frames(2)
+	_check(e.gear == ([&"ice_axe", &"chalk_bag", &"crimp_tape"] as Array[StringName]), "→ moves Chalk Bag after Ice Axe: %s" % [e.gear])
+	var after := float(PitchDeckView.rack_example(e).metres)
+	_check(after < before, "Chalk Bag after the x1.3 climbs less (%.2f, was %.2f)" % [after, before])
+	_press(KEY_ENTER)
+	await _frames(2)
+	_check(dv.is_open() and dv.held == -1, "Enter puts the piece down and keeps the view open")
+	_press(KEY_3)
+	await _frames(2)
+	_check(dv.held == 2, "3 picks up the third piece")
+	_press(KEY_LEFT)
+	_press(KEY_LEFT)
+	await _frames(2)
+	_check(e.gear[0] == &"crimp_tape", "← ← moves it to the front: %s" % [e.gear])
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(dv.is_open(), "Esc first puts the piece down")
+	_press(KEY_ESCAPE)
+	await _frames(3)
+	_check(not dv.is_open() and game.map_screen.accepting_input, "Esc again closes it and the map takes keys")
+
+
+func a_full_rack_asks_which_piece_to_swap() -> void:
+	var e := game.expedition
+	for g in [&"chalk_bag", &"old_cams", &"crimp_tape", &"jug_gloves", &"ice_axe"]:
+		e.add_gear(g)
+	_check(e.rack_full(), "five pieces fill the rack")
+	var took := [null]
+	var call_it := func() -> void: took[0] = await game._rack_gear(&"headlamp")
+	call_it.call()
+	await _frames(3)
+	_check(game.pick_screen.is_open() and game.pick_screen.heading == "YOUR RACK IS FULL", "a full rack asks which piece to take off")
+	_check(game.pick_screen.items.size() == 5, "it shows the five pieces on the rack")
+	_press(KEY_2)
+	await _frames(2)
+	_press(KEY_2)
+	await _frames(4)
+	_check(took[0] == true, "taking a piece puts the new one on")
+	_check(e.gear[1] == &"headlamp" and not &"old_cams" in e.gear and e.gear.size() == 5, "Headlamp takes Old Cams' place: %s" % [e.gear])
+	took[0] = null
+	call_it = func() -> void: took[0] = await game._rack_gear(&"belay_plate")
+	call_it.call()
+	await _frames(3)
+	_press(KEY_S)
+	await _frames(4)
+	_check(took[0] == false and not &"belay_plate" in e.gear, "Keep my rack leaves it as it was")
 
 
 func d_opens_the_deck_view_and_closes_it() -> void:

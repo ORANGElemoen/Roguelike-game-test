@@ -82,6 +82,15 @@ func _ready() -> void:
 	_hint = UIStyle.label(_root, "", UIStyle.hint_size(), UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_toast = UIStyle.label(_root, "", 20, UIStyle.CREAM, UIStyle.body_heavy(), 6)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Long toasts (the camp above a crux and the next act's line) wrap on a
+	# dark plate in the middle of the map, instead of one line across it.
+	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var plate := UIStyle.box(Color(UIStyle.CHARCOAL, 0.86), 12, Color(UIStyle.GOLD, 0.5), 1, 4)
+	plate.content_margin_left = 18
+	plate.content_margin_right = 18
+	plate.content_margin_top = 8
+	plate.content_margin_bottom = 10
+	_toast.add_theme_stylebox_override("normal", plate)
 	_toast.modulate.a = 0.0
 	markers.blockers = [top_bar, weather_panel, node_panel, legend, end_panel]
 	_root.resized.connect(_layout)
@@ -125,13 +134,20 @@ func _layout() -> void:
 	go_button.position = Vector2((InfoPanel.W - go_button.size.x) * 0.5, node_panel.size.y - 52)
 	legend.position = Vector2(16, h - legend.size.y - 34)
 	_hint.position = Vector2(16, h - 24)
-	_toast.size = Vector2(w, 30)
-	_toast.position = Vector2(0, h * 0.5 + 60)
+	_place_toast()
 	end_panel.position = Vector2((w - InfoPanel.W) * 0.5, (h - end_panel.size.y) * 0.5)
+
+
+func _place_toast() -> void:
+	var w := _root.size.x
+	var tw := clampf(w - 2.0 * (InfoPanel.W + 48.0), 360.0, 720.0)
+	_toast.size = Vector2(tw, 0)
+	_toast.position = Vector2((w - tw) * 0.5, _root.size.y * 0.5 + 60)
 
 
 func toast(text: String, color: Color = UIStyle.CREAM, hold: float = 2.0) -> void:
 	_toast.text = text
+	_place_toast()
 	_toast.add_theme_color_override("font_color", color)
 	_toast.modulate.a = 1.0
 	var t := _toast.create_tween()
@@ -538,8 +554,10 @@ func _pitch_panel(n: MapNode) -> void:
 		[HudIcon.Kind.HAZARD, "Then", String(pd.intent(2).text), Color("ff9a7a")],
 	]
 	rows.append([-2, "THE ROCK, BOTTOM TO TOP", "", UIStyle.SANDSTONE_LIGHT])
-	for i in pd.bands.size():
-		rows.append([HudIcon.Kind.MOVE, pd.band_name(i), "x%s %s moves" % [str(PitchDefinition.BAND_MULT), String(pd.bands[i]).capitalize()], UIStyle.CREAM])
+	for run in pd.stretches():
+		var where := pd.stretch_where(run)
+		var name := pd.band_name(run[0]) + (" (%s)" % where if where != "" else "")
+		rows.append([HudIcon.Kind.MOVE, name, "x%s %s moves" % [str(PitchDefinition.BAND_MULT), String(pd.bands[run[0]]).capitalize()], UIStyle.CREAM])
 	rows.append([-2, "AT THE TOP", "", UIStyle.SANDSTONE_LIGHT])
 	if n.kind != MapNode.Kind.CLIMB:
 		rows.append([HudIcon.Kind.SCORE, "Pick a piece of gear", "1 of 3", UIStyle.GOLD])
