@@ -65,8 +65,12 @@ var nudge: float = 0.0:
 	set(v):
 		nudge = v
 		_place()
-## How much a hovered card grows (hand cards: 0.1 = 10 % bigger).
+## How much a hovered card grows (hand cards: 0.1 = 10 % bigger), from
+## [member base_scale] (the deck view draws its cards small).
 var zoom: float = 0.0
+var base_scale: float = 1.0
+## Right-click opens the card inspector.
+var inspectable: bool = true
 ## In the hand: the fan's tilt for this card (radians), a slow idle sway, a
 ## lean toward the pointer, drag to play and a glow when it can be played.
 var in_hand: bool = false:
@@ -141,7 +145,7 @@ func _place() -> void:
 		return
 	position = home + Vector2(nudge, -26.0 * lift)
 	if zoom > 0.0:
-		scale = Vector2.ONE * (1.0 + zoom * lift)
+		scale = Vector2.ONE * base_scale * (1.0 + zoom * lift)
 
 
 ## Pushes the card sideways (the hand opening round a hovered neighbour).
@@ -224,6 +228,11 @@ func set_lift(t: float) -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and inspectable and card != null:
+		# Right-click reads the card in full.
+		CardInspector.open(card, live_metres)
+		accept_event()
+		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if not draggable:
 			if e.pressed:

@@ -36,3 +36,25 @@ func test_the_ribbon_outline_matches_the_drawn_ribbon() -> void:
 	assert_eq(pts.size(), 6, "two notched ends, six corners")
 	assert_eq(pts[2], Vector2(190, 25), "the right notch is cut in by its depth at mid height")
 	assert_eq(pts[5], Vector2(10, 25), "and the left one too")
+
+
+func test_the_inspector_explains_a_card_s_words() -> void:
+	var chalk := PitchCardLibrary.from_key("chalk_up")
+	var lines := CardInspector.explain(chalk)
+	assert_true(String(lines[0]).begins_with("SKILL"), "it starts with the card's kind")
+	assert_true(lines.any(func(l) -> bool: return String(l).begins_with("BRACE:")), "Brace on the card is explained: %s" % [lines])
+	var reach := PitchCardLibrary.from_key("reach")
+	var rl := CardInspector.explain(reach)
+	assert_true(String(rl[0]).begins_with("MOVE"), "a move says it's a move")
+	assert_true(rl.any(func(l) -> bool: return String(l).begins_with("CRIMP:")), "and what its hold means: %s" % [rl])
+
+
+func test_a_small_card_zooms_to_full_size() -> void:
+	var v := PitchCardView.new().setup(PitchCardLibrary.from_key("reach"))
+	v.base_scale = 0.5
+	v.zoom = 1.0
+	v.lift = 1.0
+	assert_eq(v.scale, Vector2.ONE, "a deck card at half size grows to full size when lifted")
+	v.lift = 0.0
+	assert_eq(v.scale, Vector2.ONE * 0.5, "and back")
+	v.free()

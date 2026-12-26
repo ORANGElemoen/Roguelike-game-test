@@ -47,7 +47,12 @@ func open(e: ExpeditionState) -> void:
 	for i in keys.size():
 		var v := PitchCardView.new().setup(PitchCardLibrary.from_key(keys[i])).with_chalk()
 		v.scale = Vector2(sc, sc)
-		v.home = Vector2(x0 + (i % per_row) * (cw + gap), 70 + (i / per_row) * (ch + 10))
+		# Hovered, a card grows to full size from its top edge's middle (so the
+		# top row stays on screen) and can be read.
+		v.base_scale = sc
+		v.zoom = 1.0 / sc - 1.0
+		v.pivot_offset = Vector2(PitchCardView.SIZE.x * 0.5, 0)
+		v.home = Vector2(x0 + (i % per_row) * (cw + gap), 70 + (i / per_row) * (ch + 10)) - Vector2(PitchCardView.SIZE.x * (1.0 - sc) * 0.5, 0)
 		v.position = v.home
 		add_child(v)
 		_nodes.append(v)

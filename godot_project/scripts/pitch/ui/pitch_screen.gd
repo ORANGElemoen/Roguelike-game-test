@@ -63,6 +63,9 @@ var _header: PitchPanel
 var _end_btn: FeelButton
 var _result: PitchPanel
 var _go_btn: FeelButton
+var _result_at: float = -10.0
+const RESULT_LINE_DELAY := 0.3
+const RESULT_LINE_STEP := 0.11
 var _veil: ColorRect
 var _count_steps: Array = []
 var _count_shown: int = 0
@@ -829,6 +832,24 @@ func _finish() -> void:
 			PitchAudio.sfx("target_reached", 1.0, -3.0)
 	_result.visible = true
 	_veil.visible = true
+	_result_at = _time
+	if not _fast():
+		# The result stamps in: the panel pops, the veil fades up, the lines
+		# land one by one with a tick and Go on comes last.
+		_result.scale = Vector2.ONE * 0.86
+		_result.modulate.a = 0.0
+		_veil.modulate.a = 0.0
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(_result, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_result, "modulate:a", 1.0, 0.16)
+		tw.tween_property(_veil, "modulate:a", 1.0, 0.25)
+		_go_btn.modulate.a = 0.0
+		var lines := _result_lines().size()
+		var tg := create_tween()
+		tg.tween_interval(RESULT_LINE_DELAY + RESULT_LINE_STEP * lines)
+		tg.tween_property(_go_btn, "modulate:a", 1.0, 0.2)
+		for k in lines:
+			get_tree().create_timer(RESULT_LINE_DELAY + RESULT_LINE_STEP * k, false).timeout.connect(func() -> void: PitchAudio.sfx("score_tick", 1.0 + 0.08 * k, -6.0))
 	_result.queue_redraw()
 	if auto_play:
 		await get_tree().create_timer(0.05 if auto_delay <= 0.0 else 1.0, false).timeout
@@ -988,6 +1009,8 @@ func _process(delta: float) -> void:
 			_banner = {}
 		_fx_dirty = true
 	_stam_anim()
+	if _result != null and _result.visible and _time - _result_at < 2.0:
+		_result.queue_redraw()
 	if _time - _grip_flash_at < 0.5 or absf(_grip_trail - _grip_shown) > 0.01 or _time - _stam_fill_at < 0.5 or not _stam_pops.is_empty():
 		_stats.queue_redraw()
 	if _drag_view != null:
@@ -1206,6 +1229,7 @@ func _paint_count(ci: Control) -> void:
 		var line := "Moves climb. Brace blocks. Chain moves in one turn for Flow."
 		ci.draw_string(UIStyle.body_bold(), Vector2(18, 66), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 15, UIStyle.CREAM_DIM)
 		ci.draw_string(UIStyle.body_bold(), Vector2(18, 92), "Climbed %s of %s m this pitch." % [PitchFormat.metres(runner.height), PitchFormat.metres(pitch.height)], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 15, UIStyle.CREAM)
+		ci.draw_string(UIStyle.body_font(), Vector2(18, 112), "Click or drag a card up to play it  ·  right-click a card to read it", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 12, Color(UIStyle.CREAM_DIM, 0.75))
 		return
 	_paint_steps(ci, r, "LAST MOVE  %s" % _count_title.to_upper(), _count_steps.slice(0, mini(_count_shown, _count_steps.size())), _count_total, false)
 	_paint_chain(ci, r)
@@ -1262,15 +1286,9 @@ func _paint_steps(ci: Control, r: Rect2, title: String, steps: Array, total: flo
 			ci.draw_string(UIStyle.body_bold(), Vector2(r.size.x - 220, r.size.y - 18), note, HORIZONTAL_ALIGNMENT_RIGHT, 200, 14, UIStyle.GOOD if total >= left else UIStyle.CREAM_DIM)
 
 
-func _paint_result(ci: Control) -> void:
-	var r := Rect2(Vector2.ZERO, ci.size)
-	UIStyle.draw_panel(ci, r, 16, Color(UIStyle.CHARCOAL, 0.97))
+## The result's lines: how the pitch went, the Grip and the Supplies.
+func _result_lines() -> PackedStringArray:
 	var res := runner.result()
-	var f := UIStyle.display_font(900)
-	var head := "TOPPED OUT" if res.topped else "FELL"
-	if res.topped and res.overshoot >= pitch.height * 0.25:
-		head = "SENT IT!"
-	UIStyle.draw_text_centered(ci, f, Vector2(r.size.x * 0.5, 56), head, 44, UIStyle.GOLD if res.topped else UIStyle.BAD, 6)
 	var lines: PackedStringArray = []
 	if res.topped:
 		lines.append("Topped a %s m pitch in %d %s" % [PitchFormat.metres(res.height), res.turns, "turn" if res.turns == 1 else "turns"])
@@ -1284,9 +1302,37 @@ func _paint_result(ci: Control) -> void:
 		lines.append("+%d Supplies" % res.supplies())
 	if res.fingertips_used:
 		lines.append("You hung on by your fingertips. The next fall ends the run.")
+	return lines
+
+
+func _paint_result(ci: Control) -> void:
+	var r := Rect2(Vector2.ZERO, ci.size)
+	UIStyle.draw_panel(ci, r, 16, Color(UIStyle.CHARCOAL, 0.97))
+	var res := runner.result()
+	var f := UIStyle.display_font(900)
+	var head := "TOPPED OUT" if res.topped else "FELL"
+	if res.topped and res.overshoot >= pitch.height * 0.25:
+		head = "SENT IT!"
+	var t := _time - _result_at if not _fast() else 10.0
+	# The heading stamps down: big and faint, then its size with a bounce.
+	var st := clampf(t / 0.22, 0.0, 1.0)
+	var hs := int(44.0 * lerpf(1.5, 1.0, ease(st, 0.4)))
+	var hcol: Color = UIStyle.GOLD if res.topped else UIStyle.BAD
+	UIStyle.draw_text_centered(ci, f, Vector2(r.size.x * 0.5, 56), head, hs, Color(hcol, st), 6, Color(0.08, 0.05, 0.04, st))
+	if st >= 1.0 and t < 0.6:
+		var ring := (t - 0.22) / 0.38
+		UIStyle.draw_text_centered(ci, f, Vector2(r.size.x * 0.5, 56), head, int(44.0 * (1.0 + 0.25 * ring)), Color(hcol, 0.35 * (1.0 - ring)), 0)
+	var lines := _result_lines()
 	var y := 110.0
-	for l in lines:
-		UIStyle.draw_text_centered(ci, UIStyle.body_bold(), Vector2(r.size.x * 0.5, y), l, 18, UIStyle.CREAM)
+	for k in lines.size():
+		var lt := clampf((t - RESULT_LINE_DELAY - RESULT_LINE_STEP * k) / 0.16, 0.0, 1.0)
+		if lt <= 0.0:
+			break
+		var l := lines[k]
+		if l.begins_with("+") and l.ends_with(" Supplies") and lt < 1.0:
+			# The Supplies count up as the line lands.
+			l = "+%d Supplies" % int(round(res.supplies() * lt))
+		UIStyle.draw_text_centered(ci, UIStyle.body_bold(), Vector2(r.size.x * 0.5, y + 8.0 * (1.0 - lt)), l, 18, Color(UIStyle.GOLD if l.ends_with("Supplies") else UIStyle.CREAM, lt))
 		y += 28
 
 
