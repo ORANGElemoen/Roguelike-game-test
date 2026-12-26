@@ -188,3 +188,16 @@ The dashboard takes `--set=escalate=0.15 --set=height=1.25 --set=storm=1.2 --set
 - **Grades** still step down: good picks 57/49/39/36/31/25/22/19/12% at grades 0 to 8 (40 runs per kit from Grade 1), first picks 49/43/40/39/39/38/29/22/8%.
 - **Risk:** runs take about a third longer to play. Long Haul with good picks summits 50% (58% before) while first-pick Long Haul rose to 48% (36%), so Pace didn't gain as much as hoped: a Pace deck Braces little, and more turns mean more hits. Train is still rarely worth its 2 Stamina.
 - **Test:** all suites, including `test_every_challenge_route_can_be_summited_in_v03`; dashboard `--set=height=`, `--set=crux=`, `--set=hits=`, `--set=escalate=` try other numbers.
+
+## Step 15: each major challenge has its own moves (26 Dec 2026, Orange's pick)
+
+- **Problem:** the three major challenges played like a tall plain pitch: the same rockfall, gusts and pump, only harder from turn 1. The game's three biggest moments didn't feel different from each other.
+- **Why it matters:** the lore gives each its own character (the Old Buttress's loose rock and pumped forearms, the Icefall's shifting seracs and bitter cold, the Summit's wind and whiteout), and a boss you learn is a reason to come back.
+- **Solution (`PitchDefinition._crux_move`, all shown ahead like any move):**
+  - The Old Buttress: a loose block every third turn (x1.6, warned two turns ahead like a serac), pumped forearms between (adds 2 Pumped cards).
+  - The Great Icefall: a serac every third turn, each 0.15 bigger than the last (the icefall shifts), bitter cold between (-1 Stamina next turn).
+  - The Summit: a cornice breaks every fourth turn (x1.8), a whiteout hides a card (draw 1 fewer next turn), ridge wind takes Stamina.
+  - The mountain panel names the challenge, the map's route panel and act panel list its moves, and long moves shrink to fit the panel (Gust and Pump lines ran off its edge before).
+- **Gain (120 runs per kit, Grade 0):** summit rates unchanged (good picks 58%, first picks 47%). Damage per crux: Act I 5.8 → 8.3, Act II 15.9 → 21.3 (falls there 4% → 7% of runs), Act III 23.0 → 19.2 (falls 8% → 4%), so the Icefall is now the hardest of the three, as in the lore.
+- **Risk:** Act II's crux is harder for new players. The pitches above the summit that are crux-hard use the Summit's moves.
+- **Test:** unit `test_each_major_challenge_has_its_own_moves`; pictures `scripts/debug/crux_moves_capture.gd`.

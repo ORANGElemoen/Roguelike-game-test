@@ -13,7 +13,17 @@ const SERAC_MULT := 1.8
 ## The mountain's first hit on a pitch, low and high, by act.
 const HIT_RANGES := [[4, 6], [5, 8], [7, 10]]
 
-enum IntentKind { ROCKFALL, GUST, PUMP, SERAC }
+enum IntentKind { ROCKFALL, GUST, PUMP, SERAC, BLOCK, WHITEOUT }
+
+## Each act's major challenge plays its own moves (playtest pick, 26 Dec
+## 2026): [name, the moves in a line]. Read by the map and the pitch screen.
+const CRUX_MOVES := [
+	["The Old Buttress", "A loose block every third turn, pumped forearms between. No way round."],
+	["The Great Icefall", "A serac every third turn, each bigger than the last, and bitter cold between."],
+	["The Summit", "A cornice breaks every fourth turn, whiteouts hide your cards, and the ridge wind steals Stamina."],
+]
+## How much each serac on the Great Icefall grows on the one before.
+const ICEFALL_SHIFT := 0.15
 
 var height: float = 30.0
 var bands: Array[StringName] = []
@@ -89,6 +99,8 @@ func _roll(t: int) -> Dictionary:
 	var dmg := int(round(base * (1.0 + escalate * (t - 1)) * grade_dmg))
 	if dmg > 0:
 		dmg += hit_add
+	if is_crux:
+		return _crux_move(t, dmg)
 	# Which kind: mostly rockfall; gusts and pump from Act I's later turns,
 	# a serac warning on Act II and III pitches every fourth turn.
 	var roll := rng.randf()
@@ -115,6 +127,62 @@ func _roll(t: int) -> Dictionary:
 			out.damage = int(round(dmg * SERAC_MULT))
 			out.text = "Serac falls %d" % out.damage
 	return out
+
+
+## A major challenge's move on turn t: each act's crux has its own pattern
+## (CRUX_MOVES), all of it shown ahead like any other move.
+func _crux_move(t: int, dmg: int) -> Dictionary:
+	var out := {"kind": IntentKind.ROCKFALL, "damage": dmg, "stamina_down": 0, "pump": 0, "draw_down": 0, "crux": true}
+	match clampi(act, 0, 2):
+		0:
+			if t % 3 == 0:
+				out.kind = IntentKind.BLOCK
+				out.damage = int(round(dmg * 1.6))
+				out.text = "Loose block %d" % out.damage
+			elif t % 3 == 2:
+				out.kind = IntentKind.PUMP
+				out.damage = int(round(dmg * 0.6))
+				out.pump = 2
+				out.text = "Pumped forearms %d, adds 2 Pumped cards" % out.damage
+		1:
+			if t % 3 == 0:
+				out.kind = IntentKind.SERAC
+				out.damage = int(round(dmg * (SERAC_MULT + ICEFALL_SHIFT * (t / 3 - 1))))
+				out.text = "Serac falls %d" % out.damage
+			elif t % 3 == 2:
+				out.kind = IntentKind.GUST
+				out.damage = int(round(dmg * 0.7))
+				out.stamina_down = 1
+				out.text = "Bitter cold %d, -1 Stamina next turn" % out.damage
+		_:
+			if t % 4 == 0:
+				out.kind = IntentKind.SERAC
+				out.damage = int(round(dmg * SERAC_MULT))
+				out.text = "Cornice breaks %d" % out.damage
+			elif t % 4 == 2:
+				out.kind = IntentKind.WHITEOUT
+				out.damage = int(round(dmg * 0.6))
+				out.draw_down = 1
+				out.text = "Whiteout %d, draw 1 fewer next turn" % out.damage
+			elif t >= 3:
+				out.kind = IntentKind.GUST
+				out.damage = int(round(dmg * 0.7))
+				out.stamina_down = 1
+				out.text = "Ridge wind %d, -1 Stamina next turn" % out.damage
+	if not out.has("text"):
+		out.text = "Rockfall %d" % out.damage
+	return out
+
+
+## True for the moves worth a warning two turns ahead (seracs, cornices
+## and loose blocks: the big single hits).
+static func is_big(it: Dictionary) -> bool:
+	return int(it.get("kind", 0)) in [IntentKind.SERAC, IntentKind.BLOCK]
+
+
+## The name of a major challenge's act, and its moves in a line.
+static func crux_moves(p_act: int) -> Array:
+	return CRUX_MOVES[clampi(p_act, 0, CRUX_MOVES.size() - 1)]
 
 
 func band_name(i: int) -> String:

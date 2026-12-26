@@ -185,7 +185,8 @@ func begin_turn() -> void:
 	flow = 1.0
 	moves_this_turn = 0
 	per_move_bonus = 0
-	_draw(HAND_SIZE + int(_gear_sum("draw_plus")))
+	# A whiteout (the Summit's major challenge) hides a card next turn.
+	_draw(maxi(1, HAND_SIZE + int(_gear_sum("draw_plus")) - int(prev.get("draw_down", 0))))
 	turn_started.emit(turn)
 
 
