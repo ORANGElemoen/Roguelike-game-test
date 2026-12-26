@@ -99,6 +99,11 @@ var gerald_summits: int = 0
 ## runs before were never added up, so that's the most that can be shown
 ## honestly).
 var lifetime_score: int = 0
+## v0.3's chalk line and records, in metres: every v0.3 run's metres added
+## up, and the most in one run. Kept apart from v0.2's points so the two
+## scales never mix (ChalkLine.PITCH_STEPS, Unlocks' score milestone).
+var pitch_lifetime_metres: int = 0
+var pitch_best_metres: int = 0
 ## The lifetime total before the last recorded run (-1 = none recorded
 ## since loading), for the end screen's chalk line. Not saved.
 var last_chalk_before: int = -1
@@ -222,6 +227,8 @@ func to_dict() -> Dictionary:
 		"board_new": Array(board_new),
 		"gerald_summits": gerald_summits,
 		"lifetime_score": lifetime_score,
+		"pitch_lifetime_metres": pitch_lifetime_metres,
+		"pitch_best_metres": pitch_best_metres,
 		"goals_done": Array(goals_done),
 		"daily_best": daily_best,
 		"daily_played": daily_played,
@@ -277,6 +284,8 @@ func from_dict(d: Dictionary) -> void:
 	gerald_summits = int(d.get("gerald_summits", 0))
 	# Before Stage 7 nothing added runs up: start from the best score.
 	lifetime_score = maxi(int(d.get("lifetime_score", best_score)), 0)
+	pitch_lifetime_metres = maxi(int(d.get("pitch_lifetime_metres", 0)), 0)
+	pitch_best_metres = maxi(int(d.get("pitch_best_metres", 0)), 0)
 	goals_done.clear()
 	for id in d.get("goals_done", []):
 		if not goals_done.has(String(id)) and not Guidebook.goal(StringName(id)).is_empty():
@@ -508,7 +517,9 @@ static func summarize(e: ExpeditionState) -> Dictionary:
 		elif n.kind == MapNode.Kind.SHOP:
 			traders += 1
 	var upgraded := false
-	if e.deck != null:
+	if e.pitch_mode:
+		upgraded = e.climb_deck.any(func(k: String) -> bool: return k.ends_with("+"))
+	elif e.deck != null:
 		for c in e.deck.owned:
 			if c.is_plus:
 				upgraded = true
@@ -576,10 +587,14 @@ func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
 	recent.push_front({"result": "summit" if r.won else "fall", "grade": int(r.grade), "kit": r.kit, "score": int(r.score), "sections": int(r.sections), "seed": int(r.seed), "acts": int(r.acts_cleared), "new_page": false, "special": String(special)})
 	if recent.size() > RECENT_MAX:
 		recent.resize(RECENT_MAX)
-	last_chalk_before = lifetime_score
-	lifetime_score += maxi(int(r.score), 0)
+	last_chalk_before = chalk_total()
+	if e.pitch_mode:
+		pitch_lifetime_metres += maxi(int(r.score), 0)
+		pitch_best_metres = maxi(pitch_best_metres, int(r.score))
+	else:
+		lifetime_score += maxi(int(r.score), 0)
 	var news := []
-	for m in Unlocks.MILESTONES:
+	for m in Unlocks.milestones():
 		if not has_unlocked(m.id) and Unlocks.met(m, self):
 			unlocked.append(String(m.id))
 			var gift: String = LoreText.milestone_gift(m.id)
@@ -603,10 +618,11 @@ func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
 			var kit_name := Unlocks.kit_preset(kit).display_name
 			news.append({"kind": "grade", "id": next, "kit": String(kit), "text": "%s is open for the %s kit. %s" % [DifficultyGrades.label(next), kit_name, DifficultyGrades.rule_text(next, e.config_base())]})
 	# The chalk line's marks this run passed (Stage 7).
-	for i in ChalkLine.STEPS.size():
-		var st: Dictionary = ChalkLine.STEPS[i]
-		if last_chalk_before < int(st.at) and lifetime_score >= int(st.at):
-			news.append({"kind": "chalk", "id": i, "text": "Chalk line at %s: %s is unlocked." % [UIStyle.thousands(int(st.at)), ChalkLine.reward_text(st)]})
+	var steps := ChalkLine.steps()
+	for i in steps.size():
+		var st: Dictionary = steps[i]
+		if last_chalk_before < int(st.at) and chalk_total() >= int(st.at):
+			news.append({"kind": "chalk", "id": i, "text": "Chalk line at %s: %s is unlocked." % [ChalkLine.amount(int(st.at)), ChalkLine.reward_text(st)]})
 	# Mags's guidebook: goals this run did for the first time.
 	for gid in Guidebook.tick(self, e):
 		var g := Guidebook.goal(StringName(gid))
@@ -615,6 +631,11 @@ func record_run(e: ExpeditionState, save_now: bool = true) -> Array:
 	if save_now:
 		save()
 	return news
+
+
+## The chalk line's total for the game being played: v0.3 metres or v0.2 points.
+func chalk_total() -> int:
+	return pitch_lifetime_metres if ExpeditionGame.use_pitch else lifetime_score
 
 
 ## The grade [param e] counts as on the grade ladder (and for June's

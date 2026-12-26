@@ -16,7 +16,7 @@ extends RefCounted
 ## open more cards ("also": card ids, opened with the main reward; card
 ## batch 3 uses it so the trail on the Progress screen keeps its flags).
 
-enum Kind { CARD, KIT }
+enum Kind { CARD, KIT, GEAR }
 
 const STARTER_KIT := &"starter"
 ## Every starting kit, in menu order: id → preset. The starter is always open.
@@ -49,6 +49,78 @@ const MILESTONES := [
 ]
 
 
+## v0.3 (the turn-based climb): the card milestones open a piece of gear
+## instead, since v0.2's cards never come up in a v0.3 run. These six
+## start locked; the other seven are open from the start. Kits stay kits.
+const PITCH_GEAR := {
+	&"finish_3_runs": &"headlamp",
+	&"upgrade_a_card": &"prusik_knot",
+	&"clear_act_2": &"summiteers_watch",
+	&"score_goal": &"summit_flag",
+	&"summit": &"tally_stick",
+	&"summit_grade_3": &"belay_plate",
+}
+## Metres in one v0.3 run for the High score milestone (a summit and a
+## pitch or two above it).
+const PITCH_SCORE_GOAL := 2500
+
+
+## The milestones for the game being played. In v0.3 the card milestones
+## open gear (PITCH_GEAR) and the words speak of pitches and metres.
+static func milestones() -> Array:
+	if not ExpeditionGame.use_pitch:
+		return MILESTONES
+	var out: Array = []
+	for m in MILESTONES:
+		var p: Dictionary = (m as Dictionary).duplicate()
+		var id := StringName(p.id)
+		if PITCH_GEAR.has(id):
+			p.kind = Kind.GEAR
+			p.reward = PITCH_GEAR[id]
+			p.erase("also")
+		match id:
+			&"climb_25_sections":
+				p.done = "You've topped %d pitches" % SECTIONS_GOAL
+				p.goal = "Top %d pitches, over any number of runs" % SECTIONS_GOAL
+			&"score_goal":
+				p.done = "You climbed %s m in one run" % UIStyle.thousands(PITCH_SCORE_GOAL)
+				p.goal = "Climb %s m in one run (above the summit counts)" % UIStyle.thousands(PITCH_SCORE_GOAL)
+			&"upgrade_a_card":
+				p.goal = "Finish a run with a \"+\" card in your deck (take a second copy of a card)"
+		out.append(p)
+	return out
+
+
+## Gear ids still locked for [param profile] in a v0.3 run (none without a profile).
+static func locked_gear(profile: PlayerProfile) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if profile == null:
+		return out
+	for id in PITCH_GEAR:
+		if not profile.has_unlocked(id):
+			out.append(PITCH_GEAR[id])
+	return out
+
+
+## v0.3 card ids still held back by the chalk line for [param profile].
+static func pitch_locked_cards(profile: PlayerProfile) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if profile == null:
+		return out
+	for st in ChalkLine.PITCH_STEPS:
+		if String(st.kind) == "card" and profile.pitch_lifetime_metres < int(st.at):
+			out.append(StringName(st.id))
+	return out
+
+
+## The milestone that opens gear [param gear_id] ({} if it's open from the start).
+static func milestone_for_gear(gear_id: StringName) -> Dictionary:
+	for id in PITCH_GEAR:
+		if PITCH_GEAR[id] == gear_id:
+			return milestone(id)
+	return {}
+
+
 ## Whether [param profile]'s totals reach milestone [param m].
 static func met(m: Dictionary, profile: PlayerProfile) -> bool:
 	match StringName(m.id):
@@ -65,6 +137,8 @@ static func met(m: Dictionary, profile: PlayerProfile) -> bool:
 		&"climb_25_sections":
 			return profile.sections_climbed >= SECTIONS_GOAL
 		&"score_goal":
+			if ExpeditionGame.use_pitch:
+				return profile.pitch_best_metres >= PITCH_SCORE_GOAL
 			return profile.best_score >= SCORE_GOAL
 		&"summit":
 			return profile.summits >= 1
@@ -96,8 +170,8 @@ static func progress(m: Dictionary, profile: PlayerProfile) -> Array:
 			cur = profile.sections_climbed
 			goal = SECTIONS_GOAL
 		&"score_goal":
-			cur = profile.best_score
-			goal = SCORE_GOAL
+			cur = profile.pitch_best_metres if ExpeditionGame.use_pitch else profile.best_score
+			goal = PITCH_SCORE_GOAL if ExpeditionGame.use_pitch else SCORE_GOAL
 		&"summit_grade_3":
 			cur = maxi(profile.best_summit_grade, 0)
 			goal = GRADE_GOAL
@@ -105,7 +179,7 @@ static func progress(m: Dictionary, profile: PlayerProfile) -> Array:
 
 
 static func milestone(id: StringName) -> Dictionary:
-	for m in MILESTONES:
+	for m in milestones():
 		if m.id == id:
 			return m
 	return {}
@@ -144,7 +218,9 @@ static func lockable_cards() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for m in MILESTONES:
 		out.append_array(cards_of(m))
-	out.append_array(ChalkLine.cards())
+	for st in ChalkLine.STEPS:
+		if String(st.kind) == "card":
+			out.append(StringName(st.id))
 	return out
 
 
@@ -154,7 +230,9 @@ static func locked_cards(profile: PlayerProfile) -> Array[StringName]:
 	for m in MILESTONES:
 		if not profile.has_unlocked(m.id):
 			out.append_array(cards_of(m))
-	out.append_array(ChalkLine.locked_cards(profile.lifetime_score))
+	for st in ChalkLine.STEPS:
+		if String(st.kind) == "card" and profile.lifetime_score < int(st.at):
+			out.append(StringName(st.id))
 	return out
 
 
@@ -186,6 +264,9 @@ static func reward_text(m: Dictionary) -> String:
 	if m.kind == Kind.KIT:
 		var p := kit_preset(m.reward)
 		return "the %s starting kit" % p.display_name
+	if m.kind == Kind.GEAR:
+		var g := PitchGear.get_gear(StringName(m.reward))
+		return "the %s gear" % (g.title if g != null else String(m.reward))
 	var names: PackedStringArray = []
 	for id in cards_of(m):
 		var card := _full_pool().get_card(id)

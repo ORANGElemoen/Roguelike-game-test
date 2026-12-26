@@ -58,7 +58,7 @@ func done_count() -> int:
 	if profile == null:
 		return 0
 	var n := 0
-	for g in Guidebook.GOALS:
+	for g in Guidebook.goals():
 		if profile.goals_done.has(String(g.id)):
 			n += 1
 	return n
@@ -66,7 +66,7 @@ func done_count() -> int:
 
 ## What the page says for goal [param i], as plain text (tests).
 func row_text(i: int) -> String:
-	var g: Dictionary = Guidebook.GOALS[i]
+	var g: Dictionary = Guidebook.goals()[i]
 	var got := profile != null and profile.goals_done.has(String(g.id))
 	var under := "%s: \"%s\"" % [g.who, g.tick] if got else "%s  ·  from %s" % [g.goal, g.who]
 	var prog := Guidebook.run_progress(g.id, expedition) if not got else ""
@@ -81,17 +81,17 @@ func _draw_page() -> void:
 	var soft := UIStyle.INK_SOFT
 	var hand := UIStyle.hand_font()
 	var n := done_count()
-	var count := "%d of %d ticked" % [n, Guidebook.GOALS.size()]
+	var count := "%d of %d ticked" % [n, Guidebook.goals().size()]
 	page.draw_string(hand, Vector2(24, 34), "Have a go at these, love. I'll tick them off. - Mags", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 260, 22, soft)
 	var cw := hand.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	page.draw_string(hand, Vector2(r.size.x - 24 - cw, 34), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, ink)
 	page.draw_line(Vector2(20, 46), Vector2(r.size.x - 20, 46), Color(ink, 0.3), 1.5)
-	var total := Guidebook.GOALS.size()
+	var total := Guidebook.goals().size()
 	var per_col := ceili(total / float(COLS))
 	var col_w := (r.size.x - 40) / COLS
 	var row_h := minf(52.0, (r.size.y - 60.0) / per_col)
 	for i in total:
-		var g: Dictionary = Guidebook.GOALS[i]
+		var g: Dictionary = Guidebook.goals()[i]
 		var got := profile != null and profile.goals_done.has(String(g.id))
 		var col := i / per_col
 		var row := i % per_col

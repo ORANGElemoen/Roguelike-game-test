@@ -35,6 +35,20 @@ const LINES: Array = [
 ]
 
 
+## v0.3's words for the lines whose v0.2 words speak of sections and
+## points: [line, hint]. The rest read the same in both.
+const PITCH_WORDS := {
+	&"sections_100": ["Topped 100 pitches", "Top a hundred pitches, over any number of runs."],
+	&"score_50k": ["Climbed 4,000 m in one run", "Climb 4,000 m in one run (above the summit counts)."],
+	&"chalk_100k": ["8,000 m on the chalk line", "Put 8,000 m on the chalk line, over any number of runs."],
+	&"chalk_500k": ["40,000 m on the chalk line", "Put 40,000 m on the chalk line."],
+	&"chalk_1m": ["80,000 m on the chalk line", "Put 80,000 m on the chalk line."],
+	&"traders_25": ["Visited Prue and Biscuit 25 times", "Stop at Prue's stall twenty-five times."],
+}
+## Metres in one v0.3 run for the score_50k line.
+const PITCH_BIG_RUN := 4000
+
+
 ## Whether [param p] has done what line [param id] asks.
 static func met(id: StringName, p: PlayerProfile) -> bool:
 	match id:
@@ -59,7 +73,7 @@ static func met(id: StringName, p: PlayerProfile) -> bool:
 		&"sections_100":
 			return p.sections_climbed >= 100
 		&"score_50k":
-			return p.best_score >= 50000
+			return p.best_score >= 50000 or p.pitch_best_metres >= PITCH_BIG_RUN
 		&"runs_50":
 			return p.runs_finished >= 50
 		&"traders_25":
@@ -67,15 +81,19 @@ static func met(id: StringName, p: PlayerProfile) -> bool:
 		&"plus_10":
 			return p.upgraded_runs >= 10
 		&"chalk_100k", &"chalk_500k", &"chalk_1m":
-			return p.lifetime_score >= ChalkLine.board_at(id)
+			return ChalkLine.opened(p, "board", id)
 		&"guidebook_all":
-			return p.goals_done.size() >= Guidebook.GOALS.size()
+			return Guidebook.all_done(p)
 	return false
 
 
+## Line [param id] as [id, line, word under it, hint], in the words of the
+## game being played.
 static func line(id: StringName) -> Array:
 	for l in LINES:
 		if l[0] == id:
+			if ExpeditionGame.use_pitch and PITCH_WORDS.has(id):
+				return [l[0], PITCH_WORDS[id][0], l[2], PITCH_WORDS[id][1]]
 			return l
 	return []
 

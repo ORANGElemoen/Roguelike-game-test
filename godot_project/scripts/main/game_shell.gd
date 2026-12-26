@@ -883,6 +883,9 @@ func _make_game(packed: PackedScene, state: ExpeditionState, p_stats: RunStats, 
 	game.run_special = state.special if state != null else special
 	game.run_daily_date = state.daily_date if state != null else date
 	game.card_pool = SpecialRuns.card_pool(CardPool.load_all(), profile, game.run_special)
+	# v0.3: gear and cards this profile hasn't opened stay out of rewards and Prue.
+	ExpeditionState.locked_gear = Unlocks.locked_gear(profile)
+	ExpeditionState.locked_cards = Unlocks.pitch_locked_cards(profile)
 	stats = p_stats
 	_loading = state != null
 	game.expedition_started.connect(_on_expedition_started)
@@ -946,7 +949,7 @@ func _on_expedition_ended(e: ExpeditionState) -> void:
 		await story.play([LoreText.SENT_DOWN])
 	if game == null or game.expedition != e:
 		return
-	end_screen.show_run(e, run_stats, unlocked, profile.last_chalk_before, profile.lifetime_score, special_end_note(e))
+	end_screen.show_run(e, run_stats, unlocked, profile.last_chalk_before, profile.chalk_total(), special_end_note(e))
 
 
 ## Writes the run (on every stop on the map).

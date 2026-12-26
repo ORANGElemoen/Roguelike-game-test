@@ -4,10 +4,14 @@ extends RefCounted
 
 var failures: PackedStringArray = []
 var _current_test: String = ""
+## True in test files about the v0.2 game (its milestones, chalk line in
+## points, guidebook): each test then runs with ExpeditionGame.use_pitch off.
+var v02_only: bool = false
 
 
 func begin(test_name: String) -> void:
 	_current_test = test_name
+	ExpeditionGame.use_pitch = not v02_only
 
 
 func fail(message: String) -> void:

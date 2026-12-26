@@ -139,8 +139,29 @@ func _build() -> void:
 	queue_redraw()
 
 
-func _gear_tile(id: StringName, key: String) -> Control:
+## Paints gear [param id] as a card-sized tile on [param ci] (also the end
+## screen's unlock reveal); [param key] is the keycap ("" = none).
+static func paint_gear(ci: Control, id: StringName, lit: bool = false, key: String = "") -> void:
 	var g := PitchGear.get_gear(id)
+	var r := Rect2(Vector2.ZERO, ci.size)
+	ci.draw_style_box(UIStyle.box(UIStyle.EARTH_DEEP, 11, UIStyle.GOLD if lit else UIStyle.SANDSTONE, 4 if lit else 2, 6), r)
+	UIStyle.draw_parchment(ci, r.grow(-6), 7)
+	var tex := PitchCardView.gear_art(id)
+	var art := Rect2(14, 42, r.size.x - 28, 84)
+	if tex != null:
+		PitchCardView.draw_cover(ci, tex, art, 3.0)
+	else:
+		UIStyle.draw_vgradient(ci, art, UIStyle.SANDSTONE_LIGHT, UIStyle.EARTH)
+		HudIcon.paint(ci, HudIcon.Kind.MULTIPLIER if g.is_multiplier() else HudIcon.Kind.MOVE, art.get_center(), 44, UIStyle.CREAM)
+	UIStyle.draw_text_centered(ci, UIStyle.display_font(800), Vector2(r.size.x * 0.5, 24), g.title, 17 if g.title.length() < 14 else 14, UIStyle.INK)
+	UIStyle.draw_ribbon(ci, Rect2(8, art.end.y - 8, r.size.x - 16, 20), UIStyle.EARTH, 6.0)
+	UIStyle.draw_text_centered(ci, UIStyle.body_heavy(), Vector2(r.size.x * 0.5, art.end.y + 3), "GEAR · %s" % String(g.rarity).to_upper(), 10, UIStyle.CREAM)
+	ci.draw_multiline_string(UIStyle.body_bold(), Vector2(14, art.end.y + 34), g.text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, 13, 4, UIStyle.INK)
+	if key != "":
+		UIStyle.draw_keycap(ci, Rect2(Vector2(r.size.x - 34, r.size.y - 32), Vector2(24, 22)), key)
+
+
+func _gear_tile(id: StringName, key: String) -> Control:
 	var tile := PitchPanel.new()
 	tile.size = PitchCardView.SIZE
 	tile.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -149,22 +170,7 @@ func _gear_tile(id: StringName, key: String) -> Control:
 		if StringName(items[j].id) == id and items[j].kind == "gear":
 			idx = j
 	tile.painter = func(ci: Control) -> void:
-		var r := Rect2(Vector2.ZERO, ci.size)
-		var lit := selected == idx
-		ci.draw_style_box(UIStyle.box(UIStyle.EARTH_DEEP, 11, UIStyle.GOLD if lit else UIStyle.SANDSTONE, 4 if lit else 2, 6), r)
-		UIStyle.draw_parchment(ci, r.grow(-6), 7)
-		var tex := PitchCardView.gear_art(id)
-		var art := Rect2(14, 42, r.size.x - 28, 84)
-		if tex != null:
-			PitchCardView.draw_cover(ci, tex, art, 3.0)
-		else:
-			UIStyle.draw_vgradient(ci, art, UIStyle.SANDSTONE_LIGHT, UIStyle.EARTH)
-			HudIcon.paint(ci, HudIcon.Kind.MULTIPLIER if g.is_multiplier() else HudIcon.Kind.MOVE, art.get_center(), 44, UIStyle.CREAM)
-		UIStyle.draw_text_centered(ci, UIStyle.display_font(800), Vector2(r.size.x * 0.5, 24), g.title, 17 if g.title.length() < 14 else 14, UIStyle.INK)
-		UIStyle.draw_ribbon(ci, Rect2(8, art.end.y - 8, r.size.x - 16, 20), UIStyle.EARTH, 6.0)
-		UIStyle.draw_text_centered(ci, UIStyle.body_heavy(), Vector2(r.size.x * 0.5, art.end.y + 3), "GEAR · %s" % String(g.rarity).to_upper(), 10, UIStyle.CREAM)
-		ci.draw_multiline_string(UIStyle.body_bold(), Vector2(14, art.end.y + 34), g.text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, 13, 4, UIStyle.INK)
-		UIStyle.draw_keycap(ci, Rect2(Vector2(r.size.x - 34, r.size.y - 32), Vector2(24, 22)), key)
+		paint_gear(ci, id, selected == idx, key)
 	tile.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			_take(idx))

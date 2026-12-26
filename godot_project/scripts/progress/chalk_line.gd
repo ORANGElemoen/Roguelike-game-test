@@ -39,10 +39,59 @@ const STEPS: Array[Dictionary] = [
 ]
 
 
+## v0.3 (the turn-based climb): the same marks, counted in metres climbed
+## (PlayerProfile.pitch_lifetime_metres). A v0.3 summit run climbs about
+## 1,900 m and a fall in Act II about 700, so the first mark comes after a
+## run or two and the last after about 40 good runs. The two card marks
+## hold back two v0.3 cards: Big Wall (Long Haul's big move) and Lock Off
+## (Iron Grip's Brace doubler), neither in a starting deck.
+const PITCH_STEPS: Array[Dictionary] = [
+	{"at": 1000, "kind": "card", "id": &"big_wall", "name": "Big Wall"},
+	{"at": 3200, "kind": "picture", "id": "rockfall", "name": "Rockfall"},
+	{"at": 5600, "kind": "card", "id": &"lock_off", "name": "Lock Off"},
+	{"at": 8000, "kind": "board", "id": &"chalk_100k", "name": "8,000 m on the chalk line"},
+	{"at": 12000, "kind": "picture", "id": "read_the_rock", "name": "Read the Rock"},
+	{"at": 16000, "kind": "picture", "id": "cornice", "name": "The Cornice"},
+	{"at": 21600, "kind": "picture", "id": "the_crux", "name": "The Crux"},
+	{"at": 28000, "kind": "picture", "id": "spindrift", "name": "Spindrift"},
+	{"at": 40000, "kind": "board", "id": &"chalk_500k", "name": "40,000 m on the chalk line"},
+	{"at": 56000, "kind": "picture", "id": "thin_air", "name": "Thin Air"},
+	{"at": 80000, "kind": "board", "id": &"chalk_1m", "name": "80,000 m on the chalk line"},
+]
+
+
+## The marks for the game being played (v0.3 metres or v0.2 points).
+static func steps() -> Array[Dictionary]:
+	return PITCH_STEPS if ExpeditionGame.use_pitch else STEPS
+
+
+## Whether [param profile] has opened the step of [param kind] and
+## [param id] on either chalk line (v0.2 points or v0.3 metres), so a
+## picture or a board line earned in one game stays open in the other.
+static func opened(profile: PlayerProfile, kind: String, id: Variant) -> bool:
+	if profile == null:
+		return false
+	var lines := [[STEPS, profile.lifetime_score], [PITCH_STEPS, profile.pitch_lifetime_metres]]
+	var listed := false
+	for pair in lines:
+		for st in pair[0]:
+			if String(st.kind) == kind and String(st.id) == String(id):
+				listed = true
+				if int(pair[1]) >= int(st.at):
+					return true
+	return not listed
+
+
+## A lifetime total as the chalk line counts it: "1,200 m" in v0.3,
+## "12,000" in v0.2.
+static func amount(total: int) -> String:
+	return ("%s m" % UIStyle.thousands(total)) if ExpeditionGame.use_pitch else UIStyle.thousands(total)
+
+
 ## How many steps a lifetime total of [param total] has reached.
 static func reached(total: int) -> int:
 	var n := 0
-	for s in STEPS:
+	for s in steps():
 		if total >= int(s.at):
 			n += 1
 	return n
@@ -50,7 +99,7 @@ static func reached(total: int) -> int:
 
 ## The next step above [param total], or {} once the line is done.
 static func next_step(total: int) -> Dictionary:
-	for s in STEPS:
+	for s in steps():
 		if total < int(s.at):
 			return s
 	return {}
@@ -59,7 +108,7 @@ static func next_step(total: int) -> Dictionary:
 ## The steps passed going from [param before] to [param after], in order.
 static func passed(before: int, after: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for s in STEPS:
+	for s in steps():
 		if before < int(s.at) and after >= int(s.at):
 			out.append(s)
 	return out
@@ -70,7 +119,7 @@ static func passed(before: int, after: int) -> Array[Dictionary]:
 ## After the last step: [last, last].
 static func segment(total: int) -> Array:
 	var from := 0
-	for s in STEPS:
+	for s in steps():
 		if total < int(s.at):
 			return [from, int(s.at)]
 		from = int(s.at)
@@ -86,8 +135,8 @@ static func fraction(total: int) -> float:
 
 
 static func step_index(kind: String, id: Variant) -> int:
-	for i in STEPS.size():
-		if String(STEPS[i].kind) == kind and String(STEPS[i].id) == String(id):
+	for i in steps().size():
+		if String(steps()[i].kind) == kind and String(steps()[i].id) == String(id):
 			return i
 	return -1
 
@@ -95,7 +144,7 @@ static func step_index(kind: String, id: Variant) -> int:
 ## The card ids the chalk line holds back.
 static func cards() -> Array[StringName]:
 	var out: Array[StringName] = []
-	for s in STEPS:
+	for s in steps():
 		if String(s.kind) == "card":
 			out.append(StringName(s.id))
 	return out
@@ -104,7 +153,7 @@ static func cards() -> Array[StringName]:
 ## The card ids still held back at lifetime total [param total].
 static func locked_cards(total: int) -> Array[StringName]:
 	var out: Array[StringName] = []
-	for s in STEPS:
+	for s in steps():
 		if String(s.kind) == "card" and total < int(s.at):
 			out.append(StringName(s.id))
 	return out
@@ -113,13 +162,13 @@ static func locked_cards(total: int) -> Array[StringName]:
 ## The lifetime total a picture opens at (0 = open from the start).
 static func picture_at(picture_id: String) -> int:
 	var i := step_index("picture", picture_id)
-	return int(STEPS[i].at) if i >= 0 else 0
+	return int(steps()[i].at) if i >= 0 else 0
 
 
 ## The lifetime total a tally board line opens at (-1 = not a chalk line).
 static func board_at(line_id: StringName) -> int:
 	var i := step_index("board", line_id)
-	return int(STEPS[i].at) if i >= 0 else -1
+	return int(steps()[i].at) if i >= 0 else -1
 
 
 ## What a step opens, in words: "the Bold Line card", "a profile picture:
@@ -140,4 +189,4 @@ static func next_text(total: int) -> String:
 	var s := next_step(total)
 	if s.is_empty():
 		return "The whole chalk line is yours. Mags is buying."
-	return "Next: %s at %s" % [reward_text(s), UIStyle.thousands(int(s.at))]
+	return "Next: %s at %s" % [reward_text(s), amount(int(s.at))]

@@ -80,7 +80,7 @@ static func avatar_open(index: int, profile: PlayerProfile) -> bool:
 	if index < 0 or index >= AVATARS.size():
 		return false
 	var at := ChalkLine.picture_at(String(AVATARS[index].id))
-	return at <= 0 or (profile != null and profile.lifetime_score >= at)
+	return at <= 0 or ChalkLine.opened(profile, "picture", String(AVATARS[index].id))
 
 
 static func avatar_name(index: int) -> String:

@@ -97,7 +97,7 @@ func _run() -> void:
 		e.end_reason = "You fell on the Cold Corner: out of Grip."
 		var unlocked := shell.profile.record_run(e)
 		var note := shell.special_end_note(e)
-		shell.end_screen.show_run(e, RunStats.begin(e), unlocked, shell.profile.last_chalk_before, shell.profile.lifetime_score, note)
+		shell.end_screen.show_run(e, RunStats.begin(e), unlocked, shell.profile.last_chalk_before, shell.profile.chalk_total(), note)
 		shell.end_screen.finish_chalk()
 		await _shot("end_screen_daily_best", 40)
 	print("SHOTS DONE")
