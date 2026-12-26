@@ -284,7 +284,11 @@ func _build() -> void:
 # ---- Hand --------------------------------------------------------------------
 
 func _refresh_hand() -> void:
+	# Where each card sat, so the cards that stay slide to their new place
+	# instead of jumping, and new ones are dealt in from the draw pile.
+	var was := {}
 	for v in views:
+		was[v.card] = v.position
 		v.queue_free()
 	views.clear()
 	var n := runner.hand.size()
@@ -294,6 +298,8 @@ func _refresh_hand() -> void:
 		gap = -24.0
 	var total := n * cw + (n - 1) * gap
 	var x0 := (size.x - total) * 0.5
+	var animate := not _fast()
+	var dealt := 0
 	for i in n:
 		var v := PitchCardView.new().setup(runner.hand[i], HAND_KEYS[i] if i < HAND_KEYS.size() else "")
 		v.home = Vector2(x0 + i * (cw + gap), 12)
@@ -302,8 +308,82 @@ func _refresh_hand() -> void:
 		v.hover_changed.connect(_on_card_hover)
 		hand_box.add_child(v)
 		views.append(v)
+		if animate:
+			if was.has(v.card):
+				_slide(v, was[v.card], 0.0, 0.16)
+			else:
+				# Dealt from the draw pile (off the bottom left), one after another.
+				_slide(v, Vector2(-PitchCardView.SIZE.x, 120), 0.05 * dealt, 0.22)
+				dealt += 1
+	if animate and dealt > 0:
+		PitchAudio.sfx("card_draw", 1.0, -10.0, 0.08)
 	_compute_hint()
 	_update_cards()
+
+
+## The cards left in the hand slide together at once when one is played.
+func _close_gap() -> void:
+	var n := views.size()
+	var gap := 12.0
+	var cw := PitchCardView.SIZE.x
+	if n > 5:
+		gap = -24.0
+	var x0 := (size.x - (n * cw + (n - 1) * gap)) * 0.5
+	for i in n:
+		var v := views[i]
+		v.home = Vector2(x0 + i * (cw + gap), 12)
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_slide(v, v.position, 0.04, 0.16)
+
+
+## True when the screen plays with no waits (the autopilot at full speed).
+func _fast() -> bool:
+	return auto_play and auto_delay <= 0.0
+
+
+## Moves a hand card from [param from] to its home over [param time].
+func _slide(v: PitchCardView, from: Vector2, delay: float, time: float) -> void:
+	v.position = from
+	var tw := v.create_tween()
+	if delay > 0.0:
+		tw.tween_interval(delay)
+	tw.tween_property(v, "position", v.home, time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## The played card flies from the hand to what it acts on (a move to Jeff
+## on the wall, a Brace or a skill to your stats, a power to its line) and
+## fades there, so a play reads as the card doing something.
+func _fly_card(v: PitchCardView, c: PitchCard) -> void:
+	var from := v.global_position - global_position
+	v.get_parent().remove_child(v)
+	add_child(v)
+	v.z_index = 44
+	v.position = from
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.pivot_offset = PitchCardView.SIZE * 0.5
+	var to := Vector2(140, 240) - PitchCardView.SIZE * 0.5
+	if c.kind == PitchCard.Kind.MOVE:
+		to = wall.position + Vector2(wall.jeff_x(), wall.y_of(runner.height)) - PitchCardView.SIZE * 0.5
+	elif c.kind == PitchCard.Kind.POWER:
+		to = Vector2(140, 360) - PitchCardView.SIZE * 0.5
+	var tw := v.create_tween().set_parallel(true)
+	tw.tween_property(v, "position", to, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(v, "scale", Vector2.ONE * 0.3, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(v, "rotation", deg_to_rad(randf_range(-10.0, 10.0)), 0.3)
+	tw.tween_property(v, "modulate:a", 0.0, 0.12).set_delay(0.2)
+	tw.chain().tween_callback(v.queue_free)
+
+
+## At End turn the cards left in the hand are swept off to the discard
+## (off the bottom right) as the mountain moves.
+func _sweep_hand() -> void:
+	var k := 0
+	for v in views:
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tw := v.create_tween().set_parallel(true)
+		tw.tween_property(v, "position", Vector2(size.x + 40, v.position.y + 160), 0.28).set_delay(0.03 * k).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.tween_property(v, "modulate:a", 0.0, 0.28).set_delay(0.03 * k)
+		k += 1
 
 
 func _update_cards() -> void:
@@ -382,6 +462,14 @@ func play_card(i: int) -> void:
 	_music_build()
 	if _chain == 4:
 		PitchAudio.sfx("chain_peak", 1.0, -4.0)
+	if i < views.size():
+		var flown := views[i]
+		views.remove_at(i)
+		if _fast():
+			flown.queue_free()
+		else:
+			_fly_card(flown, c)
+			_close_gap()
 	var rec := runner.play(i)
 	await _present_play(rec, c)
 	busy = false
@@ -478,6 +566,8 @@ func end_turn() -> void:
 	busy = true
 	selected = -1
 	_update_cards()
+	if not _fast():
+		_sweep_hand()
 	var rec := runner.end_turn()
 	_last_damage = rec
 	var dmg := int(rec.get("damage", 0))

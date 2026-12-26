@@ -39,6 +39,7 @@ func _run() -> void:
 		"arrows_pick_a_card_and_enter_plays_it",
 		"the_rack_reorders_in_the_deck_view",
 		"a_full_rack_asks_which_piece_to_swap",
+		"a_played_card_flies_and_the_hand_closes_up",
 	]:
 		_total += 1
 		_scenario = name
@@ -186,6 +187,33 @@ func a_full_rack_asks_which_piece_to_swap() -> void:
 	_press(KEY_S)
 	await _frames(4)
 	_check(took[0] == false and not &"belay_plate" in e.gear, "Keep my rack leaves it as it was")
+
+
+func a_played_card_flies_and_the_hand_closes_up() -> void:
+	await _enter_first_climb()
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	await _wait_idle(enc)
+	var i := _hand_index(enc, func(c: PitchCard) -> bool: return c.kind == PitchCard.Kind.MOVE)
+	var flown := enc.views[i]
+	enc.play_card(i)
+	await _frames(2)
+	_check(flown.get_parent() == enc and flown.z_index > 0, "the played card leaves the hand and flies over the screen")
+	_check(enc.views.size() == enc.runner.hand.size(), "the hand's cards match the hand while it flies (%d, %d)" % [enc.views.size(), enc.runner.hand.size()])
+	await _wait_idle(enc)
+	await create_timer(0.6).timeout
+	_check(not is_instance_valid(flown), "the flown card is gone once it lands")
+	for v in enc.views:
+		_check(v.position.distance_to(v.home) < 1.0, "every card has slid home")
+	_press(KEY_SPACE)
+	await _frames(3)
+	_check(enc.views.all(func(v: PitchCardView) -> bool: return v.mouse_filter == Control.MOUSE_FILTER_IGNORE), "End turn sweeps the hand away")
+	await _wait_idle(enc)
+	await create_timer(0.8).timeout
+	if not enc.is_section_over():
+		_check(enc.views.size() == enc.runner.hand.size() and enc.views.all(func(v: PitchCardView) -> bool: return v.position.distance_to(v.home) < 1.0), "the next hand is dealt in")
 
 
 func d_opens_the_deck_view_and_closes_it() -> void:
