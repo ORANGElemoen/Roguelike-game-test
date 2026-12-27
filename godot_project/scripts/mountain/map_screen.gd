@@ -55,6 +55,9 @@ var _shown_id: int = -3
 var _intro_tw: Tween
 var _slide_tw: Tween
 var _toast_tw: Tween
+var _toast_at: int = -10000
+var _toast_hold: float = 0.0
+const TOAST_TOGETHER_MS := 250
 const INTRO_TIME := 0.5
 
 
@@ -130,6 +133,9 @@ func setup(p_expedition: ExpeditionState) -> void:
 	_selected = -2
 	_hovered = -2
 	end_panel.visible = false
+	# A new mountain starts with a clean plate.
+	_toast.text = ""
+	_toast_at = -10000
 	refresh(false)
 	_layout()
 	play_intro()
@@ -202,10 +208,21 @@ func _place_toast() -> void:
 	var w := _root.size.x
 	var tw := clampf(w - 2.0 * (InfoPanel.W + 48.0), 360.0, 720.0)
 	_toast.size = Vector2(tw, 0)
-	_toast.position = Vector2((w - tw) * 0.5, _root.size.y * 0.5 + 60 + _toast_rise)
+	# Along the bottom, over the ground you've already covered: in the middle
+	# it hid the route points it was telling you to choose from.
+	var th := maxf(_toast.size.y, _toast.get_minimum_size().y)
+	_toast.position = Vector2((w - tw) * 0.5, _root.size.y - 40.0 - th + _toast_rise)
 
 
 func toast(text: String, color: Color = UIStyle.CREAM, hold: float = 2.0) -> void:
+	# Two messages at once (a new card and a camp's Grip back, say) share the
+	# plate instead of the second one wiping out the first.
+	var now := Time.get_ticks_msec()
+	if now - _toast_at < TOAST_TOGETHER_MS and _toast.text != "" and _toast.text != text:
+		text = "%s\n%s" % [_toast.text, text]
+		hold = maxf(hold, _toast_hold) + 0.6
+	_toast_at = now
+	_toast_hold = hold
 	_toast.text = text
 	_toast_rise = 16.0
 	_place_toast()
@@ -726,9 +743,10 @@ func _trader_panel(n: MapNode) -> void:
 		p.sentence = "Prue and Biscuit, camped on the trail. Spend Supplies on cards and gear."
 		p.section_title = "FOR SALE"
 		p.rows = [
-			[HudIcon.Kind.FLAG, "Three cards (one on sale, half price) and two gear", "", UIStyle.CREAM],
-			[HudIcon.Kind.SCORE, "Cards: common, uncommon, rare", "%d / %d / %d" % [PitchCardLibrary.PRUE_PRICES.common, PitchCardLibrary.PRUE_PRICES.uncommon, PitchCardLibrary.PRUE_PRICES.rare], UIStyle.GOLD],
-			[HudIcon.Kind.SCORE, "Gear: common, uncommon, rare", "%d / %d / %d" % [PitchGear.PRUE_PRICES.common, PitchGear.PRUE_PRICES.uncommon, PitchGear.PRUE_PRICES.rare], UIStyle.GOLD],
+			[HudIcon.Kind.FLAG, "Three cards, one at half price", "", UIStyle.CREAM],
+			[HudIcon.Kind.SCORE, "Cards, by rarity", "%d / %d / %d" % [PitchCardLibrary.PRUE_PRICES.common, PitchCardLibrary.PRUE_PRICES.uncommon, PitchCardLibrary.PRUE_PRICES.rare], UIStyle.GOLD],
+			[HudIcon.Kind.FLAG, "Two pieces of gear", "", UIStyle.CREAM],
+			[HudIcon.Kind.SCORE, "Gear, by rarity", "%d / %d / %d" % [PitchGear.PRUE_PRICES.common, PitchGear.PRUE_PRICES.uncommon, PitchGear.PRUE_PRICES.rare], UIStyle.GOLD],
 			[HudIcon.Kind.SCORE, "Your Supplies", "%d" % expedition.deck.supplies, UIStyle.GOLD],
 		]
 		return

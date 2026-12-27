@@ -509,6 +509,8 @@ func pitch_reward_step(node: MapNode, result: PitchResult) -> void:
 	var ci: int = await pick_screen.choose("TOPPED OUT", sub, citems, "Skip")
 	if ci >= 0:
 		texts.append(expedition.add_climb_card(cards[ci]))
+	if not texts.is_empty():
+		texts = PackedStringArray(["Packed: %s" % " and ".join(texts)])
 	expedition.log_offer(cards.map(func(c) -> String: return String(c)), String(cards[ci]) if ci >= 0 else "")
 	if climb_hud != null and is_instance_valid(climb_hud):
 		climb_hud.set("visible", true)

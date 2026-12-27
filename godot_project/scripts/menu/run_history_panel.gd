@@ -391,7 +391,11 @@ func _chip(cr: Rect2, c: Dictionary, top: bool) -> void:
 		label = "%d× %s" % [int(c.n), label]
 	var right := ("×%d" % plays) if plays > 0 else "unplayed"
 	var rw := heavy.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-	_page.draw_string(bold, cr.position + Vector2(14, 20), label, HORIZONTAL_ALIGNMENT_LEFT, cr.size.x - rw - 26, 13, ink if plays > 0 else Color(ink, 0.55))
+	# A long name steps down until it fits beside its count.
+	var ls := 13
+	while ls > 10 and bold.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, ls).x > cr.size.x - rw - 26:
+		ls -= 1
+	_page.draw_string(bold, cr.position + Vector2(14, 20), label, HORIZONTAL_ALIGNMENT_LEFT, cr.size.x - rw - 26, ls, ink if plays > 0 else Color(ink, 0.55))
 	_page.draw_string(heavy, Vector2(cr.end.x - rw - 8, cr.position.y + 20), right, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UIStyle.BURNT_DEEP if plays > 0 else Color(ink, 0.45))
 
 

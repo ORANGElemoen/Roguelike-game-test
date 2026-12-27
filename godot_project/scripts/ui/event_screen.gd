@@ -636,7 +636,7 @@ class EventChoiceRow:
 		self_modulate.a = intro
 
 	func _height() -> float:
-		var h := 58.0 + LIP
+		var h := 64.0 + LIP
 		if not fail_lines.is_empty():
 			h += 22.0
 		if not playable and reason != "":
@@ -693,8 +693,8 @@ class EventChoiceRow:
 		var kw := UIStyle.keycap_width(key_text)
 		UIStyle.draw_keycap(self, Rect2(Vector2(14, 14 + oy), Vector2(kw, 22)), key_text)
 		var x := 24.0 + kw
-		draw_string(UIStyle.display_font(800), Vector2(x, 31 + oy), label_text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, width - x - 14, 16, UIStyle.CREAM)
-		var y := 52.0 + oy
+		draw_string(UIStyle.display_font(800), Vector2(x, 30 + oy), label_text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, width - x - 14, 16, UIStyle.CREAM)
+		var y := 51.0 + oy
 		var prefix := "%d%%:  " % chance_pct if not fail_lines.is_empty() else ""
 		_draw_lines(Vector2(x, y), prefix, win_lines)
 		if not fail_lines.is_empty():

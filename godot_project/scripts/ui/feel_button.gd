@@ -120,6 +120,14 @@ func base_colour() -> Color:
 	return UIStyle.BURNT
 
 
+## A plaque's second line: dim cream on the dark plaques, full cream on the
+## bright orange one and on one lit up by focus, where dim cream vanished.
+static func subtitle_colour(base: Color, glow: float, off: bool) -> Color:
+	if off:
+		return UIStyle.CREAM_DIM.darkened(0.35)
+	return UIStyle.CREAM_DIM.lerp(UIStyle.CREAM, 1.0 if base == UIStyle.BURNT else glow)
+
+
 ## Simulates a press for keys: the squash and spring, then pressed.
 func press_by_key() -> void:
 	if disabled:
@@ -145,7 +153,7 @@ func _draw() -> void:
 	var cy := face.get_center().y - (7.0 if subtitle != "" else 0.0) - 1.0
 	UIStyle.draw_text_centered(self, f, Vector2(cx, cy), text, px, col, 4)
 	if subtitle != "":
-		UIStyle.draw_text_centered(self, UIStyle.body_bold(), Vector2(cx, cy + 17), subtitle, 12, UIStyle.CREAM_DIM if not disabled else UIStyle.CREAM_DIM.darkened(0.35))
+		UIStyle.draw_text_centered(self, UIStyle.body_bold(), Vector2(cx, cy + 17), subtitle, 12, FeelButton.subtitle_colour(base_colour(), _hover, disabled), 0 if disabled else 3)
 	if key_text != "":
 		var kwi := UIStyle.keycap_width(key_text)
 		UIStyle.draw_keycap(self, Rect2(Vector2(face.end.x - notch - kwi - 2.0, face.get_center().y - 11.0), Vector2(kwi, 21)), key_text)

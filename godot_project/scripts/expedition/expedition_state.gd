@@ -319,7 +319,7 @@ func finish_pitch(node: MapNode, result: PitchResult) -> void:
 			grip += int(last_act_camp.grip)
 	else:
 		status = Status.LOST
-		end_reason = LoreText.FALL_REASON % [node.title(), "Grip ran out"]
+		end_reason = LoreText.FALL_REASON % [node.title(), "Grip ran out."]
 	changed.emit()
 
 

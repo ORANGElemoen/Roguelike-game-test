@@ -281,7 +281,7 @@ func _chalk_h() -> float:
 func _why_h() -> float:
 	if why_lines.is_empty() or stats_shown:
 		return 0.0
-	return 30.0 + why_lines.size() * 24.0
+	return 26.0 + why_lines.size() * 20.0
 
 
 func toggle_stats() -> void:
@@ -292,7 +292,7 @@ func toggle_stats() -> void:
 func _apply_stats_shown() -> void:
 	stats_button.text = "HIDE STATS" if stats_shown else "SHOW STATS"
 	var rows := ceili(stat_rows.size() / 2.0)
-	panel_size = Vector2(W, COLLAPSED_H + _note_h() + _chalk_h() + _unlocks_h() + _why_h() + (rows * ROW_H + 70.0 if stats_shown else 0.0))
+	panel_size = Vector2(W, COLLAPSED_H + _note_h() + _chalk_h() + _unlocks_h() + _why_h() + (rows * ROW_H + 52.0 if stats_shown else 0.0))
 	_stats.visible = stats_shown
 	_cards.visible = stats_shown
 	_layout()

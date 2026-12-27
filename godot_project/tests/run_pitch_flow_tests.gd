@@ -30,6 +30,7 @@ func _run() -> void:
 		"clicks_during_a_count_wait_in_line",
 		"cards_that_stay_keep_their_place_in_your_hand",
 		"the_result_ignores_a_stray_click",
+		"a_stray_click_cant_take_a_reward",
 		"d_opens_the_deck_view_and_closes_it",
 		"prue_sells_a_card_for_supplies",
 		"a_fall_ends_the_run",
@@ -288,6 +289,23 @@ func the_result_ignores_a_stray_click() -> void:
 	_press(KEY_ENTER)
 	await _frames(1)
 	_check(not enc._result.visible, "a moment later it goes on")
+
+
+## A double click on the result's Go on used to take whichever card was
+## dealt under the pointer.
+func a_stray_click_cant_take_a_reward() -> void:
+	var items := [{"kind": "card", "id": &"dyno"}, {"kind": "card", "id": &"smear"}]
+	var took := [-9]
+	var run := func() -> void: took[0] = await game.pick_screen.choose("TOPPED OUT", "", items, "Skip")
+	run.call()
+	await _frames(2)
+	var at: Vector2 = game.pick_screen._nodes[0].position + PitchCardView.SIZE * 0.5
+	game.pick_screen._click(0)
+	_check(took[0] == -9, "a click in the first moment takes nothing (%s)" % at)
+	await create_timer(0.4).timeout
+	game.pick_screen._click(1)
+	await _frames(1)
+	_check(took[0] == 1, "a click after that takes the card")
 
 
 ## Drag to play (UI and game feel pass, 26 Dec 2026), by real mouse events:
@@ -594,6 +612,10 @@ func after_the_summit_enter_climbs_above_until_a_fall() -> void:
 	run.call()
 	await _frames(3)
 	_check(game.pick_screen.is_open(), "the game asks whether to climb above the summit")
+	_press(KEY_ENTER)
+	await _frames(1)
+	_check(game.pick_screen.is_open(), "the Enter that left the result can't answer it")
+	await create_timer(0.4).timeout
 	_press(KEY_ENTER)
 	var frames := 0
 	while (game.encounter == null or game.loading.is_busy()) and frames < 3000:

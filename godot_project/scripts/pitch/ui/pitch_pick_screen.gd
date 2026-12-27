@@ -27,6 +27,17 @@ var _nodes: Array[Control] = []
 var _skip: FeelButton
 var _open: bool = false
 var _asking: bool = false
+## Clicks and keys are ignored for this long after the screen opens: the
+## click that left the result (or took the last reward) would otherwise land
+## on a card that has only just appeared under it.
+const OPEN_GUARD_MS := 320
+var _opened_at: int = 0
+static var _pool_light: GradientTexture2D
+## 1 → 0 after picking something you can't pay for.
+var _short_t: float = 0.0:
+	set(v):
+		_short_t = v
+		queue_redraw()
 ## 0 → 1 as the heading drops in.
 var _head_t: float = 1.0:
 	set(v):
@@ -54,6 +65,7 @@ func choose(p_heading: String, p_sub: String, p_items: Array, p_skip: String = "
 	_build()
 	visible = true
 	_open = true
+	_opened_at = Time.get_ticks_msec()
 	PitchAudio.sfx("reward_popup", 1.0, -4.0)
 	var i: int = await chosen
 	visible = false
@@ -75,12 +87,15 @@ func ask(p_heading: String, p_sub: String, yes_text: String, no_text: String) ->
 	var yes := FeelButton.make(yes_text, FeelButton.Tone.PRIMARY, "Enter", _skip.size + Vector2(60, 0))
 	yes.position = Vector2(_skip.position.x - 320 - 60, _skip.position.y)
 	yes.attention = true
-	yes.pressed.connect(func() -> void: _finish(0))
+	yes.pressed.connect(func() -> void:
+		if not just_opened():
+			_finish(0))
 	add_child(yes)
 	_nodes.append(yes)
 	_asking = true
 	visible = true
 	_open = true
+	_opened_at = Time.get_ticks_msec()
 	PitchAudio.sfx("reward_popup", 1.0, -4.0)
 	var i: int = await chosen
 	_asking = false
@@ -128,7 +143,7 @@ func _build() -> void:
 		if it.kind == "card":
 			var key := String(it.id)
 			var v := PitchCardView.new().setup(PitchCardLibrary.from_key(key), str(i + 1)).with_chalk()
-			v.pressed.connect(func(_v) -> void: _take(i))
+			v.pressed.connect(func(_v) -> void: _click(i))
 			node = v
 		elif it.kind == "service":
 			node = _service_tile(i, str(i + 1))
@@ -158,7 +173,9 @@ func _build() -> void:
 	_skip = FeelButton.make(skip_text, FeelButton.Tone.SECONDARY, "S", Vector2(280, 54))
 	_skip.position = Vector2(vs.x * 0.5 - 140, vs.y - 112)
 	_deal_in()
-	_skip.pressed.connect(func() -> void: _finish(-1))
+	_skip.pressed.connect(func() -> void:
+		if not just_opened():
+			_finish(-1))
 	add_child(_skip)
 	_nodes.append(_skip)
 	queue_redraw()
@@ -198,7 +215,7 @@ func _gear_tile(id: StringName, key: String) -> Control:
 		paint_gear(ci, id, selected == idx, key)
 	tile.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			_take(idx))
+			_click(idx))
 	return tile
 
 
@@ -231,24 +248,50 @@ func _service_tile(idx: int, key: String) -> Control:
 				icon = HudIcon.Kind.GRIP
 			&"train":
 				icon = HudIcon.Kind.MULTIPLIER
+			&"remove":
+				icon = HudIcon.Kind.SUPPLIES
 		HudIcon.paint(ci, icon, art.get_center(), 44, UIStyle.CREAM)
 		UIStyle.draw_text_centered(ci, UIStyle.display_font(800), Vector2(r.size.x * 0.5, 24), title, 17 if title.length() < 14 else 14, UIStyle.INK)
 		ci.draw_multiline_string(UIStyle.body_bold(), Vector2(14, art.end.y + 30), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, 14, 4, UIStyle.INK)
 		UIStyle.draw_keycap(ci, Rect2(Vector2(r.size.x - 34, r.size.y - 32), Vector2(24, 22)), key)
 	tile.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			_take(idx))
+			_click(idx))
 	return tile
+
+
+## True in the first moment, while the offer is still being dealt.
+func just_opened() -> bool:
+	return Time.get_ticks_msec() - _opened_at < OPEN_GUARD_MS
+
+
+func _click(i: int) -> void:
+	if not just_opened():
+		_take(i)
 
 
 func _take(i: int) -> void:
 	if not _open or i < 0 or i >= items.size():
 		return
 	if not affordable(i):
+		# Too dear: the item shakes its head and the Supplies line flashes.
 		PitchAudio.sfx("ui_back", 1.0, -6.0)
+		_shake_head(_nodes[i])
+		_short_t = 1.0
+		create_tween().tween_property(self, "_short_t", 0.0, 0.7)
 		return
 	PitchAudio.sfx("card_picked" if items[i].kind == "card" else "rope_clip", 1.0, -3.0)
 	_finish(i)
+
+
+func _shake_head(n: Control) -> void:
+	if n is PitchCardView:
+		(n as PitchCardView).deny()
+		return
+	var tw := n.create_tween()
+	for k in 4:
+		tw.tween_property(n, "rotation", deg_to_rad(4.0 if k % 2 == 0 else -4.0) * (1.0 - k * 0.2), 0.04)
+	tw.tween_property(n, "rotation", 0.0, 0.05)
 
 
 func _finish(i: int) -> void:
@@ -259,6 +302,10 @@ func _finish(i: int) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not _open or not (e is InputEventKey and e.pressed and not e.echo):
+		return
+	# The Enter that left the result can't answer a question it opened.
+	if _asking and just_opened() and e.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		get_viewport().set_input_as_handled()
 		return
 	var label := OS.get_keycode_string(e.keycode)
 	var pick := -1
@@ -298,14 +345,11 @@ func _unhandled_input(e: InputEvent) -> void:
 func _draw() -> void:
 	if not _open:
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.04, 0.05, 0.82))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.04, 0.05, 0.9))
 	# A warm pool of light under the offer, so the cards sit on something.
 	var pool := Vector2(size.x * 0.5, size.y * 0.5 - 10)
-	for k in 6:
-		var rr := Vector2(560.0 - 60.0 * k, 190.0 - 22.0 * k)
-		draw_set_transform(pool, 0.0, Vector2(1.0, rr.y / rr.x))
-		draw_circle(Vector2.ZERO, rr.x, Color(UIStyle.SANDSTONE, 0.025))
-	draw_set_transform(Vector2.ZERO)
+	var half := Vector2(620.0, 250.0)
+	draw_texture_rect(pool_light(), Rect2(pool - half, half * 2.0), false, Color(UIStyle.SANDSTONE, 0.2))
 	var drop := (1.0 - _head_t) * -24.0
 	var hw := UIStyle.display_font(900).get_string_size(heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x * 0.5 + 26.0
 	UIStyle.draw_text_centered(self, UIStyle.display_font(900), Vector2(size.x * 0.5, size.y * 0.5 - 210 + drop), heading, 38, Color(UIStyle.GOLD, clampf(_head_t, 0.0, 1.0)), 6)
@@ -326,4 +370,21 @@ func _draw() -> void:
 				UIStyle.draw_text_centered(self, UIStyle.body_heavy(), wc, was, 13, UIStyle.CREAM_DIM, 0)
 				draw_line(wc + Vector2(-ww * 0.5 - 2, -1), wc + Vector2(ww * 0.5 + 2, -1), UIStyle.CREAM_DIM, 1.5)
 	if supplies >= 0:
-		UIStyle.draw_text_centered(self, UIStyle.body_heavy(), Vector2(size.x * 0.5, size.y - 130), "You have %d Supplies" % supplies, 15, UIStyle.CREAM_DIM)
+		UIStyle.draw_text_centered(self, UIStyle.body_heavy(), Vector2(size.x * 0.5, size.y - 130), "You have %d Supplies" % supplies, int(15 + 3 * _short_t), UIStyle.CREAM_DIM.lerp(UIStyle.BAD, _short_t))
+
+
+## A soft round light, white fading to nothing.
+static func pool_light() -> GradientTexture2D:
+	if _pool_light == null:
+		var g := Gradient.new()
+		g.set_color(0, Color.WHITE)
+		g.set_color(1, Color(1, 1, 1, 0))
+		g.add_point(0.5, Color(1, 1, 1, 0.38))
+		_pool_light = GradientTexture2D.new()
+		_pool_light.gradient = g
+		_pool_light.fill = GradientTexture2D.FILL_RADIAL
+		_pool_light.fill_from = Vector2(0.5, 0.5)
+		_pool_light.fill_to = Vector2(1.0, 0.5)
+		_pool_light.width = 256
+		_pool_light.height = 256
+	return _pool_light

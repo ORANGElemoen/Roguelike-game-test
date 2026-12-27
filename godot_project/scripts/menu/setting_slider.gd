@@ -93,7 +93,7 @@ func _draw_picker() -> void:
 	_arrow(Vector2(r.position.x + 16, cy), -1, Color(col, 1.0 if can_left else 0.25))
 	_arrow(Vector2(r.end.x - 16, cy), 1, Color(col, 1.0 if can_right else 0.25))
 	var vt: String = formatter.call(value)
-	UIStyle.draw_text_centered(self, UIStyle.body_heavy(), Vector2(r.get_center().x, cy + 6), vt, 17, UIStyle.GOLD if focused else UIStyle.CREAM)
+	UIStyle.draw_text_centered(self, UIStyle.body_heavy(), Vector2(r.get_center().x, cy), vt, 17, UIStyle.GOLD if focused else UIStyle.CREAM)
 
 
 func _arrow(c: Vector2, dir: int, col: Color) -> void:

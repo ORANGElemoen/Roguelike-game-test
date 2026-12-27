@@ -14,6 +14,9 @@ extends Control
 ## [kind ("card" | "kit" | "grade" | "picture" | "board" | "goal"), cards
 ## (Array[CardDefinition]), name, why, grade (or the picture's index)]
 var items: Array = []
+## The turning-over tweens, stopped when the items change under them (two
+## runs ending back to back) so they don't reach for items that are gone.
+var _tweens: Array[Tween] = []
 var _holders: Array = []   # Control per item (cards inside), or null for a grade
 var _shown: PackedFloat32Array = []   # 0..1 per item: how far it has turned over
 var _burst: PackedFloat32Array = []   # 0..1 per item: the light burst
@@ -32,6 +35,7 @@ func _ready() -> void:
 
 
 func set_items(unlocked: Array) -> void:
+	stop()
 	for h in _holders:
 		if h != null:
 			h.queue_free()
@@ -210,10 +214,12 @@ func _place() -> void:
 
 ## Turns the unlocks over one after another.
 func play(delay: float = 0.55) -> void:
+	stop()
 	for i in items.size():
 		_shown[i] = 0.0
 		_burst[i] = 0.0
 		var t := create_tween()
+		_tweens.append(t)
 		t.tween_interval(delay + i * 0.38)
 		t.tween_callback(func() -> void:
 			if items[i][0] == "goal":
@@ -234,14 +240,23 @@ func play(delay: float = 0.55) -> void:
 					if c is CardView:
 						(c as CardView).flash())
 		var b := create_tween()
+		_tweens.append(b)
 		b.tween_interval(delay + i * 0.38 + 0.18)
 		b.tween_method(func(v: float) -> void:
 			_burst[i] = v
 			queue_redraw(), 0.0, 1.0, 0.7)
 
 
+func stop() -> void:
+	for t in _tweens:
+		if t != null and t.is_valid():
+			t.kill()
+	_tweens.clear()
+
+
 ## Shows everything at once (no animation).
 func show_all() -> void:
+	stop()
 	for i in items.size():
 		_shown[i] = 1.0
 		_burst[i] = 1.0

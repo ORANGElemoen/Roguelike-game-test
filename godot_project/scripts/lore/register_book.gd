@@ -119,12 +119,12 @@ func _layout_body() -> void:
 	_preview.size = Vector2(rw, 220)
 	_preview.custom_minimum_size.x = rw
 	read_button.size = Vector2(rw, 54)
-	read_button.position = Vector2(rx, top + 270)
+	read_button.position = Vector2(rx, top + 260)
 	var bw := (rw - 12.0) * 0.5
 	opening_button.size = Vector2(bw, 50)
-	opening_button.position = Vector2(rx, top + 334)
+	opening_button.position = Vector2(rx, top + 320)
 	back_button.size = Vector2(bw, 50)
-	back_button.position = Vector2(rx + bw + 12.0, top + 334)
+	back_button.position = Vector2(rx + bw + 12.0, top + 320)
 
 
 func _draw_rows() -> void:
