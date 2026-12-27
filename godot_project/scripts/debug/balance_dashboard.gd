@@ -51,6 +51,14 @@ func _initialize() -> void:
 					PitchDefinition.hit_scale = float(kv[1])
 				"train":
 					PitchExpeditionSim.train_at = float(kv[1])
+				"train_card":
+					# Train card variants for the step-18 study: cost/now/per_turn, e.g. 1/2/2.
+					var v := kv[1].split("/")
+					var row: Dictionary = PitchCardLibrary.rows()[&"train"]
+					row.cost = int(v[0])
+					row.fx = {"pace_per_turn": int(v[2])}
+					if int(v[1]) > 0:
+						row.fx["pace"] = int(v[1])
 				"lighten":
 					PitchExpeditionSim.lighten_on = int(kv[1]) != 0
 	var config: ExpeditionConfig = load(CONFIG)
