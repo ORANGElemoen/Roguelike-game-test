@@ -51,6 +51,20 @@ func _initialize() -> void:
 					PitchDefinition.hit_scale = float(kv[1])
 				"train":
 					PitchExpeditionSim.train_at = float(kv[1])
+				"card":
+					# One card number to try, e.g. card=quick_feet.m.3 or card=find_the_rhythm.cost.0
+					# (can repeat; the step-21 study of The Hum).
+					var parts := kv[1].split(".", true, 2)
+					var row: Dictionary = PitchCardLibrary.rows()[StringName(parts[0])]
+					if parts[1] == "cost":
+						row.cost = int(parts[2])
+					else:
+						row.fx[parts[1]] = float(parts[2]) if "." in parts[2] else int(parts[2])
+				"gearfx":
+					# One gear number, e.g. gearfx=prusik_knot.flow_plus.0.4
+					var gp := kv[1].split(".", true, 2)
+					var gd := PitchGear.get_gear(StringName(gp[0]))
+					gd.fx[gp[1]] = float(gp[2])
 				"give":
 					# Every run starts with these too, e.g. give=tick_marks,tick_marks
 					for id in kv[1].split(","):
