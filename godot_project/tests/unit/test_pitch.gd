@@ -351,7 +351,7 @@ func test_flash_climbs_and_braces() -> void:
 		if r.hand[i].id == &"flash":
 			r.play(i)
 			break
-	assert_eq(r.brace, 3)
+	assert_eq(r.brace, 5, "Brace 5 since step 21 (was 3)")
 	assert_true(r.height > 0.0)
 
 
@@ -585,3 +585,8 @@ func test_worry_beads_add_for_each_move_already_played() -> void:
 	assert_true(_step(r.play(0), "Worry Beads").is_empty(), "nothing on the first move")
 	assert_eq(float(_step(r.play(0), "Worry Beads").value), 2.0)
 	assert_eq(float(_step(r.play(0), "Worry Beads").value), 4.0)
+
+
+func test_find_the_rhythm_is_free_and_its_upgrade_draws_three() -> void:
+	assert_eq(PitchCardLibrary.make(&"find_the_rhythm").cost, 0)
+	assert_eq(int(PitchCardLibrary.make(&"find_the_rhythm", true).fx.draw), 3)
