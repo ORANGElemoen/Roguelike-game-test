@@ -1,15 +1,17 @@
 class_name PitchPileView
 extends Control
-## The cards in the draw pile and the discard, opened during a pitch by
-## clicking either pile or with D (Orange's playtest, 27 Dec 2026: the piles
-## only listed names). Every card is shown as itself, picture and text;
+## Your whole deck, the draw pile and the discard, opened during a pitch
+## with the Deck button (or D) or by clicking a pile (Orange's playtest,
+## 27 Dec 2026: the piles only listed names). Every card is shown as itself, picture and text;
 ## hover one to bring it forward, click or right-click it to read what
 ## every word on it means. The draw pile is sorted by kind and name, never
 ## in draw order, so looking doesn't give away the next hand, and the
 ## screen says so.
 ##
-## Tab (or the two plaques) swaps piles, ← → steps through the cards, Enter
-## reads one, D or Esc or a click beside the cards closes it.
+## View upgrades (U) shows every card as its upgraded version with what
+## changes picked out. Tab (or the plaques) goes to the next pile, ← → steps
+## through the cards, Enter reads one, D or Esc or a click beside the cards
+## closes it.
 
 signal closed
 
@@ -19,15 +21,22 @@ const BOTTOM := 84.0
 const SIDE := 56.0
 
 var runner: PitchRunner
-## The pile on show: the draw pile, or the discard.
-var showing_draw: bool = true
+enum Pile { DECK, DRAW, DISCARD }
+## The pile on show.
+var pile: Pile = Pile.DRAW
+## The run's whole deck, as card keys ("reach", "flash+").
+var deck_keys: Array = []
+## Every card shown as its upgraded version.
+var upgrades: bool = false
 var views: Array[PitchCardView] = []
 ## The card picked with the keyboard or a controller (-1 = none).
 var focus: int = -1
 var _open: bool = false
 var _seen: Array = []
-var _draw_btn: FeelButton
-var _discard_btn: FeelButton
+var _deck_cards: Array = []
+var _deck_made_from: Array = []
+var _tabs: Array[FeelButton] = []
+var _up_btn: FeelButton
 var _close_btn: FeelButton
 
 
@@ -35,12 +44,14 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
-	_draw_btn = FeelButton.make("", FeelButton.Tone.SECONDARY, "", Vector2(250, 48))
-	_draw_btn.pressed.connect(show_pile.bind(true))
-	add_child(_draw_btn)
-	_discard_btn = FeelButton.make("", FeelButton.Tone.SECONDARY, "", Vector2(250, 48))
-	_discard_btn.pressed.connect(show_pile.bind(false))
-	add_child(_discard_btn)
+	for p in [Pile.DECK, Pile.DRAW, Pile.DISCARD]:
+		var b := FeelButton.make("", FeelButton.Tone.SECONDARY, "", Vector2(230, 48))
+		b.pressed.connect(show_pile.bind(p))
+		add_child(b)
+		_tabs.append(b)
+	_up_btn = FeelButton.make("View upgrades", FeelButton.Tone.SECONDARY, KeyBindings.label(KEY_U), Vector2(290, 48))
+	_up_btn.pressed.connect(toggle_upgrades)
+	add_child(_up_btn)
 	_close_btn = FeelButton.make("Back to the climb", FeelButton.Tone.PRIMARY, "Esc", Vector2(290, 48))
 	_close_btn.pressed.connect(close)
 	add_child(_close_btn)
@@ -53,20 +64,32 @@ func is_open() -> bool:
 	return _open
 
 
-func open(p_runner: PitchRunner, is_draw: bool) -> void:
+func open(p_runner: PitchRunner, p_deck: Array, which: Pile) -> void:
 	runner = p_runner
+	deck_keys = p_deck
+	upgrades = false
 	_open = true
 	visible = true
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.12)
-	show_pile(is_draw)
+	show_pile(which)
 
 
-func show_pile(is_draw: bool) -> void:
-	showing_draw = is_draw
+func show_pile(which: Pile) -> void:
+	pile = which
 	focus = -1
-	PitchAudio.sfx("card_shuffle", 1.0 if is_draw else 0.9, -8.0)
+	PitchAudio.sfx("card_shuffle", 1.0 - 0.06 * int(which), -8.0)
 	_build(true)
+
+
+func toggle_upgrades() -> void:
+	upgrades = not upgrades
+	PitchAudio.sfx("card_upgrade" if upgrades else "card_pickup", 1.0, -10.0)
+	_build(false)
+	for v in views:
+		if v.show_changes:
+			v.deal = 0.94
+			v.create_tween().tween_property(v, "deal", 1.0, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func close() -> void:
@@ -88,7 +111,19 @@ func sync() -> void:
 
 
 func _pile() -> Array:
-	return (runner.draw_pile if showing_draw else runner.discard).duplicate()
+	return _cards_of(pile)
+
+
+func _cards_of(which: Pile) -> Array:
+	match which:
+		Pile.DRAW:
+			return runner.draw_pile.duplicate()
+		Pile.DISCARD:
+			return runner.discard.duplicate()
+	if _deck_made_from != deck_keys:
+		_deck_made_from = deck_keys.duplicate()
+		_deck_cards = deck_keys.map(func(k: String) -> PitchCard: return PitchCardLibrary.from_key(k))
+	return _deck_cards.duplicate()
 
 
 ## The cards of a pile in a fixed order that says nothing about when
@@ -141,7 +176,12 @@ func _build(deal: bool) -> void:
 		var row := i / per_row
 		var in_row := mini(per_row, n - row * per_row)
 		var x0 := (size.x - (in_row * (cs.x + GAP) - GAP)) * 0.5
-		var v := PitchCardView.new().setup(cards[i]).with_chalk()
+		var card: PitchCard = cards[i]
+		var up := card.upgrade() if upgrades else null
+		var v := PitchCardView.new().setup(up if up != null else card).with_chalk()
+		v.show_changes = up != null
+		# Nothing left to upgrade on this one: it steps back.
+		v.modulate = Color(0.62, 0.62, 0.66) if upgrades and up == null else Color.WHITE
 		v.base_scale = sc
 		v.pivot_offset = PitchCardView.SIZE * 0.5
 		v.scale = Vector2(sc, sc)
@@ -155,14 +195,16 @@ func _build(deal: bool) -> void:
 		views.append(v)
 		if deal:
 			v.slide_from(v.home + Vector2(0, 40), minf(0.012 * i, 0.2), 0.2)
-	_draw_btn.text = "Draw pile  ·  %d" % runner.draw_pile.size()
-	_discard_btn.text = "Discard pile  ·  %d" % runner.discard.size()
-	_draw_btn.tone = FeelButton.Tone.PRIMARY if showing_draw else FeelButton.Tone.SECONDARY
-	_discard_btn.tone = FeelButton.Tone.SECONDARY if showing_draw else FeelButton.Tone.PRIMARY
-	_draw_btn.position = Vector2(size.x * 0.5 - 258, 22)
-	_discard_btn.position = Vector2(size.x * 0.5 + 8, 22)
+	var names := ["Whole deck", "Draw pile", "Discard"]
+	for k in _tabs.size():
+		_tabs[k].text = "%s  ·  %d" % [names[k], _cards_of(k as Pile).size()]
+		_tabs[k].tone = FeelButton.Tone.PRIMARY if k == pile else FeelButton.Tone.SECONDARY
+		_tabs[k].position = Vector2(size.x * 0.5 - 361 + 246 * k, 22)
 	_close_btn.key_text = "Esc" if not InputMode.using_pad() else "B"
-	_close_btn.position = Vector2((size.x - _close_btn.size.x) * 0.5, size.y - 64)
+	_close_btn.position = Vector2(size.x * 0.5 + 10, size.y - 64)
+	_up_btn.position = Vector2(size.x * 0.5 - 300, size.y - 64)
+	_up_btn.text = "Hide upgrades" if upgrades else "View upgrades"
+	_up_btn.tone = FeelButton.Tone.GOOD if upgrades else FeelButton.Tone.SECONDARY
 	queue_redraw()
 
 
@@ -186,7 +228,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 		return
 	match ev.keycode:
 		KEY_TAB:
-			show_pile(not showing_draw)
+			show_pile(posmod(pile + (-1 if ev.shift_pressed else 1), 3) as Pile)
+		KEY_U:
+			toggle_upgrades()
 		KEY_LEFT:
 			_set_focus(focus - 1 if focus >= 0 else views.size() - 1)
 		KEY_RIGHT:
@@ -214,7 +258,11 @@ func _gui_input(e: InputEvent) -> void:
 
 ## The line under the plaques: what this pile is and what it isn't.
 func note() -> String:
-	if showing_draw:
+	if upgrades and not views.is_empty():
+		return "Every card as it would be upgraded. What changes is in blue; darker cards are upgraded already."
+	if pile == Pile.DECK:
+		return "Every card you carry on this run."
+	if pile == Pile.DRAW:
 		if runner.draw_pile.is_empty():
 			return "The draw pile is empty. The discard is shuffled back in when you next draw."
 		return "The cards still to come. Sorted by kind, not in the order you'll draw them."
@@ -229,7 +277,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.04, 0.05, 0.93))
 	UIStyle.draw_text_centered(self, UIStyle.body_bold(), Vector2(size.x * 0.5, 94), note(), 16, UIStyle.CREAM)
 	if not views.is_empty():
-		var hint := "← → pick a card  ·  A read it  ·  RB the other pile" if InputMode.using_pad() else "Click or right-click a card to read it in full  ·  Tab the other pile"
+		var hint := "← → pick a card  ·  A read it  ·  RB next pile" if InputMode.using_pad() else "Click or right-click a card to read it in full  ·  Tab next pile"
 		UIStyle.draw_text_centered(self, UIStyle.body_heavy(), Vector2(size.x * 0.5, 116), hint, 13, UIStyle.CREAM_DIM)
 	else:
 		var r := Rect2(Vector2(size.x * 0.5, TOP + (size.y - TOP - BOTTOM) * 0.5) - PitchCardView.SIZE * 0.5, PitchCardView.SIZE)

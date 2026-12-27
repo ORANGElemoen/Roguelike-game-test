@@ -55,6 +55,11 @@ func is_open() -> bool:
 	return _open
 
 
+## A yes-or-no question is up (no cards or gear to pick).
+func is_asking() -> bool:
+	return _open and _asking
+
+
 func choose(p_heading: String, p_sub: String, p_items: Array, p_skip: String = "Skip", p_supplies: int = -1) -> int:
 	heading = p_heading
 	subheading = p_sub

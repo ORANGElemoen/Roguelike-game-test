@@ -31,6 +31,10 @@ func _run() -> void:
 		"cards_that_stay_keep_their_place_in_your_hand",
 		"a_click_on_a_pile_shows_its_cards",
 		"end_turn_sits_clear_above_the_discard",
+		"view_upgrades_shows_every_card_upgraded",
+		"the_map_opens_mid_climb_and_changes_nothing",
+		"a_look_at_the_map_waits_for_the_count_and_end_turn",
+		"the_map_and_deck_open_over_a_reward",
 		"the_result_ignores_a_stray_click",
 		"a_stray_click_cant_take_a_reward",
 		"d_opens_the_deck_view_and_closes_it",
@@ -275,7 +279,7 @@ func a_click_on_a_pile_shows_its_cards() -> void:
 	_mouse_button(draw_at, true)
 	_mouse_button(draw_at, false)
 	await _frames(2)
-	_check(pv.is_open() and pv.showing_draw, "a click on the draw pile opens it")
+	_check(pv.is_open() and pv.pile == PitchPileView.Pile.DRAW, "a click on the draw pile opens it")
 	_check(pv.views.size() == enc.runner.draw_pile.size(), "every card in it is shown, got %d of %d" % [pv.views.size(), enc.runner.draw_pile.size()])
 	var shown: Array = pv.views.map(func(v: PitchCardView) -> PitchCard: return v.card)
 	_check(shown == PitchPileView.sorted(enc.runner.draw_pile), "sorted, not in draw order")
@@ -297,7 +301,7 @@ func a_click_on_a_pile_shows_its_cards() -> void:
 	_check(enc.runner.cards_played == 0 and enc.runner.turn == 1, "keys don't play the hand behind it")
 	_press(KEY_TAB)
 	await _frames(1)
-	_check(not pv.showing_draw and pv.views.is_empty(), "Tab shows the discard, empty on turn 1")
+	_check(pv.pile == PitchPileView.Pile.DISCARD and pv.views.is_empty(), "Tab shows the discard, empty on turn 1")
 	_press(KEY_ESCAPE)
 	await _frames(2)
 	_check(not pv.is_open() and is_instance_valid(enc) and enc.runner.turn == 1, "Esc goes back to the climb")
@@ -306,9 +310,169 @@ func a_click_on_a_pile_shows_its_cards() -> void:
 	await _frames(4)
 	_press(KEY_D)
 	await _frames(1)
-	_check(pv.is_open() and pv.showing_draw, "D opens the draw pile")
-	pv.show_pile(false)
+	_check(pv.is_open() and pv.pile == PitchPileView.Pile.DECK and pv.views.size() == game.expedition.climb_deck.size(), "D opens the whole deck")
+	pv.show_pile(PitchPileView.Pile.DISCARD)
 	_check(pv.views.size() == enc.runner.discard.size() and not pv.views.is_empty(), "the discard shows what was left at End turn")
+
+
+## U in the deck shows each card as its upgraded version and back again;
+## the deck itself isn't touched.
+func view_upgrades_shows_every_card_upgraded() -> void:
+	game.expedition.climb_deck[0] = "reach+"
+	var keys := game.expedition.climb_deck.duplicate()
+	await _enter_first_climb()
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	await _wait_idle(enc)
+	enc.run_buttons.deck_btn.pressed.emit()
+	await _frames(1)
+	var pv := enc.pile_view
+	_check(pv.is_open() and pv.pile == PitchPileView.Pile.DECK, "the Deck button opens the deck")
+	_press(KEY_U)
+	await _frames(1)
+	_check(pv.views.size() == keys.size() and pv.views.all(func(v: PitchCardView) -> bool: return v.card.upgraded), "every card is shown upgraded")
+	_check(pv.views.filter(func(v: PitchCardView) -> bool: return v.show_changes).size() == keys.size() - 1, "all but the one that already is show what changes")
+	_press(KEY_U)
+	await _frames(1)
+	_check(pv.views.filter(func(v: PitchCardView) -> bool: return v.card.upgraded).size() == 1, "and back to the cards as they are")
+	_check(game.expedition.climb_deck == keys and enc.deck_keys == keys, "the deck itself didn't change")
+	# The map's deck view does the same.
+	var dv := game.pitch_deck_view
+	pv.close()
+	dv.open(game.expedition)
+	_press(KEY_U)
+	await _frames(1)
+	_check(dv._cards.size() == keys.size() and dv._cards.all(func(v: PitchCardView) -> bool: return v.card.upgraded), "the deck on the map too")
+	_check(game.expedition.climb_deck == keys, "still the same deck")
+	dv.close()
+
+
+## Everything a save of the run would hold (without the time it was made).
+func _run_state() -> String:
+	var d := RunSave.to_dict(game.expedition, RunStats.new())
+	d.erase("saved_at")
+	d.erase("saved_unix")
+	return JSON.stringify(d)
+
+
+func _pitch_state(enc: PitchScreen) -> Array:
+	var r := enc.runner
+	return [r.turn, r.height, r.grip, r.brace, r.stamina, r.flow, r.pace, r.hand.duplicate(), r.draw_pile.duplicate(), r.discard.duplicate(), enc.views.duplicate(), enc.selected]
+
+
+## The Map button shows the route ahead during a climb. Nothing on it can
+## be chosen, and going back finds the climb and the run as they were.
+func the_map_opens_mid_climb_and_changes_nothing() -> void:
+	await _enter_first_climb()
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	await _wait_idle(enc)
+	await _play_by_key(enc, _hand_index(enc, func(c: PitchCard) -> bool: return c.cost == 1))
+	await create_timer(0.8).timeout
+	var was := _pitch_state(enc)
+	var run := _run_state()
+	enc.run_buttons.map_btn.pressed.emit()
+	await _frames(3)
+	var map := game.map_screen
+	_check(game.peeking and map.is_inside_tree() and map.looking and not enc.visible, "the Map button shows the map")
+	_check(int(map.top_bar.grip_bar.value) == enc.runner.grip, "with the Grip you have in the climb")
+	var ahead := game.expedition.reachable()
+	_check(not ahead.is_empty(), "the next stops are known")
+	map._on_click(ahead[0].id)
+	map._on_click(ahead[0].id)
+	map.handle_key(KEY_RIGHT)
+	map.handle_key(KEY_N)
+	_press(KEY_1)
+	_press(KEY_1)
+	_press(KEY_SPACE)
+	await _frames(3)
+	_check(game.peeking and game.encounter == enc and not map.go_button.visible, "no route can be picked from it")
+	map._on_hover(ahead[0].id)
+	_check(map.node_panel.title != "WHAT'S AHEAD", "hovering a point still tells you what it is")
+	_press(KEY_ESCAPE)
+	await _frames(3)
+	_check(not game.peeking and not map.is_inside_tree() and enc.visible and not enc.done, "Esc goes back to the climb")
+	_check(_pitch_state(enc) == was, "the climb is exactly as it was left")
+	_check(_run_state() == run, "and so is the run")
+	await _play_by_key(enc, _hand_index(enc, func(c: PitchCard) -> bool: return c.cost == 1))
+	_check(enc.runner.cards_played == 2, "and it plays on")
+
+
+## Asked for while a card is being counted with End turn waiting: both play
+## out first, then the map opens, so no hit lands out of sight.
+func a_look_at_the_map_waits_for_the_count_and_end_turn() -> void:
+	await _enter_first_climb()
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	enc.runner.gear.assign([&"chalk_bag", &"ice_axe"])
+	await _wait_idle(enc)
+	await create_timer(0.8).timeout
+	enc.play_card(_hand_index(enc, func(c: PitchCard) -> bool: return c.kind == PitchCard.Kind.MOVE))
+	await _frames(2)
+	_press(KEY_SPACE)
+	_press(KEY_M)
+	await _frames(2)
+	_check(not game.peeking and enc.visible, "the map waits")
+	var t := Time.get_ticks_msec()
+	while not game.peeking and Time.get_ticks_msec() - t < 6000:
+		await process_frame
+	_check(game.peeking and enc.runner.turn == 2 and enc.runner.cards_played == 1, "the card and End turn played first, then it opens")
+	_press(KEY_M)
+	await _frames(3)
+	_check(not game.peeking and enc.visible and enc.runner.turn == 2, "M closes it again")
+	# Its deck does the same.
+	enc.play_card(_hand_index(enc, func(_c: PitchCard) -> bool: return true))
+	await _frames(1)
+	_press(KEY_D)
+	_check(not enc.pile_view.is_open(), "the deck waits for the count too")
+	await _wait_idle(enc)
+	await _frames(3)
+	_check(enc.pile_view.is_open(), "then it opens")
+
+
+## Over a reward the same two buttons work, and the reward is still there after.
+func the_map_and_deck_open_over_a_reward() -> void:
+	await _enter_first_climb()
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	_auto(enc)
+	var n := 0
+	while not game.pick_screen.is_open() and n < MAX_FRAMES:
+		n += 1
+		await process_frame
+	await _frames(3)
+	if not game.pick_screen.is_open():
+		_check(false, "no reward came up")
+		return
+	var items := game.pick_screen.items.duplicate()
+	var deck := game.expedition.climb_deck.size()
+	_check(game.run_buttons.visible, "Map and Deck are there over the reward")
+	_press(KEY_M)
+	await _frames(3)
+	_check(game.peeking and game.map_screen.is_inside_tree(), "M shows the map")
+	_press(KEY_1)
+	_press(KEY_1)
+	_press(KEY_S)
+	await _frames(2)
+	_press(KEY_ESCAPE)
+	await _frames(3)
+	_check(not game.peeking and game.pick_screen.is_open() and game.pick_screen.items == items, "back at the same reward")
+	_press(KEY_D)
+	await _frames(2)
+	_check(game.pitch_deck_view.is_open(), "D shows the deck")
+	_press(KEY_S)
+	_press(KEY_1)
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(not game.pitch_deck_view.is_open() and game.pick_screen.is_open() and game.expedition.climb_deck.size() == deck, "and the reward still waits")
 
 
 ## End turn is bottom right, right above the discard pile, and touches

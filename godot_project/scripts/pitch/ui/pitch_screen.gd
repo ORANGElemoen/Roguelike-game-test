@@ -108,6 +108,15 @@ var _discard_pile: PitchPanel
 ## The cards of either pile, face up (click a pile, or D).
 var pile_view: PitchPileView
 var _pile_hover: PitchPanel
+## Map and Deck at the top. The game opens the map ([signal map_requested]);
+## it is hidden where there is no map to look at (above the summit).
+var run_buttons: RunButtons
+var map_allowed: bool = false
+signal map_requested
+## A look at the map or the cards asked for while a card is still being
+## counted or the mountain is moving: it opens once that has played out,
+## so nothing happens out of sight.
+var _look_next: Callable = Callable()
 var _banner: Dictionary = {}
 var _stam_seen: int = -1
 var _stam_pops: Dictionary = {}
@@ -303,7 +312,7 @@ func _build() -> void:
 			pile.queue_redraw())
 		pile.gui_input.connect(func(e: InputEvent) -> void:
 			if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
-				open_piles(pile == _draw_pile)
+				open_cards(PitchPileView.Pile.DRAW if pile == _draw_pile else PitchPileView.Pile.DISCARD)
 				pile.accept_event())
 	_place_corners()
 	_result = PitchPanel.make(self, Rect2(W * 0.5 - 300, 150, 600, 340), _paint_result)
@@ -334,6 +343,12 @@ func _build() -> void:
 	_hint_btn.font_px = 15
 	_hint_btn.pressed.connect(toggle_hint)
 	add_child(_hint_btn)
+	run_buttons = RunButtons.new()
+	run_buttons.map_btn.visible = map_allowed
+	run_buttons.map_pressed.connect(request_map)
+	run_buttons.deck_pressed.connect(open_cards.bind(PitchPileView.Pile.DECK))
+	add_child(run_buttons)
+	run_buttons.place(W - 24)
 	_coach = PitchPanel.make(self, Rect2(W - 624, 332, 600, 120), _paint_coach)
 	_coach.z_index = 41
 	_coach.visible = false
@@ -348,13 +363,35 @@ func _build() -> void:
 	add_child(pile_view)
 
 
-## Shows the cards of the draw pile or the discard, face up. A card still
-## being counted carries on behind it.
-func open_piles(is_draw: bool) -> void:
+## Shows your whole deck, the draw pile or the discard, face up.
+func open_cards(which: PitchPileView.Pile) -> void:
+	_look(func() -> void: pile_view.open(runner, deck_keys, which))
+
+
+## Asks the game to show the map, to look at only.
+func request_map() -> void:
+	if map_allowed:
+		_look(func() -> void: map_requested.emit())
+
+
+## True while a card is being counted, one waits in line or the mountain moves.
+func in_motion() -> bool:
+	return busy or _ending or not _queue.is_empty()
+
+
+func _look(open: Callable) -> void:
 	if done or pile_view.is_open():
 		return
 	_cancel_drag()
-	pile_view.open(runner, is_draw)
+	if in_motion():
+		_look_next = open
+	else:
+		open.call()
+
+
+## Map and Deck sit left of the good-line button, or in its place.
+func _place_run_buttons() -> void:
+	run_buttons.place(size.x - (24.0 + _hint_btn.size.x + 8.0 if _hint_btn.visible else 24.0))
 
 
 ## The draw pile bottom left; the discard bottom right with End turn just
@@ -377,6 +414,7 @@ func _relayout() -> void:
 	_count.position.x = W - 624
 	_coach.position.x = W - 624
 	_hint_btn.position.x = W - 274
+	_place_run_buttons()
 	hand_box.position = Vector2(0, size.y - 250)
 	hand_box.size = Vector2(W, 250)
 	_place_corners()
@@ -590,6 +628,7 @@ func _update_cards() -> void:
 	_header.queue_redraw()
 	_end_btn.disabled = _ending or done
 	_hint_btn.visible = hints_allowed and lesson_step < 0 and not done
+	_place_run_buttons()
 	_hint_btn.text = ("Hide the line" if hints_shown else "Show a good line")
 	for k in views.size():
 		views[k].hint_step = (hint_line.find(k) + 1) if hint_on() and not busy else 0
@@ -1024,7 +1063,9 @@ func _finish() -> void:
 		PitchAudio.sfx("top_out", 1.0, -2.0)
 		if runner.overshoot() > 0.0:
 			PitchAudio.sfx("target_reached", 1.0, -3.0)
+	_look_next = Callable()
 	pile_view.close()
+	run_buttons.visible = false
 	_result.visible = true
 	_veil.visible = true
 	_result_at = _time
@@ -1110,7 +1151,7 @@ func _autoplay() -> void:
 
 ## Esc clears a picked card first; with nothing picked it pauses (GameShell).
 func wants_escape() -> bool:
-	return selected >= 0
+	return selected >= 0 or pile_view.is_open()
 
 
 ## True once the pitch is over and its result is on screen.
@@ -1165,7 +1206,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		request_end_turn()
 		get_viewport().set_input_as_handled()
 	elif e.keycode == KEY_D:
-		open_piles(true)
+		open_cards(PitchPileView.Pile.DECK)
+		get_viewport().set_input_as_handled()
+	elif e.keycode in [KEY_M, KEY_HOME]:
+		request_map()
 		get_viewport().set_input_as_handled()
 	elif e.keycode == KEY_H and hints_allowed and lesson_step < 0:
 		UIFeel.press(_hint_btn)
@@ -1195,6 +1239,10 @@ func _music_build() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if _look_next.is_valid() and not in_motion() and not done:
+		var look := _look_next
+		_look_next = Callable()
+		look.call()
 	if _time - _chain_at < 0.6 or _time - _chip_at < 0.4:
 		_count.queue_redraw()
 	if _shake > 0.0:
@@ -1908,7 +1956,7 @@ func _paint_banner(ci: Control) -> void:
 ## their sides and fade up, a beat apart.
 func _intro() -> void:
 	var parts := [[_header, Vector2(0, -30)], [_stats, Vector2(-60, 0)], [_end_btn, Vector2(60, 0)], [wall, Vector2(0, 40)],
-		[_intent, Vector2(60, 0)], [_rack, Vector2(60, 0)], [_count, Vector2(60, 0)], [_hint_btn, Vector2(0, -30)],
+		[_intent, Vector2(60, 0)], [_rack, Vector2(60, 0)], [_count, Vector2(60, 0)], [_hint_btn, Vector2(0, -30)], [run_buttons, Vector2(0, -30)],
 		[_draw_pile, Vector2(-60, 0)], [_discard_pile, Vector2(60, 0)]]
 	var k := 0
 	for part in parts:

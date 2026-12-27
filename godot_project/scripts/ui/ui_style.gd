@@ -28,6 +28,11 @@ const CREAM := Color("f6ead2")
 const CREAM_DIM := Color("cbb99b")
 const INK := Color("2e1f15")
 const INK_SOFT := Color("5e4636")
+## An upgraded card's name, on card paper and on dark panels. Blue against
+## brown ink stays apart in every common kind of color blindness, and the
+## "+" says it too.
+const UPGRADE_INK := Color("0b5288")
+const UPGRADE_LIGHT := Color("7cc4ff")
 
 const GRIP := Color("e0803a")
 const GRIP_DEEP := Color("8f3c1b")

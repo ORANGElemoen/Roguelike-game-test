@@ -86,9 +86,10 @@ func _ready() -> void:
 	_view.position = Vector2(vs.x * 0.5 - 40 - PitchCardView.SIZE.x * (0.5 + big * 0.5) - 20, vs.y * 0.5 - PitchCardView.SIZE.y * 0.5)
 	add_child(_view)
 	_lines = explain(card)
-	_panel = PitchPanel.make(self, Rect2(vs.x * 0.5 - 20, vs.y * 0.5 - 210, 470, 420), _paint_panel)
+	var ph := clampf(_panel_height(), 420.0, vs.y - 32.0)
+	_panel = PitchPanel.make(self, Rect2(vs.x * 0.5 - 20, (vs.y - ph) * 0.5, 470, ph), _paint_panel)
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.pivot_offset = Vector2(0, 210)
+	_panel.pivot_offset = Vector2(0, ph * 0.5)
 	# Opens with a pop: the card grows from its size in the hand.
 	_view.scale = Vector2.ONE * 1.0
 	_panel.modulate.a = 0.0
@@ -120,13 +121,33 @@ static func explain(c: PitchCard) -> Array:
 			out.append("%s: %s" % [String(g[0]).to_upper(), t])
 	if BUILD_TEXT.has(c.build):
 		out.append(BUILD_TEXT[c.build])
+	# What an upgrade makes of it, or what it was before one.
+	var up := c.upgrade()
+	if up != null:
+		out.append("UPGRADED, %s: %s" % [up.display_title().to_upper(), PitchCard.upgrade_line(up)])
+	elif c.upgraded:
+		var was := c.base()
+		out.append("BEFORE THE UPGRADE: %s%s" % ["Cost %d. " % was.cost if was.cost != c.cost else "", was.text()])
 	return out
+
+
+## How tall the panel has to be for everything on it.
+func _panel_height() -> float:
+	var w := 470.0 - 44.0
+	var y := 102.0 + UIStyle.text_height(card.text(), UIStyle.body_bold(), 17, w) + 14.0
+	for l in _lines:
+		if String(l) != "":
+			var line := String(l)
+			y += 24.0 + UIStyle.text_height(line.substr(line.find(":") + 1).strip_edges(), UIStyle.body_font(), 14, w) + 6.0
+	if card.flavour != "":
+		y += UIStyle.text_height(card.flavour, UIStyle.hand_font(), 19, w) + 8.0
+	return y + 34.0
 
 
 func _paint_panel(ci: Control) -> void:
 	var r := Rect2(Vector2.ZERO, ci.size)
 	UIStyle.draw_panel(ci, r, 14, Color(UIStyle.CHARCOAL, 0.97))
-	ci.draw_string(UIStyle.display_font(900), Vector2(22, 46), card.display_title(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 40, 30, UIStyle.GOLD)
+	ci.draw_string(UIStyle.display_font(900), Vector2(22, 46), card.display_title(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 40, 30, UIStyle.UPGRADE_LIGHT if card.upgraded else UIStyle.GOLD)
 	var sub := "Costs %d Stamina" % card.cost if card.kind != PitchCard.Kind.STATUS else "Can't be played"
 	if live_metres >= 0.0 and card.kind == PitchCard.Kind.MOVE:
 		sub += "  ·  climbs %s m right now" % PitchFormat.metres(live_metres)
@@ -142,7 +163,7 @@ func _paint_panel(ci: Control) -> void:
 		var cut := line.find(":")
 		var head := line.substr(0, cut + 1)
 		var body := line.substr(cut + 1).strip_edges()
-		ci.draw_string(UIStyle.body_heavy(), Vector2(22, y + 10), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UIStyle.GOLD)
+		ci.draw_string(UIStyle.body_heavy(), Vector2(22, y + 10), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UIStyle.UPGRADE_LIGHT if head.begins_with("UPGRADED") or head.begins_with("BEFORE THE") else UIStyle.GOLD)
 		ci.draw_multiline_string(UIStyle.body_font(), Vector2(22, y + 28), body, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 44, 14, 3, UIStyle.CREAM_DIM)
 		y += 24.0 + UIStyle.text_height(body, UIStyle.body_font(), 14, r.size.x - 44) + 6.0
 	if card.flavour != "":

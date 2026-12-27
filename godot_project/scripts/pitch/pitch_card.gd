@@ -62,6 +62,37 @@ func display_title() -> String:
 	return title + ("+" if upgraded else "")
 
 
+## This card's upgraded version, or null when it already is one or has none.
+func upgrade() -> PitchCard:
+	if upgraded or kind == Kind.STATUS:
+		return null
+	return PitchCardLibrary.make(id, true)
+
+
+## The card before its upgrade (itself when it isn't upgraded).
+func base() -> PitchCard:
+	return PitchCardLibrary.make(id, false) if upgraded else self
+
+
+## The words of the rules text as [word, true if the upgrade changed it].
+func text_words() -> Array:
+	var mine := text().split(" ", false)
+	var was := base().text().split(" ", false)
+	var out: Array = []
+	for i in mine.size():
+		out.append([mine[i], i >= was.size() or mine[i] != was[i]])
+	return out
+
+
+## What the upgrade does to [param c], in one line: the rules text as it
+## becomes, and the cost when that changes.
+static func upgrade_line(plus: PitchCard) -> String:
+	var s := plus.text()
+	if plus.cost != plus.base().cost:
+		s = "Costs %d instead of %d. %s" % [plus.cost, plus.base().cost, s]
+	return s
+
+
 func is_playable_kind() -> bool:
 	return kind != Kind.STATUS
 

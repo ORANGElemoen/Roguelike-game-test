@@ -1045,6 +1045,9 @@ func can_pause() -> bool:
 func _escape_pauses() -> bool:
 	if not can_pause():
 		return false
+	# Esc closes the look at the map or the deck first.
+	if game.peeking or (game.pitch_deck_view != null and game.pitch_deck_view.is_open()):
+		return false
 	if game.encounter != null and game.encounter.wants_escape():
 		return false
 	if not game.in_section and game.map_screen.markers.selected_id != -2:
