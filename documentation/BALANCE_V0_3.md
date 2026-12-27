@@ -233,3 +233,14 @@ The dashboard takes `--set=escalate=0.15 --set=height=1.25 --set=storm=1.2 --set
 - **Gain:** Long Haul good picks 54% → 60%, still below Iron Grip (73%) and On the Edge (78%); played 1.38 → 1.80 a run.
 - **Risk:** a Long Haul deck that draws it early climbs faster; first-pick Long Haul barely moves (51% → 52%), so it rewards building for it.
 - **Test:** all suites; chart `train_card_charts.py`; card picture `card_before_after_capture.gd`.
+
+## Step 19: Daily Climbs are fair; Long Light toned down (27 Dec 2026, Orange's pick)
+
+- **Problem:** in v0.2 some Daily Climbs summited far less often than normal runs (Alpinist days about 8%). The question was whether v0.3's Daily Climbs still do.
+- **Study (`scripts/debug/daily_study.gd`):**
+  - 330 real days (from 1 January and 10 August 2027) played as Daily Climbs and, on the same mountain and kit, with normal rules. Good picks: 62% daily against 57% normal; first picks 54% against 54%. Borrowed-Alpinist days now summit 62% (good picks) and 67% (first picks), so v0.2's problem is gone. Days spread from about 30% to 80% by twist pair, but the same mountains with normal rules spread the same way, so the spread is the mountain, not the twists.
+  - Each twist alone on 300 different mountains against no twist (`DailyClimb.force_twists`, study only). No twist: good picks 61%, first picks 50%. Every twist sits within a few points of that or a little above, except Long Light at 3 Grip a walk: 75% and 64%, the only twist that changed a day a lot. Borrowed Rack is 56% for good picks because the Alpinist kit itself is a little weaker, not because of the twist.
+- **Solution:** Long Light gives 1 Grip a walk, not 3 (`DailyClimb.PITCH_TRAIL_GRIP`).
+- **Gain:** Long Light days 75% → 68% (good picks) and 64% → 55% (first picks), now in line with the other kind twists (Prue's Day 66 and 58, Hard Rock 66 and 57). Tried 2 Grip first: 73% and 61%, still the kindest by far.
+- **Risk:** Long Light now reads as a small gift, as the other twists do.
+- **Test:** unit Daily Climb tests (Long Light's Grip comes from the constant); chart `daily_study_charts.py`; results in `documentation/balance_reports/daily_study/`.

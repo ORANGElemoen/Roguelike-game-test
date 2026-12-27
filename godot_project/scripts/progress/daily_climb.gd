@@ -84,7 +84,7 @@ const CACHE_SUPPLY_SCALE := 2.0
 ## v0.3 runs: the gift is one of these climbing cards (open to every kit).
 const PITCH_GIFT_CARDS: Array[StringName] = [&"lunge", &"heel_hook", &"read_the_route", &"shake_out", &"smear", &"rest_step"]
 ## v0.3 Long Light: each walk between route points gives this much Grip back.
-const PITCH_TRAIL_GRIP := 3
+const PITCH_TRAIL_GRIP := 1
 ## v0.3 Warm Camps: rest camps give back this much more of your most Grip.
 const PITCH_CAMP_ADD := 0.15
 ## v0.3 Cold Snap: you start this much below your most Grip.
@@ -92,8 +92,19 @@ const PITCH_COLD_GRIP := 10
 const GIFT_CARDS: Array[StringName] = [&"big_push", &"dyno", &"bolt_anchor", &"read_the_rock", &"death_grip", &"shake_out"]
 
 
+## For the balance study only (scripts/debug/daily_study.gd): when set,
+## every day has exactly these twist ids ([] = no twists, null = normal).
+static var force_twists = null
+
+
 ## The twists of [param date], two of them, in ring order.
 static func twists_for(date: String) -> Array[Dictionary]:
+	if force_twists != null:
+		var forced: Array[Dictionary] = []
+		for t in TWISTS:
+			if StringName(t.id) in force_twists:
+				forced.append(t)
+		return forced
 	var d := maxi(day_number(date), 0)
 	var n := TWISTS.size()
 	return [TWISTS[posmod(2 * d, n)], TWISTS[posmod(2 * d + 1, n)]]

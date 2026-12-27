@@ -1,0 +1,1657 @@
+{
+  "days": 165,
+  "player": "first",
+  "rows": [
+    {
+      "date": "2027-01-01",
+      "kit": "alpinist",
+      "twists": [
+        "borrow_alpinist",
+        "full_pockets"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-01-02",
+      "kit": "starter",
+      "twists": [
+        "hard_rock",
+        "warm_camps"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-01-03",
+      "kit": "starter",
+      "twists": [
+        "cold_snap",
+        "curious"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-01-04",
+      "kit": "traders_purse",
+      "twists": [
+        "borrow_purse",
+        "rich_caches"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-01-05",
+      "kit": "starter",
+      "twists": [
+        "prues_day",
+        "gift"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-01-06",
+      "kit": "alpinist",
+      "twists": [
+        "long_light",
+        "borrow_alpinist"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-01-07",
+      "kit": "starter",
+      "twists": [
+        "full_pockets",
+        "hard_rock"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-01-08",
+      "kit": "starter",
+      "twists": [
+        "warm_camps",
+        "cold_snap"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-01-09",
+      "kit": "traders_purse",
+      "twists": [
+        "curious",
+        "borrow_purse"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-01-10",
+      "kit": "starter",
+      "twists": [
+        "rich_caches",
+        "prues_day"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-01-11",
+      "kit": "starter",
+      "twists": [
+        "gift",
+        "long_light"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-01-12",
+      "kit": "alpinist",
+      "twists": [
+        "borrow_alpinist",
+        "full_pockets"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-01-13",
+      "kit": "starter",
+      "twists": [
+        "hard_rock",
+        "warm_camps"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-01-14",
+      "kit": "starter",
+      "twists": [
+        "cold_snap",
+        "curious"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-01-15",
+      "kit": "traders_purse",
+      "twists": [
+        "borrow_purse",
+        "rich_caches"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-01-16",
+      "kit": "starter",
+      "twists": [
+        "prues_day",
+        "gift"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-01-17",
+      "kit": "alpinist",
+      "twists": [
+        "long_light",
+        "borrow_alpinist"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-01-18",
+      "kit": "starter",
+      "twists": [
+        "full_pockets",
+        "hard_rock"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-01-19",
+      "kit": "starter",
+      "twists": [
+        "warm_camps",
+        "cold_snap"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-01-20",
+      "kit": "traders_purse",
+      "twists": [
+        "curious",
+        "borrow_purse"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-01-21",
+      "kit": "starter",
+      "twists": [
+        "rich_caches",
+        "prues_day"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-01-22",
+      "kit": "starter",
+      "twists": [
+        "gift",
+        "long_light"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-01-23",
+      "kit": "alpinist",
+      "twists": [
+        "borrow_alpinist",
+        "full_pockets"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-01-24",
+      "kit": "starter",
+      "twists": [
+        "hard_rock",
+        "warm_camps"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-01-25",
+      "kit": "starter",
+      "twists": [
+        "cold_snap",
+        "curious"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-01-26",
+      "kit": "traders_purse",
+      "twists": [
+        "borrow_purse",
+        "rich_caches"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-01-27",
+      "kit": "starter",
+      "twists": [
+        "prues_day",
+        "gift"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-01-28",
+      "kit": "alpinist",
+      "twists": [
+        "long_light",
+        "borrow_alpinist"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-01-29",
+      "kit": "starter",
+      "twists": [
+        "full_pockets",
+        "hard_rock"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-01-30",
+      "kit": "starter",
+      "twists": [
+        "warm_camps",
+        "cold_snap"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-01-31",
+      "kit": "traders_purse",
+      "twists": [
+        "curious",
+        "borrow_purse"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-02-01",
+      "kit": "starter",
+      "twists": [
+        "rich_caches",
+        "prues_day"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-02-02",
+      "kit": "starter",
+      "twists": [
+        "gift",
+        "long_light"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-02-03",
+      "kit": "alpinist",
+      "twists": [
+        "borrow_alpinist",
+        "full_pockets"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-02-04",
+      "kit": "starter",
+      "twists": [
+        "hard_rock",
+        "warm_camps"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-02-05",
+      "kit": "starter",
+      "twists": [
+        "cold_snap",
+        "curious"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-02-06",
+      "kit": "traders_purse",
+      "twists": [
+        "borrow_purse",
+        "rich_caches"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-02-07",
+      "kit": "starter",
+      "twists": [
+        "prues_day",
+        "gift"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-02-08",
+      "kit": "alpinist",
+      "twists": [
+        "long_light",
+        "borrow_alpinist"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-02-09",
+      "kit": "starter",
+      "twists": [
+        "full_pockets",
+        "hard_rock"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-02-10",
+      "kit": "starter",
+      "twists": [
+        "warm_camps",
+        "cold_snap"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-02-11",
+      "kit": "traders_purse",
+      "twists": [
+        "curious",
+        "borrow_purse"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-02-12",
+      "kit": "starter",
+      "twists": [
+        "rich_caches",
+        "prues_day"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-02-13",
+      "kit": "starter",
+      "twists": [
+        "gift",
+        "long_light"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-02-14",
+      "kit": "alpinist",
+      "twists": [
+        "borrow_alpinist",
+        "full_pockets"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-02-15",
+      "kit": "starter",
+      "twists": [
+        "hard_rock",
+        "warm_camps"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-02-16",
+      "kit": "starter",
+      "twists": [
+        "cold_snap",
+        "curious"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-02-17",
+      "kit": "traders_purse",
+      "twists": [
+        "borrow_purse",
+        "rich_caches"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-02-18",
+      "kit": "starter",
+      "twists": [
+        "prues_day",
+        "gift"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-02-19",
+      "kit": "alpinist",
+      "twists": [
+        "long_light",
+        "borrow_alpinist"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-02-20",
+      "kit": "starter",
+      "twists": [
+        "full_pockets",
+        "hard_rock"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-02-21",
+      "kit": "starter",
+      "twists": [
+        "warm_camps",
+        "cold_snap"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-02-22",
+      "kit": "traders_purse",
+      "twists": [
+        "curious",
+        "borrow_purse"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-02-23",
+      "kit": "starter",
+      "twists": [
+        "rich_caches",
+        "prues_day"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-02-24",
+      "kit": "starter",
+      "twists": [
+        "gift",
+        "long_light"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-02-25",
+      "kit": "alpinist",
+      "twists": [
+        "borrow_alpinist",
+        "full_pockets"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-02-26",
+      "kit": "starter",
+      "twists": [
+        "hard_rock",
+        "warm_camps"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-02-27",
+      "kit": "starter",
+      "twists": [
+        "cold_snap",
+        "curious"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-02-28",
+      "kit": "traders_purse",
+      "twists": [
+        "borrow_purse",
+        "rich_caches"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-01",
+      "kit": "starter",
+      "twists": [
+        "prues_day",
+        "gift"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-02",
+      "kit": "alpinist",
+      "twists": [
+        "long_light",
+        "borrow_alpinist"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-03-03",
+      "kit": "starter",
+      "twists": [
+        "full_pockets",
+        "hard_rock"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-04",
+      "kit": "starter",
+      "twists": [
+        "warm_camps",
+        "cold_snap"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-03-05",
+      "kit": "traders_purse",
+      "twists": [
+        "curious",
+        "borrow_purse"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-06",
+      "kit": "starter",
+      "twists": [
+        "rich_caches",
+        "prues_day"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-07",
+      "kit": "starter",
+      "twists": [
+        "gift",
+        "long_light"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-08",
+      "kit": "alpinist",
+      "twists": [
+        "borrow_alpinist",
+        "full_pockets"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-03-09",
+      "kit": "starter",
+      "twists": [
+        "hard_rock",
+        "warm_camps"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-03-10",
+      "kit": "starter",
+      "twists": [
+        "cold_snap",
+        "curious"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-03-11",
+      "kit": "traders_purse",
+      "twists": [
+        "borrow_purse",
+        "rich_caches"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-03-12",
+      "kit": "starter",
+      "twists": [
+        "prues_day",
+        "gift"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-03-13",
+      "kit": "alpinist",
+      "twists": [
+        "long_light",
+        "borrow_alpinist"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-14",
+      "kit": "starter",
+      "twists": [
+        "full_pockets",
+        "hard_rock"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-03-15",
+      "kit": "starter",
+      "twists": [
+        "warm_camps",
+        "cold_snap"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-16",
+      "kit": "traders_purse",
+      "twists": [
+        "curious",
+        "borrow_purse"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-03-17",
+      "kit": "starter",
+      "twists": [
+        "rich_caches",
+        "prues_day"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-18",
+      "kit": "starter",
+      "twists": [
+        "gift",
+        "long_light"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-19",
+      "kit": "alpinist",
+      "twists": [
+        "borrow_alpinist",
+        "full_pockets"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-20",
+      "kit": "starter",
+      "twists": [
+        "hard_rock",
+        "warm_camps"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-21",
+      "kit": "starter",
+      "twists": [
+        "cold_snap",
+        "curious"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-03-22",
+      "kit": "traders_purse",
+      "twists": [
+        "borrow_purse",
+        "rich_caches"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-03-23",
+      "kit": "starter",
+      "twists": [
+        "prues_day",
+        "gift"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-24",
+      "kit": "alpinist",
+      "twists": [
+        "long_light",
+        "borrow_alpinist"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-25",
+      "kit": "starter",
+      "twists": [
+        "full_pockets",
+        "hard_rock"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-03-26",
+      "kit": "starter",
+      "twists": [
+        "warm_camps",
+        "cold_snap"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-27",
+      "kit": "traders_purse",
+      "twists": [
+        "curious",
+        "borrow_purse"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-28",
+      "kit": "starter",
+      "twists": [
+        "rich_caches",
+        "prues_day"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-29",
+      "kit": "starter",
+      "twists": [
+        "gift",
+        "long_light"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-30",
+      "kit": "alpinist",
+      "twists": [
+        "borrow_alpinist",
+        "full_pockets"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-03-31",
+      "kit": "starter",
+      "twists": [
+        "hard_rock",
+        "warm_camps"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-04-01",
+      "kit": "starter",
+      "twists": [
+        "cold_snap",
+        "curious"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-04-02",
+      "kit": "traders_purse",
+      "twists": [
+        "borrow_purse",
+        "rich_caches"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-04-03",
+      "kit": "starter",
+      "twists": [
+        "prues_day",
+        "gift"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-04-04",
+      "kit": "alpinist",
+      "twists": [
+        "long_light",
+        "borrow_alpinist"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-04-05",
+      "kit": "starter",
+      "twists": [
+        "full_pockets",
+        "hard_rock"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-04-06",
+      "kit": "starter",
+      "twists": [
+        "warm_camps",
+        "cold_snap"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-04-07",
+      "kit": "traders_purse",
+      "twists": [
+        "curious",
+        "borrow_purse"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-04-08",
+      "kit": "starter",
+      "twists": [
+        "rich_caches",
+        "prues_day"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-04-09",
+      "kit": "starter",
+      "twists": [
+        "gift",
+        "long_light"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-04-10",
+      "kit": "alpinist",
+      "twists": [
+        "borrow_alpinist",
+        "full_pockets"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-04-11",
+      "kit": "starter",
+      "twists": [
+        "hard_rock",
+        "warm_camps"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-04-12",
+      "kit": "starter",
+      "twists": [
+        "cold_snap",
+        "curious"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-04-13",
+      "kit": "traders_purse",
+      "twists": [
+        "borrow_purse",
+        "rich_caches"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-04-14",
+      "kit": "starter",
+      "twists": [
+        "prues_day",
+        "gift"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-04-15",
+      "kit": "alpinist",
+      "twists": [
+        "long_light",
+        "borrow_alpinist"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-04-16",
+      "kit": "starter",
+      "twists": [
+        "full_pockets",
+        "hard_rock"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-04-17",
+      "kit": "starter",
+      "twists": [
+        "warm_camps",
+        "cold_snap"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-04-18",
+      "kit": "traders_purse",
+      "twists": [
+        "curious",
+        "borrow_purse"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-04-19",
+      "kit": "starter",
+      "twists": [
+        "rich_caches",
+        "prues_day"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-04-20",
+      "kit": "starter",
+      "twists": [
+        "gift",
+        "long_light"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-04-21",
+      "kit": "alpinist",
+      "twists": [
+        "borrow_alpinist",
+        "full_pockets"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-04-22",
+      "kit": "starter",
+      "twists": [
+        "hard_rock",
+        "warm_camps"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-04-23",
+      "kit": "starter",
+      "twists": [
+        "cold_snap",
+        "curious"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-04-24",
+      "kit": "traders_purse",
+      "twists": [
+        "borrow_purse",
+        "rich_caches"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-04-25",
+      "kit": "starter",
+      "twists": [
+        "prues_day",
+        "gift"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-04-26",
+      "kit": "alpinist",
+      "twists": [
+        "long_light",
+        "borrow_alpinist"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-04-27",
+      "kit": "starter",
+      "twists": [
+        "full_pockets",
+        "hard_rock"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-04-28",
+      "kit": "starter",
+      "twists": [
+        "warm_camps",
+        "cold_snap"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-04-29",
+      "kit": "traders_purse",
+      "twists": [
+        "curious",
+        "borrow_purse"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-04-30",
+      "kit": "starter",
+      "twists": [
+        "rich_caches",
+        "prues_day"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-05-01",
+      "kit": "starter",
+      "twists": [
+        "gift",
+        "long_light"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-05-02",
+      "kit": "alpinist",
+      "twists": [
+        "borrow_alpinist",
+        "full_pockets"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-05-03",
+      "kit": "starter",
+      "twists": [
+        "hard_rock",
+        "warm_camps"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-05-04",
+      "kit": "starter",
+      "twists": [
+        "cold_snap",
+        "curious"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-05-05",
+      "kit": "traders_purse",
+      "twists": [
+        "borrow_purse",
+        "rich_caches"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-05-06",
+      "kit": "starter",
+      "twists": [
+        "prues_day",
+        "gift"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-05-07",
+      "kit": "alpinist",
+      "twists": [
+        "long_light",
+        "borrow_alpinist"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-05-08",
+      "kit": "starter",
+      "twists": [
+        "full_pockets",
+        "hard_rock"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-05-09",
+      "kit": "starter",
+      "twists": [
+        "warm_camps",
+        "cold_snap"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-05-10",
+      "kit": "traders_purse",
+      "twists": [
+        "curious",
+        "borrow_purse"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-05-11",
+      "kit": "starter",
+      "twists": [
+        "rich_caches",
+        "prues_day"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-05-12",
+      "kit": "starter",
+      "twists": [
+        "gift",
+        "long_light"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-05-13",
+      "kit": "alpinist",
+      "twists": [
+        "borrow_alpinist",
+        "full_pockets"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-05-14",
+      "kit": "starter",
+      "twists": [
+        "hard_rock",
+        "warm_camps"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-05-15",
+      "kit": "starter",
+      "twists": [
+        "cold_snap",
+        "curious"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-05-16",
+      "kit": "traders_purse",
+      "twists": [
+        "borrow_purse",
+        "rich_caches"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-05-17",
+      "kit": "starter",
+      "twists": [
+        "prues_day",
+        "gift"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-05-18",
+      "kit": "alpinist",
+      "twists": [
+        "long_light",
+        "borrow_alpinist"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-05-19",
+      "kit": "starter",
+      "twists": [
+        "full_pockets",
+        "hard_rock"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-05-20",
+      "kit": "starter",
+      "twists": [
+        "warm_camps",
+        "cold_snap"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-05-21",
+      "kit": "traders_purse",
+      "twists": [
+        "curious",
+        "borrow_purse"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-05-22",
+      "kit": "starter",
+      "twists": [
+        "rich_caches",
+        "prues_day"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-05-23",
+      "kit": "starter",
+      "twists": [
+        "gift",
+        "long_light"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-05-24",
+      "kit": "alpinist",
+      "twists": [
+        "borrow_alpinist",
+        "full_pockets"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-05-25",
+      "kit": "starter",
+      "twists": [
+        "hard_rock",
+        "warm_camps"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-05-26",
+      "kit": "starter",
+      "twists": [
+        "cold_snap",
+        "curious"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-05-27",
+      "kit": "traders_purse",
+      "twists": [
+        "borrow_purse",
+        "rich_caches"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-05-28",
+      "kit": "starter",
+      "twists": [
+        "prues_day",
+        "gift"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-05-29",
+      "kit": "alpinist",
+      "twists": [
+        "long_light",
+        "borrow_alpinist"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-05-30",
+      "kit": "starter",
+      "twists": [
+        "full_pockets",
+        "hard_rock"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-05-31",
+      "kit": "starter",
+      "twists": [
+        "warm_camps",
+        "cold_snap"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-06-01",
+      "kit": "traders_purse",
+      "twists": [
+        "curious",
+        "borrow_purse"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-06-02",
+      "kit": "starter",
+      "twists": [
+        "rich_caches",
+        "prues_day"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-06-03",
+      "kit": "starter",
+      "twists": [
+        "gift",
+        "long_light"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-06-04",
+      "kit": "alpinist",
+      "twists": [
+        "borrow_alpinist",
+        "full_pockets"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-06-05",
+      "kit": "starter",
+      "twists": [
+        "hard_rock",
+        "warm_camps"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-06-06",
+      "kit": "starter",
+      "twists": [
+        "cold_snap",
+        "curious"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-06-07",
+      "kit": "traders_purse",
+      "twists": [
+        "borrow_purse",
+        "rich_caches"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-06-08",
+      "kit": "starter",
+      "twists": [
+        "prues_day",
+        "gift"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-06-09",
+      "kit": "alpinist",
+      "twists": [
+        "long_light",
+        "borrow_alpinist"
+      ],
+      "won": true,
+      "won_normal": true
+    },
+    {
+      "date": "2027-06-10",
+      "kit": "starter",
+      "twists": [
+        "full_pockets",
+        "hard_rock"
+      ],
+      "won": true,
+      "won_normal": false
+    },
+    {
+      "date": "2027-06-11",
+      "kit": "starter",
+      "twists": [
+        "warm_camps",
+        "cold_snap"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-06-12",
+      "kit": "traders_purse",
+      "twists": [
+        "curious",
+        "borrow_purse"
+      ],
+      "won": false,
+      "won_normal": true
+    },
+    {
+      "date": "2027-06-13",
+      "kit": "starter",
+      "twists": [
+        "rich_caches",
+        "prues_day"
+      ],
+      "won": false,
+      "won_normal": false
+    },
+    {
+      "date": "2027-06-14",
+      "kit": "starter",
+      "twists": [
+        "gift",
+        "long_light"
+      ],
+      "won": true,
+      "won_normal": true
+    }
+  ],
+  "start": "2027-01-01"
+}
