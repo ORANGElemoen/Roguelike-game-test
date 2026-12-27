@@ -56,6 +56,8 @@ var fell: bool = false
 var grip_start: int = 60
 var biggest_move: float = 0.0
 var cards_played: int = 0
+## Plays of each card this pitch, by deck key ("id" or "id+"), for Past runs.
+var plays: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
 
@@ -331,6 +333,8 @@ func play(i: int) -> Dictionary:
 	hand.remove_at(i)
 	stamina -= c.cost
 	cards_played += 1
+	var play_key := c.key()
+	plays[play_key] = int(plays.get(play_key, 0)) + 1
 	var rec := {"card": c, "metres": 0.0, "steps": [], "drawn": []}
 	var fx := c.fx
 	if fx.has("self_grip"):
@@ -495,6 +499,7 @@ func fork() -> PitchRunner:
 	f.grip_start = grip_start
 	f.biggest_move = biggest_move
 	f.cards_played = cards_played
+	f.plays = plays.duplicate()
 	f._rng.seed = _rng.seed
 	f._rng.state = _rng.state
 	return f
@@ -514,4 +519,5 @@ func result() -> PitchResult:
 	r.biggest_move = biggest_move
 	r.sent_supplies = sent_supplies()
 	r.cards_played = cards_played
+	r.plays = plays.duplicate()
 	return r

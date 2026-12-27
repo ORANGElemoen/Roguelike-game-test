@@ -533,3 +533,11 @@ Next to tune after a human playtest: how often the new hazard kinds appear (piec
 - The save, profile and tips from before profiles move into Profile 1 once, so nobody loses progress.
 - Profiles and saved runs can be renamed; each profile has a colour (8) and a picture (12, cropped from the card and hazard art).
 - Rules and file layout in PROGRESSION.md "Profiles and saved runs".
+
+## Past runs (v0.3, Orange's ask, 27 December 2026)
+
+- Progress → Past runs (H, or the fifth plaque) lists every finished run of the profile, newest first, numbered by the profile's runs. The page beside the list shows the chosen run: how it ended ("Grip ran out on Pine Crack, Act II", "Summit, then fell 3 pitches above it"), its height, biggest move and pitches topped, its best pitch and time, every card in the deck with how often it was played (most played first, the top three marked in gold, unplayed cards greyed), and its gear. Totals across the top: runs, summits, highest run, biggest move and the most played card over the whole log.
+- Kept per profile in `history.json` beside `profile.json`, the newest 100 runs. Deleting a profile deletes it. Only finished runs go in, the same ones the Summit Log counts.
+- Pitches now count plays per card (PitchResult.plays, by deck key so a "+" card counts apart), and RunStats keeps them per pitch. No rule or balance numbers changed.
+- A profile from before the log keeps its last 8 runs (the old recent list) as older lines with only result, grade, kit and tally; they say so on the page.
+- Screenshots: `scripts/debug/run_history_capture.gd` (fills a throwaway profile with real headless v0.3 runs). Tests: `tests/unit/test_run_history.gd` and the menu flow scenario `past_runs_open_from_progress_and_list_every_finished_run`.

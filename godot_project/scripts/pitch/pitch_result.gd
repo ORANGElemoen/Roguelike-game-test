@@ -14,6 +14,8 @@ var fingertips_used: bool = false
 var biggest_move: float = 0.0
 var sent_supplies: int = 0
 var cards_played: int = 0
+## How often each card was played this pitch: deck key ("id" or "id+") -> plays.
+var plays: Dictionary = {}
 
 
 func grip_lost() -> int:
