@@ -210,3 +210,37 @@ The dashboard takes `--set=escalate=0.15 --set=height=1.25 --set=storm=1.2 --set
 - **Gain (120 runs per kit, Grade 0):** good picks 58% → 59%, first picks 47% → 50%: a small lift, mostly for players who would have left the stall empty-handed.
 - **Risk:** cheaper cards make decks grow a little faster; Lighten the pack (60) still costs full price.
 - **Test:** unit `test_prue_puts_one_card_on_sale`.
+
+## Step 17: Pace stays (27 Dec 2026, the v0.3 plan's open question, Orange's pick)
+
+- **Problem:** v0.3 has two ways for moves to grow: Flow (a multiplier that rises with each move in a turn and resets at the mountain's turn) and Pace (flat metres on every move, built up over the whole pitch). The plan asked whether Pace earns its place or is clutter to cut, since Orange likes v0.3 simple.
+- **Study:** `scripts/debug/pace_study.gd`, 150 runs per kit per rule (600 per player), Grade 0, good-picks and first-pick players, with `PitchRunner.measure_sources` scoring each move again without Pace and without Flow. Four rules: as now, Pace off (every Pace gain x0), Pace x1.5, Flow off. Results in `documentation/balance_reports/pace_study/`.
+- **What it showed:**
+  - Pace carries one build and only that one: 45% of a Long Haul deck's metres come from Pace (Flow 11%), against 2 to 4% in the other builds, where Flow gives 12 to 25%. The two don't overlap: Flow rewards many moves in one turn (The Hum), Pace rewards setting up over a long pitch (Long Haul), which is what step 14's longer pitches were for.
+  - Cutting Pace breaks the game: Long Haul decks summit 57% → 19% and the Big Wall kit 61% → 16% (good picks); all runs 58% → 43% for good picks and 52% → 28% for first picks, because Warm Up and Grind are taken by every kind of deck.
+  - Flow off costs less (good picks 58% → 47%, The Hum 49% → 32%), so Pace is the bigger of the two.
+  - Pace x1.5 lifts Long Haul to 70% and first picks to 60%: too generous for Grade 0.
+- **Decision:** keep Pace as it is; no rule change. It is the only thing that makes a long pitch reward planning, it is the Long Haul build, and the numbers sit right (Long Haul 57% beside Iron Grip 78%, On the Edge 64%, The Hum 49%).
+- **Follow-ups the study points to:** The Hum is now the weakest build for good picks (49%); Train is still rarely played (0.4 a run).
+- **Test:** the game's rules are unchanged (`pace_scale` 1.0 and `measure_sources` off by default); all suites. Charts: `pace_study_charts.py`.
+
+## Step 18: Train becomes Pace Yourself (27 Dec 2026, Orange's pick)
+
+- **Problem:** the Long Haul power Train (2 Stamina, Pace +3 from the next turn on) was played 0.4 times a run. It cost two of a turn's three Stamina and did nothing the turn it was played, and the camp's new Train action shared its name.
+- **Why:** two causes. The card was slow and dear, and the balance players undervalued it: their planner scored a new power at a flat 6 points, so a power that pays only from next turn never looked worth 2 Stamina. The planner now counts about two more turns of a power's Pace per turn; with that alone, Train is played 1.4 times a run.
+- **Study:** five versions with the improved planner, 150 runs per kit each, Grade 0 (`--set=train_card=cost/now/per_turn` on the dashboard). Good picks, plays per run and Long Haul summit: 2/0/3 (before) 1.38, 54%; 2/4/3 1.62, 56%; 1/2/2 1.69, 58%; 1/0/3 1.66, 59%; 1/3/3 1.80, 60%. All runs: 58% → 60% good picks, 52% → 54% first picks.
+- **Solution:** 1/3/3. The card is renamed Pace Yourself (its painting's own name, and no clash with the camp's Train): 1 Stamina, "Pace +3 now, and +3 every turn this pitch"; upgraded +4 and +4. Its id stays `train`, so saves, chalk marks and its painting carry over.
+- **Gain:** Long Haul good picks 54% → 60%, still below Iron Grip (73%) and On the Edge (78%); played 1.38 → 1.80 a run.
+- **Risk:** a Long Haul deck that draws it early climbs faster; first-pick Long Haul barely moves (51% → 52%), so it rewards building for it.
+- **Test:** all suites; chart `train_card_charts.py`; card picture `card_before_after_capture.gd`.
+
+## Step 19: Daily Climbs are fair; Long Light toned down (27 Dec 2026, Orange's pick)
+
+- **Problem:** in v0.2 some Daily Climbs summited far less often than normal runs (Alpinist days about 8%). The question was whether v0.3's Daily Climbs still do.
+- **Study (`scripts/debug/daily_study.gd`):**
+  - 330 real days (from 1 January and 10 August 2027) played as Daily Climbs and, on the same mountain and kit, with normal rules. Good picks: 62% daily against 57% normal; first picks 54% against 54%. Borrowed-Alpinist days now summit 62% (good picks) and 67% (first picks), so v0.2's problem is gone. Days spread from about 30% to 80% by twist pair, but the same mountains with normal rules spread the same way, so the spread is the mountain, not the twists.
+  - Each twist alone on 300 different mountains against no twist (`DailyClimb.force_twists`, study only). No twist: good picks 61%, first picks 50%. Every twist sits within a few points of that or a little above, except Long Light at 3 Grip a walk: 75% and 64%, the only twist that changed a day a lot. Borrowed Rack is 56% for good picks because the Alpinist kit itself is a little weaker, not because of the twist.
+- **Solution:** Long Light gives 1 Grip a walk, not 3 (`DailyClimb.PITCH_TRAIL_GRIP`).
+- **Gain:** Long Light days 75% → 68% (good picks) and 64% → 55% (first picks), now in line with the other kind twists (Prue's Day 66 and 58, Hard Rock 66 and 57). Tried 2 Grip first: 73% and 61%, still the kindest by far.
+- **Risk:** Long Light now reads as a small gift, as the other twists do.
+- **Test:** unit Daily Climb tests (Long Light's Grip comes from the constant); chart `daily_study_charts.py`; results in `documentation/balance_reports/daily_study/`.

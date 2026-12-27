@@ -241,6 +241,10 @@ func evaluate(r: PitchRunner, order: Array[String]) -> float:
 		grip_end -= int(pe.damage)
 	var v := prog * 60.0 + (40.0 if top else 0.0) - float(g0 - grip_end) * 1.6
 	v += float(f.pace - p0) * 2.5 + float(f.powers.size() - pw0) * 6.0
+	# A power that adds Pace every turn pays from next turn on: count about
+	# two more turns of it, so the planner sees what it is worth.
+	for k in range(pw0, f.powers.size()):
+		v += float(f.powers[k].fx.get("pace_per_turn", 0)) * 2.5 * 2.0
 	if f._power_has("keep_brace") or f._gear_fx_any("keep_brace"):
 		v += maxf(0.0, f.brace - int(f.intent().damage)) * 0.4
 	return v

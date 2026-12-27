@@ -35,6 +35,11 @@ var grip_at_act := [-1, -1, -1]
 var stops := {"camp": 0, "cache": 0, "shop": 0, "event": 0}
 var bought := 0
 var trained := 0
+## Metres from moves, and the parts owed to Pace and Flow (only counted
+## with PitchRunner.measure_sources on).
+var move_metres := 0.0
+var pace_metres := 0.0
+var flow_metres := 0.0
 var removed := 0
 
 
@@ -147,6 +152,9 @@ func _climb(node: MapNode) -> void:
 		row.damage += int(t.get("damage", 0))
 		row.blocked += int(t.get("blocked", 0))
 	var res := r.result()
+	move_metres += r.move_metres
+	pace_metres += r.pace_metres
+	flow_metres += r.flow_metres
 	row.turns = res.turns
 	row.topped = res.topped
 	row.fingertips = res.fingertips_used

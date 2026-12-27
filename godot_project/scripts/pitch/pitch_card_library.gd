@@ -146,7 +146,9 @@ static func _build() -> Array[Dictionary]:
 	L.append(_c(&"steady", "Steady", K.MOVE, 1, &"haul", &"common", &"crimp", {"m": 4, "brace": 4}, "Climb {m} m. Brace {brace}."))
 	L.append(_c(&"grind", "Grind", K.SKILL, 1, &"haul", &"common", &"", {"pace": 3, "self_grip": 3}, "Pace +{pace}. Lose {self_grip} Grip.", "", {"pace": 5}))
 	L.append(_c(&"big_wall", "Big Wall", K.MOVE, 3, &"haul", &"uncommon", &"jug", {"m": 8, "hits": 3}, "Climb {m} m, {hits} times."))
-	L.append(_c(&"train", "Train", K.POWER, 2, &"haul", &"uncommon", &"", {"pace_per_turn": 3}, "Every turn this pitch: Pace +{pace_per_turn}."))
+	# Was "Train" (2 Stamina, Pace +3 from the next turn on): rarely worth it,
+	# and the camp's Train shared its name. BALANCE_V0_3.md step 18.
+	L.append(_c(&"train", "Pace Yourself", K.POWER, 1, &"haul", &"uncommon", &"", {"pace": 3, "pace_per_turn": 3}, "Pace +{pace} now, and +{pace_per_turn} every turn this pitch.", "", {"pace": 4, "pace_per_turn": 4}))
 	L.append(_c(&"haul_bag", "Haul Bag", K.POWER, 1, &"haul", &"rare", &"", {"pace_double": true}, "Double your Pace, and every Pace you gain this pitch.", "", {"cost": 0}))
 	# --- On the Edge: low Grip, big multiplier
 	L.append(_c(&"run_it_out", "Run It Out", K.MOVE, 1, &"edge", &"common", &"dyno", {"m": 10, "self_grip": 4}, "Climb {m} m. Lose {self_grip} Grip.", "", {"m": 14, "self_grip": 3}))

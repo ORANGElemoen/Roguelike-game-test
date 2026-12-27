@@ -23,8 +23,12 @@ extends ArtScreen
 ## small 4 x 9 chalk grid (kits by grades) with the ticks counted; L or a
 ## click on it opens the full grid (LadderPanel), with the card marks.
 ##
+## Past runs (v0.3, RunHistoryPanel): H or its plaque opens every finished
+## run of the profile, with its height, biggest move, cards and ending.
+##
 ## Keys: ← → (or ↑ ↓) step through the flags and stars, R June's pages,
-## B the tally board, G the guidebook, L the kit ladders, Esc or Enter back.
+## B the tally board, G the guidebook, L the kit ladders, H past runs,
+## Esc or Enter back.
 
 signal register_requested
 
@@ -37,6 +41,8 @@ var board_panel: TallyBoardPanel
 var guide_button: MenuPlaque
 var guide_panel: GuidebookPanel
 var ladder_panel: LadderPanel
+var history_button: MenuPlaque
+var history_panel: RunHistoryPanel
 ## Where the mini ladder grid sits (click it to open the kit ladders).
 var _ladder_rect: Rect2
 ## [goal, reward, reached] for each milestone, in Unlocks order.
@@ -107,7 +113,7 @@ func _build() -> void:
 	_reward_holder = Control.new()
 	_reward_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_note.add_child(_reward_holder)
-	_hint = UIStyle.label(self, "Point at a flag or a star   ·   ← → step through   ·   R June's pages   ·   B the tally board   ·   G the guidebook   ·   L kit ladders   ·   Esc back", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
+	_hint = UIStyle.label(self, "Point at a flag or a star   ·   ← → step through   ·   R June's pages   ·   B the tally board   ·   G the guidebook   ·   L kit ladders   ·   H past runs   ·   Esc back", 13, UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	back_button = MenuPlaque.new()
 	back_button.text = "BACK"
 	back_button.subtitle = "Esc"
@@ -138,6 +144,13 @@ func _build() -> void:
 		MenuSounds.play(&"click")
 		open_guidebook())
 	add_child(guide_button)
+	history_button = MenuPlaque.new()
+	history_button.text = "PAST RUNS"
+	history_button.subtitle = "H"
+	history_button.pressed.connect(func() -> void:
+		MenuSounds.play(&"click")
+		open_history())
+	add_child(history_button)
 	# The board and the guidebook open over everything above.
 	board_panel = TallyBoardPanel.new()
 	add_child(board_panel)
@@ -145,6 +158,8 @@ func _build() -> void:
 	add_child(guide_panel)
 	ladder_panel = LadderPanel.new()
 	add_child(ladder_panel)
+	history_panel = RunHistoryPanel.new()
+	add_child(history_panel)
 	for m in Unlocks.milestones():
 		if m.id == &"summit_grade_3":
 			_star_milestone = m
@@ -159,13 +174,15 @@ func _update_hints() -> void:
 		_hint.text = "%s step through the flags and stars   ·   %s back" % [InputMode.pad_name("dpad"), InputMode.pad_name("back")]
 		back_button.subtitle = InputMode.pad_name("back")
 	else:
-		_hint.text = "Point at a flag or a star   ·   ← → step through   ·   R June's pages   ·   B the tally board   ·   G the guidebook   ·   L kit ladders   ·   Esc back"
+		_hint.text = "Point at a flag or a star   ·   ← → step through   ·   R June's pages   ·   B the tally board   ·   G the guidebook   ·   L kit ladders   ·   H past runs   ·   Esc back"
 		back_button.subtitle = "Esc"
 
 
 func open_for(p: PlayerProfile) -> void:
 	profile = p
 	guide_button.subtitle = "G  ·  %d of %d ticked" % [Guidebook.done_count(p), Guidebook.goals().size()]
+	var logged := RunHistory.entries(0, p).size()
+	history_button.subtitle = "H  ·  %d run%s" % [logged, "" if logged == 1 else "s"]
 	chips = [
 		["RUNS FINISHED", str(p.runs_finished), HudIcon.Kind.MOVE],
 		["SUMMITS", str(p.summits), HudIcon.Kind.FLAG],
@@ -207,8 +224,8 @@ func _layout() -> void:
 		c.size = size
 	var k := _k()
 	var x := maxf(48.0, size.x * 0.06)
-	# Four plaques along the bottom, narrower on a narrow window.
-	var bw := minf(236 * k, (size.x - x * 2.0 - 42 * k) / 4.0)
+	# Five plaques along the bottom, narrower on a narrow window.
+	var bw := minf(236 * k, (size.x - x * 2.0 - 56 * k) / 5.0)
 	back_button.size = Vector2(bw, 54 * k)
 	back_button.position = Vector2(x, size.y - 54 * k - 44)
 	register_button.size = Vector2(bw, 54 * k)
@@ -217,6 +234,8 @@ func _layout() -> void:
 	board_button.position = register_button.position + Vector2(register_button.size.x + 14 * k, 0)
 	guide_button.size = Vector2(bw, 54 * k)
 	guide_button.position = board_button.position + Vector2(board_button.size.x + 14 * k, 0)
+	history_button.size = Vector2(bw, 54 * k)
+	history_button.position = guide_button.position + Vector2(guide_button.size.x + 14 * k, 0)
 	_hint.position = Vector2(x, size.y - 30)
 	_shade.queue_redraw()
 	_left.queue_redraw()
@@ -844,6 +863,10 @@ func open_ladders() -> void:
 	ladder_panel.open_for(profile)
 
 
+func open_history() -> void:
+	history_panel.open_for(profile)
+
+
 func handle_key(keycode: Key) -> void:
 	if board_panel.is_open():
 		board_panel.handle_key(keycode)
@@ -854,6 +877,9 @@ func handle_key(keycode: Key) -> void:
 	if ladder_panel.is_open():
 		ladder_panel.handle_key(keycode)
 		return
+	if history_panel.is_open():
+		history_panel.handle_key(keycode)
+		return
 	match keycode:
 		KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			back_button.press()
@@ -863,6 +889,8 @@ func handle_key(keycode: Key) -> void:
 			board_button.press()
 		KEY_G:
 			guide_button.press()
+		KEY_H:
+			history_button.press()
 		KEY_L:
 			MenuSounds.play(&"click")
 			open_ladders()
