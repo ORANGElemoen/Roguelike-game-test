@@ -20,13 +20,14 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 SIZE = (384, 264)
 WORK = (768, 528)
-IDS = ["ice_axe", "prusik_knot", "tally_stick", "summit_flag"]
+IDS = ["ice_axe", "prusik_knot", "tally_stick", "summit_flag", "worry_beads"]
 ## Backdrop tones per gear, so the four don't look the same (top, bottom).
 TONES = {
 	"ice_axe": ((214, 186, 160), (150, 110, 96)),
 	"prusik_knot": ((228, 190, 140), (176, 112, 72)),
 	"tally_stick": ((210, 170, 132), (128, 86, 66)),
 	"summit_flag": ((236, 208, 168), (190, 140, 104)),
+	"worry_beads": ((226, 196, 170), (160, 104, 92)),
 }
 
 

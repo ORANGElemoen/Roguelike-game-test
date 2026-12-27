@@ -14,7 +14,7 @@ enum Pick { FIRST, SMART }
 const GEAR_PREF := {
 	&"tally_stick": 5, &"ice_axe": 4, &"chalk_bag": 4, &"old_cams": 3, &"crimp_tape": 3, &"jug_gloves": 3,
 	&"sticky_rubber": 3, &"headlamp": 3, &"summiteers_watch": 3, &"prusik_knot": 2, &"belay_plate": 2,
-	&"nanas_rope": 2, &"summit_flag": 1,
+	&"nanas_rope": 2, &"summit_flag": 1, &"camp_stove": 3, &"torn_mitts": 2, &"worry_beads": 3,
 }
 
 var e: ExpeditionState
@@ -51,6 +51,11 @@ static func play(config: ExpeditionConfig, seed: int, p_pick: Pick = Pick.SMART,
 	sim.bot = PitchBot.new(style, seed)
 	sim.e = RunSetup.make(config, seed, grade, kit)
 	sim.e.begin_pitch_run()
+	for id in give:
+		if PitchCardLibrary.rows().has(id):
+			sim.e.add_climb_card(id)
+		else:
+			sim.e.add_gear(id)
 	sim._run()
 	return sim
 
@@ -58,6 +63,9 @@ static func play(config: ExpeditionConfig, seed: int, p_pick: Pick = Pick.SMART,
 ## The pitches climbed above the summit (kept apart so the per-act numbers
 ## stay about the mountain itself).
 var above_rows: Array = []
+## Cards and gear every run starts with on top of its kit (balance studies
+## only: the step-20 head-to-head tests).
+static var give: Array[StringName] = []
 ## Whether a summited run climbs on above the summit until it falls.
 static var climb_above: bool = true
 

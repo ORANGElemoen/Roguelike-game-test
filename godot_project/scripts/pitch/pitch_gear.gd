@@ -16,6 +16,9 @@ extends RefCounted
 ##   keep_brace     Brace carries between turns
 ##   draw_plus      draw this many more cards each turn
 ##   sent_supplies  Supplies per 10 m past the top
+##   start_pace     Pace at the start of every pitch
+##   low_grip_add   metres added to every move while Grip is below half
+##   chain_add      metres added per move already played this turn
 
 ## What Prue charges for gear, by rarity, in Supplies.
 const PRUE_PRICES := {&"common": 90, &"uncommon": 120, &"rare": 160}
@@ -72,5 +75,9 @@ static func _build() -> Array[PitchGear]:
 		_g(&"tally_stick", "Tally Stick", &"rare", {"per_pitch_mult": 0.08}, "Moves x(1 + 0.08 for every pitch topped this run).", "Old Tally keeps score. So can you."),
 		_g(&"headlamp", "Headlamp", &"uncommon", {"draw_plus": 1}, "Draw 1 more card each turn."),
 		_g(&"ice_axe", "Ice Axe", &"uncommon", {"mult": 1.3}, "Every move x1.3."),
+		# v0.3 batch 2 (step 20): one piece for each of the three builds that had none.
+		_g(&"camp_stove", "Camp Stove", &"common", {"start_pace": 2}, "Start every pitch with Pace 2.", "A hot brew before the first move."),
+		_g(&"torn_mitts", "Torn Mitts", &"common", {"low_grip_add": 4}, "+4 m on every move while your Grip is below half.", "Fingers out, and colder for it."),
+		_g(&"worry_beads", "Worry Beads", &"uncommon", {"chain_add": 2}, "+2 m on every move for each move already played this turn.", "Mags counts them when the weather turns."),
 		_g(&"summit_flag", "Summit Flag", &"common", {"sent_supplies": 3}, "+3 Supplies for every 10 m you climb past the top."),
 	]

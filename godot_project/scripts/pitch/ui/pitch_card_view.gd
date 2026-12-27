@@ -28,6 +28,9 @@ const ART := {
 	&"steady": &"steady_breathing", &"grind": &"unstoppable_pace", &"big_wall": &"pitch_by_pitch", &"train": &"pace_yourself",
 	&"haul_bag": &"trail_rations", &"run_it_out": &"adrenaline_rush", &"let_go": &"all_in", &"hang_tough": &"ice_in_the_veins",
 	&"commit": &"last_push", &"nerve": &"nerves_of_steel", &"fingertip_dance": &"sticky_gloves",
+	# Batch 2 (step 20): unused v0.2 paintings as stand-ins until Forge is back.
+	&"plant_your_feet": &"insulated_boots", &"tick_marks": &"emergency_supplies", &"crescendo": &"deep_breath",
+	&"fixed_line": &"patient_line", &"dig_deep": &"dig_deep",
 }
 
 ## Gear with no gear/<id> painting that shows the object in a card painting.
@@ -37,7 +40,8 @@ const ART := {
 ## gear/<id> stand-ins painted in the cloud (blender_source/props); Forge
 ## paintings should replace them.
 const GEAR_ART := {&"chalk_bag": &"chalk_bag", &"summiteers_watch": &"summiteers_watch", &"jug_gloves": &"sticky_gloves",
-	&"sticky_rubber": &"approach_shoes", &"belay_plate": &"bolt_anchor", &"headlamp": &"climbing_helmet", &"crimp_tape": &"crimp_focus"}
+	&"sticky_rubber": &"approach_shoes", &"belay_plate": &"bolt_anchor", &"headlamp": &"climbing_helmet", &"crimp_tape": &"crimp_focus",
+	&"camp_stove": &"warm_hands", &"torn_mitts": &"down_mittens"}
 
 const BUILD_COLOURS := {&"grip": Color("e0803a"), &"hum": Color("f2b542"), &"haul": Color("58ade0"), &"edge": Color("e85d43"), &"any": Color("9acb6c"), &"start": Color("cbb99b"), &"status": Color("6a5a64")}
 

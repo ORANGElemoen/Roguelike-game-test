@@ -244,3 +244,25 @@ The dashboard takes `--set=escalate=0.15 --set=height=1.25 --set=storm=1.2 --set
 - **Gain:** Long Light days 75% → 68% (good picks) and 64% → 55% (first picks), now in line with the other kind twists (Prue's Day 66 and 58, Hard Rock 66 and 57). Tried 2 Grip first: 73% and 61%, still the kindest by far.
 - **Risk:** Long Light now reads as a small gift, as the other twists do.
 - **Test:** unit Daily Climb tests (Long Light's Grip comes from the constant); chart `daily_study_charts.py`; results in `documentation/balance_reports/daily_study/`.
+
+## Step 20: five new cards and three pieces of gear (27 Dec 2026, Orange's pick)
+
+- **Problem:** each build had six or seven cards, and three builds had no gear of their own, so runs of one build played much the same.
+- **What's new** (each widens a build with a second way to play it):
+
+  | Piece | Build | What it does |
+  |---|---|---|
+  | Plant Your Feet (0, uncommon skill) | Iron Grip | Pace +1 for every 3 Brace you hold (a bridge to Long Haul). |
+  | Tick Marks (0, common skill) | The Hum | Brace 2, plus 3 for each move already played this turn. Draw 1. |
+  | Crescendo (1, uncommon crimp move) | The Hum | Climb 3 m, plus 3 m for every 0.25 Flow above x1. |
+  | Fixed Line (1, common jug move) | Long Haul | Pace +2, then climb 4 m. |
+  | Dig Deep (0, uncommon skill) | On the Edge | +1 Stamina, +1 more for every 6 Grip missing. Draw 1. Gone for this pitch. |
+  | Camp Stove (common gear) | Long Haul | Start every pitch with Pace 2. |
+  | Torn Mitts (common gear) | On the Edge | +4 m on every move while Grip is below half. |
+  | Worry Beads (uncommon gear) | The Hum | +2 m on every move for each move already played this turn. |
+
+- **How they were tuned:** a head-to-head test. Every run starts with the new piece (cards given twice, so once upgraded) against an existing piece of the same kind and rarity, 600 runs for each player. Round 1 found five pieces too weak: the first Plant Your Feet (lose all Brace for Pace) did worse than no card at all, and the three gear pieces each cost the whole game 1 to 5 points. Three rounds of changes brought every piece within about 5 points of its partner (chart `new_cards_head_to_head.png`; Dig Deep, at +6 on Let Go, is the strongest).
+- **Gain:** whole game (600 runs each): good picks 60% → 59%, first picks 54% → 59%; Grade 4: 35% → 38% and 33% → 38%. First-pick Hum decks 51% → 62%. Every new card is played (Tick Marks 5 times a run, Fixed Line 3 to 6, the rest 1 to 2).
+- **Risk:** good-pick Hum decks stay at 48%, so The Hum is still the weakest build for a careful player; the test players' card picker goes by rarity and build, not strength, so a person may find some pieces stronger or weaker than these numbers say. Two challenge routes needed new v0.3 mountains (Lean Season 33 → 34, Big Wall Only 192 → 193) because the new pieces changed what their fixed seeds offer.
+- **Art:** stand-ins until Forge is back. The cards borrow unused v0.2 paintings (`PitchCardView.ART`), Camp Stove and Torn Mitts borrow `warm_hands` and `down_mittens`, Worry Beads is a Blender stand-in (`build_gear_icons.py`). Forge prompts are in `NEW_CARD_ART_PROMPTS.md` ("v0.3 batch 2").
+- **Test:** 8 new unit tests (one per piece); dashboard knobs `give=` and `without=`; `pitch_cards_capture.gd` and `new_cards_charts.py`; results in `documentation/balance_reports/new_cards/`.

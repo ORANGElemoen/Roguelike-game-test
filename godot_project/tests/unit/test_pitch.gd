@@ -509,3 +509,79 @@ func test_act_one_has_an_overhang_not_an_ice_corner() -> void:
 func test_every_gear_has_a_picture() -> void:
 	for id in PitchGear.all():
 		assert_true(PitchCardView.gear_art(id) != null, "%s has a picture" % id)
+
+
+func _idx(r: PitchRunner, id: StringName) -> int:
+	for j in r.hand.size():
+		if r.hand[j].id == id:
+			return j
+	return -1
+
+
+func _step(rec: Dictionary, label_start: String) -> Dictionary:
+	for s in rec.steps:
+		if String(s.label).begins_with(label_start):
+			return s
+	return {}
+
+
+## Batch 2 (BALANCE_V0_3.md step 20).
+func test_crescendo_climbs_more_for_each_quarter_of_flow() -> void:
+	var r := _runner(["pull_up", "pull_up", "crescendo", "reach", "reach"])
+	r.play(_idx(r, &"pull_up"))
+	r.play(_idx(r, &"pull_up"))
+	var expect := floori((r.flow - 1.0) / 0.25 + 0.001) * 3
+	assert_true(expect > 0, "two moves raise Flow")
+	var s := _step(r.play(_idx(r, &"crescendo")), "Flow x")
+	assert_eq(float(s.value), float(expect))
+
+
+func test_tick_marks_brace_for_each_move_this_turn() -> void:
+	var r := _runner(["pull_up", "pull_up", "tick_marks", "reach", "reach"])
+	r.play(_idx(r, &"pull_up"))
+	r.play(_idx(r, &"pull_up"))
+	r.play(_idx(r, &"tick_marks"))
+	assert_eq(r.brace, 2 + 3 * 2)
+
+
+func test_plant_your_feet_turns_brace_into_pace_and_keeps_it() -> void:
+	var r := _runner(["plant_your_feet", "reach", "reach", "reach", "reach"])
+	r.brace = 10
+	r.play(_idx(r, &"plant_your_feet"))
+	assert_eq(r.pace, 3)
+	assert_eq(r.brace, 10, "the Brace stays")
+
+
+func test_fixed_line_paces_before_it_climbs() -> void:
+	var r := _runner(["fixed_line", "reach", "reach", "reach", "reach"])
+	var rec := r.play(_idx(r, &"fixed_line"))
+	assert_eq(r.pace, 2)
+	assert_eq(float(_step(rec, "Pace").value), 2.0)
+
+
+func test_dig_deep_gives_more_stamina_the_lower_your_grip() -> void:
+	var full := _runner(["dig_deep", "reach", "reach", "reach", "reach"], [], 30.0, 60)
+	var s0 := full.stamina
+	full.play(_idx(full, &"dig_deep"))
+	assert_eq(full.stamina, s0 + 1)
+	var low := _runner(["dig_deep", "reach", "reach", "reach", "reach"], [], 30.0, 30)
+	low.play(_idx(low, &"dig_deep"))
+	assert_eq(low.stamina, s0 + 1 + 5, "30 Grip missing: 5 more")
+
+
+func test_camp_stove_starts_the_pitch_with_pace() -> void:
+	assert_eq(_runner(["reach", "reach", "reach", "reach", "reach"], [&"camp_stove"]).pace, 2)
+
+
+func test_torn_mitts_only_below_half_grip() -> void:
+	var high := _runner(["pull_up", "pull_up", "pull_up", "pull_up", "pull_up"], [&"torn_mitts"], 30.0, 60)
+	assert_true(_step(high.play(0), "Torn Mitts").is_empty())
+	var low := _runner(["pull_up", "pull_up", "pull_up", "pull_up", "pull_up"], [&"torn_mitts"], 30.0, 20)
+	assert_eq(float(_step(low.play(0), "Torn Mitts").value), 4.0)
+
+
+func test_worry_beads_add_for_each_move_already_played() -> void:
+	var r := _runner(["pull_up", "pull_up", "pull_up", "pull_up", "pull_up"], [&"worry_beads"])
+	assert_true(_step(r.play(0), "Worry Beads").is_empty(), "nothing on the first move")
+	assert_eq(float(_step(r.play(0), "Worry Beads").value), 2.0)
+	assert_eq(float(_step(r.play(0), "Worry Beads").value), 4.0)

@@ -83,6 +83,10 @@ func setup(p: PitchDefinition, deck_keys: Array, p_gear: Array, p_grip: int, p_m
 
 func start() -> void:
 	pace = pitch.start_pace
+	# Camp Stove: the pitch starts with some Pace already built.
+	var sp := int(_gear_sum("start_pace"))
+	if sp > 0:
+		_gain_pace(sp)
 	begin_turn()
 
 
@@ -258,6 +262,12 @@ func score_move(c: PitchCard) -> Dictionary:
 		var v := float(c.fx.m_per_move) * moves_this_turn
 		base += v
 		steps.append({"label": "%d moves this turn" % moves_this_turn, "op": "+", "value": v})
+	if c.fx.has("m_per_flow"):
+		# Crescendo: metres for every 0.25 of Flow above x1.
+		var steps_up := floori((flow - 1.0) / 0.25 + 0.001)
+		var v := float(c.fx.m_per_flow) * maxi(0, steps_up)
+		base += v
+		steps.append({"label": "Flow x%s" % str(snappedf(flow, 0.01)), "op": "+", "value": v})
 	if c.fx.has("m_per_missing"):
 		var v := float(c.fx.m_per_missing) * (max_grip - grip)
 		base += v
@@ -289,6 +299,13 @@ func score_move(c: PitchCard) -> Dictionary:
 		if gfx.has("first_add") and moves_this_turn == 0:
 			total += float(gfx.first_add)
 			steps.append({"label": gd.title, "op": "+", "value": float(gfx.first_add), "gear": g})
+		if gfx.has("chain_add") and moves_this_turn > 0:
+			var v := float(gfx.chain_add) * moves_this_turn
+			total += v
+			steps.append({"label": gd.title, "op": "+", "value": v, "gear": g})
+		if gfx.has("low_grip_add") and grip < max_grip / 2.0:
+			total += float(gfx.low_grip_add)
+			steps.append({"label": gd.title, "op": "+", "value": float(gfx.low_grip_add), "gear": g})
 		if gfx.has("tag_mult") and gfx.tag_mult[0] == c.tag:
 			total *= float(gfx.tag_mult[1])
 			steps.append({"label": gd.title, "op": "x", "value": float(gfx.tag_mult[1]), "gear": g})
@@ -351,6 +368,10 @@ func play(i: int) -> Dictionary:
 		per_move_bonus += int(fx.per_move_bonus)
 	if fx.has("brace_per_move"):
 		brace += int(fx.brace_per_move) * moves_this_turn
+	if fx.has("stamina_per_missing"):
+		stamina += int((max_grip - grip) / int(fx.stamina_per_missing))
+	if fx.has("pace_from_brace"):
+		_gain_pace(int(brace / float(fx.pace_from_brace)))
 	if fx.has("brace_missing"):
 		brace += int((max_grip - grip) * float(fx.brace_missing))
 	if c.kind == PitchCard.Kind.MOVE:
