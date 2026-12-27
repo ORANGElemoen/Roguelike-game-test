@@ -58,3 +58,65 @@ func test_a_small_card_zooms_to_full_size() -> void:
 	v.lift = 0.0
 	assert_eq(v.scale, Vector2.ONE * 0.5, "and back")
 	v.free()
+
+
+# ---- Map and event screen feel pass (27 Dec 2026) ----------------------------
+
+func test_a_picked_route_point_pops_and_settles() -> void:
+	var m := MapMarkerLayer.new()
+	m.selected_id = 4
+	assert_eq(m.pop_amount(4), 0.0, "the pop starts at rest size")
+	m._process(MapMarkerLayer.POP_TIME * 0.35)
+	assert_true(m.pop_amount(4) > 0.15, "then swells (%s)" % m.pop_amount(4))
+	m._process(MapMarkerLayer.POP_TIME)
+	assert_eq(m.pop_amount(4), 0.0, "and settles back")
+	m.selected_id = 4
+	m._process(0.05)
+	assert_eq(m.pop_amount(4), 0.0, "picking the same point again doesn't pop it")
+	m.free()
+
+
+func test_a_route_point_leans_in_under_the_pointer_and_back() -> void:
+	var m := MapMarkerLayer.new()
+	m.hovered_id = 7
+	m._process(0.02)
+	m._process(UIFeel.HOVER_TIME)
+	assert_eq(m.hover_amount(7), 1.0, "fully leaned in after the hover time")
+	m.hovered_id = -2
+	m._process(UIFeel.HOVER_TIME)
+	assert_eq(m.hover_amount(7), 0.0, "and back when the pointer leaves")
+	m.free()
+
+
+func test_a_point_out_of_reach_shakes_then_stops() -> void:
+	var m := MapMarkerLayer.new()
+	m.deny(3)
+	m._process(0.03)
+	assert_true(absf(m.shake_offset(3)) > 0.5, "it shakes")
+	m._process(MapMarkerLayer.SHAKE_TIME)
+	assert_eq(m.shake_offset(3), 0.0, "then stands still")
+	m.burst(3)
+	m._process(MapMarkerLayer.BURST_TIME + 0.01)
+	assert_false(m._bursts.has(3), "a burst ends on its own")
+	m.free()
+
+
+func test_the_plaque_button_can_ask_to_be_pressed() -> void:
+	var b := PlaqueButton.new()
+	b.attention = true
+	assert_true(b.attention and b.is_processing(), "the glow breathes while it asks")
+	b.attention = false
+	assert_false(b.is_processing(), "and stops when it doesn't")
+	b.free()
+
+
+func test_event_choices_deal_in_from_the_right() -> void:
+	var r := EventScreen.EventChoiceRow.new()
+	r.home = Vector2(100, 50)
+	r.intro = 0.0
+	assert_eq(r.position, Vector2(156, 50), "a row starts a little way to the right")
+	assert_eq(r.self_modulate.a, 0.0, "and clear")
+	r.intro = 1.0
+	assert_eq(r.position, Vector2(100, 50), "it lands in its place")
+	assert_eq(r.self_modulate.a, 1.0)
+	r.free()

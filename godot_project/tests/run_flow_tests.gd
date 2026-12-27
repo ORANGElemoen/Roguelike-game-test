@@ -632,9 +632,17 @@ func an_event_offers_choices_and_next_returns_to_map() -> void:
 	_press(KEY_2)
 	await _frames(1)
 	_check(es.visit.chosen == 0, "no second choice after the first")
+	# The feel pass (27 Dec 2026): the picked row stays a beat, then the
+	# result shows with one line per change and Next.
+	_check(es._rows[0].visible, "the taken choice stays on screen a beat")
+	await _until(func() -> bool: return not es._rows[0].visible, 120)
+	_check(not es._rows[0].visible and es._result.visible, "then the result replaces the choices")
+	_check(es._lines.size() == maxi(es.visit.changes.size(), 1), "one line per change (%d lines, %d changes)" % [es._lines.size(), es.visit.changes.size()])
+	_check(es._next.visible, "Next shows with the result")
 	_press(KEY_ENTER)
 	await _until(func() -> bool: return game.map_screen.accepting_input, 300)
 	_check(not es.is_open(), "Enter (Next) leaves the event")
+	_check(es.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the closing event lets clicks through to the map")
 	_check(e.current_id == ev_node.id, "the climber is at the event")
 	_check(e.events_seen == 1, "the event is counted")
 

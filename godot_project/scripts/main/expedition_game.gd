@@ -120,7 +120,6 @@ func _ready() -> void:
 	overlay.add_child(trader_screen)
 	event_screen = EventScreen.new()
 	event_screen.deck_requested.connect(open_deck_editor)
-	event_screen.chosen.connect(func(_i: int, _r: Dictionary) -> void: map_screen.top_bar.show_values(expedition, true))
 	overlay.add_child(event_screen)
 	deck_editor = DeckEditor.new()
 	deck_editor.closed.connect(_on_deck_editor_closed)
@@ -246,8 +245,14 @@ func _on_node_confirmed(id: int) -> void:
 		map_screen.view.focus_on_current()
 	elif node.kind == MapNode.Kind.EVENT:
 		map_screen.refresh()
+		if not _smoke:
+			# A beat on the map so the burst on the chosen point reads before
+			# the event screen comes up (map feel pass, 27 Dec 2026).
+			await get_tree().create_timer(0.3, false).timeout
 		await visit_event(node)
-		map_screen.refresh(false)
+		# Back on the map, Grip, Supplies and metres count to their new values
+		# where you can see them (feel pass, 27 Dec 2026).
+		map_screen.refresh()
 		map_screen.view.focus_on_current()
 	elif node.kind == MapNode.Kind.REST_CAMP and expedition.pitch_mode and not _smoke and await _camp_trains(node):
 		map_screen.refresh()

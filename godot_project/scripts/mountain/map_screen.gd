@@ -34,6 +34,28 @@ var accepting_input: bool = true
 ## When N was last pressed mid-expedition (ms), to confirm abandoning it.
 var _new_pressed_at: int = -1
 const NEW_CONFIRM_MS := 3000
+## Map and event screen feel pass (27 Dec 2026). The panels slide in when
+## the map comes up (0 = off screen, 1 = in place) ...
+var _intro: float = 1.0:
+	set(v):
+		_intro = v
+		_layout()
+## ... the route panel slides a little way in each time it shows another
+## point (pixels still to travel) ...
+var _node_slide: float = 0.0:
+	set(v):
+		_node_slide = v
+		_layout()
+## ... and a message rises into place as it fades in.
+var _toast_rise: float = 0.0:
+	set(v):
+		_toast_rise = v
+		_place_toast()
+var _shown_id: int = -3
+var _intro_tw: Tween
+var _slide_tw: Tween
+var _toast_tw: Tween
+const INTRO_TIME := 0.5
 
 
 ## The hint line in keys, or in controller buttons while one is in use.
@@ -94,6 +116,11 @@ func _ready() -> void:
 	_toast.modulate.a = 0.0
 	markers.blockers = [top_bar, weather_panel, node_panel, legend, end_panel]
 	_root.resized.connect(_layout)
+	# Back from a climb (the game takes the map out of the tree and puts it
+	# back): the panels slide in again.
+	tree_entered.connect(func() -> void:
+		if expedition != null:
+			play_intro.call_deferred())
 
 
 func setup(p_expedition: ExpeditionState) -> void:
@@ -105,6 +132,25 @@ func setup(p_expedition: ExpeditionState) -> void:
 	end_panel.visible = false
 	refresh(false)
 	_layout()
+	play_intro()
+
+
+## The panels slide in from the edges and the top bar drops in.
+func play_intro() -> void:
+	if not is_inside_tree():
+		return
+	if _intro_tw and _intro_tw.is_valid():
+		_intro_tw.kill()
+	_intro = 0.0
+	# Runs while the game is paused too: the first tips can pause the game
+	# while the panels are still coming in, and they point at the panels.
+	_intro_tw = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_intro_tw.tween_property(self, "_intro", 1.0, INTRO_TIME)
+
+
+## True while the panels are still sliding in.
+func intro_playing() -> bool:
+	return _intro < 1.0
 
 
 ## Updates everything after the expedition changed.
@@ -125,34 +171,58 @@ func refresh(animate: bool = true) -> void:
 
 
 func _layout() -> void:
+	if _root == null:
+		return
 	var w := _root.size.x
 	var h := _root.size.y
-	top_bar.position = Vector2.ZERO
+	# Sliding in: each piece travels from just past its edge. The left
+	# panels lead and the route panel follows a moment later.
+	var lead := _ease_out(clampf(_intro / 0.8, 0.0, 1.0))
+	var follow := _ease_out(clampf((_intro - 0.2) / 0.8, 0.0, 1.0))
+	var off_left := (InfoPanel.W + 40.0) * (1.0 - lead)
+	top_bar.position = Vector2(0, -(MapTopBar.BAND_H + 20.0) * (1.0 - lead))
 	top_bar.size = Vector2(w, MapTopBar.BAND_H + 16)
-	weather_panel.position = Vector2(16, 84)
-	node_panel.position = Vector2(w - InfoPanel.W - 16, 84)
+	weather_panel.position = Vector2(16 - off_left, 84)
+	node_panel.position = Vector2(w - InfoPanel.W - 16 + (InfoPanel.W + 40.0) * (1.0 - follow) + _node_slide, 84)
 	go_button.position = Vector2((InfoPanel.W - go_button.size.x) * 0.5, node_panel.size.y - 52)
-	legend.position = Vector2(16, h - legend.size.y - 34)
+	legend.position = Vector2(16 - off_left, h - legend.size.y - 34)
 	_hint.position = Vector2(16, h - 24)
+	_hint.modulate.a = follow
 	_place_toast()
 	end_panel.position = Vector2((w - InfoPanel.W) * 0.5, (h - end_panel.size.y) * 0.5)
 
 
+static func _ease_out(t: float) -> float:
+	return 1.0 - pow(1.0 - t, 3.0)
+
+
 func _place_toast() -> void:
+	if _toast == null:
+		return
 	var w := _root.size.x
 	var tw := clampf(w - 2.0 * (InfoPanel.W + 48.0), 360.0, 720.0)
 	_toast.size = Vector2(tw, 0)
-	_toast.position = Vector2((w - tw) * 0.5, _root.size.y * 0.5 + 60)
+	_toast.position = Vector2((w - tw) * 0.5, _root.size.y * 0.5 + 60 + _toast_rise)
 
 
 func toast(text: String, color: Color = UIStyle.CREAM, hold: float = 2.0) -> void:
 	_toast.text = text
+	_toast_rise = 16.0
 	_place_toast()
 	_toast.add_theme_color_override("font_color", color)
-	_toast.modulate.a = 1.0
-	var t := _toast.create_tween()
-	t.tween_interval(hold)
-	t.tween_property(_toast, "modulate:a", 0.0, 0.5)
+	if _toast_tw and _toast_tw.is_valid():
+		_toast_tw.kill()
+	if not is_inside_tree():
+		_toast.modulate.a = 1.0
+		_toast_rise = 0.0
+		return
+	# Rises into place as it fades in, holds, then fades away.
+	_toast.modulate.a = 0.0
+	_toast_tw = create_tween()
+	_toast_tw.tween_property(_toast, "modulate:a", 1.0, 0.16)
+	_toast_tw.parallel().tween_property(self, "_toast_rise", 0.0, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_toast_tw.tween_interval(hold)
+	_toast_tw.tween_property(_toast, "modulate:a", 0.0, 0.5)
 
 
 # ---- Selection --------------------------------------------------------------------
@@ -172,12 +242,15 @@ func _on_click(id: int) -> void:
 	if not _is_reachable(id):
 		_hovered = id
 		_show_node()
+		markers.deny(id)
+		PitchAudio.sfx("ui_back", 1.0, -8.0)
 		toast("Out of reach from where you are.", UIStyle.CREAM_DIM, 1.2)
 		return
 	if _selected == id:
 		_confirm_selected()
 		return
 	select(id)
+	MenuSounds.play(&"click")
 
 
 func select(id: int) -> void:
@@ -195,6 +268,7 @@ func _confirm_selected() -> void:
 		if not expedition.reachable().is_empty():
 			_cycle(1)
 		return
+	markers.burst(_selected)
 	node_confirmed.emit(_selected)
 
 
@@ -208,6 +282,7 @@ func _cycle(step: int) -> void:
 			i = k
 	i = wrapi(i + step, 0, reach.size()) if i >= 0 else (0 if step > 0 else reach.size() - 1)
 	select(reach[i].id)
+	MenuSounds.play(&"hover")
 	view.focus_on_current()
 
 
@@ -235,6 +310,8 @@ func handle_key(keycode: Key) -> void:
 			if expedition.status != ExpeditionState.Status.CLIMBING:
 				new_expedition_requested.emit()
 			else:
+				if go_button.visible:
+					go_button.show_press()
 				_confirm_selected()
 		KEY_LEFT:
 			_cycle(-1)
@@ -337,6 +414,8 @@ func _show_node() -> void:
 	var id := _hovered if _hovered >= 0 else _selected
 	var n := expedition.map.node(id)
 	var p := node_panel
+	_slide_in_node(id)
+	var go_was := go_button.visible
 	go_button.visible = false
 	p.art_id = &""
 	p.footer = ""
@@ -376,10 +455,31 @@ func _show_node() -> void:
 	p.refresh()
 	_fit_node_panel()
 	go_button.visible = reach and n.id == _selected
+	go_button.attention = go_button.visible
 	if go_button.visible:
 		go_button.text = _go_text(n)
 		go_button.color = UIStyle.BURNT if n.is_climb() else UIStyle.STAMINA_DEEP
 	_layout()
+	if go_button.visible and not go_was:
+		go_button.pop_in()
+
+
+## When the route panel turns to another point it slides the last few
+## pixels in and brightens, so the change reads (not on the first show).
+func _slide_in_node(id: int) -> void:
+	if id == _shown_id:
+		return
+	var first := _shown_id == -3
+	_shown_id = id
+	if first or not is_inside_tree():
+		return
+	if _slide_tw and _slide_tw.is_valid():
+		_slide_tw.kill()
+	_node_slide = 14.0
+	node_panel.modulate.a = 0.6
+	_slide_tw = create_tween().set_parallel(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_slide_tw.tween_property(self, "_node_slide", 0.0, 0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_slide_tw.tween_property(node_panel, "modulate:a", 1.0, 0.16)
 
 
 func _verb(n: MapNode) -> String:
@@ -684,6 +784,9 @@ func show_end() -> void:
 	]
 	end_panel.footer = "Press Enter or N to start a new expedition on a new mountain."
 	end_panel.refresh()
+	if not end_panel.visible and is_inside_tree():
+		end_panel.modulate.a = 0.0
+		create_tween().tween_property(end_panel, "modulate:a", 1.0, 0.3)
 	end_panel.visible = true
 	node_panel.visible = false
 	_layout()
