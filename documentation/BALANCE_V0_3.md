@@ -210,3 +210,16 @@ The dashboard takes `--set=escalate=0.15 --set=height=1.25 --set=storm=1.2 --set
 - **Gain (120 runs per kit, Grade 0):** good picks 58% → 59%, first picks 47% → 50%: a small lift, mostly for players who would have left the stall empty-handed.
 - **Risk:** cheaper cards make decks grow a little faster; Lighten the pack (60) still costs full price.
 - **Test:** unit `test_prue_puts_one_card_on_sale`.
+
+## Step 17: Pace stays (27 Dec 2026, the v0.3 plan's open question, Orange's pick)
+
+- **Problem:** v0.3 has two ways for moves to grow: Flow (a multiplier that rises with each move in a turn and resets at the mountain's turn) and Pace (flat metres on every move, built up over the whole pitch). The plan asked whether Pace earns its place or is clutter to cut, since Orange likes v0.3 simple.
+- **Study:** `scripts/debug/pace_study.gd`, 150 runs per kit per rule (600 per player), Grade 0, good-picks and first-pick players, with `PitchRunner.measure_sources` scoring each move again without Pace and without Flow. Four rules: as now, Pace off (every Pace gain x0), Pace x1.5, Flow off. Results in `documentation/balance_reports/pace_study/`.
+- **What it showed:**
+  - Pace carries one build and only that one: 45% of a Long Haul deck's metres come from Pace (Flow 11%), against 2 to 4% in the other builds, where Flow gives 12 to 25%. The two don't overlap: Flow rewards many moves in one turn (The Hum), Pace rewards setting up over a long pitch (Long Haul), which is what step 14's longer pitches were for.
+  - Cutting Pace breaks the game: Long Haul decks summit 57% → 19% and the Big Wall kit 61% → 16% (good picks); all runs 58% → 43% for good picks and 52% → 28% for first picks, because Warm Up and Grind are taken by every kind of deck.
+  - Flow off costs less (good picks 58% → 47%, The Hum 49% → 32%), so Pace is the bigger of the two.
+  - Pace x1.5 lifts Long Haul to 70% and first picks to 60%: too generous for Grade 0.
+- **Decision:** keep Pace as it is; no rule change. It is the only thing that makes a long pitch reward planning, it is the Long Haul build, and the numbers sit right (Long Haul 57% beside Iron Grip 78%, On the Edge 64%, The Hum 49%).
+- **Follow-ups the study points to:** The Hum is now the weakest build for good picks (49%); Train is still rarely played (0.4 a run).
+- **Test:** the game's rules are unchanged (`pace_scale` 1.0 and `measure_sources` off by default); all suites. Charts: `pace_study_charts.py`.
