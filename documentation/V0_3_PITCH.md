@@ -116,3 +116,14 @@ Three full runs at real speed (`scripts/debug/feel_driver.gd`: a new player thro
 - **Every gear piece has a picture.** Ice Axe, Prusik Knot, Tally Stick and Summit Flag get flat-faceted Blender props on a painted sandstone backdrop (`blender_source/props/build_gear_icons.py`, then `paint_gear_icons.py`); Nana June's Rope uses a crop of the tutorial rope painting. Saved as `assets/ui/gear/<id>.webp`.
 - **Waits for Forge (PC art session, back about Dec 30):** real paintings for these five gear and for the four that borrow v0.2 card paintings (Sticky Rubber, Belay Plate, Headlamp, Crimp Tape); a painted pass over the overhang would also help, since in game it reads close to Jug Ledges.
 - Tests: unit `test_act_one_has_an_overhang_not_an_ice_corner`, `test_every_gear_has_a_picture`. Picture: `scripts/debug/act1_art_capture.gd`.
+
+## Map and event screen feel (2026-12-27, Orange's pick from the cloud list)
+
+The climb's UI pass (PRs #170 to #172) left the map and the event screen as they were. They now share its motion and look. No rules or numbers changed.
+
+- **Route points** lean in under the pointer (they grow, light up and drop a deeper shadow, a glint runs round the rim, the name rises in), pop with a gold ripple when picked, burst with a ring and sparks when you set off, and shake when you click one out of reach. `MapMarkerLayer` (`hover_amount`, `pop_amount`, `deny`, `burst`).
+- **Map panels** slide in from the edges whenever the map comes up (a new run, or back from a climb), and the route panel slides the last few pixels in when it turns to another point. The go plaque pops up and breathes gold like the climb's End turn. Messages rise in. Metres and Supplies in the top bar count up with a gold flash. `MapScreen.play_intro`, `PlaqueButton.attention` and `pop_in`, `MapTopBar`.
+- **A beat before an event:** the event screen opens 0.3 s after you choose the point, so the burst reads.
+- **The event screen** rises in and deals its choices in one after another. Each choice is a carved slab in the plaques' look: a dark lip, a shine on hover, a press that pushes it down, a gold breath while picked, a colour notch (blue for a gamble). Taking one keeps it a beat while the others slide away; then the result writes in, each change stamps in with a tick, a gamble's PAID OFF or WENT WRONG stamp slams onto the picture, and Next pops up glowing. A card it gives turns over onto the picture. Next fades back to the map. `EventScreen` (`EventChoiceRow`, `EventStamp`, `_reveal`).
+- Keys work all the way through: Enter takes or leaves at once, even mid-animation.
+- Tests: unit (`test_ui_feel.gd`: pop, lean, shake, plaque glow, rows dealing in) and the flow test for events (the taken row stays a beat, one line per change, clicks pass to the map while it closes). Pictures: `scripts/debug/map_event_feel_capture.gd` (`--frames` saves clip frames).

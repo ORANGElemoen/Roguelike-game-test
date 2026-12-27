@@ -133,10 +133,12 @@ func _is_moment(id: StringName) -> bool:
 		return _is_pitch_moment(id)
 	var editor_open: bool = game.deck_editor.is_open() or (enc != null and enc.get("_editor") != null and enc._editor.is_open())
 	match id:
+		# The map's tips wait for its panels to finish sliding in, since
+		# they point at them.
 		&"map_first":
-			return shell._map_idle()
+			return shell._map_idle() and not game.map_screen.intro_playing()
 		&"map_back":
-			return shell._map_idle() and game.expedition.current() != null and TutorialProgress.has_seen(&"map_first")
+			return shell._map_idle() and not game.map_screen.intro_playing() and game.expedition.current() != null and TutorialProgress.has_seen(&"map_first")
 		&"climb_first":
 			return _window_kind(enc) == DecisionWindow.Kind.BEFORE_CLIMB and not editor_open
 		&"climbing_first":
@@ -166,10 +168,12 @@ func _is_pitch_moment(id: StringName) -> bool:
 	var pick_open: bool = game.pick_screen != null and game.pick_screen.is_open()
 	var deck_open: bool = game.pitch_deck_view != null and game.pitch_deck_view.is_open()
 	match id:
+		# The map's tips wait for its panels to finish sliding in, since
+		# they point at them.
 		&"map_first":
-			return shell._map_idle()
+			return shell._map_idle() and not game.map_screen.intro_playing()
 		&"map_back":
-			return shell._map_idle() and game.expedition.current() != null and TutorialProgress.has_seen(&"map_first")
+			return shell._map_idle() and not game.map_screen.intro_playing() and game.expedition.current() != null and TutorialProgress.has_seen(&"map_first")
 		&"pick_first":
 			return pick_open and game.pick_screen.heading != "PRUE'S STALL" and not game.pick_screen.items.is_empty()
 		&"trader_first":
