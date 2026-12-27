@@ -933,6 +933,8 @@ func _on_expedition_ended(e: ExpeditionState) -> void:
 	coach.stop()
 	RunSave.delete()
 	RunLog.write(e)
+	# Past runs: before record_run, which adds the run to the profile's recent list.
+	RunHistory.record(e, stats, profile)
 	var unlocked := profile.record_run(e)
 	game.map_screen.accepting_input = false
 	game.map_screen.end_panel.visible = false

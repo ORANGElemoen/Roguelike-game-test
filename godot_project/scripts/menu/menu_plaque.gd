@@ -68,6 +68,9 @@ func _draw() -> void:
 	var f := UIStyle.display_font(800)
 	var col := UIStyle.CREAM_DIM.darkened(0.25) if disabled else UIStyle.CREAM
 	var fs := 21
+	# A long label on a narrow plaque steps down until it fits inside the notches.
+	while fs > 14 and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - 52.0:
+		fs -= 1
 	var cy := face.get_center().y
 	if subtitle == "":
 		UIStyle.draw_text_centered(self, f, Vector2(size.x * 0.5, cy - 1), text, fs, col, 4)

@@ -61,6 +61,7 @@ func _run() -> void:
 		"kit_ladders_open_from_progress",
 		"the_daily_climb_starts_from_the_menu_and_keeps_the_best",
 		"a_challenge_route_opens_after_a_summit_and_starts",
+		"past_runs_open_from_progress_and_list_every_finished_run",
 	]:
 		_total += 1
 		_scenario = name
@@ -1374,3 +1375,60 @@ func junes_pages_open_from_progress() -> void:
 	_check(not shell.story.is_open(), "a blank page doesn't open")
 	shell.register_book.handle_key(KEY_ESCAPE)
 	_check(not shell.register_book.is_open(), "Esc closes it")
+
+
+## Past runs (v0.3): a finished run goes in the profile's log, and Progress
+## → Past runs (H) lists every one, newest first, with the chosen run's
+## height, biggest move, cards and ending; ↓ chooses the next; Esc goes back.
+func past_runs_open_from_progress_and_list_every_finished_run() -> void:
+	shell.menu.handle_key(KEY_ENTER)
+	await _frames(3)
+	if shell.game == null:
+		_check(false, "the run starts")
+		return
+	var e := shell.game.expedition
+	e.fingertips_used = true
+	e.grip = 1
+	e.stamina = 1
+	await _enter_first_climb()
+	await _play_until(func() -> bool: return shell.end_screen.is_open())
+	var runs := RunHistory.entries()
+	_check(runs.size() == 1, "the fall went in the log: %d" % runs.size())
+	if runs.size() == 1:
+		_check(String(runs[0].result) == "fall" and String(runs[0].ending) != "", "as a fall, saying how: %s" % String(runs[0].ending))
+		_check(not (runs[0].deck as Array).is_empty(), "with the cards it climbed with")
+	shell.back_to_menu()
+	await _frames(3)
+	# A v0.3 run as well, played headless, with a pitch that played Reach 5 times.
+	var sim := PitchExpeditionSim.play(load("res://resources/expedition/expedition_config.tres"), 12, PitchExpeditionSim.Pick.SMART)
+	var stats := RunStats.begin(sim.e)
+	var res := PitchResult.new()
+	res.topped = true
+	res.metres = 140.0
+	res.height = 100.0
+	res.cards_played = 6
+	res.plays = {"reach": 5, "flash": 1}
+	stats.record_pitch(sim.e.map.node(sim.e.visited[0]), res)
+	RunHistory.record(sim.e, stats, shell.profile)
+	shell.profile.runs_finished = 2
+	shell.open_progress()
+	await _frames(2)
+	_check(shell.progress.history_button.subtitle.contains("2 runs"), "the plaque counts the log: %s" % shell.progress.history_button.subtitle)
+	shell.progress.handle_key(KEY_H)
+	await _frames(2)
+	var hp := shell.progress.history_panel
+	_check(hp.is_open(), "H opens Past runs")
+	_check(hp.runs.size() == 2 and hp.rows.size() == 2, "both runs are listed")
+	_check(hp.selected == 0, "the newest is chosen")
+	var page := " | ".join(hp.page_lines())
+	_check(page.begins_with("Run 2"), "numbered by the profile's runs: %s" % page)
+	_check(page.contains("Height:") and page.contains("Biggest move:") and page.contains("Reach ×5"), "its height, biggest move and cards: %s" % page)
+	shell.progress.handle_key(KEY_DOWN)
+	await _frames(1)
+	_check(hp.selected == 1 and " ".join(hp.page_lines()).contains("Sent down"), "↓ chooses the fall: %s" % " ".join(hp.page_lines()))
+	shell.progress.handle_key(KEY_ESCAPE)
+	await _frames(2)
+	_check(not hp.is_open() and shell.progress.is_open(), "Esc goes back to Progress")
+	shell.progress.handle_key(KEY_ESCAPE)
+	await _frames(2)
+	_check(shell.menu.accepting_input, "and Esc again to the menu")
