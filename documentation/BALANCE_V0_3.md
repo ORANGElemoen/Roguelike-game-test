@@ -223,3 +223,13 @@ The dashboard takes `--set=escalate=0.15 --set=height=1.25 --set=storm=1.2 --set
 - **Decision:** keep Pace as it is; no rule change. It is the only thing that makes a long pitch reward planning, it is the Long Haul build, and the numbers sit right (Long Haul 57% beside Iron Grip 78%, On the Edge 64%, The Hum 49%).
 - **Follow-ups the study points to:** The Hum is now the weakest build for good picks (49%); Train is still rarely played (0.4 a run).
 - **Test:** the game's rules are unchanged (`pace_scale` 1.0 and `measure_sources` off by default); all suites. Charts: `pace_study_charts.py`.
+
+## Step 18: Train becomes Pace Yourself (27 Dec 2026, Orange's pick)
+
+- **Problem:** the Long Haul power Train (2 Stamina, Pace +3 from the next turn on) was played 0.4 times a run. It cost two of a turn's three Stamina and did nothing the turn it was played, and the camp's new Train action shared its name.
+- **Why:** two causes. The card was slow and dear, and the balance players undervalued it: their planner scored a new power at a flat 6 points, so a power that pays only from next turn never looked worth 2 Stamina. The planner now counts about two more turns of a power's Pace per turn; with that alone, Train is played 1.4 times a run.
+- **Study:** five versions with the improved planner, 150 runs per kit each, Grade 0 (`--set=train_card=cost/now/per_turn` on the dashboard). Good picks, plays per run and Long Haul summit: 2/0/3 (before) 1.38, 54%; 2/4/3 1.62, 56%; 1/2/2 1.69, 58%; 1/0/3 1.66, 59%; 1/3/3 1.80, 60%. All runs: 58% → 60% good picks, 52% → 54% first picks.
+- **Solution:** 1/3/3. The card is renamed Pace Yourself (its painting's own name, and no clash with the camp's Train): 1 Stamina, "Pace +3 now, and +3 every turn this pitch"; upgraded +4 and +4. Its id stays `train`, so saves, chalk marks and its painting carry over.
+- **Gain:** Long Haul good picks 54% → 60%, still below Iron Grip (73%) and On the Edge (78%); played 1.38 → 1.80 a run.
+- **Risk:** a Long Haul deck that draws it early climbs faster; first-pick Long Haul barely moves (51% → 52%), so it rewards building for it.
+- **Test:** all suites; chart `train_card_charts.py`; card picture `card_before_after_capture.gd`.
