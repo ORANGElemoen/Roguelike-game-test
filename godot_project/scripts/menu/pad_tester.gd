@@ -9,7 +9,7 @@ extends Control
 const BUTTONS: Array = [
 	[JOY_BUTTON_A, "accept", "Select, play", Vector2(0.80, 0.50)],
 	[JOY_BUTTON_B, "back", "Back", Vector2(0.88, 0.38)],
-	[JOY_BUTTON_X, "x", "Speed", Vector2(0.72, 0.38)],
+	[JOY_BUTTON_X, "x", "Speed", Vector2(0.71, 0.38)],
 	[JOY_BUTTON_Y, "y", "Deck", Vector2(0.80, 0.26)],
 	[JOY_BUTTON_LEFT_SHOULDER, "lb", "Passive card", Vector2(0.22, 0.10)],
 	[JOY_BUTTON_RIGHT_SHOULDER, "rb", "Passive card", Vector2(0.78, 0.10)],
@@ -98,7 +98,7 @@ func _draw() -> void:
 			draw_style_box(UIStyle.box(UIStyle.GOLD, 5), Rect2(r.position, Vector2(r.size.x * clampf(v, 0, 1), r.size.y)))
 		UIStyle.draw_text_centered(self, f, r.position + Vector2(34, -4), "%s  %s" % [InputMode.pad_name(t[1]), _does(t[1], t[2])], 12, UIStyle.CREAM_DIM)
 	# Sticks: a dot where each one points; clicking it lights the ring.
-	for s in [[JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_BUTTON_LEFT_STICK, "ls", "Move · press: panels", Vector2(0.36, 0.64)], [JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, JOY_BUTTON_RIGHT_STICK, "rs", "Press: target", Vector2(0.64, 0.64)]]:
+	for s in [[JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_BUTTON_LEFT_STICK, "ls", "Move · press: panels", Vector2(0.44, 0.64)], [JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, JOY_BUTTON_RIGHT_STICK, "rs", "Press: target", Vector2(0.63, 0.64)]]:
 		var c: Vector2 = area.position + area.size * (s[5] as Vector2)
 		var v := Vector2(Input.get_joy_axis(d, s[0]), Input.get_joy_axis(d, s[1])) if d >= 0 else Vector2.ZERO
 		var clicked := d >= 0 and Input.is_joy_button_pressed(d, s[2])

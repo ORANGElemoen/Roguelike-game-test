@@ -127,8 +127,10 @@ func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = [], p_befor
 	unlock_lines = []
 	for u in unlocked:
 		unlock_lines.append("UNLOCKED  ·  %s" % String(u.get("text", "")))
-	reveal.set_items(unlocked)
 	won = e.status == ExpeditionState.Status.WON
+	# A fall also lists what got you, so only a summit has room for two rows.
+	reveal.max_rows = 2 if won else 1
+	reveal.set_items(unlocked)
 	# Less dim over a painting, so it reads as a place and not a smudge.
 	dim = 0.6 if ScreenArt.end_picture(won) != null else 0.7
 	title = LoreText.SUMMIT_TITLE if won else LoreText.FALL_TITLE
@@ -232,7 +234,7 @@ static func why_you_fell(e: ExpeditionState) -> PackedStringArray:
 		var line := "%s: lost %d Grip" % [where, int(c.lost)]
 		if not bool(c.get("completed", true)):
 			if bool(c.get("fingertips", false)):
-				line = "%s: lost %d Grip, and Fingertips caught you" % [where, int(c.lost)]
+				line = "%s: Fingertips caught you once, but the last %d Grip went" % [where, int(c.lost)]
 			else:
 				line = "%s: fell after losing the last %d Grip" % [where, int(c.lost)]
 		var slip := int(c.get("slip", 0))

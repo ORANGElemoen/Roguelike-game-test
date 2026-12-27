@@ -26,6 +26,12 @@ var _time: float = 0.0
 const HEADER_H := 26.0
 const CAPTION_H := 40.0
 const GAP := 16.0
+## More than this many share two rows ([member max_rows] allowing).
+const ROW_MOST := 7
+## More than this many and the guidebook's ticks count as one token.
+const TICKS_APART := 10
+## The end screen gives a summit room for two rows.
+var max_rows: int = 1
 const ROMAN := ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"]
 
 
@@ -117,6 +123,7 @@ func set_items(unlocked: Array) -> void:
 				if cs.size() < 3:
 					cs.append(c)
 			items.append(["kit", cs, "%s kit" % preset.display_name, String(m.title), 0])
+	_gather_ticks()
 	_shown = PackedFloat32Array()
 	_burst = PackedFloat32Array()
 	for it in items:
@@ -165,6 +172,54 @@ func set_items(unlocked: Array) -> void:
 	queue_redraw()
 
 
+## A big first summit can open fifteen things at once, too many to read:
+## then the guidebook's ticks become one token that says how many.
+func _gather_ticks() -> void:
+	if items.size() <= TICKS_APART:
+		return
+	var ticks := items.filter(func(it) -> bool: return it[0] == "goal" and String(it[3]).begins_with("Guidebook"))
+	if ticks.size() < 2:
+		return
+	items = items.filter(func(it) -> bool: return it not in ticks)
+	items.append(["goal", [], "%d goals ticked" % ticks.size(), "Mags's guidebook", 0])
+
+
+func _rows_n() -> int:
+	return 2 if items.size() > ROW_MOST and max_rows > 1 else 1
+
+
+## Two rows leave room beside each token for its words.
+func _gap() -> float:
+	return GAP if _rows_n() == 1 else 48.0
+
+
+## How many items sit in row [param r], the first row taking the odd one.
+func _row_size(r: int) -> int:
+	if _rows_n() == 1:
+		return items.size()
+	return ceili(items.size() / 2.0) if r == 0 else items.size() / 2
+
+
+## Each item's place at the current scale: [centre of its picture, width].
+func _slots() -> Array:
+	var out: Array = []
+	var card_h := CardView.COMPACT_SIZE.y * _scale
+	var i := 0
+	for r in _rows_n():
+		var n := _row_size(r)
+		var total := -_gap()
+		for k in n:
+			total += _token_w(i + k) + _gap()
+		var x := (size.x - total) * 0.5
+		var y := HEADER_H + 4.0 + card_h * 0.5 + r * (card_h + CAPTION_H)
+		for k in n:
+			var w := _token_w(i + k)
+			out.append([Vector2(x + w * 0.5, y), w])
+			x += w + _gap()
+		i += n
+	return out
+
+
 func is_empty() -> bool:
 	return items.is_empty()
 
@@ -173,7 +228,7 @@ func is_empty() -> bool:
 func strip_height() -> float:
 	if items.is_empty():
 		return 0.0
-	return HEADER_H + CardView.COMPACT_SIZE.y * _scale + CAPTION_H + 8.0
+	return HEADER_H + (CardView.COMPACT_SIZE.y * _scale + CAPTION_H) * _rows_n() + 8.0
 
 
 func _token_w(i: int) -> float:
@@ -189,26 +244,27 @@ func _place() -> void:
 	if items.is_empty() or size.x <= 0.0:
 		return
 	# Shrink to fit when a run unlocked a lot.
-	_scale = 0.62
-	var total := 0.0
+	_scale = 0.62 if _rows_n() == 1 else 0.44
+	var fit := 1.0
+	var at := 0
+	for r in _rows_n():
+		var n := _row_size(r)
+		var wide := 0.0
+		for k in n:
+			wide += _token_w(at + k)
+		at += n
+		if wide + _gap() * (n - 1) > size.x - 10.0:
+			fit = minf(fit, (size.x - 10.0 - _gap() * (n - 1)) / wide)
+	_scale *= fit
+	var slots := _slots()
 	for i in items.size():
-		total += _token_w(i) + GAP
-	if total - GAP > size.x - 10.0:
-		_scale *= (size.x - 10.0 - GAP * (items.size() - 1)) / (total - GAP * items.size())
-		total = 0.0
-		for i in items.size():
-			total += _token_w(i) + GAP
-	var x := (size.x - (total - GAP)) * 0.5
-	for i in items.size():
-		var w := _token_w(i)
+		var c: Vector2 = slots[i][0]
 		var h: Control = _holders[i]
 		if h != null:
 			h.scale = Vector2(_scale * maxf(_shown[i], 0.02), _scale)
-			var card_h := CardView.COMPACT_SIZE.y * _scale
-			h.position = Vector2(x + w * 0.5 - h.size.x * 0.5, HEADER_H + 4.0 + card_h * 0.5 - h.size.y * 0.5)
+			h.position = c - h.size * 0.5
 			# Scale about the token's centre (the flip).
 			h.pivot_offset = h.size * 0.5
-		x += w + GAP
 	queue_redraw()
 
 
@@ -282,14 +338,11 @@ func _draw() -> void:
 	draw_line(Vector2(cx - tw * 0.5 - 90, 9), Vector2(cx - tw * 0.5 - 12, 9), Color(UIStyle.GOLD, 0.5), 1.0)
 	draw_line(Vector2(cx + tw * 0.5 + 12, 9), Vector2(cx + tw * 0.5 + 90, 9), Color(UIStyle.GOLD, 0.5), 1.0)
 	UIStyle.draw_text_centered(self, f, Vector2(cx, 9), head, 13, UIStyle.GOLD)
-	var total := 0.0
-	for i in items.size():
-		total += _token_w(i) + GAP
-	var x := (size.x - (total - GAP)) * 0.5
+	var slots := _slots()
 	var card_h := CardView.COMPACT_SIZE.y * _scale
 	for i in items.size():
-		var w := _token_w(i)
-		var c := Vector2(x + w * 0.5, HEADER_H + 4.0 + card_h * 0.5)
+		var w: float = slots[i][1]
+		var c: Vector2 = slots[i][0]
 		# The light burst behind as it turns over.
 		var b := _burst[i]
 		if b > 0.0 and b < 1.0:
@@ -307,12 +360,11 @@ func _draw() -> void:
 				_draw_goal(c, w * 0.62, _shown[i])
 		if _shown[i] > 0.6:
 			var a := clampf((_shown[i] - 0.6) / 0.4, 0.0, 1.0)
-			var ty := HEADER_H + 4.0 + card_h + 15.0
+			var ty := c.y + card_h * 0.5 + 15.0
 			# Captions may run wider than the token when there's room.
-			var cap_w := maxf(w + GAP - 2, minf(size.x / items.size() - 8.0, 220.0))
+			var cap_w := (w + _gap() - 6.0) if _rows_n() > 1 else maxf(w + _gap() - 2, minf(size.x / maxf(_row_size(0), 1.0) - 8.0, 220.0))
 			_caption(Vector2(c.x, ty), String(items[i][2]), 13, Color(UIStyle.GOLD, a), cap_w)
 			_caption(Vector2(c.x, ty + 17.0), String(items[i][3]), 11, Color(UIStyle.CREAM_DIM, a), cap_w)
-		x += w + GAP
 
 
 func _draw_grade_star(c: Vector2, r: float, shown: float, g: int) -> void:
@@ -371,6 +423,7 @@ func _caption(p: Vector2, text: String, fs: int, col: Color, max_w: float) -> vo
 	var size_now := fs
 	while size_now > 8 and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_now).x > max_w:
 		size_now -= 1
+	text = InfoPanel.ellipsize(text, f, size_now, max_w)
 	UIStyle.draw_text_centered(self, f, p, text, size_now, col, 3)
 
 

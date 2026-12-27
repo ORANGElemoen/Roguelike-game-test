@@ -365,6 +365,8 @@ var above_offered: bool = true
 
 
 func _climb_above() -> void:
+	# The map's own "expedition over" panel would show through the question.
+	map_screen.end_panel.visible = false
 	var go: bool = await pick_screen.ask("SUMMIT!", "Old Tally keeps going above the summit. Your summit is counted. Climb on, each pitch harder than the last, until you fall?", "Climb above the summit", "Head down")
 	if not go:
 		return
