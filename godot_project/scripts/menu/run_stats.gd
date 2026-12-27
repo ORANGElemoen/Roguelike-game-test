@@ -54,6 +54,7 @@ func record_pitch(node: MapNode, result: PitchResult) -> void:
 		"peak_multiplier": 1.0,
 		"triggers": 0,
 		"smashed": result.overshoot >= result.height * 0.25,
+		"plays": result.plays.duplicate(),
 	})
 
 
