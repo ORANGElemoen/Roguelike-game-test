@@ -1,0 +1,88 @@
+{
+  "arm": "pace_off",
+  "players": {
+    "first": {
+      "builds": {
+        "edge": {
+          "flow_share": 18.9068480637041,
+          "pace_share": 0.0,
+          "runs": 115,
+          "summit": 29.5652173913043
+        },
+        "grip": {
+          "flow_share": 19.4139479970295,
+          "pace_share": 0.0,
+          "runs": 114,
+          "summit": 40.3508771929825
+        },
+        "haul": {
+          "flow_share": 19.7930318816624,
+          "pace_share": 0.0,
+          "runs": 146,
+          "summit": 17.1232876712329
+        },
+        "hum": {
+          "flow_share": 25.1796373378695,
+          "pace_share": 0.0,
+          "runs": 225,
+          "summit": 27.1111111111111
+        }
+      },
+      "by_kit": {
+        "alpinist": 36.6666666666667,
+        "big_wall": 18.0,
+        "starter": 26.6666666666667,
+        "traders_purse": 29.3333333333333
+      },
+      "pace_card_plays_per_run": {
+        "grind": 0.0116666666666667,
+        "haul_bag": 0.76,
+        "train": 0.82,
+        "warm_up": 0.488333333333333
+      },
+      "summit": 27.6666666666667
+    },
+    "smart": {
+      "builds": {
+        "edge": {
+          "flow_share": 14.6129672068357,
+          "pace_share": 0.0,
+          "runs": 80,
+          "summit": 57.5
+        },
+        "grip": {
+          "flow_share": 12.0371765468469,
+          "pace_share": 0.0,
+          "runs": 85,
+          "summit": 76.4705882352941
+        },
+        "haul": {
+          "flow_share": 11.8468905517236,
+          "pace_share": 0.0,
+          "runs": 211,
+          "summit": 18.957345971564
+        },
+        "hum": {
+          "flow_share": 25.1435879799907,
+          "pace_share": 0.0,
+          "runs": 224,
+          "summit": 48.2142857142857
+        }
+      },
+      "by_kit": {
+        "alpinist": 48.6666666666667,
+        "big_wall": 16.0,
+        "starter": 51.3333333333333,
+        "traders_purse": 56.6666666666667
+      },
+      "pace_card_plays_per_run": {
+        "grind": 0.005,
+        "haul_bag": 0.92,
+        "train": 0.591666666666667,
+        "warm_up": 0.28
+      },
+      "summit": 43.1666666666667
+    }
+  },
+  "runs_per_kit": 150
+}

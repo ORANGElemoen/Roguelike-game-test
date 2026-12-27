@@ -32,6 +32,14 @@ var brace: int = 0
 var stamina: int = 0
 var flow: float = 1.0
 var pace: int = 0
+## Balance study knobs (scripts/debug/pace_study.gd): Pace gains are
+## multiplied by pace_scale, and with measure_sources on each move records
+## how many of its metres came from Pace and from Flow.
+static var pace_scale: float = 1.0
+static var measure_sources: bool = false
+var move_metres: float = 0.0
+var pace_metres: float = 0.0
+var flow_metres: float = 0.0
 var per_move_bonus: int = 0
 var moves_this_turn: int = 0
 var turn: int = 0
@@ -343,6 +351,8 @@ func play(i: int) -> Dictionary:
 		brace += int((max_grip - grip) * float(fx.brace_missing))
 	if c.kind == PitchCard.Kind.MOVE:
 		var s := score_move(c)
+		if measure_sources:
+			_measure(c, float(s.metres))
 		height += s.metres
 		rec.metres = s.metres
 		rec.steps = s.steps
@@ -378,7 +388,21 @@ func play(i: int) -> Dictionary:
 
 
 func _gain_pace(n: int) -> void:
-	pace += n * (2 if _power_has("pace_double") else 1)
+	pace += int(round(n * (2 if _power_has("pace_double") else 1) * pace_scale))
+
+
+## For the balance study: the metres this move owes to Pace (scored again
+## without it) and to Flow (scored again at x1).
+func _measure(c: PitchCard, metres: float) -> void:
+	move_metres += metres
+	var p0 := pace
+	pace = 0
+	pace_metres += metres - float(score_move(c).metres)
+	pace = p0
+	var f0 := flow
+	flow = 1.0
+	flow_metres += metres - float(score_move(c).metres)
+	flow = f0
 
 
 ## What ending the turn now would cost: {damage, blocked, falls, fingertips}.
