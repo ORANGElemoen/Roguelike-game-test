@@ -127,8 +127,10 @@ func show_run(e: ExpeditionState, stats: RunStats, unlocked: Array = [], p_befor
 	unlock_lines = []
 	for u in unlocked:
 		unlock_lines.append("UNLOCKED  ·  %s" % String(u.get("text", "")))
-	reveal.set_items(unlocked)
 	won = e.status == ExpeditionState.Status.WON
+	# A fall also lists what got you, so only a summit has room for two rows.
+	reveal.max_rows = 2 if won else 1
+	reveal.set_items(unlocked)
 	# Less dim over a painting, so it reads as a place and not a smudge.
 	dim = 0.6 if ScreenArt.end_picture(won) != null else 0.7
 	title = LoreText.SUMMIT_TITLE if won else LoreText.FALL_TITLE
@@ -232,7 +234,7 @@ static func why_you_fell(e: ExpeditionState) -> PackedStringArray:
 		var line := "%s: lost %d Grip" % [where, int(c.lost)]
 		if not bool(c.get("completed", true)):
 			if bool(c.get("fingertips", false)):
-				line = "%s: lost %d Grip, and Fingertips caught you" % [where, int(c.lost)]
+				line = "%s: Fingertips caught you once, but the last %d Grip went" % [where, int(c.lost)]
 			else:
 				line = "%s: fell after losing the last %d Grip" % [where, int(c.lost)]
 		var slip := int(c.get("slip", 0))
@@ -281,7 +283,7 @@ func _chalk_h() -> float:
 func _why_h() -> float:
 	if why_lines.is_empty() or stats_shown:
 		return 0.0
-	return 30.0 + why_lines.size() * 24.0
+	return 26.0 + why_lines.size() * 20.0
 
 
 func toggle_stats() -> void:
@@ -292,7 +294,7 @@ func toggle_stats() -> void:
 func _apply_stats_shown() -> void:
 	stats_button.text = "HIDE STATS" if stats_shown else "SHOW STATS"
 	var rows := ceili(stat_rows.size() / 2.0)
-	panel_size = Vector2(W, COLLAPSED_H + _note_h() + _chalk_h() + _unlocks_h() + _why_h() + (rows * ROW_H + 70.0 if stats_shown else 0.0))
+	panel_size = Vector2(W, COLLAPSED_H + _note_h() + _chalk_h() + _unlocks_h() + _why_h() + (rows * ROW_H + 52.0 if stats_shown else 0.0))
 	_stats.visible = stats_shown
 	_cards.visible = stats_shown
 	_layout()

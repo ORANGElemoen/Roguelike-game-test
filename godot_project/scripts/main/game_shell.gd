@@ -283,6 +283,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if game != null and stats != null and not pause_menu.is_open() and not end_screen.is_open():
 		stats.play_seconds += delta
+	if menu_plaque == null:
+		return  # a developer flag is opening another scene instead
 	var on_map := _map_idle()
 	menu_plaque.visible = on_map
 	if on_map:
@@ -1062,6 +1064,9 @@ func open_pause() -> void:
 	elif e.grade > 0:
 		where = "Grade %d · %s" % [e.grade, where]
 	var info := "%s · Grip %d · Stamina %d · Supplies %d · Score %s" % [where, e.grip, e.stamina, e.deck.supplies, UIStyle.thousands(e.score)]
+	if e.pitch_mode:
+		# v0.3 has no trail Stamina, and its score is the metres climbed.
+		info = "%s · Grip %d of %d · Supplies %d · %s m climbed" % [where, e.grip, e.max_grip, e.deck.supplies, UIStyle.thousands(e.score)]
 	pause_menu.set_context(info, _quit_note(), at_map_stop())
 	menu_plaque.visible = false  # _process stops while paused
 	get_tree().paused = true
@@ -1075,7 +1080,7 @@ func _quit_note() -> String:
 	var before := game.expedition.map.node(game.expedition.visited[game.expedition.visited.size() - 2]) if game.expedition.visited.size() >= 2 else null
 	var where := "base camp" if before == null else before.title()
 	if game.section_kind == MapNode.Kind.SHOP:
-		return "Quitting now undoes this visit to the trader. Your save is from %s, just before it." % where
+		return "Quitting now undoes this visit to Prue. Your save is from %s, just before it." % where
 	if game.section_kind == MapNode.Kind.EVENT:
 		return "Quitting now undoes this event. Your save is from %s, just before it, and the event will play out the same way." % where
 	return "Quitting now loses this climb. Your save is from %s, just before it." % where

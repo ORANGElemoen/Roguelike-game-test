@@ -27,6 +27,10 @@ func _run() -> void:
 		"a_new_run_starts_with_the_pitch_deck",
 		"keys_play_a_pitch_and_the_run_carries_on",
 		"a_topped_pitch_offers_a_card_and_1_twice_takes_it",
+		"clicks_during_a_count_wait_in_line",
+		"cards_that_stay_keep_their_place_in_your_hand",
+		"the_result_ignores_a_stray_click",
+		"a_stray_click_cant_take_a_reward",
 		"d_opens_the_deck_view_and_closes_it",
 		"prue_sells_a_card_for_supplies",
 		"a_fall_ends_the_run",
@@ -215,6 +219,93 @@ func a_played_card_flies_and_the_hand_closes_up() -> void:
 	await create_timer(0.8).timeout
 	if not enc.is_section_over():
 		_check(enc.views.size() == enc.runner.hand.size() and enc.views.all(func(v: PitchCardView) -> bool: return v.position.distance_to(v.home) < 1.0), "the next hand is dealt in")
+
+
+## Polish pass, 27 Dec 2026: a card clicked while another is still being
+## counted used to be lost. Now it waits in line and plays next, and End
+## turn pressed during a count ends the turn after it.
+func clicks_during_a_count_wait_in_line() -> void:
+	await _enter_first_climb()
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	await _wait_idle(enc)
+	await create_timer(0.8).timeout
+	var i := _hand_index(enc, func(c: PitchCard) -> bool: return c.cost == 1)
+	enc.play_card(i)
+	await _frames(2)
+	_check(enc.busy, "the first card is being counted")
+	var j := _hand_index(enc, func(c: PitchCard) -> bool: return c.cost == 1)
+	var second: PitchCard = enc.runner.hand[j]
+	_check(enc.views[j].card == second and enc.views[j].key_text == str(j + 1), "the cards left have their new keys at once")
+	var view := enc.views[j]
+	enc._on_card_pressed(view)
+	_check(view.queued == 1, "the clicked card waits in line")
+	enc._on_card_pressed(view)
+	_check(enc._queue.size() == 1, "clicking it again doesn't line it up twice")
+	_press(KEY_SPACE)
+	await _frames(1)
+	_check(enc._queue.size() == 2 and enc.runner.turn == 1, "End turn waits behind it")
+	var t := Time.get_ticks_msec()
+	while enc.runner.turn == 1 and not enc.done and Time.get_ticks_msec() - t < 6000:
+		await process_frame
+	_check(enc.runner.cards_played == 2, "both cards were played, got %d" % enc.runner.cards_played)
+	_check(enc.runner.turn == 2 or enc.done, "and then the turn ended")
+	_check(enc._queue.is_empty(), "nothing is left in line")
+
+
+## A card that stays in the hand keeps its view, so a hover isn't lost.
+func cards_that_stay_keep_their_place_in_your_hand() -> void:
+	await _enter_first_climb()
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	await _wait_idle(enc)
+	var before := enc.views.duplicate()
+	var i := _hand_index(enc, func(c: PitchCard) -> bool: return not c.fx.has("draw"))
+	enc.play_card(i)
+	await _wait_idle(enc)
+	before.remove_at(i)
+	_check(enc.views == before, "the other cards are the same views as before")
+
+
+## The click that plays the last card can't also skip the result.
+func the_result_ignores_a_stray_click() -> void:
+	await _enter_first_climb()
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	await _wait_idle(enc)
+	enc.runner.height = enc.pitch.height
+	enc.runner.topped = true
+	enc._finish()
+	_press(KEY_ENTER)
+	await _frames(1)
+	_check(enc._result.visible, "Enter in the first moment doesn't skip the result")
+	await create_timer(0.5).timeout
+	_press(KEY_ENTER)
+	await _frames(1)
+	_check(not enc._result.visible, "a moment later it goes on")
+
+
+## A double click on the result's Go on used to take whichever card was
+## dealt under the pointer.
+func a_stray_click_cant_take_a_reward() -> void:
+	var items := [{"kind": "card", "id": &"dyno"}, {"kind": "card", "id": &"smear"}]
+	var took := [-9]
+	var run := func() -> void: took[0] = await game.pick_screen.choose("TOPPED OUT", "", items, "Skip")
+	run.call()
+	await _frames(2)
+	var at: Vector2 = game.pick_screen._nodes[0].position + PitchCardView.SIZE * 0.5
+	game.pick_screen._click(0)
+	_check(took[0] == -9, "a click in the first moment takes nothing (%s)" % at)
+	await create_timer(0.4).timeout
+	game.pick_screen._click(1)
+	await _frames(1)
+	_check(took[0] == 1, "a click after that takes the card")
 
 
 ## Drag to play (UI and game feel pass, 26 Dec 2026), by real mouse events:
@@ -521,6 +612,10 @@ func after_the_summit_enter_climbs_above_until_a_fall() -> void:
 	run.call()
 	await _frames(3)
 	_check(game.pick_screen.is_open(), "the game asks whether to climb above the summit")
+	_press(KEY_ENTER)
+	await _frames(1)
+	_check(game.pick_screen.is_open(), "the Enter that left the result can't answer it")
+	await create_timer(0.4).timeout
 	_press(KEY_ENTER)
 	var frames := 0
 	while (game.encounter == null or game.loading.is_busy()) and frames < 3000:

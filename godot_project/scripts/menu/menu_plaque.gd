@@ -75,8 +75,17 @@ func _draw() -> void:
 	if subtitle == "":
 		UIStyle.draw_text_centered(self, f, Vector2(size.x * 0.5, cy - 1), text, fs, col, 4)
 	else:
-		UIStyle.draw_text_centered(self, f, Vector2(size.x * 0.5, cy - 8), text, fs, col, 4)
-		UIStyle.draw_text_centered(self, UIStyle.body_bold(), Vector2(size.x * 0.5, cy + 13), subtitle, 13, UIStyle.CREAM_DIM if not disabled else UIStyle.CREAM_DIM.darkened(0.35))
+		# Two lines share the face: on a low plaque (the main menu's) both
+		# step down a little so neither touches its edge.
+		var low := face.size.y < 48.0
+		if low:
+			fs = mini(fs, 19)
+		UIStyle.draw_text_centered(self, f, Vector2(size.x * 0.5, cy - (6.5 if low else 8.0)), text, fs, col, 4)
+		var sub_col := FeelButton.subtitle_colour(base, _glow, disabled)
+		var ss := 12 if low else 13
+		while ss > 10 and UIStyle.body_bold().get_string_size(subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x > size.x - 48.0:
+			ss -= 1
+		UIStyle.draw_text_centered(self, UIStyle.body_bold(), Vector2(size.x * 0.5, cy + (11.0 if low else 13.0)), subtitle, ss, sub_col, 0 if disabled else 3)
 
 
 func _gui_input(event: InputEvent) -> void:

@@ -82,6 +82,10 @@ static func milestones() -> Array:
 			&"climb_25_sections":
 				p.done = "You've topped %d pitches" % SECTIONS_GOAL
 				p.goal = "Top %d pitches, over any number of runs" % SECTIONS_GOAL
+			&"visit_5_traders":
+				p.title = "Friend of Prue"
+				p.done = "You've stopped at Prue's stall %d times" % TRADERS_GOAL
+				p.goal = "Stop at Prue's stall %d times, over any number of runs" % TRADERS_GOAL
 			&"score_goal":
 				p.done = "You climbed %s m in one run" % UIStyle.thousands(PITCH_SCORE_GOAL)
 				p.goal = "Climb %s m in one run (above the summit counts)" % UIStyle.thousands(PITCH_SCORE_GOAL)
@@ -206,7 +210,7 @@ static func cards_of(m: Dictionary) -> Array[StringName]:
 
 ## The milestone that opens kit [param kit_id] ({} for the starter).
 static func milestone_for_kit(kit_id: StringName) -> Dictionary:
-	for m in MILESTONES:
+	for m in milestones():
 		if m.kind == Kind.KIT and m.reward == kit_id:
 			return m
 	return {}

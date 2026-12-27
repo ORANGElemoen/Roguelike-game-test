@@ -365,6 +365,8 @@ var above_offered: bool = true
 
 
 func _climb_above() -> void:
+	# The map's own "expedition over" panel would show through the question.
+	map_screen.end_panel.visible = false
 	var go: bool = await pick_screen.ask("SUMMIT!", "Old Tally keeps going above the summit. Your summit is counted. Climb on, each pitch harder than the last, until you fall?", "Climb above the summit", "Head down")
 	if not go:
 		return
@@ -509,6 +511,8 @@ func pitch_reward_step(node: MapNode, result: PitchResult) -> void:
 	var ci: int = await pick_screen.choose("TOPPED OUT", sub, citems, "Skip")
 	if ci >= 0:
 		texts.append(expedition.add_climb_card(cards[ci]))
+	if not texts.is_empty():
+		texts = PackedStringArray(["Packed: %s" % " and ".join(texts)])
 	expedition.log_offer(cards.map(func(c) -> String: return String(c)), String(cards[ci]) if ci >= 0 else "")
 	if climb_hud != null and is_instance_valid(climb_hud):
 		climb_hud.set("visible", true)

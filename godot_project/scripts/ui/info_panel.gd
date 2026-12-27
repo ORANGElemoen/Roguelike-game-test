@@ -75,6 +75,26 @@ func _ready() -> void:
 	add_child(_bar)
 
 
+## How tall row [param i] is: a line with no value on the right that
+## doesn't fit takes a second line instead of ending in "…".
+func _row_h(i: int) -> float:
+	return ROW_H + 15.0 if _wraps(rows[i]) else ROW_H
+
+
+func _rows_h() -> float:
+	var h := 0.0
+	for i in rows.size():
+		h += _row_h(i)
+	return h
+
+
+static func _wraps(row: Array) -> bool:
+	if int(row[0]) == -2 or String(row[2]) != "":
+		return false
+	var room := W - 24.0 - (42.0 if int(row[0]) >= 0 else 20.0)
+	return UIStyle.body_bold().get_string_size(String(row[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > room
+
+
 ## Folds or unfolds the panel and remembers it.
 func toggle_collapsed() -> void:
 	set_collapsed(not collapsed)
@@ -135,7 +155,7 @@ func refresh() -> void:
 	if section_title != "":
 		y += 24.0
 	_layout_y.rows = y
-	y += rows.size() * ROW_H + 4.0
+	y += _rows_h() + 4.0
 	_footer.visible = footer != ""
 	_footer.text = footer
 	_footer.add_theme_color_override("font_color", footer_color)
@@ -184,9 +204,11 @@ func _draw() -> void:
 	var ry: float = _layout_y.rows
 	for i in rows.size():
 		var row: Array = rows[i]
-		var cy := ry + i * ROW_H + ROW_H * 0.5
+		var rh := _row_h(i)
+		var cy := ry + ROW_H * 0.5
 		if i % 2 == 0 and int(rows[i][0]) != -2:
-			draw_rect(Rect2(10, cy - ROW_H * 0.5, W - 20, ROW_H), Color(1, 1, 1, 0.025))
+			draw_rect(Rect2(10, ry, W - 20, rh), Color(1, 1, 1, 0.025))
+		ry += rh
 		var kind: int = row[0]
 		var value_col: Color = row[3]
 		if kind == -2:
@@ -196,6 +218,9 @@ func _draw() -> void:
 		if kind >= 0:
 			HudIcon.paint(self, kind, Vector2(26, cy), 16, _icon_color(kind, value_col))
 		var lx := 42.0 if kind >= 0 else 20.0
+		if _wraps(row):
+			draw_multiline_string(UIStyle.body_bold(), Vector2(lx, cy + 4), String(row[1]), HORIZONTAL_ALIGNMENT_LEFT, W - 24.0 - lx, 13, 2, UIStyle.CREAM)
+			continue
 		# Colour-blind help: an outcome row's shape before its word.
 		var mark: int = int(row[4]) if row.size() > 4 and ColourMarks.on() else ColourMarks.Mark.NONE
 		var mark_w := 20.0 if mark != ColourMarks.Mark.NONE else 0.0

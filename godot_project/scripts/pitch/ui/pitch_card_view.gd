@@ -83,12 +83,35 @@ var in_hand: bool = false:
 		set_process(v)
 var fan_angle: float = 0.0
 var draggable: bool = false
+## Out of the hand's hold: flying to the wall or swept to the discard, so
+## home, lift and nudge no longer place it.
+var loose: bool = false
 var dragging: bool = false
 ## Breathing blue edge: this card can be played now.
 var glow_playable: bool = false
+## Clicked while another card is still being counted: it plays next. The
+## number is its place in the line (0 = not waiting).
+var queued: int = 0:
+	set(v):
+		if v == queued:
+			return
+		queued = v
+		queue_redraw()
+## How far the card still has to slide to its home (dealt in, or closing a
+## gap), and how big it is on the way. Kept apart from home, lift and nudge
+## so a card can be hovered or picked while it's still sliding.
+var slide: Vector2 = Vector2.ZERO:
+	set(v):
+		slide = v
+		_place()
+var deal: float = 1.0:
+	set(v):
+		deal = v
+		_place()
 var _tex: Texture2D
 var _lift_tween: Tween
 var _nudge_tween: Tween
+var _slide_tween: Tween
 var _phase: float = randf() * TAU
 var _t: float = 0.0
 var _press_at: Vector2 = Vector2.ZERO
@@ -145,11 +168,25 @@ func _init() -> void:
 
 
 func _place() -> void:
-	if dragging:
+	if dragging or loose:
 		return
-	position = home + Vector2(nudge, -26.0 * lift)
-	if zoom > 0.0:
-		scale = Vector2.ONE * base_scale * (1.0 + zoom * lift)
+	position = home + slide + Vector2(nudge, -26.0 * lift)
+	if zoom > 0.0 or deal != 1.0:
+		scale = Vector2.ONE * base_scale * (1.0 + zoom * lift) * deal
+
+
+## Slides from [param from] (in the hand's space) to [member home].
+func slide_from(from: Vector2, delay: float, time: float) -> void:
+	if _slide_tween and _slide_tween.is_valid():
+		_slide_tween.kill()
+	slide = from - home
+	if not is_inside_tree():
+		slide = Vector2.ZERO
+		return
+	_slide_tween = create_tween()
+	if delay > 0.0:
+		_slide_tween.tween_interval(delay)
+	_slide_tween.tween_property(self, "slide", Vector2.ZERO, time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 ## Pushes the card sideways (the hand opening round a hovered neighbour).
@@ -210,7 +247,7 @@ func setup(c: PitchCard, key: String = "") -> PitchCardView:
 
 
 func _on_hover(on: bool) -> void:
-	if dragging:
+	if dragging or loose:
 		return
 	hovered = on
 	if on:
@@ -267,6 +304,12 @@ func _gui_input(e: InputEvent) -> void:
 		accept_event()
 
 
+## Lets go of a card being dragged without playing it (the turn ended).
+func drop() -> void:
+	dragging = false
+	_press_on = false
+
+
 ## Where the card was grabbed, from its top left (for following the pointer).
 func grab_offset() -> Vector2:
 	return _grab
@@ -284,11 +327,11 @@ func _draw() -> void:
 	if in_hand and not dragging:
 		# A slow bob, drawn (not moved), so the card's place stays its home.
 		draw_set_transform(Vector2(0, 2.0 * sin(_t * 1.1 + _phase) * (1.0 - lift)))
-	if glow_playable and playable and not selected and hint_step == 0:
+	if glow_playable and playable and not selected and queued == 0 and hint_step == 0:
 		var g := 0.5 + 0.5 * sin(_t * 2.6 + _phase)
 		draw_style_box(UIStyle.box(Color(0, 0, 0, 0), 15, Color(UIStyle.STAMINA, 0.25 + 0.25 * g + 0.3 * lift), 3), r.grow(4 + 2 * g))
 	draw_style_box(UIStyle.box(Color(0, 0, 0, 0), 12, Color.TRANSPARENT, 0, int(6 + lift * 10)), r.grow(-2))
-	if selected:
+	if selected or queued > 0:
 		draw_style_box(UIStyle.box(Color(0, 0, 0, 0), 14, UIStyle.GOLD, 4), r.grow(5))
 	elif hint_step > 0:
 		draw_style_box(UIStyle.box(Color(0, 0, 0, 0), 14, UIStyle.GOOD, 3), r.grow(5))
@@ -355,7 +398,12 @@ func _draw() -> void:
 		# Foil-like light that follows the pointer across the card.
 		var t := clampf(get_local_mouse_position().x / size.x, 0.0, 1.0)
 		UIFeel.draw_shine(self, UIStyle.rounded_rect_points(r.grow(-3), 9.0), 0.15 + 0.7 * t, 0.12)
-	if hint_step > 0:
+	if queued > 0:
+		# Waiting its turn: "NEXT" on a gold tab on the top edge.
+		var tab := Rect2(size.x * 0.5 - 30, -14, 60, 20)
+		draw_style_box(UIStyle.box(UIStyle.GOLD, 6, UIStyle.EARTH_DEEP, 2), tab)
+		UIStyle.draw_text_centered(self, UIStyle.body_heavy(), tab.get_center(), "NEXT" if queued == 1 else "THEN", 12, UIStyle.INK)
+	elif hint_step > 0:
 		# The route hint's order: a green numbered badge on the top edge.
 		var bc := Vector2(size.x - 18, -4)
 		draw_circle(bc, 15, UIStyle.EARTH_DEEP)

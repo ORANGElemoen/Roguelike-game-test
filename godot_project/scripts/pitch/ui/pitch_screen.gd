@@ -119,13 +119,26 @@ var _drag_view: PitchCardView
 var _drag_grab: Vector2 = Vector2.ZERO
 var _drag_last: Vector2 = Vector2.ZERO
 var _last_turn_banner: int = 0
+## Input while a card is still being counted isn't lost (polish pass, 27 Dec
+## 2026): the clicked cards wait here and play one after another, the count
+## in hand hurries, and END_NEXT at the end of the line ends the turn.
+var _queue: Array = []
+const END_NEXT := &"end"
+## True from End turn until the next hand is dealt.
+var _ending: bool = false
+## Seconds the result ignores clicks and keys, so the click that played the
+## last card can't also skip it.
+const RESULT_GUARD := 0.35
+## The turn banner: seconds in, on screen until, and out.
+const BANNER_IN := 0.2
+const BANNER_HOLD := 0.85
+const BANNER_OUT := 0.2
 const DRAW_PILE_AT := Vector2(34, 0)
 const PILE_SIZE := Vector2(104, 140)
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	size = get_viewport_rect().size
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_parse_cmdline()
 	if pitch == null:
 		# On its own: an Act II pitch with a mid-run Hum deck.
@@ -141,6 +154,7 @@ func _ready() -> void:
 	_grip_shown = grip
 	_grip_trail = grip
 	_build()
+	resized.connect(_relayout)
 	runner.start()
 	_music_build()
 	if guided:
@@ -251,7 +265,7 @@ func _build() -> void:
 	_end_btn = FeelButton.make("", FeelButton.Tone.CUSTOM, "", Vector2(280, 66))
 	_end_btn.position = Vector2(24, 386)
 	_end_btn.face_only = true
-	_end_btn.pressed.connect(end_turn)
+	_end_btn.pressed.connect(request_end_turn)
 	add_child(_end_btn)
 	_end_face = Control.new()
 	_end_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -286,7 +300,7 @@ func _build() -> void:
 	_go_btn = FeelButton.make("Go on", FeelButton.Tone.PRIMARY, "Enter", Vector2(240, 52))
 	_go_btn.position = Vector2(_result.size.x * 0.5 - 120, _result.size.y - 70)
 	_go_btn.attention = true
-	_go_btn.pressed.connect(_leave)
+	_go_btn.pressed.connect(_leave_by_input)
 	_result.add_child(_go_btn)
 	# A dim veil under the result, so the half-empty panels behind it recede.
 	_veil = ColorRect.new()
@@ -318,6 +332,28 @@ func _build() -> void:
 	add_child(_fx)
 
 
+## The window changed shape (fullscreen, another resolution): the right-hand
+## panels, the hand, the piles and the result go to their new places.
+func _relayout() -> void:
+	if _result == null or _fx == null:
+		return
+	var W := size.x
+	_intent.position.x = W - 624
+	_rack.position.x = W - 624
+	_count.position.x = W - 624
+	_coach.position.x = W - 624
+	_hint_btn.position.x = W - 274
+	hand_box.position = Vector2(0, size.y - 250)
+	hand_box.size = Vector2(W, 250)
+	_draw_pile.position = Vector2(28, size.y - PILE_SIZE.y - 40)
+	_discard_pile.position = Vector2(W - PILE_SIZE.x - 28, size.y - PILE_SIZE.y - 40)
+	_result.position = Vector2(W * 0.5 - 300, 150)
+	for full in [_veil, _spot, _fx]:
+		full.size = size
+	for i in views.size():
+		_move_home(views[i], _hand_slot(i, views.size()), 0.0)
+
+
 # ---- Hand --------------------------------------------------------------------
 
 ## Where hand card [param i] of [param n] sits and how it tilts: a gentle
@@ -335,20 +371,36 @@ func _hand_slot(i: int, n: int) -> Array:
 
 
 func _refresh_hand() -> void:
-	# Where each card sat, so the cards that stay slide to their new place
-	# instead of jumping, and new ones are dealt in from the draw pile.
-	var was := {}
+	# The cards that stay keep their views (so a hover or a pick isn't lost
+	# and nothing blinks) and slide to their new place; new ones are dealt in
+	# from the draw pile.
+	var picked: PitchCard = views[selected].card if selected >= 0 and selected < views.size() else null
+	var stay := {}
 	for v in views:
-		was[v.card] = v.position
-		v.queue_free()
+		stay[v.card] = v
 	views.clear()
+	selected = -1
+	_hover_index = -1
 	var n := runner.hand.size()
 	var animate := not _fast()
 	var dealt := 0
 	var from_pile := _draw_pile.position + PILE_SIZE * 0.5 - PitchCardView.SIZE * 0.5 - hand_box.position if _draw_pile != null else Vector2(-PitchCardView.SIZE.x, 120)
 	for i in n:
-		var v := PitchCardView.new().setup(runner.hand[i], HAND_KEYS[i] if i < HAND_KEYS.size() else "")
+		var c := runner.hand[i]
 		var slot := _hand_slot(i, n)
+		var v: PitchCardView = stay.get(c)
+		if v != null and v.in_hand and not v.loose:
+			stay.erase(c)
+			v.key_text = HAND_KEYS[i] if i < HAND_KEYS.size() else ""
+			_move_home(v, slot, 0.16 if animate else 0.0)
+			hand_box.move_child(v, -1)
+			views.append(v)
+			if c == picked:
+				selected = i
+			if v.hovered:
+				_hover_index = i
+			continue
+		v = PitchCardView.new().setup(c, HAND_KEYS[i] if i < HAND_KEYS.size() else "")
 		v.home = slot[0]
 		v.fan_angle = slot[1]
 		v.rotation = slot[1]
@@ -365,17 +417,16 @@ func _refresh_hand() -> void:
 		hand_box.add_child(v)
 		views.append(v)
 		if animate:
-			if was.has(v.card):
-				_slide(v, was[v.card], 0.0, 0.16)
-			else:
-				# Dealt from the draw pile, one after another, turning over
-				# into place.
-				_slide(v, from_pile, 0.06 * dealt, 0.3)
-				v.scale = Vector2(0.45, 0.45)
-				v.rotation = -0.5
-				var tw := v.create_tween().set_parallel(true)
-				tw.tween_property(v, "scale", Vector2.ONE, 0.3).set_delay(0.06 * dealt).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-				dealt += 1
+			# Dealt from the draw pile, one after another, turning over into
+			# place.
+			v.slide_from(from_pile, 0.06 * dealt, 0.3)
+			v.deal = 0.45
+			v.rotation = -0.5
+			v.create_tween().tween_property(v, "deal", 1.0, 0.3).set_delay(0.06 * dealt).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			dealt += 1
+	for v in stay.values():
+		v.queue_free()
+	_open_round_hover()
 	if animate and dealt > 0:
 		PitchAudio.sfx("card_draw", 1.0, -10.0, 0.08)
 		if _draw_pile != null:
@@ -387,31 +438,32 @@ func _refresh_hand() -> void:
 	_update_cards()
 
 
-## The cards left in the hand slide together at once when one is played.
+## Gives a hand card its place in the fan, sliding there over [param time].
+func _move_home(v: PitchCardView, slot: Array, time: float) -> void:
+	var from := v.home + v.slide
+	var moved := v.home.distance_to(slot[0]) > 0.5
+	v.home = slot[0]
+	v.fan_angle = slot[1]
+	if moved and time > 0.0:
+		v.slide_from(from, 0.0, time)
+	elif moved:
+		v.slide = Vector2.ZERO
+
+
+## The cards left in the hand slide together at once when one is played,
+## and take their new keys, so the next one can be picked straight away.
 func _close_gap() -> void:
 	var n := views.size()
 	for i in n:
 		var v := views[i]
-		var slot := _hand_slot(i, n)
-		v.home = slot[0]
-		v.fan_angle = slot[1]
-		v.nudge = 0.0
-		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_slide(v, v.position, 0.04, 0.16)
+		v.key_text = HAND_KEYS[i] if i < HAND_KEYS.size() else ""
+		v.set_nudge(0.0)
+		_move_home(v, _hand_slot(i, n), 0.18)
 
 
 ## True when the screen plays with no waits (the autopilot at full speed).
 func _fast() -> bool:
 	return auto_play and auto_delay <= 0.0
-
-
-## Moves a hand card from [param from] to its home over [param time].
-func _slide(v: PitchCardView, from: Vector2, delay: float, time: float) -> void:
-	v.position = from
-	var tw := v.create_tween()
-	if delay > 0.0:
-		tw.tween_interval(delay)
-	tw.tween_property(v, "position", v.home, time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 ## The played card flies from the hand to what it acts on (a move to Jeff
@@ -424,6 +476,8 @@ func _fly_card(v: PitchCardView, c: PitchCard) -> void:
 	v.get_parent().remove_child(v)
 	add_child(v)
 	v.in_hand = false
+	v.loose = true
+	v.queued = 0
 	v.dragging = false
 	v.z_index = 44
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -467,6 +521,7 @@ func _sweep_hand() -> void:
 	for v in views:
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.in_hand = false
+		v.loose = true
 		v.pivot_offset = PitchCardView.SIZE * 0.5
 		var tw := v.create_tween().set_parallel(true)
 		tw.tween_property(v, "position", to, 0.3).set_delay(0.04 * k).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
@@ -485,7 +540,7 @@ func _sweep_hand() -> void:
 func _update_cards() -> void:
 	for i in views.size():
 		var v := views[i]
-		v.playable = runner.can_play(i) and not busy and not done
+		v.playable = runner.can_play(i) and not _ending and not done
 		v.reason = runner.why_not(i)
 		v.selected = i == selected
 		v.live_metres = runner.score_move(v.card).metres if v.card.kind == PitchCard.Kind.MOVE else -1.0
@@ -496,11 +551,12 @@ func _update_cards() -> void:
 	_intent.queue_redraw()
 	_rack.queue_redraw()
 	_header.queue_redraw()
-	_end_btn.disabled = busy or done
+	_end_btn.disabled = _ending or done
 	_hint_btn.visible = hints_allowed and lesson_step < 0 and not done
 	_hint_btn.text = ("Hide the line" if hints_shown else "Show a good line")
 	for k in views.size():
 		views[k].hint_step = (hint_line.find(k) + 1) if hint_on() and not busy else 0
+		views[k].queued = _queue.find(views[k].card) + 1
 	_style_end_button()
 	_end_face.queue_redraw()
 	_coach.visible = lesson_step >= 0 and not done
@@ -512,7 +568,13 @@ func _update_cards() -> void:
 
 func _on_card_hover(v: PitchCardView, on: bool) -> void:
 	_hover_index = views.find(v) if on else (-1 if views.find(v) == _hover_index else _hover_index)
-	# The hand opens round the card under the pointer.
+	_open_round_hover()
+	_update_ghost()
+	_count.queue_redraw()
+
+
+## The hand opens round the card under the pointer.
+func _open_round_hover() -> void:
 	for k in views.size():
 		if views[k].dragging:
 			continue
@@ -520,8 +582,6 @@ func _on_card_hover(v: PitchCardView, on: bool) -> void:
 		if _hover_index >= 0 and k != _hover_index:
 			push = (-1.0 if k < _hover_index else 1.0) * (26.0 if absi(k - _hover_index) == 1 else 14.0)
 		views[k].set_nudge(push)
-	_update_ghost()
-	_count.queue_redraw()
 
 
 func _update_ghost() -> void:
@@ -538,8 +598,8 @@ func _update_ghost() -> void:
 ## A card picked up out of the hand follows the pointer; let go above the
 ## hand to play it, anywhere else and it drops back into place.
 func _on_drag_started(v: PitchCardView) -> void:
-	if busy or done:
-		v.dragging = false
+	if _ending or done:
+		v.drop()
 		return
 	_drag_view = v
 	_drag_grab = v.grab_offset()
@@ -583,20 +643,27 @@ func _on_drag_released(v: PitchCardView, _at: Vector2) -> void:
 	var ready := _drag_ready
 	_drag_ready = false
 	_fx_dirty = true
-	if ready and i >= 0 and runner.can_play(i) and not busy and not done:
-		play_card(i)
-		return
+	var from := v.position
 	if ready and i >= 0:
 		play_card(i)  # refused: says why and shakes
-	# Back into its place in the fan.
+		if v.loose or done:
+			return  # it's on its way to the wall
+	# Back into its place in the fan (to wait its turn, if another card is
+	# still being counted).
 	selected = -1
 	v.set_lift(0.0)
 	v.z_index = 0
-	var tw := v.create_tween().set_parallel(true)
-	tw.tween_property(v, "scale", Vector2.ONE, 0.18)
-	tw.tween_property(v, "position", v.home, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(v, "rotation", v.fan_angle, 0.22)
+	v.slide_from(from, 0.0, 0.22)
 	_update_cards()
+
+
+## Lets go of a card in the hand (End turn, or the pitch is over).
+func _cancel_drag() -> void:
+	if _drag_view != null and is_instance_valid(_drag_view):
+		_drag_view.drop()
+	_drag_view = null
+	_drag_ready = false
+	_fx_dirty = true
 
 
 ## The wall lights up while a card is held over it, as the place to drop it.
@@ -626,16 +693,86 @@ static func chain_pitch(n: int) -> float:
 	return pow(2.0, float(CHAIN_SCALE[clampi(n, 0, CHAIN_SCALE.size() - 1)]) / 12.0)
 
 
+## Puts hand card [param i] in line to play when the count in hand is done.
+func _queue_card(i: int) -> void:
+	if _ending or done or i < 0 or i >= runner.hand.size() or END_NEXT in _queue:
+		return
+	var c := runner.hand[i]
+	if c in _queue:
+		return
+	# What the cards ahead of it in the line will have spent by then.
+	var ahead := 0
+	for q in _queue:
+		ahead += q.cost - int(q.fx.get("stamina", 0))
+	if c.kind == PitchCard.Kind.STATUS or c.cost > runner.stamina - ahead:
+		_refuse(i, runner.why_not(i) if not runner.can_play(i) else "Not enough Stamina after the cards ahead of it.")
+		return
+	_queue.append(c)
+	selected = -1
+	PitchAudio.sfx("card_pickup", 1.1, -8.0)
+	_update_cards()
+
+
+## The next thing in line, once a card's count is done.
+func _play_next() -> void:
+	if _queue.is_empty() or busy or done:
+		return
+	var q: Variant = _queue.pop_front()
+	if q is StringName:
+		_queue.clear()
+		end_turn()
+		return
+	var i := runner.hand.find(q)
+	if i >= 0 and runner.can_play(i):
+		play_card(i)
+	else:
+		# The line no longer works out (a card changed what's left): stop it.
+		_queue.clear()
+		if i >= 0:
+			_refuse(i, runner.why_not(i))
+		_update_cards()
+
+
+## A card that can't be played now shakes its head and says why.
+func _refuse(i: int, why: String) -> void:
+	PitchAudio.sfx("ui_back", 1.0, -6.0)
+	if i < views.size():
+		views[i].deny()
+		_float(views[i].global_position + Vector2(20, -10) - global_position, why, UIStyle.BAD)
+
+
+## End turn from the button or Space: at once, or as soon as the card
+## being counted is done.
+func request_end_turn() -> void:
+	if done or _ending:
+		return
+	if busy:
+		if END_NEXT not in _queue:
+			_queue.append(END_NEXT)
+			PitchAudio.sfx("card_pickup", 0.9, -8.0)
+			_end_face.queue_redraw()
+		return
+	end_turn()
+
+
+## Waits [param sec], or only a moment when something is waiting in line.
+func _beat(sec: float) -> void:
+	await get_tree().create_timer(minf(sec, 0.03) if not _queue.is_empty() else sec, false).timeout
+
+
 func play_card(i: int) -> void:
-	if busy or done:
+	if done:
+		return
+	if busy:
+		_queue_card(i)
 		return
 	if not runner.can_play(i):
-		PitchAudio.sfx("ui_back", 1.0, -6.0)
-		if i < views.size():
-			views[i].deny()
-			_float(views[i].global_position + Vector2(20, -10) - global_position, runner.why_not(i), UIStyle.BAD)
+		_refuse(i, runner.why_not(i))
 		return
 	busy = true
+	# The turn banner gets out of the way of the play.
+	if not _banner.is_empty() and float(_banner.t) < BANNER_HOLD:
+		_banner.t = BANNER_HOLD
 	selected = -1
 	_hover_index = -1
 	var c := runner.hand[i]
@@ -657,12 +794,15 @@ func play_card(i: int) -> void:
 			_fly_card(flown, c)
 			_close_gap()
 	var rec := runner.play(i)
+	_update_cards()
 	await _present_play(rec, c)
 	busy = false
 	_lesson_after_play(c)
 	_refresh_hand()
 	if runner.topped:
 		await _finish()
+	else:
+		_play_next()
 
 
 func _present_play(rec: Dictionary, c: PitchCard) -> void:
@@ -674,6 +814,9 @@ func _present_play(rec: Dictionary, c: PitchCard) -> void:
 		_count_shown = 0
 		_count_total = 0.0
 		var fast := auto_play and auto_delay <= 0.0
+		# A long rack counts faster, so a late move takes no longer to land
+		# than an early one takes to read.
+		var step_time := minf(0.09, 0.56 / maxf(1.0, _count_steps.size()))
 		for k in _count_steps.size():
 			_count_shown = k + 1
 			_flash_gear = _count_steps[k].get("gear", &"")
@@ -682,7 +825,7 @@ func _present_play(rec: Dictionary, c: PitchCard) -> void:
 			_count.queue_redraw()
 			_rack.queue_redraw()
 			if not fast:
-				await get_tree().create_timer(0.09, false).timeout
+				await _beat(step_time)
 		_count_total = rec.metres
 		_flash_gear = &""
 		_count.queue_redraw()
@@ -708,7 +851,7 @@ func _present_play(rec: Dictionary, c: PitchCard) -> void:
 		# Chalk dust where Jeff's hand lands, more for a bigger move.
 		_burst(wall.position + Vector2(wall.jeff_x(), wall.y_of(runner.height)), UIStyle.CREAM, 10 + mini(20, int(rec.metres)), 150.0 + 6.0 * float(rec.metres))
 		if not fast:
-			await get_tree().create_timer(0.25, false).timeout
+			await _beat(0.22)
 	else:
 		var msg := c.display_title()
 		if c.fx.has("brace") or c.fx.has("brace_mult") or c.fx.has("brace_missing"):
@@ -725,10 +868,16 @@ func _present_play(rec: Dictionary, c: PitchCard) -> void:
 			PitchAudio.sfx("card_upgrade", 1.0, -4.0)
 		elif c.fx.has("draw"):
 			PitchAudio.sfx("card_draw", 1.0, -6.0)
-		_float(Vector2(140, 250), msg, UIStyle.COOL, 20)
+		# Beside the number it changed, not over it.
+		var at := Vector2(182, 244)
+		if c.fx.has("pace") and not c.fx.has("brace"):
+			at.y = 286
+		elif c.fx.has("heal"):
+			at.y = 166
+		_float(at, msg, UIStyle.COOL, 20)
 		_burst(Vector2(110, 240), UIStyle.COOL if not c.fx.has("heal") else UIStyle.GOOD, 12, 140.0)
 		if not (auto_play and auto_delay <= 0.0):
-			await get_tree().create_timer(0.15, false).timeout
+			await _beat(0.15)
 
 
 ## One step of a move's count: a chip click for the base and additions
@@ -754,6 +903,9 @@ func end_turn() -> void:
 	if busy or done or runner.is_over():
 		return
 	busy = true
+	_ending = true
+	_queue.clear()
+	_cancel_drag()
 	selected = -1
 	_update_cards()
 	if not _fast():
@@ -789,7 +941,7 @@ func end_turn() -> void:
 		tr.tween_interval(0.0 if fast else 0.45)
 		tr.tween_property(self, "_grip_trail", float(runner.grip), 0.0 if fast else 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	elif blocked > 0:
-		_float(Vector2(130, 262), "Blocked %d" % blocked, UIStyle.COOL, 24)
+		_float(Vector2(182, 246), "Blocked %d" % blocked, UIStyle.COOL, 20)
 		_burst(Vector2(110, 240), UIStyle.COOL, 18, 220.0)
 	if dmg <= 0:
 		_grip_trail = float(runner.grip)
@@ -804,10 +956,13 @@ func end_turn() -> void:
 		_intent.queue_redraw()
 		_header.queue_redraw()
 		await get_tree().create_timer(0.55, false).timeout
-		_hit_shown = {}
+		# A fall keeps the move that did it on show behind the result.
+		if not runner.fell:
+			_hit_shown = {}
 		_intent.queue_redraw()
 		_header.queue_redraw()
 	busy = false
+	_ending = false
 	if runner.fell:
 		wall.fell = true
 		PitchAudio.sfx("fall_rope_whip", 1.0, -2.0)
@@ -824,6 +979,8 @@ func end_turn() -> void:
 
 func _finish() -> void:
 	done = true
+	_queue.clear()
+	_cancel_drag()
 	_finish_lesson()
 	_update_cards()
 	if runner.topped:
@@ -854,6 +1011,13 @@ func _finish() -> void:
 	if auto_play:
 		await get_tree().create_timer(0.05 if auto_delay <= 0.0 else 1.0, false).timeout
 		_leave()
+
+
+## A click or a key on the result, once it has had a moment to be seen.
+func _leave_by_input() -> void:
+	if _time - _result_at < RESULT_GUARD and not _fast():
+		return
+	_leave()
 
 
 func _leave() -> void:
@@ -924,7 +1088,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if done:
 		if e.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
-			_leave()
+			_leave_by_input()
+			get_viewport().set_input_as_handled()
+		return
+	# The mountain's half second: the hand is on its way out.
+	if _ending:
+		if e.keycode != KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
 		return
 	var idx := -1
@@ -954,9 +1123,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			play_card(selected)
 		get_viewport().set_input_as_handled()
 	elif e.keycode == KEY_SPACE:
-		if not busy and not done:
-			UIFeel.press(_end_btn)
-		end_turn()
+		UIFeel.press(_end_btn)
+		request_end_turn()
 		get_viewport().set_input_as_handled()
 	elif e.keycode == KEY_H and hints_allowed and lesson_step < 0:
 		UIFeel.press(_hint_btn)
@@ -972,7 +1140,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _gui_input(e: InputEvent) -> void:
 	if done and e is InputEventMouseButton and e.pressed:
-		_leave()
+		_leave_by_input()
 
 
 # ---- Drawing -----------------------------------------------------------------
@@ -1005,7 +1173,7 @@ func _process(delta: float) -> void:
 		_fx_dirty = true
 	if not _banner.is_empty():
 		_banner.t += delta
-		if _banner.t > 1.3:
+		if _banner.t > BANNER_HOLD + BANNER_OUT:
 			_banner = {}
 		_fx_dirty = true
 	_stam_anim()
@@ -1024,6 +1192,11 @@ func _process(delta: float) -> void:
 
 
 func _float(at: Vector2, text: String, col: Color, size_px: int = 20) -> void:
+	# Quick plays land their words close together: the last one there fades
+	# out as the next arrives, so they never pile up on each other.
+	for f in _float_texts:
+		if absf(f.at.x - at.x) < 60.0 and absf(f.at.y - 40.0 * f.t - at.y) < 70.0:
+			f.t = maxf(f.t, 1.15)
 	_float_texts.append({"at": at, "text": text, "col": col, "size": size_px, "t": 0.0})
 	_fx_dirty = true
 	if _fx != null:
@@ -1129,7 +1302,11 @@ func _paint_intent(ci: Control) -> void:
 	if not _hit_shown.is_empty():
 		_paint_hit(ci, r)
 		return
-	if runner.turn == 0 or runner.is_over():
+	if runner.turn == 0:
+		return
+	if runner.is_over():
+		ci.draw_string(UIStyle.body_heavy(), Vector2(18, 26), "THE MOUNTAIN", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.75, 0.68))
+		_draw_fit(ci, "Below you now", Vector2(18, 70), r.size.x - 36, 34)
 		return
 	var it := runner.intent()
 	var nx := runner.next_intent()
@@ -1155,13 +1332,19 @@ func _paint_intent(ci: Control) -> void:
 	ci.draw_string(UIStyle.body_bold(), Vector2(18, 100), then, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 14, Color(1, 0.8, 0.75) if not PitchDefinition.is_big(nx) else UIStyle.GOLD)
 
 
+## The biggest type from [param px] down to [param least] at which
+## [param text] fits [param width].
+static func _fit_px(f: Font, text: String, width: float, px: int, least: int) -> int:
+	while px > least and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+		px -= 1
+	return px
+
+
 ## The mountain's move as a headline, shrunk to fit the panel ("Pumped
 ## forearms 4, adds 2 Pumped cards" ran off its edge at full size).
 static func _draw_fit(ci: Control, text: String, at: Vector2, width: float, size_px: int) -> void:
 	var f := UIStyle.display_font(900)
-	var px := size_px
-	while px > 18 and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
-		px -= 1
+	var px := _fit_px(f, text, width, size_px, 18)
 	ci.draw_string(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, width, px, UIStyle.CREAM)
 
 
@@ -1205,9 +1388,12 @@ func _paint_rack(ci: Control) -> void:
 				# The gear's painting behind its words, dimmed so they stay readable.
 				var ar := tile.grow(-3)
 				PitchCardView.draw_cover(ci, tex, ar, 8.0, Color(1, 1, 1, 0.85 if lit else 0.6))
-				ci.draw_style_box(UIStyle.box(Color(UIStyle.CHARCOAL, 0.35 if lit else 0.5), 8), ar)
+				ci.draw_style_box(UIStyle.box(Color(UIStyle.CHARCOAL, 0.45 if lit else 0.62), 8), ar)
 			ci.draw_string(UIStyle.body_heavy(), tile.position + Vector2(8, 20), g.title, HORIZONTAL_ALIGNMENT_LEFT, tile.size.x - 12, 13, UIStyle.CREAM)
-			ci.draw_multiline_string(UIStyle.body_font(), tile.position + Vector2(8, 40), g.text, HORIZONTAL_ALIGNMENT_LEFT, tile.size.x - 12, 11, 3, UIStyle.CREAM_DIM)
+			# Smaller type when the words need a fourth line, so none are cut.
+			var tw := tile.size.x - 12.0
+			var small := UIStyle.body_bold().get_multiline_string_size(g.text, HORIZONTAL_ALIGNMENT_LEFT, tw, 11).y > 44.0
+			ci.draw_multiline_string(UIStyle.body_bold(), tile.position + Vector2(8, 36 if small else 39), g.text, HORIZONTAL_ALIGNMENT_LEFT, tw, 10 if small else 11, 4, UIStyle.CREAM)
 		else:
 			ci.draw_style_box(UIStyle.box(Color(UIStyle.CHARCOAL_2, 0.7), 10, UIStyle.CHARCOAL_3, 2), tile)
 			UIStyle.draw_text_centered(ci, UIStyle.body_font(), tile.get_center(), "empty", 13, UIStyle.CHARCOAL_3.lightened(0.3))
@@ -1388,7 +1574,7 @@ func end_turn_words() -> Array[String]:
 		"hit":
 			line = "-%d Grip" % int(ol.damage) + ("  (Brace blocks %d)" % int(ol.blocked) if int(ol.blocked) > 0 else "")
 		"fingertips":
-			line = "-%d Grip: Fingertips leaves you on %d" % [int(ol.damage), PitchRunner.FINGERTIPS_GRIP]
+			line = "-%d Grip, you hang on with %d" % [int(ol.damage), PitchRunner.FINGERTIPS_GRIP]
 		"fall":
 			line = "-%d Grip: the run ends" % int(ol.damage)
 		"summit":
@@ -1414,9 +1600,16 @@ func _paint_end_face(ci: Control) -> void:
 	UIStyle.draw_keycap(ci, Rect2(r.position + Vector2(r.size.x - kw - 18, 10), Vector2(kw, 20)), "Space")
 	if done:
 		return
-	var words := end_turn_words()
-	ci.draw_string_outline(UIStyle.body_heavy(), r.position + Vector2(58, 49), "%s  ·  %s" % [words[0], words[1]], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 72, 13, 3, Color(0.08, 0.05, 0.04, 0.8))
-	ci.draw_string(UIStyle.body_heavy(), r.position + Vector2(58, 49), "%s  ·  %s" % [words[0], words[1]], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 72, 13, col)
+	# While the mountain moves the outlook is already the next turn's, so it
+	# waits for that turn's hand.
+	var line := "The mountain moves"
+	if END_NEXT in _queue:
+		line = "NEXT  ·  after this card"
+	elif not _ending:
+		line = "  ·  ".join(end_turn_words())
+	var px := _fit_px(UIStyle.body_heavy(), line, r.size.x - 76.0, 13, 10)
+	ci.draw_string_outline(UIStyle.body_heavy(), r.position + Vector2(58, 49), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 72, px, 3, Color(0.08, 0.05, 0.04, 0.8))
+	ci.draw_string(UIStyle.body_heavy(), r.position + Vector2(58, 49), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 72, px, col)
 
 
 # ---- Route hints -----------------------------------------------------------------
@@ -1636,10 +1829,10 @@ func _paint_banner(ci: Control) -> void:
 		return
 	var t: float = _banner.t
 	var slide := 0.0
-	if t < 0.22:
-		slide = -1.0 + ease(t / 0.22, 0.25)
-	elif t > 1.05:
-		slide = ease((t - 1.05) / 0.25, 3.0)
+	if t < BANNER_IN:
+		slide = -1.0 + ease(t / BANNER_IN, 0.25)
+	elif t > BANNER_HOLD:
+		slide = ease((t - BANNER_HOLD) / BANNER_OUT, 3.0)
 	var a := clampf(1.0 - absf(slide), 0.0, 1.0)
 	var w := 340.0
 	var c := Vector2(wall.position.x + wall.size.x * 0.5 + slide * 420.0, wall.position.y + wall.size.y * 0.42)
@@ -1647,7 +1840,7 @@ func _paint_banner(ci: Control) -> void:
 	UIStyle.draw_ribbon(ci, r.grow(2), Color(UIStyle.INK, 0.9 * a), 16)
 	UIStyle.draw_ribbon(ci, r, Color(UIStyle.EARTH_DEEP.lerp(UIStyle.BURNT_DEEP, 0.5), 0.96 * a), 14)
 	UIStyle.draw_text_centered(ci, UIStyle.display_font(900), c + Vector2(0, -10), String(_banner.text), 32, Color(UIStyle.GOLD, a), 5, Color(0.08, 0.05, 0.04, a))
-	UIStyle.draw_text_centered(ci, UIStyle.body_heavy(), c + Vector2(0, 19), String(_banner.sub), 14, Color(UIStyle.CREAM, a), 3, Color(0.08, 0.05, 0.04, a))
+	UIStyle.draw_text_centered(ci, UIStyle.body_heavy(), c + Vector2(0, 19), String(_banner.sub), _fit_px(UIStyle.body_heavy(), String(_banner.sub), w - 64.0, 14, 11), Color(UIStyle.CREAM, a), 3, Color(0.08, 0.05, 0.04, a))
 
 
 ## The screen comes together when a pitch opens: the panels slide in from

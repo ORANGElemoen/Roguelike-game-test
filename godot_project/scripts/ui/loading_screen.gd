@@ -52,6 +52,22 @@ const LINES := [
 	"The run saves itself at every stop on the map.",
 ]
 
+## The same for v0.3's pitches (until 27 Dec 2026 a v0.3 run showed the
+## v0.2 tips above, about rules and keys it doesn't have).
+const PITCH_LINES := [
+	"Grip carries from one pitch to the next, so a pitch that costs a lot of it costs the next one too.",
+	"Old Tally moves in the night. No two mountains are the same.",
+	"Gear fires left to right on every move. Additions go further when they sit before a multiplier.",
+	"Flow rises with every move in a turn, so save your biggest move for last.",
+	LoreText.TRADER_GREETING,
+	"Brace blocks the mountain's hit at the end of the turn. Look top right to see what's coming.",
+	"Old Tally doesn't kill anyone. It sends them down.",
+	"Take a card you already have and it becomes its stronger + version.",
+	"A move that matches the rock Jeff is on climbs half as far again.",
+	"Right-click any card to read what every word on it means.",
+	"The run saves itself at every stop on the map.",
+]
+
 ## Off for checks that need nothing on screen (on by default).
 static var enabled: bool = true
 ## kind -> how long it took last time, in ms (kept in TIMES_PATH).
@@ -100,10 +116,11 @@ func _ready() -> void:
 	add_child(_view)
 
 
-## The next line of [constant LINES].
+## The next line of [constant LINES] (or [constant PITCH_LINES]).
 static func next_line() -> String:
-	_line_index = (_line_index + 1) % LINES.size()
-	return LINES[_line_index]
+	var lines := PITCH_LINES if ExpeditionGame.use_pitch else LINES
+	_line_index = (_line_index + 1) % lines.size()
+	return lines[_line_index]
 
 
 ## How long a load of [param p_kind] took last time, in ms (0 = never timed).

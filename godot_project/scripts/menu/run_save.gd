@@ -162,6 +162,8 @@ static func describe(e: ExpeditionState) -> String:
 	var cur := e.current()
 	var where := "Base camp" if cur == null else "%s · %s" % [e.act_label(cur.act), e.section_label(cur)]
 	var line := "%s · Grip %d · score %s" % [where, e.grip, UIStyle.thousands(e.score)]
+	if e.pitch_mode:
+		line = "%s · Grip %d · %s m climbed" % [where, e.grip, UIStyle.thousands(e.score)]
 	var special := SpecialRuns.label(e)
 	if special != "":
 		return special + " · " + line
