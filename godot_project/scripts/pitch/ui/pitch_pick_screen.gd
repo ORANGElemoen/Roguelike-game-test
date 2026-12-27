@@ -365,17 +365,39 @@ func _draw() -> void:
 		var p := int(items[i].get("price", 0))
 		if p > 0 and i < _nodes.size():
 			var c: Vector2 = _nodes[i].position + Vector2(PitchCardView.SIZE.x * 0.5, PitchCardView.SIZE.y + 24)
-			UIStyle.draw_text_centered(self, UIStyle.display_font(800), c, "%d Supplies" % p, 18, UIStyle.GOLD if affordable(i) else UIStyle.BAD, 4)
-			if items[i].get("sale", false):
-				# The full price struck through under the sale price (the SALE
-				# tag rides on the card itself, see _build).
-				var was := "was %d" % int(items[i].get("full", p))
-				var wc := c + Vector2(0, 22)
-				var ww := UIStyle.body_heavy().get_string_size(was, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-				UIStyle.draw_text_centered(self, UIStyle.body_heavy(), wc, was, 13, UIStyle.CREAM_DIM, 0)
-				draw_line(wc + Vector2(-ww * 0.5 - 2, -1), wc + Vector2(ww * 0.5 + 2, -1), UIStyle.CREAM_DIM, 1.5)
+			var full := int(items[i].get("full", p)) if items[i].get("sale", false) else p
+			_draw_price(c, p, full, affordable(i))
 	if supplies >= 0:
 		UIStyle.draw_text_centered(self, UIStyle.body_heavy(), Vector2(size.x * 0.5, size.y - 130), "You have %d Supplies" % supplies, int(15 + 3 * _short_t), UIStyle.CREAM_DIM.lerp(UIStyle.BAD, _short_t))
+
+
+## A price in Supplies centred on [param c]. On sale the full price stands
+## in front of it with a red line through the number: "50  25 Supplies"
+## (Orange's playtest, 27 Dec 2026: "was 50" struck through underneath was
+## too small to read and looked scribbled out).
+func _draw_price(c: Vector2, price: int, full: int, can: bool) -> void:
+	var f := UIStyle.display_font(800)
+	var col := UIStyle.GOLD if can else UIStyle.BAD
+	var now := "%d Supplies" % price
+	if full <= price:
+		UIStyle.draw_text_centered(self, f, c, now, 18, col, 4)
+		return
+	const OLD_PX := 18
+	const NOW_PX := 18
+	const BETWEEN := 13.0
+	var old := str(full)
+	var ow := f.get_string_size(old, HORIZONTAL_ALIGNMENT_LEFT, -1, OLD_PX).x
+	var nw := f.get_string_size(now, HORIZONTAL_ALIGNMENT_LEFT, -1, NOW_PX).x
+	var x := c.x - (ow + BETWEEN + nw) * 0.5
+	# Both numbers stand on one line, where an unreduced price stands.
+	var base := c.y + NOW_PX * 0.35
+	draw_string_outline(f, Vector2(x, base), old, HORIZONTAL_ALIGNMENT_LEFT, -1, OLD_PX, 4, UIStyle.INK)
+	draw_string(f, Vector2(x, base), old, HORIZONTAL_ALIGNMENT_LEFT, -1, OLD_PX, UIStyle.CREAM)
+	var mid := base - OLD_PX * 0.33
+	draw_line(Vector2(x - 4, mid + 3), Vector2(x + ow + 4, mid - 3), UIStyle.BAD, 1.6, true)
+	x += ow + BETWEEN
+	draw_string_outline(f, Vector2(x, base), now, HORIZONTAL_ALIGNMENT_LEFT, -1, NOW_PX, 4, UIStyle.INK)
+	draw_string(f, Vector2(x, base), now, HORIZONTAL_ALIGNMENT_LEFT, -1, NOW_PX, col)
 
 
 ## A soft round light, white fading to nothing.

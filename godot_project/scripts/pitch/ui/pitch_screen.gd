@@ -1875,7 +1875,10 @@ func _paint_spot(ci: Control) -> void:
 	var rect := Rect2()
 	match lesson_step:
 		0:
-			rect = Rect2(hand_box.position + Vector2(size.x * 0.5 - 450, 4), Vector2(900, 236))
+			# Round the hand as it lies, tilted end cards included.
+			var from: Vector2 = _hand_slot(0, maxi(1, views.size()))[0]
+			var to: Vector2 = _hand_slot(maxi(0, views.size() - 1), maxi(1, views.size()))[0]
+			rect = Rect2(hand_box.position + Vector2(from.x - 14, 4), Vector2(to.x - from.x + PitchCardView.SIZE.x + 28, 236))
 		1:
 			rect = Rect2(_intent.position, _intent.size)
 		2:
