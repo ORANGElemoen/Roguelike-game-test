@@ -40,9 +40,15 @@ var _title: Label
 var greeting: String = ""
 var _story: Label
 var _result: Label
-var _changes: RichTextLabel
-## The card a hovered or picked choice would give (shown over the picture).
+## What changed, one line each; they stamp in one after another.
+var _lines: Array[Label] = []
+## The card a hovered or picked choice would give (shown over the picture),
+## in a holder that flips it in when it changes.
 var _card: CardView
+## A v0.3 run's card (the pitch deck's own look), in the same holder.
+var _pcard: PitchCardView
+var _card_holder: Control
+var _shown_card: StringName = &""
 var _hovered: int = -1
 var _status: Label
 var _hint: Label
@@ -51,6 +57,27 @@ var _next: PlaqueButton
 var _selected: int = -1
 var _frame: Rect2
 var _open: bool = false
+## Map and event screen feel pass (27 Dec 2026). The panel rises into place
+## as the screen opens (0..1) ...
+var _rise: float = 1.0:
+	set(v):
+		_rise = v
+		_layout()
+## ... the frame grows or shrinks smoothly to the result's height (-1 =
+## its own height) ...
+var _frame_h: float = -1.0:
+	set(v):
+		_frame_h = v
+		_layout()
+## ... and between taking a choice and the result, the picked row stays a
+## beat while the others slide away.
+var _taking: bool = false
+## A gamble's "PAID OFF" / "WENT WRONG" stamp over the picture.
+var _stamp: EventStamp
+var _seq: Tween
+var _fade_tw: Tween
+const REVEAL_DELAY := 0.34
+const LINE_GAP := 0.17
 
 
 func _ready() -> void:
@@ -67,10 +94,36 @@ func open(p_expedition: ExpeditionState, p_visit: MapEventVisit, p_act: ActDefin
 	act = p_act
 	_selected = -1
 	_open = true
+	_taking = false
+	_frame_h = -1.0
+	_kill(_seq)
+	_kill(_fade_tw)
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build()
 	visible = true
+	_play_open()
+
+
+static func _kill(tw: Tween) -> void:
+	if tw != null and tw.is_valid():
+		tw.kill()
+
+
+## The screen fades up, the panel rises into place and the choices deal in
+## one after another, like the pick screen's cards.
+func _play_open() -> void:
 	modulate.a = 0.0
-	create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
+	_fade_tw = create_tween()
+	_fade_tw.tween_property(self, "modulate:a", 1.0, 0.22)
+	_rise = 0.0
+	_seq = create_tween()
+	_seq.tween_property(self, "_rise", 1.0, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for k in _rows.size():
+		var row := _rows[k]
+		row.intro = 0.0
+		var tw := row.create_tween()
+		tw.tween_property(row, "intro", 1.0, 0.28).set_delay(0.16 + 0.07 * k).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_callback(func() -> void: PitchAudio.sfx("card_hover", 0.9 + 0.06 * k, -12.0)).set_delay(0.16 + 0.07 * k)
 
 
 func is_open() -> bool:
@@ -87,7 +140,21 @@ func close() -> void:
 	if not _open or not is_done():
 		return
 	_open = false
-	visible = false
+	_taking = false
+	_kill(_seq)
+	_kill(_fade_tw)
+	if _next != null and is_instance_valid(_next) and _next.visible:
+		_next.show_press()
+	# A quick fade back to the map; the screen stops taking clicks at once.
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if is_inside_tree():
+		_fade_tw = create_tween()
+		_fade_tw.tween_property(self, "modulate:a", 0.0, 0.16)
+		_fade_tw.tween_callback(func() -> void:
+			if not _open:
+				visible = false)
+	else:
+		visible = false
 	finished.emit()
 
 
@@ -112,6 +179,8 @@ func _build() -> void:
 	for child in get_children():
 		child.queue_free()
 	_rows.clear()
+	_lines.clear()
+	_shown_card = &""
 	_hovered = -1
 	_art = EventArt.new()
 	_art.art = visit.event.art if visit.event != null else &"storm"
@@ -153,21 +222,19 @@ func _build() -> void:
 		_rows.append(row)
 	_result = UIStyle.label(self, "", 19, UIStyle.CREAM, UIStyle.body_bold(), 0, right_w)
 	_result.visible = false
-	_changes = RichTextLabel.new()
-	_changes.bbcode_enabled = true
-	_changes.fit_content = true
-	_changes.scroll_active = false
-	_changes.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_changes.custom_minimum_size = Vector2(right_w, 0)
-	_changes.size = Vector2(right_w, 0)
-	_changes.add_theme_font_override("normal_font", UIStyle.body_heavy())
-	_changes.add_theme_font_size_override("normal_font_size", 17)
-	_changes.visible = false
-	add_child(_changes)
+	_card_holder = Control.new()
+	_card_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card_holder.size = CardView.FULL_SIZE
+	_card_holder.pivot_offset = CardView.FULL_SIZE * 0.5
+	_card_holder.visible = false
+	add_child(_card_holder)
 	_card = CardView.new()
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_card.visible = false
-	add_child(_card)
+	_card_holder.add_child(_card)
+	_pcard = null
+	_stamp = EventStamp.new()
+	_stamp.visible = false
+	add_child(_stamp)
 	_status = UIStyle.label(self, "", 14, UIStyle.CREAM_DIM, UIStyle.body_heavy(), 3)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_choose = PlaqueButton.new()
@@ -192,10 +259,12 @@ func _layout() -> void:
 	var w := size.x
 	var h := size.y
 	var fw := minf(FRAME.x, w - 24)
-	var fh := _content_height()
+	var fh := _frame_h if _frame_h > 0.0 else _content_height()
 	_frame = Rect2(Vector2((w - fw) * 0.5, maxf((h - fh) * 0.5 - 10, 8)), Vector2(fw, fh))
+	# Rising into place as the screen opens.
+	_frame.position.y += 36.0 * (1.0 - _rise)
 	var o := _frame.position
-	_art.position = o + Vector2(30, 40)
+	_art.position = o + Vector2(30 - 24.0 * (1.0 - clampf(_rise, 0.0, 1.0)), 40)
 	_art.size = ART
 	portrait.position = _art.position + Vector2(-16, ART.y - LorePortrait.SIZE.y + 20)
 	_kicker.position = o + Vector2(RIGHT_X, 30)
@@ -203,14 +272,17 @@ func _layout() -> void:
 	_story.position = o + Vector2(RIGHT_X, 98)
 	var y := o.y + 98 + UIStyle.text_height(_story.text, UIStyle.body_bold(), 17, _story.size.x) + 18
 	for row in _rows:
-		row.visible = not is_done()
+		row.visible = not is_done() or _taking
 		row.home = Vector2(o.x + RIGHT_X, y)
 		y += row.size.y + ROW_GAP
 	var ry := o.y + 98 + UIStyle.text_height(_story.text, UIStyle.body_bold(), 17, _story.size.x) + 22
 	_result.position = Vector2(o.x + RIGHT_X, ry)
-	_changes.position = Vector2(o.x + RIGHT_X, ry + UIStyle.text_height(_result.text, UIStyle.body_bold(), 19, _result.size.x) + 16)
-	if _card.visible:
-		_card.home = _art.position + (ART - CardView.FULL_SIZE) * 0.5
+	var ly := ry + UIStyle.text_height(_result.text, UIStyle.body_bold(), 19, _result.size.x) + 16
+	for k in _lines.size():
+		_lines[k].position = Vector2(o.x + RIGHT_X, ly + 26.0 * k)
+	_card_holder.position = _art.position + (ART - _card_holder.size) * 0.5
+	# On the picture's top corner, clear of a card shown over the picture.
+	_stamp.position = _art.position + Vector2(ART.x - EventStamp.SIZE.x + 26, -26)
 	_status.size = Vector2(_frame.size.x, 20)
 	_status.position = Vector2(o.x, _frame.end.y - 92)
 	_choose.position = Vector2(_frame.get_center().x - _choose.size.x * 0.5, _frame.end.y - 62)
@@ -225,7 +297,7 @@ func _layout() -> void:
 func _content_height() -> float:
 	var story_h := UIStyle.text_height(_story.text, UIStyle.body_bold(), 17, _story.size.x)
 	var body := 98.0 + story_h + 18.0
-	if is_done():
+	if is_done() and not _taking:
 		body += UIStyle.text_height(_result.text, UIStyle.body_bold(), 19, _result.size.x) + 20.0 + 26.0 * maxf(visit.changes.size(), 1.0)
 	else:
 		for row in _rows:
@@ -249,20 +321,63 @@ func _card_for(i: int, after: bool = false) -> CardDefinition:
 	return null
 
 
+## The v0.3 card choice [param i] would give (a new card, or the "+" of
+## the card it upgrades), as a pitch deck key, or "".
+func pitch_card_for(i: int, after: bool = false) -> String:
+	if visit == null or not visit.pitch or i < 0 or i >= visit.choice_count():
+		return ""
+	var c: MapEventChoice = visit.event.choices[i]
+	var success := visit.success if after else true
+	var arr: Array = visit.pitch_gains if success else visit.pitch_fail_gains
+	if i < arr.size() and String(arr[i]) != "":
+		return String(arr[i])
+	var o: MapEventOutcome = c.outcome if success else c.fail_outcome
+	if o != null and o.upgrade_card and visit.pitch_upgrade != "":
+		return visit.pitch_upgrade + "+"
+	return ""
+
+
 func _refresh_card() -> void:
 	if _card == null:
 		return
-	var card: CardDefinition = null
-	if is_done():
-		card = _card_for(visit.chosen, true)
-	else:
-		card = _card_for(_hovered if _hovered >= 0 else _selected)
+	var i := visit.chosen if is_done() else (_hovered if _hovered >= 0 else _selected)
+	var card: CardDefinition = _card_for(i, is_done())
+	var pkey := pitch_card_for(i, is_done())
+	var pcard: PitchCard = PitchCardLibrary.from_key(pkey) if pkey != "" else null
+	var key: StringName = card.id if card != null else (StringName(pkey) if pcard != null else &"")
+	var any := key != &""
+	_card_holder.visible = any
+	var dim := Color(0.45, 0.45, 0.5) if any else Color.WHITE
+	if _art.modulate != dim and is_inside_tree():
+		create_tween().tween_property(_art, "modulate", dim, 0.14)
+	if not any:
+		_shown_card = &""
+		return
+	if key == _shown_card:
+		return
+	_shown_card = key
 	_card.visible = card != null
-	_art.modulate = Color(0.45, 0.45, 0.5) if card != null else Color.WHITE
+	if _pcard != null:
+		_pcard.queue_free()
+		_pcard = null
 	if card != null:
 		_card.setup(card, CardView.Layout.FULL, 0)
 		_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_card.home = _art.position + (ART - CardView.FULL_SIZE) * 0.5
+		_card.home = Vector2.ZERO
+		_card_holder.size = CardView.FULL_SIZE
+	else:
+		_pcard = PitchCardView.new().setup(pcard, "")
+		_pcard.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_card_holder.add_child(_pcard)
+		_card_holder.size = PitchCardView.SIZE
+	_card_holder.pivot_offset = _card_holder.size * 0.5
+	_layout()
+	# The card turns over onto the picture.
+	if is_inside_tree():
+		_card_holder.scale = Vector2(0.02, 1.0)
+		var tw := _card_holder.create_tween()
+		tw.tween_property(_card_holder, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		PitchAudio.sfx("card_hover", 1.05, -9.0)
 
 
 func _refresh() -> void:
@@ -272,16 +387,21 @@ func _refresh() -> void:
 		row.set_state(why == "", why)
 		row.selected = row.index == _selected
 	_result.visible = done
-	_changes.visible = done
 	_next.visible = done
+	_next.attention = done
+	var choose_was := _choose.visible
 	_choose.visible = not done and _selected >= 0 and visit.why_not(_selected, expedition) == ""
+	_choose.attention = _choose.visible
+	if _choose.visible and not choose_was:
+		_choose.pop_in()
 	if done:
 		var c: MapEventChoice = visit.event.choices[visit.chosen]
 		_result.text = visit.result_text
-		var parts: PackedStringArray = []
-		for line in visit.changes:
-			parts.append("[color=#%s]%s[/color]" % [EventChoiceRow.line_color(line).to_html(false), line])
-		_changes.text = "\n".join(parts) if not parts.is_empty() else "[color=#%s]Nothing changes.[/color]" % UIStyle.CREAM_DIM.to_html(false)
+		if _lines.is_empty():
+			_build_lines()
+		if c.is_gamble():
+			_stamp.paid_off = visit.success
+			_stamp.visible = true
 		if c.is_gamble():
 			_set_status("%s  ·  %s" % [c.label, "it paid off" if visit.success else "it went wrong"], UIStyle.GOOD if visit.success else Color("ff9a7a"))
 		else:
@@ -299,6 +419,58 @@ func _refresh() -> void:
 		_hint.text = _hint_text()
 	_refresh_card()
 	_layout()
+
+
+## One label per change, coloured like the choice rows' lines.
+func _build_lines() -> void:
+	var texts: PackedStringArray = visit.changes.duplicate()
+	if texts.is_empty():
+		texts.append("Nothing changes.")
+	for t in texts:
+		var col := EventChoiceRow.line_color(t) if not visit.changes.is_empty() else UIStyle.CREAM_DIM
+		var l := UIStyle.label(self, t, 17, col, UIStyle.body_heavy(), 3)
+		l.pivot_offset = Vector2(0, 12)
+		_lines.append(l)
+
+
+## The result: the frame eases to its new height, the story of what
+## happened writes in, a gamble's stamp slams onto the picture, each change
+## stamps in with a tick, and then Next pops up.
+func _reveal() -> void:
+	if not _open:
+		return
+	_taking = false
+	var old_h := _frame.size.y
+	_refresh()
+	var new_h := _content_height()
+	_frame_h = old_h
+	_kill(_seq)
+	_seq = create_tween()
+	_seq.tween_property(self, "_frame_h", new_h, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_seq.tween_callback(func() -> void: _frame_h = -1.0)
+	var write := clampf(_result.text.length() / 110.0, 0.25, 0.75)
+	_result.visible_ratio = 0.0
+	var tr := create_tween()
+	tr.tween_property(_result, "visible_ratio", 1.0, write)
+	if _stamp.visible:
+		_stamp.slam(0.08)
+	var t0 := 0.2 + write * 0.6
+	for k in _lines.size():
+		var l := _lines[k]
+		var good := l.get_theme_color("font_color") == UIStyle.GOOD
+		l.modulate.a = 0.0
+		l.scale = Vector2.ONE * 1.35
+		var tw := l.create_tween()
+		tw.tween_interval(t0 + LINE_GAP * k)
+		tw.tween_callback(func() -> void: PitchAudio.sfx("score_tick", (1.1 if good else 0.85) + 0.05 * k, -8.0))
+		tw.tween_property(l, "modulate:a", 1.0, 0.08)
+		tw.parallel().tween_property(l, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_next.modulate.a = 0.0
+	var tn := create_tween()
+	tn.tween_interval(t0 + LINE_GAP * _lines.size() + 0.05)
+	tn.tween_callback(func() -> void:
+		if _open and is_instance_valid(_next):
+			_next.pop_in())
 
 
 func _hint_text() -> String:
@@ -370,9 +542,27 @@ func _take_selected() -> void:
 	var result := visit.choose(i, expedition)
 	if result.is_empty():
 		return
+	# The picked row flashes and stays a beat; the others slide away.
+	_taking = true
 	_rows[i].flash()
+	UIFeel.pop(_rows[i], 0.05, 0.25)
+	for row in _rows:
+		row.selected = false
+		if row.index != i:
+			row.create_tween().tween_property(row, "intro", 0.0, 0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	_selected = -1
-	_refresh()
+	_choose.show_press()
+	_choose.attention = false
+	var hide := create_tween()
+	hide.tween_interval(0.12)
+	hide.tween_callback(func() -> void:
+		if is_instance_valid(_choose):
+			_choose.visible = false)
+	_set_status(visit.event.choices[i].label, UIStyle.GOLD)
+	_kill(_seq)
+	_seq = create_tween()
+	_seq.tween_interval(REVEAL_DELAY)
+	_seq.tween_callback(_reveal)
 	chosen.emit(i, result)
 
 
@@ -404,9 +594,14 @@ func _input(event: InputEvent) -> void:
 
 
 ## One choice: its keycap, its label and what it does. A gamble shows its
-## chance and both sides.
+## chance and both sides. Drawn as a carved slab in the plaques' look (map
+## and event screen feel pass, 27 Dec 2026): it sits on a dark lip, leans in
+## under the pointer with a shine sweeping across, presses down onto its
+## lip when clicked, and breathes gold while it's the picked one.
 class EventChoiceRow:
 	extends ChoiceTile
+
+	const LIP := 4.0
 
 	var index: int = 0
 	var width: float = 600.0
@@ -414,19 +609,34 @@ class EventChoiceRow:
 	var win_lines: PackedStringArray = []
 	var fail_lines: PackedStringArray = []
 	var chance_pct: int = 100
+	## Dealing in (0 = off to the right and clear, 1 = in place).
+	var intro: float = 1.0:
+		set(v):
+			intro = v
+			_apply_lift()
+	var _shine: float = 0.0:
+		set(v):
+			_shine = v
+			queue_redraw()
+	var _down: float = 0.0:
+		set(v):
+			_down = v
+			queue_redraw()
+	var _shine_tw: Tween
 
 	func _ready() -> void:
 		super._ready()
 		lift_height = 0.0
 		size = Vector2(width, _height())
 		custom_minimum_size = size
-		pivot_offset = Vector2.ZERO
+		pivot_offset = size * 0.5
 
 	func _apply_lift() -> void:
-		position = home + Vector2(lift * 8.0, 0)
+		position = home + Vector2(lift * 8.0 + (1.0 - intro) * 56.0, 0)
+		self_modulate.a = intro
 
 	func _height() -> float:
-		var h := 58.0
+		var h := 58.0 + LIP
 		if not fail_lines.is_empty():
 			h += 22.0
 		if not playable and reason != "":
@@ -437,18 +647,54 @@ class EventChoiceRow:
 		super.set_state(p_playable, p_reason)
 		size = Vector2(width, _height())
 		custom_minimum_size = size
+		pivot_offset = size * 0.5
+
+	func _on_hover(on: bool) -> void:
+		var was := _hovered
+		super._on_hover(on)
+		if on and not was and playable and is_inside_tree():
+			if _shine_tw and _shine_tw.is_valid():
+				_shine_tw.kill()
+			_shine = 0.0
+			_shine_tw = create_tween()
+			_shine_tw.tween_property(self, "_shine", 1.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and is_inside_tree():
+			_down = 1.0
+			create_tween().tween_property(self, "_down", 0.0, 0.18).set_delay(0.06)
+		super._gui_input(event)
 
 	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
 		var glow := _selection_pulse() if selected else (0.6 if _hovered else 0.0)
-		draw_style_box(UIStyle.box(UIStyle.CHARCOAL.lightened(0.06 + 0.04 * lift), 8, Color(UIStyle.GOLD, 0.35 + 0.5 * glow) if glow > 0.0 else Color(UIStyle.EDGE, 0.9), 2 if glow > 0.0 else 1), r)
+		var face := Rect2(Vector2(0, (LIP - 1.0) * _down), Vector2(size.x, size.y - LIP))
+		# Gold halo while picked or hovered.
+		if glow > 0.0:
+			draw_style_box(UIStyle.box(Color(UIStyle.GOLD, 0.16 * glow), 11), face.grow(4))
+		# The lip it sits on, then the face.
+		draw_style_box(UIStyle.box(UIStyle.INK, 9), Rect2(Vector2(0, LIP), face.size).grow(1))
+		draw_style_box(UIStyle.box(UIStyle.CHARCOAL.darkened(0.45), 8), Rect2(Vector2(0, LIP), face.size))
+		var fill := UIStyle.CHARCOAL.lightened(0.07 + 0.05 * lift + (0.05 if selected else 0.0)).darkened(0.06 * _down)
+		var edge := Color(UIStyle.GOLD, 0.35 + 0.5 * glow) if glow > 0.0 else Color(UIStyle.EDGE, 0.9)
+		draw_style_box(UIStyle.box(fill, 8, edge, 2 if glow > 0.0 else 1), face)
+		var inner := face.grow(-3)
+		# Gloss on the top half and a darker belly, like the plaques.
+		draw_rect(Rect2(inner.position, Vector2(inner.size.x, inner.size.y * 0.42)), Color(1, 1, 1, 0.035 + 0.03 * lift))
+		draw_rect(Rect2(Vector2(inner.position.x, inner.end.y - 4), Vector2(inner.size.x, 4)), Color(0, 0, 0, 0.16))
+		draw_texture_rect(UIStyle.grain(), inner, true, Color(1, 0.9, 0.75, 0.05))
+		# A notch of colour down the left edge: gold when picked.
+		var tab := UIStyle.GOLD if selected else (UIStyle.BURNT if fail_lines.is_empty() else UIStyle.COOL)
+		draw_rect(Rect2(inner.position + Vector2(1, 4), Vector2(3, inner.size.y - 8)), Color(tab, 0.9 if (selected or _hovered) else 0.55))
+		if playable:
+			UIFeel.draw_shine(self, PackedVector2Array([inner.position, Vector2(inner.end.x, inner.position.y), inner.end, Vector2(inner.position.x, inner.end.y)]), _shine, 0.12)
 		if flash_amount > 0.0:
-			draw_style_box(UIStyle.box(Color(1, 0.95, 0.8, 0.25 * flash_amount), 8), r)
+			draw_style_box(UIStyle.box(Color(1, 0.95, 0.8, 0.25 * flash_amount), 8), face)
+		var oy := face.position.y
 		var kw := UIStyle.keycap_width(key_text)
-		UIStyle.draw_keycap(self, Rect2(Vector2(14, 14), Vector2(kw, 22)), key_text)
+		UIStyle.draw_keycap(self, Rect2(Vector2(14, 14 + oy), Vector2(kw, 22)), key_text)
 		var x := 24.0 + kw
-		draw_string(UIStyle.display_font(800), Vector2(x, 31), label_text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, width - x - 14, 16, UIStyle.CREAM)
-		var y := 52.0
+		draw_string(UIStyle.display_font(800), Vector2(x, 31 + oy), label_text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, width - x - 14, 16, UIStyle.CREAM)
+		var y := 52.0 + oy
 		var prefix := "%d%%:  " % chance_pct if not fail_lines.is_empty() else ""
 		_draw_lines(Vector2(x, y), prefix, win_lines)
 		if not fail_lines.is_empty():
@@ -475,3 +721,44 @@ class EventChoiceRow:
 		if t.begins_with("+") or t.begins_with("Gain") or t.begins_with("Upgrade") or t.contains(" is now ") or t.contains(" upgraded to "):
 			return UIStyle.GOOD
 		return UIStyle.CREAM_DIM
+
+
+## A gamble's outcome stamped over the picture's corner: PAID OFF in green
+## or WENT WRONG in red, slammed down at an angle like an ink stamp.
+class EventStamp:
+	extends Control
+
+	const SIZE := Vector2(178, 48)
+
+	var paid_off: bool = true:
+		set(v):
+			paid_off = v
+			queue_redraw()
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size = SIZE
+		pivot_offset = SIZE * 0.5
+		rotation = -0.12
+		z_index = 30
+
+	## Slams down after [param delay] seconds: big and clear, then down hard
+	## with a small bounce and a thud.
+	func slam(delay: float = 0.0) -> void:
+		if not is_inside_tree():
+			return
+		modulate.a = 0.0
+		scale = Vector2.ONE * 2.1
+		var tw := create_tween()
+		tw.tween_interval(delay)
+		tw.tween_property(self, "modulate:a", 1.0, 0.06)
+		tw.parallel().tween_property(self, "scale", Vector2.ONE * 0.94, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func() -> void: PitchAudio.sfx("sale_stamp", 1.0 if paid_off else 0.85, -5.0))
+		tw.tween_property(self, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	func _draw() -> void:
+		var col := UIStyle.GOOD.lightened(0.1) if paid_off else Color("ff7a5c")
+		var r := Rect2(Vector2.ZERO, size)
+		draw_style_box(UIStyle.box(Color(UIStyle.INK, 0.82), 6, col, 3), r)
+		draw_style_box(UIStyle.box(Color.TRANSPARENT, 4, Color(col, 0.55), 1), r.grow(-6))
+		UIStyle.draw_text_centered(self, UIStyle.display_font(900), r.get_center() + Vector2(0, 1), "PAID OFF" if paid_off else "WENT WRONG", 22, col, 0)
