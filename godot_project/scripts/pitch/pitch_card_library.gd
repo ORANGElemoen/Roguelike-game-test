@@ -80,7 +80,7 @@ const KIT_CARD := {&"grip": "clip_in", &"hum": "flash", &"haul": "warm_up", &"ed
 ## What each starting kit is in a v0.3 run, for Choose your climb.
 const KIT_TEXT := {
 	&"starter": "Ten plain cards: Reach and Pull Up to climb, Chalk Up to Brace, one big Dyno. No build yet, so the first rewards decide where it goes.",
-	&"alpinist": "Light and fast. Flash takes a Chalk Up's place: it climbs, raises Flow and Braces 3. Leans to The Hum: chain moves in one turn and ride Flow.",
+	&"alpinist": "Light and fast. Flash takes a Chalk Up's place: it climbs, raises Flow and Braces 5. Leans to The Hum: chain moves in one turn and ride Flow.",
 	&"big_wall": "Heavy and steady. Warm Up takes a Chalk Up's place. Leans to Long Haul: build Pace early and every move after it climbs further.",
 	&"traders_purse": "The plain ten cards and a purse of %d Supplies for Prue's stall: buy the build you want instead of waiting for it.",
 }
@@ -141,8 +141,10 @@ static func _build() -> Array[Dictionary]:
 	L.append(_c(&"iron_will", "Iron Will", K.POWER, 2, &"grip", &"rare", &"", {"keep_brace": true}, "Brace no longer clears between turns this pitch.", "", {"cost": 1}))
 	# --- The Hum: chain many moves in one turn
 	L.append(_c(&"quick_feet", "Quick Feet", K.MOVE, 0, &"hum", &"common", &"crimp", {"m": 2, "draw": 1}, "Climb {m} m. Draw {draw}."))
-	L.append(_c(&"flash", "Flash", K.MOVE, 1, &"hum", &"common", &"crimp", {"m": 3, "flow_add": 0.5, "brace": 3}, "Climb {m} m. Flow +{flow_add}. Brace {brace}."))
-	L.append(_c(&"find_the_rhythm", "Find the Rhythm", K.SKILL, 1, &"hum", &"common", &"", {"draw": 2}, "Draw {draw} cards.", "", {"cost": 0}))
+	L.append(_c(&"flash", "Flash", K.MOVE, 1, &"hum", &"common", &"crimp", {"m": 3, "flow_add": 0.5, "brace": 5}, "Climb {m} m. Flow +{flow_add}. Brace {brace}."))
+	# Step 21: Flash Brace 3 to 5 and this card 1 to 0 Stamina, as careful Hum
+	# decks fell on the cruxes (was upgraded to cost 0; now to draw 3).
+	L.append(_c(&"find_the_rhythm", "Find the Rhythm", K.SKILL, 0, &"hum", &"common", &"", {"draw": 2}, "Draw {draw} cards.", "", {"draw": 3}))
 	L.append(_c(&"in_the_zone", "In the Zone", K.SKILL, 1, &"hum", &"uncommon", &"", {"per_move_bonus": 2}, "Every move this turn climbs {per_move_bonus} m more."))
 	L.append(_c(&"send_it", "Send It", K.MOVE, 2, &"hum", &"uncommon", &"dyno", {"m_per_move": 4}, "Climb {m_per_move} m for each move already played this turn."))
 	L.append(_c(&"second_wind", "Second Wind", K.SKILL, 0, &"hum", &"uncommon", &"", {"stamina": 2, "exhaust": true}, "+{stamina} Stamina. Gone for this pitch.", "", {"stamina": 3}))
