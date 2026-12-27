@@ -49,6 +49,14 @@ static func pad() -> int:
 	return pads[0] if not pads.is_empty() else -1
 
 
+## What a button does in v0.3, where a pitch is played in turns.
+const PITCH_DOES := {"x": "End turn", "lb": "Gear rack", "rb": "Gear rack", "lt": "Skip a reward", "rt": "", "ls": "Move · press: a good line", "rs": ""}
+
+
+static func _does(id: String, v02: String) -> String:
+	return String(PITCH_DOES.get(id, v02)) if ExpeditionGame.use_pitch else v02
+
+
 func _draw() -> void:
 	var w := size.x
 	draw_style_box(UIStyle.box(Color(0, 0, 0, 0.22), 10, Color(UIStyle.SANDSTONE, 0.25), 1), Rect2(Vector2.ZERO, size))
@@ -80,7 +88,7 @@ func _draw() -> void:
 			var fs := 12 if name.length() <= 3 else 9
 			UIStyle.draw_text_centered(self, UIStyle.body_heavy(), c + Vector2(0, 4), name, fs, UIStyle.INK if down else UIStyle.CREAM)
 		if String(b[2]) != "":
-			UIStyle.draw_text_centered(self, f, c + Vector2(0, 32), b[2], 12, UIStyle.CREAM_DIM)
+			UIStyle.draw_text_centered(self, f, c + Vector2(0, 32), _does(b[1], b[2]), 12, UIStyle.CREAM_DIM)
 	# Triggers, filling as they're pulled.
 	for t in [[JOY_AXIS_TRIGGER_LEFT, "lt", "Safer route", 0.22], [JOY_AXIS_TRIGGER_RIGHT, "rt", "Skip", 0.78]]:
 		var v := Input.get_joy_axis(d, t[0]) if d >= 0 else 0.0
@@ -88,7 +96,7 @@ func _draw() -> void:
 		draw_style_box(UIStyle.box(Color(0.3, 0.24, 0.22), 5, UIStyle.INK, 2), r)
 		if v > 0.02:
 			draw_style_box(UIStyle.box(UIStyle.GOLD, 5), Rect2(r.position, Vector2(r.size.x * clampf(v, 0, 1), r.size.y)))
-		UIStyle.draw_text_centered(self, f, r.position + Vector2(34, -4), "%s  %s" % [InputMode.pad_name(t[1]), t[2]], 12, UIStyle.CREAM_DIM)
+		UIStyle.draw_text_centered(self, f, r.position + Vector2(34, -4), "%s  %s" % [InputMode.pad_name(t[1]), _does(t[1], t[2])], 12, UIStyle.CREAM_DIM)
 	# Sticks: a dot where each one points; clicking it lights the ring.
 	for s in [[JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_BUTTON_LEFT_STICK, "ls", "Move · press: panels", Vector2(0.36, 0.64)], [JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, JOY_BUTTON_RIGHT_STICK, "rs", "Press: target", Vector2(0.64, 0.64)]]:
 		var c: Vector2 = area.position + area.size * (s[5] as Vector2)
@@ -98,4 +106,4 @@ func _draw() -> void:
 		draw_circle(c, 24, Color(0.24, 0.19, 0.18))
 		draw_arc(c, 24, 0, TAU, 32, UIStyle.GOLD if clicked else Color(UIStyle.SANDSTONE, 0.4), 2.0, true)
 		draw_circle(c + v.limit_length(1.0) * 16.0, 8, UIStyle.GOLD if v.length() > 0.2 else UIStyle.CREAM_DIM)
-		UIStyle.draw_text_centered(self, f, c + Vector2(0, 44), "%s  %s" % [InputMode.pad_name(s[3]), s[4]], 12, UIStyle.CREAM_DIM)
+		UIStyle.draw_text_centered(self, f, c + Vector2(0, 44), "%s  %s" % [InputMode.pad_name(s[3]), _does(s[3], s[4])], 12, UIStyle.CREAM_DIM)

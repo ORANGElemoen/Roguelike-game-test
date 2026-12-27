@@ -506,7 +506,7 @@ func _verb(n: MapNode) -> String:
 		MapNode.Kind.REST_CAMP:
 			return "make camp"
 		MapNode.Kind.SHOP:
-			return "visit the trader"
+			return "visit Prue" if expedition.pitch_mode else "visit the trader"
 		MapNode.Kind.EVENT:
 			return "find out what's there"
 	return "open the cache"
@@ -519,7 +519,7 @@ func _go_text(n: MapNode) -> String:
 		MapNode.Kind.REST_CAMP:
 			return "MAKE CAMP"
 		MapNode.Kind.SHOP:
-			return "VISIT TRADER"
+			return "VISIT PRUE" if expedition.pitch_mode else "VISIT TRADER"
 		MapNode.Kind.EVENT:
 			return "GO AND SEE"
 	return "OPEN CACHE"

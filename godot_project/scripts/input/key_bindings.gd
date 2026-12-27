@@ -34,6 +34,32 @@ const ACTIONS: Array = [
 	[&"tips_off", "Tips off (guided climb)", KEY_X],
 ]
 
+## What those keys do in v0.3, where a pitch is played in turns. Actions
+## v0.3 doesn't have (dropping cards, stakes, skipping, the points target,
+## a sixth card key) aren't listed in Settings → Controls.
+const PITCH_NAMES := {
+	&"card_1": "Card 1", &"card_2": "Card 2", &"card_3": "Card 3",
+	&"card_4": "Card 4 (and June's pages in Progress)", &"card_5": "Card 5",
+	&"speed": "End turn",
+	&"panels": "Show a good line (and Past runs in Progress)",
+	&"safer": "Skip a reward (and Show stats)",
+	&"deck": "Deck and gear rack (on the map)",
+	&"new_run": "New expedition (on the map)",
+	&"bigger": "Bigger picture (How to play)",
+	&"tips_off": "Tips off (guided climb)",
+}
+
+
+## The rows of Settings → Controls: [action, what it does, standard key].
+static func listed() -> Array:
+	if not ExpeditionGame.use_pitch:
+		return ACTIONS
+	var out: Array = []
+	for id in PITCH_NAMES:
+		out.append([id, PITCH_NAMES[id], standard_key(id)])
+	return out
+
+
 ## Keys that stay as they are so menus can always be worked.
 const FIXED: Array[Key] = [
 	KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE,

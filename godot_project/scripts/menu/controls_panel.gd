@@ -58,7 +58,7 @@ func _layout_body() -> void:
 		return
 	var top := content_top() + 4.0
 	list.position = Vector2(30, top + 22)
-	list.size = Vector2(LIST_W, ROW_H * KeyBindings.ACTIONS.size())
+	list.size = Vector2(LIST_W, ROW_H * KeyBindings.listed().size())
 	tester.position = Vector2(panel_size.x - 30 - 470, top)
 	tester.size = Vector2(470, 440)
 	_message.position = Vector2(30, list.position.y + list.size.y + 8)
@@ -91,8 +91,8 @@ func close() -> void:
 func _draw_list() -> void:
 	var f := UIStyle.body_bold()
 	UIStyle.draw_text_centered(list, UIStyle.body_heavy(), Vector2(70, -12), "KEYS", 13, UIStyle.GOLD)
-	for i in KeyBindings.ACTIONS.size():
-		var a: Array = KeyBindings.ACTIONS[i]
+	for i in KeyBindings.listed().size():
+		var a: Array = KeyBindings.listed()[i]
 		var r := Rect2(0, i * ROW_H, LIST_W, ROW_H - 3)
 		if i == _focus:
 			list.draw_style_box(UIStyle.box(Color(1, 1, 1, 0.07), 6), r)
@@ -111,12 +111,12 @@ func _draw_list() -> void:
 func _list_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var i := int(event.position.y / ROW_H)
-		if i >= 0 and i < KeyBindings.ACTIONS.size() and i != _focus and waiting < 0:
+		if i >= 0 and i < KeyBindings.listed().size() and i != _focus and waiting < 0:
 			_focus = i
 			list.queue_redraw()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var i := int(event.position.y / ROW_H)
-		if i >= 0 and i < KeyBindings.ACTIONS.size():
+		if i >= 0 and i < KeyBindings.listed().size():
 			_focus = i
 			_start_waiting()
 		accept_event()
@@ -125,7 +125,7 @@ func _list_input(event: InputEvent) -> void:
 func _start_waiting() -> void:
 	waiting = _focus
 	KeyBindings.listening = true
-	_message.text = "Press the new key for %s. Esc cancels." % KeyBindings.ACTIONS[_focus][1]
+	_message.text = "Press the new key for %s. Esc cancels." % KeyBindings.listed()[_focus][1]
 	MenuSounds.play(&"click")
 	list.queue_redraw()
 
@@ -138,19 +138,19 @@ func _stop_waiting() -> void:
 
 ## A key pressed while a row waits: bind it, or say why not.
 func take_key(k: Key) -> void:
-	var a: Array = KeyBindings.ACTIONS[waiting]
+	var a: Array = KeyBindings.listed()[waiting]
 	if k == KEY_ESCAPE:
 		_message.text = ""
 		_stop_waiting()
 		return
 	var before := {}
-	for b in KeyBindings.ACTIONS:
+	for b in KeyBindings.listed():
 		before[b[0]] = KeyBindings.key_for(b[0])
 	if not KeyBindings.bind(a[0], k):
 		_message.text = "%s stays for the menus. Pick another key, or Esc." % KeyBindings.key_name(k)
 		return
 	_message.text = "%s is now %s." % [a[1], KeyBindings.key_name(k)]
-	for b in KeyBindings.ACTIONS:
+	for b in KeyBindings.listed():
 		if b[0] != a[0] and before[b[0]] != KeyBindings.key_for(b[0]):
 			_message.text += " %s moved to %s." % [b[1], KeyBindings.key_name(KeyBindings.key_for(b[0]))]
 	MenuSounds.play(&"click")
@@ -191,7 +191,7 @@ func handle_key(keycode: Key) -> void:
 	if waiting >= 0:
 		take_key(keycode)
 		return
-	var n := KeyBindings.ACTIONS.size()
+	var n := KeyBindings.listed().size()
 	match keycode:
 		KEY_ESCAPE:
 			MenuSounds.play(&"click")
@@ -205,7 +205,7 @@ func handle_key(keycode: Key) -> void:
 		KEY_ENTER, KEY_KP_ENTER:
 			_start_waiting()
 		KEY_BACKSPACE, KEY_DELETE:
-			KeyBindings.reset(KeyBindings.ACTIONS[_focus][0])
-			_message.text = "%s is back on %s." % [KeyBindings.ACTIONS[_focus][1], KeyBindings.key_name(KeyBindings.ACTIONS[_focus][2])]
+			KeyBindings.reset(KeyBindings.listed()[_focus][0])
+			_message.text = "%s is back on %s." % [KeyBindings.listed()[_focus][1], KeyBindings.key_name(KeyBindings.listed()[_focus][2])]
 			_refresh_hints()
 	list.queue_redraw()

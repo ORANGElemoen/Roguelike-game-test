@@ -1192,6 +1192,11 @@ func _process(delta: float) -> void:
 
 
 func _float(at: Vector2, text: String, col: Color, size_px: int = 20) -> void:
+	# Quick plays land their words close together: the last one there fades
+	# out as the next arrives, so they never pile up on each other.
+	for f in _float_texts:
+		if absf(f.at.x - at.x) < 60.0 and absf(f.at.y - 40.0 * f.t - at.y) < 70.0:
+			f.t = maxf(f.t, 1.15)
 	_float_texts.append({"at": at, "text": text, "col": col, "size": size_px, "t": 0.0})
 	_fx_dirty = true
 	if _fx != null:

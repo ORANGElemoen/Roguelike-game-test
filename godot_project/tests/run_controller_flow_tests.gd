@@ -94,8 +94,8 @@ func keys_rebind_in_controls_and_work_on_the_map() -> void:
 	var c := s.controls
 	_check(c.is_open(), "Controls opens")
 	var deck_row := -1
-	for i in KeyBindings.ACTIONS.size():
-		if KeyBindings.ACTIONS[i][0] == &"deck":
+	for i in KeyBindings.listed().size():
+		if KeyBindings.listed()[i][0] == &"deck":
 			deck_row = i
 	while c._focus != deck_row:
 		_press(KEY_DOWN)

@@ -1080,7 +1080,7 @@ func _quit_note() -> String:
 	var before := game.expedition.map.node(game.expedition.visited[game.expedition.visited.size() - 2]) if game.expedition.visited.size() >= 2 else null
 	var where := "base camp" if before == null else before.title()
 	if game.section_kind == MapNode.Kind.SHOP:
-		return "Quitting now undoes this visit to the trader. Your save is from %s, just before it." % where
+		return "Quitting now undoes this visit to Prue. Your save is from %s, just before it." % where
 	if game.section_kind == MapNode.Kind.EVENT:
 		return "Quitting now undoes this event. Your save is from %s, just before it, and the event will play out the same way." % where
 	return "Quitting now loses this climb. Your save is from %s, just before it." % where
