@@ -214,9 +214,9 @@ func _draw() -> void:
 	else:
 		line = "No gear yet: storm pitches, major challenges and Prue's stall have it."
 	UIStyle.draw_text_centered(self, UIStyle.body_bold(), Vector2(size.x * 0.5, size.y - 40), line, 15, UIStyle.GOLD if not _e.gear.is_empty() else UIStyle.CREAM_DIM)
-	var hint := "D or Esc to close"
+	var hint := "Right-click a card to read it  ·  D or Esc to close"
 	if _e.gear.size() > 1:
-		hint = "Click a piece or press Tab, then ← → to move it  ·  adds before multipliers climb further  ·  D or Esc to close"
+		hint = "Right-click a card to read it  ·  Click a piece or press Tab, then ← → to move it  ·  adds before multipliers climb further  ·  D or Esc to close"
 	if InputMode.using_pad():
 		hint = "RB or LB pick a piece, then ← → to move it  ·  B or Y to close" if _e.gear.size() > 1 else "B or Y to close"
 	if held >= 0:

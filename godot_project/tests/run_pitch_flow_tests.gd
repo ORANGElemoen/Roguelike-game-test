@@ -29,6 +29,8 @@ func _run() -> void:
 		"a_topped_pitch_offers_a_card_and_1_twice_takes_it",
 		"clicks_during_a_count_wait_in_line",
 		"cards_that_stay_keep_their_place_in_your_hand",
+		"a_click_on_a_pile_shows_its_cards",
+		"end_turn_sits_clear_above_the_discard",
 		"the_result_ignores_a_stray_click",
 		"a_stray_click_cant_take_a_reward",
 		"d_opens_the_deck_view_and_closes_it",
@@ -255,6 +257,84 @@ func clicks_during_a_count_wait_in_line() -> void:
 	_check(enc._queue.is_empty(), "nothing is left in line")
 
 
+## Clicking the draw or discard pile shows its cards face up, sorted so
+## the next draw isn't given away; right-click reads one; keys don't reach
+## the hand behind it; Esc goes back to the climb without pausing.
+func a_click_on_a_pile_shows_its_cards() -> void:
+	await _enter_first_climb()
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	await _wait_idle(enc)
+	await create_timer(0.8).timeout
+	var pv := enc.pile_view
+	var draw_at := enc._draw_pile.get_global_rect().get_center()
+	_mouse_move(draw_at)
+	await _frames(2)
+	_mouse_button(draw_at, true)
+	_mouse_button(draw_at, false)
+	await _frames(2)
+	_check(pv.is_open() and pv.showing_draw, "a click on the draw pile opens it")
+	_check(pv.views.size() == enc.runner.draw_pile.size(), "every card in it is shown, got %d of %d" % [pv.views.size(), enc.runner.draw_pile.size()])
+	var shown: Array = pv.views.map(func(v: PitchCardView) -> PitchCard: return v.card)
+	_check(shown == PitchPileView.sorted(enc.runner.draw_pile), "sorted, not in draw order")
+	await create_timer(0.5).timeout
+	var card_at := pv.views[1].get_global_rect().get_center()
+	_mouse_move(card_at)
+	await _frames(2)
+	_mouse_button(card_at, true, MOUSE_BUTTON_RIGHT)
+	_mouse_button(card_at, false, MOUSE_BUTTON_RIGHT)
+	await _frames(2)
+	_check(CardInspector.is_open() and CardInspector._current.card == pv.views[1].card, "right-click reads that card")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(not CardInspector.is_open() and pv.is_open(), "Esc closes the card first, the pile stays")
+	_press(KEY_1)
+	_press(KEY_1)
+	_press(KEY_SPACE)
+	await _frames(2)
+	_check(enc.runner.cards_played == 0 and enc.runner.turn == 1, "keys don't play the hand behind it")
+	_press(KEY_TAB)
+	await _frames(1)
+	_check(not pv.showing_draw and pv.views.is_empty(), "Tab shows the discard, empty on turn 1")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(not pv.is_open() and is_instance_valid(enc) and enc.runner.turn == 1, "Esc goes back to the climb")
+	enc.request_end_turn()
+	await _wait_idle(enc)
+	await _frames(4)
+	_press(KEY_D)
+	await _frames(1)
+	_check(pv.is_open() and pv.showing_draw, "D opens the draw pile")
+	pv.show_pile(false)
+	_check(pv.views.size() == enc.runner.discard.size() and not pv.views.is_empty(), "the discard shows what was left at End turn")
+
+
+## End turn is bottom right, right above the discard pile, and touches
+## neither the hand nor the panels, whatever the window's shape.
+func end_turn_sits_clear_above_the_discard() -> void:
+	await _enter_first_climb()
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	await _wait_idle(enc)
+	await create_timer(0.9).timeout
+	for vs in [Vector2(1280, 720), Vector2(1280, 800), Vector2(1720, 720)]:
+		enc.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		enc.size = vs
+		await _frames(2)
+		var end := Rect2(enc._end_btn.position, enc._end_btn.size)
+		var pile := Rect2(enc._discard_pile.position, enc._discard_pile.size)
+		_check(Rect2(Vector2.ZERO, vs).encloses(end) and Rect2(Vector2.ZERO, vs).encloses(pile), "%s: both on screen" % vs)
+		_check(end.end.y <= pile.position.y and pile.position.y - end.end.y < 12.0, "%s: right above the pile" % vs)
+		_check(not end.intersects(Rect2(enc._count.position, enc._count.size)), "%s: clear of the count panel" % vs)
+		for n in [5, 8]:
+			var last: Array = enc._hand_slot(n - 1, n)
+			_check(enc.hand_box.position.x + last[0].x + PitchCardView.SIZE.x <= end.position.x, "%s: clear of a hand of %d" % [vs, n])
+
+
 ## A card that stays in the hand keeps its view, so a hover isn't lost.
 func cards_that_stay_keep_their_place_in_your_hand() -> void:
 	await _enter_first_climb()
@@ -357,11 +437,11 @@ func _mouse_move(at: Vector2) -> void:
 	root.push_input(e, true)
 
 
-func _mouse_button(at: Vector2, down: bool) -> void:
+func _mouse_button(at: Vector2, down: bool, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 	var e := InputEventMouseButton.new()
 	e.position = at
 	e.global_position = at
-	e.button_index = MOUSE_BUTTON_LEFT
+	e.button_index = button
 	e.pressed = down
 	root.push_input(e, true)
 

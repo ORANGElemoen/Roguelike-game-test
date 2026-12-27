@@ -43,7 +43,7 @@ const PITCH_NAMES := {
 	&"speed": "End turn",
 	&"panels": "Show a good line (and Past runs in Progress)",
 	&"safer": "Skip a reward (and Show stats)",
-	&"deck": "Deck and gear rack (on the map)",
+	&"deck": "Deck (map), draw and discard piles (climb)",
 	&"new_run": "New expedition (on the map)",
 	&"bigger": "Bigger picture (How to play)",
 	&"tips_off": "Tips off (guided climb)",

@@ -349,8 +349,8 @@ static func pitch_guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 		[
 			"[b]Each turn:[/b] draw %d cards and get %d Stamina. Every card costs Stamina, shown top left on it (0 is free)." % [n.hand, n.stamina],
 			"[b]Play a card:[/b] click it. Or press its number (1 to 5) to pick it, then the same number or Enter to play it; Esc puts a picked card back.",
-			"[b]End turn[/b] (Space, or the button): the mountain makes its move, the cards left in your hand go to the discard, and a new turn starts.",
-			"[b]Your deck[/b] is your draw pile. When it runs out, the discard is shuffled back in.",
+			"[b]End turn[/b] (Space, or the button above the discard pile): the mountain makes its move, the cards left in your hand go to the discard, and a new turn starts.",
+			"[b]Your deck[/b] is your draw pile. When it runs out, the discard is shuffled back in. Click either pile (or press D) to see its cards.",
 			"[b]Previews are exact:[/b] there are no dice once a hand is drawn. Hover a card to see what it does before you play it.",
 		]))
 	pages.append(_page(&"mountain", "The mountain's move",
@@ -436,10 +436,10 @@ static func pitch_guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 		"Everything works with the mouse. These are the keys.",
 		[
 			"[b]Map:[/b] click or Enter to go · ← → points in reach · wheel or ↑ ↓ look · Home back to Jeff · D deck and gear · Esc pause.",
-			"[b]Pitch:[/b] 1 to 5 (or Q W E R T) pick a card, the same key or Enter plays it · Space ends the turn · Esc puts a card back · H shows a good line (Grade 0).",
+			"[b]Pitch:[/b] 1 to 5 (or Q W E R T) pick a card, the same key or Enter plays it · Space ends the turn · Esc puts a card back · D shows the draw and discard piles · right-click reads a card · H shows a good line (Grade 0).",
 			"[b]Picks and Prue:[/b] numbers or click to pick, the same again to take or buy · Enter takes the picked one · S or Esc skips or leaves.",
 			"[b]Menus:[/b] ↑ ↓ choose · Enter select · Esc back. F11 switches fullscreen on and off. Settings → Controls changes the letter keys and checks a controller.",
-			"[b]Controller:[/b] ← → pick a card · A play or take · X end turn · B back · Y deck · LS a good line · Start pause.",
+			"[b]Controller:[/b] ← → pick a card · A play or take · X end turn · B back · Y deck, or the piles in a pitch · LS a good line · Start pause.",
 		]))
 	return pages
 

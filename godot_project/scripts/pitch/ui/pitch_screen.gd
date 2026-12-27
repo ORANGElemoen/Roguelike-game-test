@@ -105,9 +105,9 @@ var _capture_dir: String = ""
 var _sparks: Array = []
 var _draw_pile: PitchPanel
 var _discard_pile: PitchPanel
-var _pile_tip: PitchPanel
-var _pile_tip_cards: Array = []
-var _pile_tip_title: String = ""
+## The cards of either pile, face up (click a pile, or D).
+var pile_view: PitchPileView
+var _pile_hover: PitchPanel
 var _banner: Dictionary = {}
 var _stam_seen: int = -1
 var _stam_pops: Dictionary = {}
@@ -135,6 +135,9 @@ const BANNER_HOLD := 0.85
 const BANNER_OUT := 0.2
 const DRAW_PILE_AT := Vector2(34, 0)
 const PILE_SIZE := Vector2(104, 140)
+## End turn sits bottom right, just above the discard pile (Orange's
+## playtest, 27 Dec 2026: it was in an awkward spot under the Grip panel).
+const END_SIZE := Vector2(214, 92)
 
 
 func _ready() -> void:
@@ -256,14 +259,13 @@ func _build() -> void:
 	wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(wall)
 	wall.set_pitch(pitch)
-	_stats = PitchPanel.make(self, Rect2(24, 70, 280, 310), _paint_stats)
+	_stats = PitchPanel.make(self, Rect2(24, 70, 280, 382), _paint_stats)
 	_intent = PitchPanel.make(self, Rect2(W - 624, 64, 600, 120), _paint_intent)
 	_rack = PitchPanel.make(self, Rect2(W - 624, 196, 600, 128), _paint_rack)
 	_count = PitchPanel.make(self, Rect2(W - 624, 332, 600, 120), _paint_count)
 	# End turn: the shared plaque, coloured by what ending now does, with
 	# its own face (icon, state, numbers) painted on top.
-	_end_btn = FeelButton.make("", FeelButton.Tone.CUSTOM, "", Vector2(280, 66))
-	_end_btn.position = Vector2(24, 386)
+	_end_btn = FeelButton.make("", FeelButton.Tone.CUSTOM, "", END_SIZE)
 	_end_btn.face_only = true
 	_end_btn.pressed.connect(request_end_turn)
 	add_child(_end_btn)
@@ -281,18 +283,29 @@ func _build() -> void:
 	hand_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hand_box)
 	# The draw pile (bottom left) the hand is dealt from, and the discard
-	# pile (bottom right) played and swept cards go to. Hover one for its cards.
-	_draw_pile = PitchPanel.make(self, Rect2(Vector2(28, size.y - PILE_SIZE.y - 40), PILE_SIZE), func(ci: Control) -> void: _paint_pile(ci, true))
-	_discard_pile = PitchPanel.make(self, Rect2(Vector2(size.x - PILE_SIZE.x - 28, size.y - PILE_SIZE.y - 40), PILE_SIZE), func(ci: Control) -> void: _paint_pile(ci, false))
-	for pile in [_draw_pile, _discard_pile]:
+	# pile (bottom right) played and swept cards go to. Click one to see its
+	# cards.
+	_draw_pile = PitchPanel.make(self, Rect2(Vector2.ZERO, PILE_SIZE), func(ci: Control) -> void: _paint_pile(ci, true))
+	_discard_pile = PitchPanel.make(self, Rect2(Vector2.ZERO, PILE_SIZE), func(ci: Control) -> void: _paint_pile(ci, false))
+	for p in [_draw_pile, _discard_pile]:
+		var pile: PitchPanel = p
 		pile.mouse_filter = Control.MOUSE_FILTER_STOP
+		pile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		pile.pivot_offset = PILE_SIZE * 0.5
-		var is_draw: bool = pile == _draw_pile
-		pile.mouse_entered.connect(func() -> void: _show_pile_tip(is_draw))
-		pile.mouse_exited.connect(func() -> void: _pile_tip.visible = false)
-	_pile_tip = PitchPanel.make(self, Rect2(0, 0, 230, 100), _paint_pile_tip)
-	_pile_tip.visible = false
-	_pile_tip.z_index = 60
+		pile.mouse_entered.connect(func() -> void:
+			_pile_hover = pile
+			UIFeel.pop(pile, 0.05, 0.18)
+			PitchAudio.sfx("card_hover", 0.9, -8.0, 0.04)
+			pile.queue_redraw())
+		pile.mouse_exited.connect(func() -> void:
+			if _pile_hover == pile:
+				_pile_hover = null
+			pile.queue_redraw())
+		pile.gui_input.connect(func(e: InputEvent) -> void:
+			if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+				open_piles(pile == _draw_pile)
+				pile.accept_event())
+	_place_corners()
 	_result = PitchPanel.make(self, Rect2(W * 0.5 - 300, 150, 600, 340), _paint_result)
 	_result.visible = false
 	_result.z_index = 50
@@ -330,6 +343,27 @@ func _build() -> void:
 	_fx.z_index = 45
 	_fx.draw.connect(func() -> void: _paint_floats(_fx))
 	add_child(_fx)
+	pile_view = PitchPileView.new()
+	pile_view.z_index = 60
+	add_child(pile_view)
+
+
+## Shows the cards of the draw pile or the discard, face up. A card still
+## being counted carries on behind it.
+func open_piles(is_draw: bool) -> void:
+	if done or pile_view.is_open():
+		return
+	_cancel_drag()
+	pile_view.open(runner, is_draw)
+
+
+## The draw pile bottom left; the discard bottom right with End turn just
+## above it.
+func _place_corners() -> void:
+	var y := size.y - PILE_SIZE.y - 14.0
+	_draw_pile.position = Vector2(28, y)
+	_end_btn.position = Vector2(size.x - END_SIZE.x - 22, y - END_SIZE.y - 2)
+	_discard_pile.position = Vector2(_end_btn.position.x + (END_SIZE.x - PILE_SIZE.x) * 0.5, y)
 
 
 ## The window changed shape (fullscreen, another resolution): the right-hand
@@ -345,8 +379,7 @@ func _relayout() -> void:
 	_hint_btn.position.x = W - 274
 	hand_box.position = Vector2(0, size.y - 250)
 	hand_box.size = Vector2(W, 250)
-	_draw_pile.position = Vector2(28, size.y - PILE_SIZE.y - 40)
-	_discard_pile.position = Vector2(W - PILE_SIZE.x - 28, size.y - PILE_SIZE.y - 40)
+	_place_corners()
 	_result.position = Vector2(W * 0.5 - 300, 150)
 	for full in [_veil, _spot, _fx]:
 		full.size = size
@@ -361,10 +394,12 @@ func _relayout() -> void:
 ## edges (like a hand of cards held up).
 func _hand_slot(i: int, n: int) -> Array:
 	var cw := PitchCardView.SIZE.x
-	var gap := 6.0
+	var gap := 2.0
 	if n > 5:
 		gap = maxf(-60.0, (720.0 - n * cw) / float(n - 1))
-	var x0 := (size.x - (n * cw + (n - 1) * gap)) * 0.5
+	# Centred between the draw pile and the End turn plaque.
+	var mid := (28.0 + PILE_SIZE.x + size.x - END_SIZE.x - 22.0) * 0.5
+	var x0 := mid - (n * cw + (n - 1) * gap) * 0.5
 	var t := float(i) - float(n - 1) * 0.5
 	var y := 2.0 + t * t * 2.0
 	return [Vector2(x0 + i * (cw + gap), y), deg_to_rad(2.6 * t)]
@@ -434,6 +469,8 @@ func _refresh_hand() -> void:
 	if _draw_pile != null:
 		_draw_pile.queue_redraw()
 		_discard_pile.queue_redraw()
+	if pile_view != null:
+		pile_view.sync()
 	_compute_hint()
 	_update_cards()
 
@@ -580,7 +617,7 @@ func _open_round_hover() -> void:
 			continue
 		var push := 0.0
 		if _hover_index >= 0 and k != _hover_index:
-			push = (-1.0 if k < _hover_index else 1.0) * (26.0 if absi(k - _hover_index) == 1 else 14.0)
+			push = (-1.0 if k < _hover_index else 1.0) * (18.0 if absi(k - _hover_index) == 1 else 10.0)
 		views[k].set_nudge(push)
 
 
@@ -987,6 +1024,7 @@ func _finish() -> void:
 		PitchAudio.sfx("top_out", 1.0, -2.0)
 		if runner.overshoot() > 0.0:
 			PitchAudio.sfx("target_reached", 1.0, -3.0)
+	pile_view.close()
 	_result.visible = true
 	_veil.visible = true
 	_result_at = _time
@@ -1125,6 +1163,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.keycode == KEY_SPACE:
 		UIFeel.press(_end_btn)
 		request_end_turn()
+		get_viewport().set_input_as_handled()
+	elif e.keycode == KEY_D:
+		open_piles(true)
 		get_viewport().set_input_as_handled()
 	elif e.keycode == KEY_H and hints_allowed and lesson_step < 0:
 		UIFeel.press(_hint_btn)
@@ -1280,20 +1321,18 @@ func _paint_stats(ci: Control) -> void:
 		["PACE", "+%d m" % runner.pace, "on every move", UIStyle.MOMENTUM],
 		["FLOW", PitchFormat.mult(runner.flow), "rises with each move this turn", UIStyle.GOLD],
 	]
-	var y := 172.0
+	var y := 178.0
 	for row in rows:
 		ci.draw_string(b, Vector2(16, y), row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, row[3])
 		ci.draw_string(f, Vector2(90, y + 2), row[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIStyle.CREAM)
 		ci.draw_string(UIStyle.body_font(), Vector2(16, y + 20), row[2], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24, 12, UIStyle.CREAM_DIM)
-		y += 42
-	# The draw and discard piles sit by the hand now; powers still list here.
-	var piles := ""
+		y += 54
+	# Powers in play.
 	if not runner.powers.is_empty():
 		var names: PackedStringArray = []
 		for p in runner.powers:
 			names.append(p.display_title())
-		piles = "Powers: " + ", ".join(names)
-	ci.draw_string(UIStyle.body_font(), Vector2(16, r.size.y - 12), piles, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24, 12, UIStyle.CREAM_DIM)
+		ci.draw_multiline_string(UIStyle.body_bold(), Vector2(16, 334), "Powers: " + ", ".join(names), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 30, 13, 3, UIStyle.CREAM)
 
 
 func _paint_intent(ci: Control) -> void:
@@ -1415,7 +1454,7 @@ func _paint_count(ci: Control) -> void:
 		var line := "Moves climb. Brace blocks. Chain moves in one turn for Flow."
 		ci.draw_string(UIStyle.body_bold(), Vector2(18, 66), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 15, UIStyle.CREAM_DIM)
 		ci.draw_string(UIStyle.body_bold(), Vector2(18, 92), "Climbed %s of %s m this pitch." % [PitchFormat.metres(runner.height), PitchFormat.metres(pitch.height)], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 15, UIStyle.CREAM)
-		ci.draw_string(UIStyle.body_font(), Vector2(18, 112), "Click or drag a card up to play it  ·  right-click a card to read it", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 12, Color(UIStyle.CREAM_DIM, 0.75))
+		ci.draw_string(UIStyle.body_font(), Vector2(18, 112), "Click a card (or drag it up) to play it  ·  right-click any card to read what it does", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 13, UIStyle.SANDSTONE_LIGHT)
 		return
 	_paint_steps(ci, r, "LAST MOVE  %s" % _count_title.to_upper(), _count_steps.slice(0, mini(_count_shown, _count_steps.size())), _count_total, false)
 	_paint_chain(ci, r)
@@ -1574,7 +1613,7 @@ func end_turn_words() -> Array[String]:
 		"hit":
 			line = "-%d Grip" % int(ol.damage) + ("  (Brace blocks %d)" % int(ol.blocked) if int(ol.blocked) > 0 else "")
 		"fingertips":
-			line = "-%d Grip, you hang on with %d" % [int(ol.damage), PitchRunner.FINGERTIPS_GRIP]
+			line = "-%d Grip, hanging on with %d" % [int(ol.damage), PitchRunner.FINGERTIPS_GRIP]
 		"fall":
 			line = "-%d Grip: the run ends" % int(ol.damage)
 		"summit":
@@ -1593,23 +1632,45 @@ func _paint_end_face(ci: Control) -> void:
 	var col := _end_colour(ol.state) if not dim else UIStyle.CHARCOAL_3.lightened(0.3)
 	if not dim:
 		col = col.lightened(0.25)
-	HudIcon.paint(ci, END_STATES[ol.state][1], r.position + Vector2(34, r.size.y * 0.5), 28, col)
-	ci.draw_string_outline(UIStyle.display_font(800), r.position + Vector2(58, 27), "END TURN", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 4, Color(0.08, 0.05, 0.04))
-	ci.draw_string(UIStyle.display_font(800), r.position + Vector2(58, 27), "END TURN", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UIStyle.CREAM if not dim else UIStyle.CREAM_DIM)
+	# END TURN and its key, then what ending now does, over up to two lines.
+	var title := UIStyle.display_font(800)
 	var kw := UIStyle.keycap_width("Space")
-	UIStyle.draw_keycap(ci, Rect2(r.position + Vector2(r.size.x - kw - 18, 10), Vector2(kw, 20)), "Space")
+	var tw := title.get_string_size("END TURN", HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+	var x := r.position.x + (r.size.x - tw - 8.0 - kw) * 0.5
+	ci.draw_string_outline(title, Vector2(x, r.position.y + 30), "END TURN", HORIZONTAL_ALIGNMENT_LEFT, -1, 21, 4, Color(0.08, 0.05, 0.04))
+	ci.draw_string(title, Vector2(x, r.position.y + 30), "END TURN", HORIZONTAL_ALIGNMENT_LEFT, -1, 21, UIStyle.CREAM if not dim else UIStyle.CREAM_DIM)
+	UIStyle.draw_keycap(ci, Rect2(Vector2(x + tw + 8.0, r.position.y + 13), Vector2(kw, 20)), "Space")
 	if done:
 		return
 	# While the mountain moves the outlook is already the next turn's, so it
 	# waits for that turn's hand.
-	var line := "The mountain moves"
+	var lines: Array[String] = ["The mountain moves", ""]
+	var icon := true
 	if END_NEXT in _queue:
-		line = "NEXT  ·  after this card"
+		lines = ["NEXT", "after this card"]
 	elif not _ending:
-		line = "  ·  ".join(end_turn_words())
-	var px := _fit_px(UIStyle.body_heavy(), line, r.size.x - 76.0, 13, 10)
-	ci.draw_string_outline(UIStyle.body_heavy(), r.position + Vector2(58, 49), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 72, px, 3, Color(0.08, 0.05, 0.04, 0.8))
-	ci.draw_string(UIStyle.body_heavy(), r.position + Vector2(58, 49), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 72, px, col)
+		lines = end_turn_words()
+	else:
+		icon = false
+	var f := UIStyle.body_heavy()
+	var out := Color(0.08, 0.05, 0.04, 0.8)
+	# On one line when it's short ("HIT  ·  -6 Grip"), which reads biggest.
+	var one := "  ·  ".join(lines)
+	if lines[1] != "" and f.get_string_size(one, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 24.0 <= r.size.x - 44.0:
+		lines = [one, ""]
+	var mid := r.position.x + r.size.x * 0.5
+	var y1 := r.position.y + (53.0 if lines[1] != "" else 62.0)
+	var w1 := f.get_string_size(lines[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	var iw := 24.0 if icon else 0.0
+	if icon:
+		HudIcon.paint(ci, END_STATES[ol.state][1], Vector2(mid - (w1 + iw) * 0.5 + 8.0, y1 - 5.0), 18, col)
+	ci.draw_string_outline(f, Vector2(mid - (w1 + iw) * 0.5 + iw, y1), lines[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 3, out)
+	ci.draw_string(f, Vector2(mid - (w1 + iw) * 0.5 + iw, y1), lines[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col)
+	if lines[1] != "":
+		var px := _fit_px(f, lines[1], r.size.x - 40.0, 14, 10)
+		var w2 := f.get_string_size(lines[1], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		ci.draw_string_outline(f, Vector2(mid - w2 * 0.5, r.position.y + 73), lines[1], HORIZONTAL_ALIGNMENT_LEFT, -1, px, 3, out)
+		ci.draw_string(f, Vector2(mid - w2 * 0.5, r.position.y + 73), lines[1], HORIZONTAL_ALIGNMENT_LEFT, -1, px, UIStyle.CREAM if not dim else col)
 
 
 # ---- Route hints -----------------------------------------------------------------
@@ -1846,7 +1907,7 @@ func _paint_banner(ci: Control) -> void:
 ## The screen comes together when a pitch opens: the panels slide in from
 ## their sides and fade up, a beat apart.
 func _intro() -> void:
-	var parts := [[_header, Vector2(0, -30)], [_stats, Vector2(-60, 0)], [_end_btn, Vector2(-60, 0)], [wall, Vector2(0, 40)],
+	var parts := [[_header, Vector2(0, -30)], [_stats, Vector2(-60, 0)], [_end_btn, Vector2(60, 0)], [wall, Vector2(0, 40)],
 		[_intent, Vector2(60, 0)], [_rack, Vector2(60, 0)], [_count, Vector2(60, 0)], [_hint_btn, Vector2(0, -30)],
 		[_draw_pile, Vector2(-60, 0)], [_discard_pile, Vector2(60, 0)]]
 	var k := 0
@@ -1879,7 +1940,11 @@ func _paint_pile(ci: Control, is_draw: bool) -> void:
 	var gc := Vector2(back.get_center().x, back.end.y - 4)
 	UIStyle.draw_gem(ci, gc, 15, UIStyle.SANDSTONE if is_draw else UIStyle.CHARCOAL_3.lightened(0.2), UIStyle.EARTH)
 	UIStyle.draw_text_centered(ci, UIStyle.display_font(900), gc + Vector2(0, -1), str(n), 15, UIStyle.CREAM, 4)
-	UIStyle.draw_text_centered(ci, UIStyle.body_heavy(), Vector2(back.get_center().x, ci.size.y - 4), "DRAW" if is_draw else "DISCARD", 12, UIStyle.CREAM_DIM, 3)
+	# Under the pointer it lights up and says what a click does.
+	var on := _pile_hover != null and _pile_hover == ci
+	if on:
+		ci.draw_style_box(UIStyle.box(Color(0, 0, 0, 0), 12, UIStyle.GOLD, 3), back.grow(4))
+	UIStyle.draw_text_centered(ci, UIStyle.body_heavy(), Vector2(back.get_center().x, ci.size.y - 4), "SEE CARDS" if on else ("DRAW" if is_draw else "DISCARD"), 12, UIStyle.GOLD if on else UIStyle.CREAM_DIM, 3)
 
 
 ## The back of a v0.3 card: a charcoal face, a sandstone frame and Old
@@ -1895,35 +1960,3 @@ static func paint_card_back(ci: CanvasItem, r: Rect2) -> void:
 	ci.draw_line(c + Vector2(0, -hw * 0.9), c + Vector2(0, -hw * 1.5), UIStyle.CREAM_DIM, 1.5)
 	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -hw * 1.5), c + Vector2(hw * 0.45, -hw * 1.35), c + Vector2(0, -hw * 1.2)]), UIStyle.BURNT)
 	UIStyle.draw_diamond(ci, c + Vector2(0, hw * 1.15), 4.0, UIStyle.GOLD)
-
-
-func _show_pile_tip(is_draw: bool) -> void:
-	if runner == null:
-		return
-	var cards: Array = runner.draw_pile if is_draw else runner.discard
-	var counts := {}
-	for c in cards:
-		var t: String = c.display_title()
-		counts[t] = int(counts.get(t, 0)) + 1
-	var names := counts.keys()
-	names.sort()
-	_pile_tip_cards = []
-	for nm in names:
-		_pile_tip_cards.append("%s  x%d" % [nm, counts[nm]] if int(counts[nm]) > 1 else String(nm))
-	_pile_tip_title = ("DRAW PILE · %d (in no order)" if is_draw else "DISCARD · %d (back next shuffle)") % cards.size()
-	var h := 40.0 + 19.0 * maxi(1, _pile_tip_cards.size())
-	var pile := _draw_pile if is_draw else _discard_pile
-	_pile_tip.size = Vector2(250, h)
-	_pile_tip.position = Vector2(clampf(pile.position.x + PILE_SIZE.x * 0.5 - 125.0, 8.0, size.x - 258.0), pile.position.y - h - 8.0)
-	_pile_tip.visible = true
-	_pile_tip.queue_redraw()
-
-
-func _paint_pile_tip(ci: Control) -> void:
-	var r := Rect2(Vector2.ZERO, ci.size)
-	ci.draw_style_box(UIStyle.box(Color(UIStyle.CHARCOAL, 0.97), 10, UIStyle.SANDSTONE, 2, 6), r)
-	ci.draw_string(UIStyle.body_heavy(), Vector2(14, 24), _pile_tip_title, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24, 12, UIStyle.GOLD)
-	if _pile_tip_cards.is_empty():
-		ci.draw_string(UIStyle.body_bold(), Vector2(14, 46), "Empty", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UIStyle.CREAM_DIM)
-	for k in _pile_tip_cards.size():
-		ci.draw_string(UIStyle.body_bold(), Vector2(14, 46 + 19 * k), String(_pile_tip_cards[k]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24, 14, UIStyle.CREAM)
