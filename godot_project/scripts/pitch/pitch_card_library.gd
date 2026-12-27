@@ -22,6 +22,10 @@ extends RefCounted
 ##   stamina_next Stamina gained at the start of next turn
 ##   pace         Pace gained (every move after gains this many metres)
 ##   per_move_bonus metres every later move gains this turn
+##   m_per_flow   metres added per 0.25 of Flow above x1
+##   brace_per_move Brace gained per move already played this turn
+##   stamina_per_missing +1 Stamina per this many Grip below your maximum
+##   pace_from_brace Pace +1 per this many Brace you hold
 ##   exhaust      the card is gone for the rest of the pitch once played
 ## Powers (last the pitch): brace_per_turn, pace_per_turn, keep_brace,
 ##   flow_step, edge_mult, pace_double.
@@ -132,6 +136,8 @@ static func _build() -> Array[Dictionary]:
 	L.append(_c(&"mantle", "Mantle", K.MOVE, 1, &"grip", &"common", &"jug", {"m": 4, "m_if_brace": 5}, "Climb {m} m, {m_if_brace} more if you hold Brace."))
 	L.append(_c(&"lock_off", "Lock Off", K.SKILL, 1, &"grip", &"uncommon", &"", {"brace_mult": 2, "draw": 1}, "Double your Brace. Draw {draw}.", "", {"cost": 0}))
 	L.append(_c(&"belay", "Belay", K.POWER, 1, &"grip", &"uncommon", &"", {"brace_per_turn": 4}, "Every turn this pitch: Brace {brace_per_turn}."))
+	# v0.3 batch 2 (step 20): Brace into Pace, a bridge to Long Haul.
+	L.append(_c(&"plant_your_feet", "Plant Your Feet", K.SKILL, 0, &"grip", &"uncommon", &"", {"pace_from_brace": 3}, "Pace +1 for every {pace_from_brace} Brace you hold.", "Heavy boots, heavy pack, one step at a time.", {"pace_from_brace": 2}))
 	L.append(_c(&"iron_will", "Iron Will", K.POWER, 2, &"grip", &"rare", &"", {"keep_brace": true}, "Brace no longer clears between turns this pitch.", "", {"cost": 1}))
 	# --- The Hum: chain many moves in one turn
 	L.append(_c(&"quick_feet", "Quick Feet", K.MOVE, 0, &"hum", &"common", &"crimp", {"m": 2, "draw": 1}, "Climb {m} m. Draw {draw}."))
@@ -140,11 +146,16 @@ static func _build() -> Array[Dictionary]:
 	L.append(_c(&"in_the_zone", "In the Zone", K.SKILL, 1, &"hum", &"uncommon", &"", {"per_move_bonus": 2}, "Every move this turn climbs {per_move_bonus} m more."))
 	L.append(_c(&"send_it", "Send It", K.MOVE, 2, &"hum", &"uncommon", &"dyno", {"m_per_move": 4}, "Climb {m_per_move} m for each move already played this turn."))
 	L.append(_c(&"second_wind", "Second Wind", K.SKILL, 0, &"hum", &"uncommon", &"", {"stamina": 2, "exhaust": true}, "+{stamina} Stamina. Gone for this pitch.", "", {"stamina": 3}))
+	# v0.3 batch 2 (step 20): Brace at the end of a chain, metres from Flow.
+	L.append(_c(&"tick_marks", "Tick Marks", K.SKILL, 0, &"hum", &"common", &"", {"brace": 2, "brace_per_move": 3, "draw": 1}, "Brace {brace}, plus {brace_per_move} for each move already played this turn. Draw {draw}.", "Chalk on every hold, so the hands know the way.", {"brace_per_move": 4}))
+	L.append(_c(&"crescendo", "Crescendo", K.MOVE, 1, &"hum", &"uncommon", &"crimp", {"m": 3, "m_per_flow": 3}, "Climb {m} m, plus {m_per_flow} m for every 0.25 Flow above x1.", "", {"m_per_flow": 4}))
 	L.append(_c(&"flow_state", "Flow State", K.POWER, 1, &"hum", &"rare", &"", {"flow_step": 0.25}, "Each move this pitch raises Flow by {flow_step} more.", "", {"flow_step": 0.5}))
 	# --- Long Haul: build Pace, cash it in
 	L.append(_c(&"warm_up", "Warm Up", K.SKILL, 1, &"haul", &"common", &"", {"pace": 3}, "Pace +{pace}."))
 	L.append(_c(&"steady", "Steady", K.MOVE, 1, &"haul", &"common", &"crimp", {"m": 4, "brace": 4}, "Climb {m} m. Brace {brace}."))
 	L.append(_c(&"grind", "Grind", K.SKILL, 1, &"haul", &"common", &"", {"pace": 3, "self_grip": 3}, "Pace +{pace}. Lose {self_grip} Grip.", "", {"pace": 5}))
+	# v0.3 batch 2 (step 20): a move that builds Pace as it climbs.
+	L.append(_c(&"fixed_line", "Fixed Line", K.MOVE, 1, &"haul", &"common", &"jug", {"pace": 2, "m": 4}, "Pace +{pace}, then climb {m} m.", "Clip it once, and every trip up is quicker.", {"pace": 3}))
 	L.append(_c(&"big_wall", "Big Wall", K.MOVE, 3, &"haul", &"uncommon", &"jug", {"m": 8, "hits": 3}, "Climb {m} m, {hits} times."))
 	# Was "Train" (2 Stamina, Pace +3 from the next turn on): rarely worth it,
 	# and the camp's Train shared its name. BALANCE_V0_3.md step 18.
@@ -156,6 +167,8 @@ static func _build() -> Array[Dictionary]:
 	L.append(_c(&"hang_tough", "Hang Tough", K.SKILL, 1, &"edge", &"common", &"", {"brace": 3, "brace_missing": 0.5}, "Brace {brace}, plus half the Grip you're missing.", "", {"cost": 0}))
 	L.append(_c(&"commit", "Commit", K.MOVE, 2, &"edge", &"uncommon", &"dyno", {"m": 9, "edge_double": true}, "Climb {m} m. Double it while your Grip is below half."))
 	L.append(_c(&"nerve", "Nerve", K.POWER, 1, &"edge", &"uncommon", &"", {"edge_mult": true}, "This pitch, moves gain more the lower your Grip: up to x2 at 0.", "", {"cost": 0}))
+	# v0.3 batch 2 (step 20): Stamina from the Grip you've spent.
+	L.append(_c(&"dig_deep", "Dig Deep", K.SKILL, 0, &"edge", &"uncommon", &"", {"stamina": 1, "stamina_per_missing": 6, "draw": 1, "exhaust": true}, "+{stamina} Stamina, and +1 more for every {stamina_per_missing} Grip you're missing. Draw {draw}. Gone for this pitch.", "", {"stamina_per_missing": 4}))
 	L.append(_c(&"fingertip_dance", "Fingertip Dance", K.MOVE, 1, &"edge", &"rare", &"crimp", {"m": 3, "m_per_missing": 0.5}, "Climb {m} m, plus {m_per_missing} m for each Grip you're missing.", "", {"m_per_missing": 0.8}))
 	# --- status
 	L.append(_c(&"pumped", "Pumped", K.STATUS, 0, &"status", &"status", &"", {}, "Can't be played. Your forearms are burning. Goes when the pitch ends."))

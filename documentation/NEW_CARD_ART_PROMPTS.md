@@ -199,6 +199,58 @@ climber in an orange jacket dangling by the fingertips of one hand over a vast c
 climber in an orange jacket leaping off the wall mid-dyno into open air toward a distant hold, rope snaking behind, bold and reckless, [WARM]
 ```
 
+## v0.3 batch 2 (27 December 2026)
+
+Five cards and three pieces of gear from [BALANCE_V0_3.md](BALANCE_V0_3.md) step 20. Until they're painted, the cards borrow unused v0.2 paintings (`PitchCardView.ART`), Camp Stove and Torn Mitts borrow `warm_hands` and `down_mittens` (`PitchCardView.GEAR_ART`), and Worry Beads has a Blender stand-in (`blender_source/props/build_gear_icons.py`). A painting saved under the name below replaces the stand-in. Gear goes in `godot_project/assets/ui/gear/`.
+
+**Plant Your Feet** (`cards/plant_your_feet.png`)
+
+```
+a climber in an orange jacket planting heavy leather boots squarely on a broad sandstone ledge under a big pack, settling the weight before the next step, steady and unhurried, [WARM]
+```
+
+**Tick Marks** (`cards/tick_marks.png`)
+
+```
+close-up of white chalk tick marks dabbed on a row of small holds up a sandstone face, a chalk brush hanging from a cord beside them, a path of marks leading upward, [WARM]
+```
+
+**Crescendo** (`cards/crescendo.png`)
+
+```
+a climber in an orange jacket mid-sequence on a steep crack, body in fluid motion, a trail of chalk puffs from each hold below showing the quick run of moves, rising energy, [WARM]
+```
+
+**Fixed Line** (`cards/fixed_line.png`)
+
+```
+a fixed rope running up a long sandstone ramp, clipped to old bolts every few metres, a climber in an orange jacket far up it pulling along the line, [WARM]
+```
+
+**Dig Deep** (`cards/dig_deep.png`)
+
+```
+close-up of a tired climber in an orange hood, eyes closed, breathing hard against the rock, gathering the last of their strength, [WARM]
+```
+
+**Camp Stove** (`gear/camp_stove.png`)
+
+```
+a small brass camping stove with a blue flame and a dented tin pot of tea steaming on it, set on a flat rock at dawn, [COLD]
+```
+
+**Torn Mitts** (`gear/torn_mitts.png`)
+
+```
+a pair of worn leather climbing mitts with the fingertips torn off, chalk-white fingers poking through, lying on cold granite, [COLD]
+```
+
+**Worry Beads** (`gear/worry_beads.png`)
+
+```
+a loop of polished wooden worry beads on a red cord with one large cream bead and a red tassel, hanging from a nail on an old inn's wooden wall, warm lamplight, [WARM]
+```
+
 ## Hazards
 
 **Midday Heat** (Draining, Act I: `hazards/midday_heat.png`)

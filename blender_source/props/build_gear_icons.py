@@ -1,5 +1,6 @@
 """Renders stand-in pictures for the v0.3 gear that has no painting yet
-(26 Dec 2026): Ice Axe, Prusik Knot, Tally Stick and Summit Flag. Nana
+(26 Dec 2026): Ice Axe, Prusik Knot, Tally Stick and Summit Flag; Worry
+Beads added 27 Dec 2026 (BALANCE_V0_3.md step 20). Nana
 June's Rope borrows the tutorial's rope painting instead.
 
 Same look as the pitch wall (build_pitch_walls.py): low-poly facets,
@@ -199,10 +200,31 @@ def summit_flag():
         link("stone%d" % k, bm, "dark" if k % 2 else "cream")
 
 
-## Where each picture is centred (x, z), so the whole prop is in frame.
-CENTRE = {"ice_axe": (-0.1, 0.05), "prusik_knot": (0.05, -0.15), "summit_flag": (0.0, 0.0), "tally_stick": (0.0, 0.0)}
+def worry_beads():
+    """Mags' string of worry beads: wooden beads on a loop of red cord,
+    one big cream bead and a tassel where the ends meet (step 20)."""
+    n = 15
+    for k in range(n):
+        a = math.radians(-70) + 2 * math.pi * k / (n + 1.6)
+        x, z = 0.55 * math.cos(a), 0.62 * math.sin(a) + 0.15
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.1)
+        bmesh.ops.translate(bm, vec=(x, 0.0, z), verts=bm.verts)
+        link("bead%d" % k, bm, "wood" if k % 4 else "orange")
+    torus("cord", 0.585, 0.012, "red", tr(0, 0, 0.15) @ rot(x=90) @ Matrix.Diagonal((0.94, 1.06, 1.0, 1.0)), segs=28, ring=4)
+    # The guru bead where the loop closes, and a tassel below it.
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.15)
+    bmesh.ops.translate(bm, vec=(0.17, -0.02, -0.47), verts=bm.verts)
+    link("guru", bm, "cream")
+    for k in range(5):
+        cylinder("tassel%d" % k, 0.025, 0.012, 0.42, 5, "red", tr(0.17 + (k - 2) * 0.035, 0.0, -0.78) @ rot(y=(k - 2) * 6))
 
-PROPS = {"ice_axe": ice_axe, "prusik_knot": prusik_knot, "tally_stick": tally_stick, "summit_flag": summit_flag}
+
+## Where each picture is centred (x, z), so the whole prop is in frame.
+CENTRE = {"ice_axe": (-0.1, 0.05), "prusik_knot": (0.05, -0.15), "summit_flag": (0.0, 0.0), "tally_stick": (0.0, 0.0), "worry_beads": (0.0, -0.05)}
+
+PROPS = {"ice_axe": ice_axe, "prusik_knot": prusik_knot, "tally_stick": tally_stick, "summit_flag": summit_flag, "worry_beads": worry_beads}
 
 
 def render(name, out_dir):

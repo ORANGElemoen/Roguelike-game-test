@@ -51,6 +51,16 @@ func _initialize() -> void:
 					PitchDefinition.hit_scale = float(kv[1])
 				"train":
 					PitchExpeditionSim.train_at = float(kv[1])
+				"give":
+					# Every run starts with these too, e.g. give=tick_marks,tick_marks
+					for id in kv[1].split(","):
+						PitchExpeditionSim.give.append(StringName(id))
+				"without":
+					# Cards or gear left out of the game, e.g. without=crescendo,camp_stove
+					# (the step-20 study's "before" arm).
+					for id in kv[1].split(","):
+						PitchCardLibrary.rows().erase(StringName(id))
+						PitchGear.all().erase(StringName(id))
 				"train_card":
 					# Train card variants for the step-18 study: cost/now/per_turn, e.g. 1/2/2.
 					var v := kv[1].split("/")
