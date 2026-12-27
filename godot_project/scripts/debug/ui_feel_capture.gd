@@ -43,10 +43,10 @@ func _run() -> void:
 	await _move(_centre(mid))
 	await _secs(0.3)
 	await _shot("03_hover_middle")
-	# The draw pile's list.
+	# The draw pile under the pointer.
 	await _move(s._draw_pile.get_global_rect().get_center())
 	await _secs(0.2)
-	await _shot("04_draw_pile_tip")
+	await _shot("04_draw_pile_hover")
 	# Drag a move up over the wall.
 	var mv := -1
 	for j in s.runner.hand.size():

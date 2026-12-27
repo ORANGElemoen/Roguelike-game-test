@@ -32,6 +32,8 @@ const ACTIONS: Array = [
 	[&"new_run", "New expedition (on the map)", KEY_N],
 	[&"bigger", "Bigger picture (How to play)", KEY_V],
 	[&"tips_off", "Tips off (guided climb)", KEY_X],
+	[&"map", "Look at the map (during a climb)", KEY_M],
+	[&"upgrades", "View upgrades (in the deck)", KEY_U],
 ]
 
 ## What those keys do in v0.3, where a pitch is played in turns. Actions
@@ -43,7 +45,9 @@ const PITCH_NAMES := {
 	&"speed": "End turn",
 	&"panels": "Show a good line (and Past runs in Progress)",
 	&"safer": "Skip a reward (and Show stats)",
-	&"deck": "Deck and gear rack (on the map)",
+	&"deck": "Your deck",
+	&"map": "Look at the map (during a climb)",
+	&"upgrades": "View upgrades (in the deck)",
 	&"new_run": "New expedition (on the map)",
 	&"bigger": "Bigger picture (How to play)",
 	&"tips_off": "Tips off (guided climb)",

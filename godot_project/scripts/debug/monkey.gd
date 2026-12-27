@@ -72,6 +72,10 @@ func _state() -> String:
 		return "menu"
 	if shell.loading.is_busy():
 		return "loading"
+	if g.peeking:
+		return "looking at the map"
+	if g.pitch_deck_view.is_open() or (g.encounter is PitchScreen and g.encounter.pile_view.is_open()):
+		return "deck or pile"
 	if g.pick_screen.is_open():
 		return "pick: " + g.pick_screen.heading
 	if g.event_screen.is_open():
@@ -117,7 +121,7 @@ func _poke() -> void:
 	if r < 0.02:
 		_key(KEY_ESCAPE)
 	elif r < 0.45:
-		_key([KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_ENTER, KEY_ENTER, KEY_SPACE, KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_D, KEY_H, KEY_S, KEY_TAB][rng.randi() % 16])
+		_key([KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_ENTER, KEY_ENTER, KEY_SPACE, KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_D, KEY_H, KEY_S, KEY_TAB, KEY_M, KEY_U, KEY_HOME][rng.randi() % 19])
 	elif st == "pitch" and r < 0.85:
 		var enc := g.encounter as PitchScreen
 		if not enc.views.is_empty() and rng.randf() < 0.85:

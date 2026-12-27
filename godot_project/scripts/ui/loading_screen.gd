@@ -65,6 +65,8 @@ const PITCH_LINES := [
 	"Take a card you already have and it becomes its stronger + version.",
 	"A move that matches the rock Jeff is on climbs half as far again.",
 	"Right-click any card to read what every word on it means.",
+	"The Map button works mid-climb too. See what's ahead before you spend your Grip.",
+	"View upgrades in your deck shows what every card would become.",
 	"The run saves itself at every stop on the map.",
 ]
 

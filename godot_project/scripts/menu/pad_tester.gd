@@ -50,7 +50,7 @@ static func pad() -> int:
 
 
 ## What a button does in v0.3, where a pitch is played in turns.
-const PITCH_DOES := {"x": "End turn", "lb": "Gear rack", "rb": "Gear rack", "lt": "Skip a reward", "rt": "", "ls": "Move · press: a good line", "rs": ""}
+const PITCH_DOES := {"select": "Map", "x": "End turn", "lb": "Gear rack", "rb": "Gear rack", "lt": "Skip a reward", "rt": "", "ls": "Move · press: a good line", "rs": ""}
 
 
 static func _does(id: String, v02: String) -> String:

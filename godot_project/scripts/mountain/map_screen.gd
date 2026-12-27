@@ -13,6 +13,8 @@ signal node_confirmed(id: int)
 signal new_expedition_requested
 ## D: open the deck editor (the game flow owns it).
 signal deck_requested
+## Done looking at the map from a climb or another stop ([method begin_look]).
+signal look_closed
 
 var expedition: ExpeditionState
 var view: MountainView
@@ -31,6 +33,11 @@ var _selected: int = -2
 var _hovered: int = -2
 ## While false (e.g. a toast is playing before a climb), input is ignored.
 var accepting_input: bool = true
+## Opened from a climb, a reward, a camp, Prue's stall or an event to look
+## at only: scroll and hover work, nothing can be chosen.
+var looking: bool = false
+var _look_btn: FeelButton
+var _deck_btn: FeelButton
 ## When N was last pressed mid-expedition (ms), to confirm abandoning it.
 var _new_pressed_at: int = -1
 const NEW_CONFIRM_MS := 3000
@@ -63,9 +70,27 @@ const INTRO_TIME := 0.5
 
 ## The hint line in keys, or in controller buttons while one is in use.
 func _hint_text() -> String:
+	if looking:
+		return "Hover to inspect   ·   wheel / ↑ ↓ look   ·   %s back" % ("B" if InputMode.using_pad() else "M or Esc")
 	if InputMode.using_pad():
 		return "← → choose a point   ·   %s go   ·   ↑ ↓ look   ·   %s back to you   ·   %s deck   ·   %s pause" % [InputMode.pad_name("accept"), InputMode.pad_name("select"), InputMode.pad_name("y"), InputMode.pad_name("start")]
 	return "Hover to inspect   ·   click a glowing point, then again or Enter   ·   ← → choose   ·   wheel / ↑ ↓ look   ·   Home back to you   ·   %s deck   ·   %s new expedition" % [KeyBindings.label(KEY_D), KeyBindings.label(KEY_N)]
+
+
+## True when a route from here still leads to [param n].
+func _lies_ahead(n: MapNode) -> bool:
+	var todo := expedition.reachable()
+	var seen := {}
+	while not todo.is_empty():
+		var at: MapNode = todo.pop_back()
+		if at == n:
+			return true
+		if seen.has(at.id):
+			continue
+		seen[at.id] = true
+		for id in at.next:
+			todo.append(expedition.map.node(id))
+	return false
 
 
 func on_input_device_changed() -> void:
@@ -90,6 +115,12 @@ func _ready() -> void:
 	_root.add_child(markers)
 	top_bar = MapTopBar.new()
 	_root.add_child(top_bar)
+	_deck_btn = FeelButton.make("Deck", FeelButton.Tone.SECONDARY, KeyBindings.label(KEY_D), Vector2(112, 42))
+	_deck_btn.font_px = 16
+	_deck_btn.pressed.connect(func() -> void:
+		if accepting_input:
+			deck_requested.emit())
+	_root.add_child(_deck_btn)
 	weather_panel = InfoPanel.new()
 	_root.add_child(weather_panel)
 	node_panel = InfoPanel.new()
@@ -104,6 +135,11 @@ func _ready() -> void:
 	end_panel = InfoPanel.new()
 	end_panel.visible = false
 	_root.add_child(end_panel)
+	_look_btn = FeelButton.make("Back", FeelButton.Tone.PRIMARY, "Esc", Vector2(300, 52))
+	_look_btn.attention = true
+	_look_btn.visible = false
+	_look_btn.pressed.connect(func() -> void: look_closed.emit())
+	_root.add_child(_look_btn)
 	_hint = UIStyle.label(_root, "", UIStyle.hint_size(), UIStyle.CREAM_DIM, UIStyle.body_bold(), 4)
 	_toast = UIStyle.label(_root, "", 20, UIStyle.CREAM, UIStyle.body_heavy(), 6)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -117,13 +153,40 @@ func _ready() -> void:
 	plate.content_margin_bottom = 10
 	_toast.add_theme_stylebox_override("normal", plate)
 	_toast.modulate.a = 0.0
-	markers.blockers = [top_bar, weather_panel, node_panel, legend, end_panel]
+	markers.blockers = [top_bar, weather_panel, node_panel, legend, end_panel, _look_btn]
 	_root.resized.connect(_layout)
 	# Back from a climb (the game takes the map out of the tree and puts it
 	# back): the panels slide in again.
 	tree_entered.connect(func() -> void:
 		if expedition != null:
 			play_intro.call_deferred())
+
+
+## Shows the map as it stands, to look at only. [param climb] is the pitch
+## behind it (null at any other stop): the top bar shows the Grip you have
+## in it right now.
+func begin_look(climb: PitchScreen = null) -> void:
+	looking = true
+	accepting_input = false
+	_toast.modulate.a = 0.0
+	refresh(false)
+	if climb != null and climb.runner != null and not climb.runner.is_over():
+		top_bar.grip_bar.set_value(climb.runner.grip, false)
+	_look_btn.text = "Back to the climb" if climb != null and not climb.done else "Back"
+	_look_btn.key_text = "B" if InputMode.using_pad() else "Esc"
+	_look_btn.visible = true
+	view.focus_on_current(false)
+	_layout()
+	PitchAudio.sfx("card_shuffle", 0.8, -8.0)
+
+
+func end_look() -> void:
+	looking = false
+	_look_btn.visible = false
+	_hovered = -2
+	markers.hovered_id = -2
+	refresh(false)
+	PitchAudio.sfx("card_pickup", 0.9, -10.0)
 
 
 func setup(p_expedition: ExpeditionState) -> void:
@@ -166,7 +229,9 @@ func refresh(animate: bool = true) -> void:
 	top_bar.show_values(expedition, animate)
 	_show_weather()
 	var reach := expedition.reachable()
-	if not reach.is_empty() and not _is_reachable(_selected):
+	if looking:
+		_selected = -2
+	elif not reach.is_empty() and not _is_reachable(_selected):
 		_selected = reach[0].id if reach.size() == 1 else -2
 	markers.selected_id = _selected
 	_show_node()
@@ -195,6 +260,9 @@ func _layout() -> void:
 	_hint.position = Vector2(16, h - 24)
 	_hint.modulate.a = follow
 	_place_toast()
+	_look_btn.position = Vector2((w - _look_btn.size.x) * 0.5, h - 40.0 - _look_btn.size.y)
+	_deck_btn.visible = expedition != null and expedition.pitch_mode and not looking
+	_deck_btn.position = Vector2(maxf(w * 0.5, 640.0) + 40.0, 10.0 + top_bar.position.y)
 	end_panel.position = Vector2((w - InfoPanel.W) * 0.5, (h - end_panel.size.y) * 0.5)
 
 
@@ -254,6 +322,10 @@ func _on_hover(id: int) -> void:
 
 
 func _on_click(id: int) -> void:
+	if looking:
+		_hovered = id
+		_show_node()
+		return
 	if not accepting_input or expedition.status != ExpeditionState.Status.CLIMBING:
 		return
 	if not _is_reachable(id):
@@ -312,10 +384,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			view.scroll(-0.6)
 	if event is InputEventKey and event.pressed and not event.echo:
+		if looking:
+			# The key that closes the look mustn't reach the screen it goes back
+			# to (Esc there would skip a reward, M would open the map again).
+			get_viewport().set_input_as_handled()
 		handle_key(event.keycode)
 
 
 func handle_key(keycode: Key) -> void:
+	if looking:
+		match keycode:
+			KEY_UP:
+				view.scroll(1.0)
+			KEY_DOWN:
+				view.scroll(-1.0)
+			KEY_M, KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_HOME:
+				look_closed.emit()
+		return
 	if not accepting_input:
 		return
 	match keycode:
@@ -438,11 +523,11 @@ func _show_node() -> void:
 	p.footer = ""
 	if n == null:
 		var reach := expedition.reachable()
-		p.kicker = "YOUR NEXT MOVE"
-		p.title = "CHOOSE YOUR ROUTE"
+		p.kicker = "LOOKING AT THE MAP" if looking else "YOUR NEXT MOVE"
+		p.title = "WHAT'S AHEAD" if looking else "CHOOSE YOUR ROUTE"
 		p.title_color = UIStyle.SANDSTONE_LIGHT
 		p.accent = UIStyle.BURNT
-		p.sentence = "%d route point%s in reach. Hover one to see the climb, click it to choose." % [reach.size(), "" if reach.size() == 1 else "s"] if not reach.is_empty() else ""
+		p.sentence = "Hover a point to see what it is. You choose the next one when you're done here." if looking else "%d route point%s in reach. Hover one to see the climb, click it to choose." % [reach.size(), "" if reach.size() == 1 else "s"] if not reach.is_empty() else ""
 		p.section_title = ""
 		p.rows = []
 		p.refresh()
@@ -463,15 +548,17 @@ func _show_node() -> void:
 		_camp_panel(n, reach)
 	if visited:
 		p.footer = "You've been here."
+	elif reach and looking:
+		p.footer = "One of your next stops."
 	elif reach:
 		var verb := _verb(n)
 		p.footer = "Click again or press Enter to %s." % verb if n.id == _selected else "Click to choose this route."
 	else:
-		p.footer = "Out of reach from where you are."
+		p.footer = "Further on." if looking and _lies_ahead(n) else "Out of reach from where you are."
 	p.footer_color = UIStyle.CREAM if reach else UIStyle.CREAM_DIM
 	p.refresh()
 	_fit_node_panel()
-	go_button.visible = reach and n.id == _selected
+	go_button.visible = reach and n.id == _selected and not looking
 	go_button.attention = go_button.visible
 	if go_button.visible:
 		go_button.text = _go_text(n)

@@ -75,6 +75,9 @@ var zoom: float = 0.0
 var base_scale: float = 1.0
 ## Right-click opens the card inspector.
 var inspectable: bool = true
+## Shows what the upgrade changed: those numbers in the upgrade colour, and
+## a ring round the cost if that changed (the deck's View upgrades).
+var show_changes: bool = false
 ## In the hand: the fan's tilt for this card (radians), a slow idle sway, a
 ## lean toward the pointer, drag to play and a glow when it can be played.
 var in_hand: bool = false:
@@ -373,17 +376,22 @@ func _draw() -> void:
 	var ts := 19
 	while ts > 11 and tfont.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x > room:
 		ts -= 1
-	UIStyle.draw_text_centered(self, tfont, Vector2(left + room * 0.5, 24), title, ts, UIStyle.INK)
+	UIStyle.draw_text_centered(self, tfont, Vector2(left + room * 0.5, 24), title, ts, UIStyle.UPGRADE_INK if card.upgraded else UIStyle.INK)
 	# Cost gem.
 	if card.kind != PitchCard.Kind.STATUS:
 		var gc := Vector2(22, 22)
 		UIStyle.draw_gem(self, gc, 15 + 3.0 * _deny, UIStyle.STAMINA.lerp(UIStyle.BAD, _deny), UIStyle.STAMINA_DEEP.lerp(UIStyle.GRIP_DEEP, _deny))
 		UIStyle.draw_text_centered(self, UIStyle.display_font(900), gc + Vector2(0, -1), str(card.cost), 17, UIStyle.CREAM, 4)
+		if show_changes and card.upgraded and card.cost != card.base().cost:
+			draw_arc(gc, 20, 0, TAU, 32, UIStyle.GOLD, 3.0, true)
 	# Rules text.
 	var text := card.text()
 	var font := UIStyle.body_bold()
 	var fs := 14 if text.length() < 46 else 12
-	draw_multiline_string(font, Vector2(14, art_r.end.y + 32), text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 28, fs, 4, UIStyle.INK)
+	if show_changes and card.upgraded:
+		_draw_changed_text(font, art_r.end.y + 32, fs)
+	else:
+		draw_multiline_string(font, Vector2(14, art_r.end.y + 32), text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 28, fs, 4, UIStyle.INK)
 	# Live metres for moves (what it climbs right now).
 	if live_metres >= 0.0 and card.kind == PitchCard.Kind.MOVE:
 		var chip := Rect2(size.x * 0.5 - 42, size.y - 36, 84, 22)
@@ -409,3 +417,30 @@ func _draw() -> void:
 		draw_circle(bc, 15, UIStyle.EARTH_DEEP)
 		draw_circle(bc, 13, UIStyle.GOOD)
 		UIStyle.draw_text_centered(self, UIStyle.display_font(900), bc + Vector2(0, -1), str(hint_step), 17, UIStyle.INK)
+
+
+## The rules text word by word, what the upgrade changed on a pale blue
+## plate in the upgrade colour.
+func _draw_changed_text(font: Font, y: float, fs: int) -> void:
+	var room := size.x - 28.0
+	var space := font.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var lines: Array = [[]]
+	var x := 0.0
+	for w in card.text_words():
+		var ww := font.get_string_size(w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		if x > 0.0 and x + ww > room + 5.0:
+			lines.append([])
+			x = 0.0
+		lines[-1].append([w[0], w[1], ww])
+		x += ww + space
+	for line in lines:
+		var total := -space
+		for w in line:
+			total += float(w[2]) + space
+		var at := 14.0 + (room - total) * 0.5
+		for w in line:
+			if w[1]:
+				draw_style_box(UIStyle.box(Color(UIStyle.UPGRADE_LIGHT, 0.45), 4), Rect2(at - 2.0, y - fs + 1.0, float(w[2]) + 4.0, fs + 4.0))
+			draw_string(font, Vector2(at, y), w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIStyle.UPGRADE_INK if w[1] else UIStyle.INK)
+			at += float(w[2]) + space
+		y += font.get_height(fs)

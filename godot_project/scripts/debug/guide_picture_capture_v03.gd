@@ -140,7 +140,7 @@ func _run() -> void:
 	stats = _rect(ps._stats)
 	_save(&"grip", await _shot(), FULL, {
 		"grip": Rect2(stats.position, Vector2(stats.size.x, 90)),
-		"brace": Rect2(stats.position + Vector2(0, 154), Vector2(stats.size.x, 42)),
+		"brace": Rect2(stats.position + Vector2(0, 156), Vector2(stats.size.x, 50)),
 		"end": _rect(ps._end_btn),
 	})
 
@@ -215,12 +215,13 @@ func _run() -> void:
 	await _wait(0.8)
 	var dv := game.pitch_deck_view
 	var deck := Rect2()
-	for n in dv._nodes:
-		deck = _merge(deck, (n as Control).get_global_rect())
+	for n in dv._cards:
+		deck = _merge(deck, n.get_global_rect())
 	_save(&"deck", await _shot(), FULL, {
 		"deck": deck,
-		"rack": Rect2(dv.size.x * 0.5 - 300, 56, 600, 26),
-		"close": Rect2(dv.size.x * 0.5 - 110, dv.size.y - 40, 220, 28),
+		"upgrades": _rect(dv._up_btn),
+		"rack": dv.slot_rect(0).merge(dv.slot_rect(PitchGear.RACK_SIZE - 1)),
+		"close": _rect(dv._close_btn),
 	})
 	dv.close()
 	await _wait(0.4)

@@ -44,7 +44,7 @@ const PITCH_PICTURE_MARKS := {
 	&"cards": [["move", "A Move: climbs"], ["skill", "A Skill: does something else"], ["kind", "Kind, hold and build"]],
 	&"gear": [["rack", "The gear rack, five slots"], ["first", "Fires first"], ["count", "Gear in the count"]],
 	&"topout": [["head", "Topped out, and Sent it"], ["cards", "Pick one card"], ["skip", "Or skip"]],
-	&"deck": [["deck", "Every card in your deck"], ["rack", "Your gear rack"], ["close", "D or Esc closes it"]],
+	&"deck": [["deck", "Every card in your deck"], ["upgrades", "What upgrades would change"], ["rack", "Your gear rack"], ["close", "D or Esc closes it"]],
 	&"stops": [["cards", "Prue's cards"], ["gear", "Prue's gear"], ["supplies", "Your Supplies"], ["leave", "Leave"]],
 	&"above": [["kicker", "How far above the summit"], ["wall", "Each pitch harder"], ["grip", "A fall ends it"]],
 	&"saving": [["resume", "Back to the climb"], ["how", "This guide"], ["quit", "Saves and goes to the menu"]],
@@ -342,15 +342,16 @@ static func pitch_guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 			"[b]Click it[/b] to select it, then click it again or press Enter to go. ← → cycle the points in reach.",
 			"[b]Kinds of stop:[/b] Climb (a pitch), Storm pitch (taller and harder, with a gear pick after it), Rest camp, Supply cache, Prue's stall, Event (?), and each act's major challenge at the top.",
 			"[b]The act panel[/b] (top left) gives the act's pitch heights, the mountain's first hit and the major challenge.",
-			"[b]Look around[/b] with the mouse wheel or ↑ ↓. Home jumps back to Jeff. D shows your deck and gear.",
+			"[b]Look around[/b] with the mouse wheel or ↑ ↓. Home jumps back to Jeff. Deck (or D) shows your cards and gear.",
+			"[b]Mid-climb[/b] the Map button (or M) shows this map again, to look at only. It works at rewards, camps, Prue's stall and events too.",
 		]))
 	pages.append(_page(&"turn", "A turn",
 		"A pitch is played in turns. Each turn you draw a hand, play what you can afford, then end the turn.",
 		[
 			"[b]Each turn:[/b] draw %d cards and get %d Stamina. Every card costs Stamina, shown top left on it (0 is free)." % [n.hand, n.stamina],
 			"[b]Play a card:[/b] click it. Or press its number (1 to 5) to pick it, then the same number or Enter to play it; Esc puts a picked card back.",
-			"[b]End turn[/b] (Space, or the button): the mountain makes its move, the cards left in your hand go to the discard, and a new turn starts.",
-			"[b]Your deck[/b] is your draw pile. When it runs out, the discard is shuffled back in.",
+			"[b]End turn[/b] (Space, or the button above the discard pile): the mountain makes its move, the cards left in your hand go to the discard, and a new turn starts.",
+			"[b]Your deck[/b] is your draw pile. When it runs out, the discard is shuffled back in. Click either pile to see its cards, or Deck (D) for all of them.",
 			"[b]Previews are exact:[/b] there are no dice once a hand is drawn. Hover a card to see what it does before you play it.",
 		]))
 	pages.append(_page(&"mountain", "The mountain's move",
@@ -404,7 +405,8 @@ static func pitch_guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 	pages.append(_page(&"deck", "Your deck",
 		"Your deck and your gear rack carry from pitch to pitch.",
 		[
-			"[b]D on the map[/b] shows every card you own and your rack. D or Esc closes it.",
+			"[b]The Deck button[/b] (or D) shows every card you own, on the map and in a climb. Right-click a card to read it. D or Esc closes it.",
+			"[b]View upgrades[/b] (or U) shows each card as its + version, with what changes in blue. A card you've upgraded has a blue name.",
 			"[b]It grows[/b] with every card you pick or buy. A second copy of a card makes it a +.",
 			"[b]The starting kits[/b] each lean your first deck to a build (Choose your climb, once you've opened one).",
 		]))
@@ -435,11 +437,11 @@ static func pitch_guide(config: ExpeditionConfig = null) -> Array[Dictionary]:
 	pages.append(_page(&"keys", "Controls",
 		"Everything works with the mouse. These are the keys.",
 		[
-			"[b]Map:[/b] click or Enter to go · ← → points in reach · wheel or ↑ ↓ look · Home back to Jeff · D deck and gear · Esc pause.",
-			"[b]Pitch:[/b] 1 to 5 (or Q W E R T) pick a card, the same key or Enter plays it · Space ends the turn · Esc puts a card back · H shows a good line (Grade 0).",
+			"[b]Map:[/b] click or Enter to go · ← → points in reach · wheel or ↑ ↓ look · Home back to Jeff · D deck and gear, then U upgrades · Esc pause.",
+			"[b]Pitch:[/b] 1 to 5 (or Q W E R T) pick a card, the same key or Enter plays it · Space ends the turn · Esc puts a card back · D deck and piles · M map · right-click reads a card · H shows a good line (Grade 0).",
 			"[b]Picks and Prue:[/b] numbers or click to pick, the same again to take or buy · Enter takes the picked one · S or Esc skips or leaves.",
 			"[b]Menus:[/b] ↑ ↓ choose · Enter select · Esc back. F11 switches fullscreen on and off. Settings → Controls changes the letter keys and checks a controller.",
-			"[b]Controller:[/b] ← → pick a card · A play or take · X end turn · B back · Y deck · LS a good line · Start pause.",
+			"[b]Controller:[/b] ← → pick a card · A play or take · X end turn · B back · Y deck · View the map · LS a good line · Start pause.",
 		]))
 	return pages
 
@@ -459,7 +461,7 @@ static func pitch_lessons(config: ExpeditionConfig = null) -> Dictionary:
 			_tip("PICK A REWARD", "Take 1 of 3 cards, or skip: a lean deck draws its best cards. A second copy of a card makes it a + card.", &"pick_cards"),
 		],
 		&"deck_first": [
-			_tip("YOUR DECK AND RACK", "Every card you own, and your gear rack (up to %d pieces). Gear comes after storm pitches and major challenges, and from Prue. Click a piece or press Tab, then arrows, to change the order it fires in. D or Esc closes this." % n.rack, &"", &"rope"),
+			_tip("YOUR DECK AND RACK", "Every card you own, and your gear rack (up to %d pieces). View upgrades shows what each card would become. Click a piece of gear, then arrows, to change the order it fires in. D or Esc closes this." % n.rack, &"", &"rope"),
 		],
 		&"map_back": [
 			_tip("BACK ON THE MOUNTAIN", "Your Grip carried over. When it's low, head for a Rest camp (%d%% of your most Grip) or a Supply cache (Supplies and %d%%)." % [n.camp_heal, n.cache_heal], &"map_top"),

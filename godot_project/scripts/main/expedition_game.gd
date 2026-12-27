@@ -30,6 +30,15 @@ signal pitch_lesson_done
 ## Card and gear picks and Prue's stall in a v0.3 run.
 var pick_screen: PitchPickScreen
 var pitch_deck_view: PitchDeckView
+## Map and Deck over rewards, camps, Prue's stall and events.
+var run_buttons: RunButtons
+## Looking at the map in the middle of something (Orange's playtest, 27 Dec
+## 2026): the climb, reward or stall behind it is held still and comes back
+## exactly as it was. Nothing on the map can be chosen, and nothing in the
+## run changes.
+var peeking: bool = false
+var _peek_added_map: bool = false
+var _peek_encounter: bool = false
 
 ## Hooks for GameShell (main menu, saves, end-of-run screen):
 ## a new expedition began (a fresh one or a loaded one).
@@ -126,8 +135,14 @@ func _ready() -> void:
 	overlay.add_child(deck_editor)
 	pick_screen = PitchPickScreen.new()
 	overlay.add_child(pick_screen)
+	run_buttons = RunButtons.new()
+	run_buttons.visible = false
+	run_buttons.map_pressed.connect(open_map_peek)
+	run_buttons.deck_pressed.connect(open_deck_editor)
+	overlay.add_child(run_buttons)
+	map_screen.look_closed.connect(close_map_peek)
 	pitch_deck_view = PitchDeckView.new()
-	pitch_deck_view.closed.connect(func() -> void: map_screen.accepting_input = encounter == null and not pick_screen.is_open())
+	pitch_deck_view.closed.connect(func() -> void: map_screen.accepting_input = not in_section and encounter == null and not pick_screen.is_open())
 	overlay.add_child(pitch_deck_view)
 	if start_state != null:
 		use_expedition(start_state)
@@ -189,7 +204,72 @@ func _notification(what: int) -> void:
 		map_screen.free()
 
 
+func _process(_delta: float) -> void:
+	if run_buttons == null or expedition == null:
+		return
+	run_buttons.visible = expedition.pitch_mode and not _smoke and _beside_the_map()
+	if run_buttons.visible:
+		run_buttons.map_btn.visible = _map_has_more()
+		run_buttons.place(overlay.get_viewport().get_visible_rect().size.x - 24)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	# M and D over a reward, a camp, Prue's stall or an event.
+	if run_buttons == null or not run_buttons.visible or not (e is InputEventKey and e.pressed and not e.echo):
+		return
+	if e.keycode in [KEY_M, KEY_HOME] and _map_has_more():
+		get_viewport().set_input_as_handled()
+		open_map_peek()
+	elif e.keycode == KEY_D:
+		get_viewport().set_input_as_handled()
+		open_deck_editor()
+
+
+## A reward, a camp, Prue's stall or an event is open (not a yes-or-no question).
+func _beside_the_map() -> bool:
+	return event_screen.is_open() or (pick_screen.is_open() and not pick_screen.is_asking())
+
+
+## There is a route ahead to look at (not above the summit).
+func _map_has_more() -> bool:
+	return expedition.status == ExpeditionState.Status.CLIMBING
+
+
+## Shows the map to look at, over whatever stop you're at.
+func open_map_peek() -> void:
+	if peeking or not in_section or not expedition.pitch_mode or not _map_has_more() or pitch_deck_view.is_open():
+		return
+	if loading != null and loading.is_showing():
+		return
+	peeking = true
+	_peek_encounter = encounter != null and encounter.visible
+	if encounter != null:
+		encounter.visible = false
+		encounter.process_mode = Node.PROCESS_MODE_DISABLED
+	overlay.visible = false
+	overlay.process_mode = Node.PROCESS_MODE_DISABLED
+	_peek_added_map = map_screen.get_parent() == null
+	if _peek_added_map:
+		add_child(map_screen)
+	map_screen.begin_look(encounter as PitchScreen)
+
+
+func close_map_peek() -> void:
+	if not peeking:
+		return
+	peeking = false
+	map_screen.end_look()
+	if _peek_added_map:
+		remove_child(map_screen)
+	overlay.visible = true
+	overlay.process_mode = Node.PROCESS_MODE_INHERIT
+	if encounter != null and is_instance_valid(encounter):
+		encounter.process_mode = Node.PROCESS_MODE_INHERIT
+		encounter.visible = _peek_encounter
+
+
 func new_expedition(seed: int = -1) -> void:
+	close_map_peek()
 	if seed < 0:
 		seed = randi() % 1000000
 	if deck_editor != null and deck_editor.is_open():
@@ -427,6 +507,8 @@ func _climb_pitch(node: MapNode) -> void:
 	enc.auto_play = _smoke
 	enc.guided = guided_pitch and not _smoke
 	enc.hints_allowed = GameSettings.route_hints and expedition.grade == 0 and not _smoke
+	enc.map_allowed = not above and not _smoke
+	enc.map_requested.connect(open_map_peek)
 	enc.lesson_done.connect(func() -> void:
 		guided_pitch = false
 		pitch_lesson_done.emit())
@@ -705,7 +787,9 @@ func visit_event(node: MapNode) -> void:
 ## The deck editor, between encounters (on the map or from the reward).
 func open_deck_editor() -> void:
 	if expedition.pitch_mode:
-		if encounter == null and not pick_screen.is_open() and not pitch_deck_view.is_open():
+		# On the map, or over a reward, camp, stall or event. A climb shows
+		# the deck itself, with its piles.
+		if not pitch_deck_view.is_open() and not peeking and not pick_screen.is_asking() and (encounter == null or pick_screen.is_open()):
 			map_screen.accepting_input = false
 			pitch_deck_view.open(expedition)
 		return

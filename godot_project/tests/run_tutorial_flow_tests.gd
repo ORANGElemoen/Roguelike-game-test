@@ -42,6 +42,7 @@ func _run() -> void:
 		"tips_off_stops_the_coach_and_a_saved_guided_run_keeps_its_tips",
 		"a_normal_run_shows_no_tips",
 		"the_v03_guided_climb_teaches_its_moments",
+		"esc_closes_the_map_and_the_deck_before_it_pauses",
 	]:
 		_total += 1
 		_scenario = name
@@ -269,6 +270,54 @@ func a_normal_run_shows_no_tips() -> void:
 
 
 # ---- Helpers ---------------------------------------------------------------------------
+
+## In the whole game (menu, saves, pause): Esc over the look at the map, the
+## deck or the piles goes back; only then does it pause.
+func esc_closes_the_map_and_the_deck_before_it_pauses() -> void:
+	ExpeditionGame.use_pitch = true
+	shell.profile.pitch_lesson_done = true
+	await shell.start_new_run(31)
+	await _frames(3)
+	var game := shell.game
+	_press(KEY_D)
+	await _frames(2)
+	_check(game.pitch_deck_view.is_open(), "D on the map opens the deck")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(not game.pitch_deck_view.is_open() and not shell.pause_menu.is_open(), "Esc closes it without pausing")
+	await _enter_first_climb()
+	await _wait(func() -> bool: return game.encounter is PitchScreen and not shell.loading.is_showing())
+	var enc := game.encounter as PitchScreen
+	if enc == null:
+		_check(false, "no pitch screen")
+		return
+	await _wait(func() -> bool: return enc.runner.turn >= 1 and not enc.in_motion())
+	_press(KEY_M)
+	await _wait(func() -> bool: return game.peeking, 60)
+	_check(game.peeking, "M shows the map in the climb")
+	_check(not shell.menu_plaque.visible, "with no Menu plaque in the way")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(not game.peeking and enc.visible and not shell.pause_menu.is_open(), "Esc goes back to the climb without pausing")
+	_press(KEY_D)
+	await _frames(2)
+	_check(enc.pile_view.is_open(), "D shows the deck in the climb")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(not enc.pile_view.is_open() and not shell.pause_menu.is_open(), "Esc closes it without pausing")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	_check(shell.pause_menu.is_open(), "and Esc in the climb still pauses")
+	_press(KEY_ESCAPE)
+	await _frames(2)
+	# Quitting while the map is up frees everything cleanly.
+	_press(KEY_M)
+	await _frames(3)
+	_check(game.peeking, "the map again")
+	shell.back_to_menu()
+	await _frames(4)
+	_check(shell.game == null, "and the run closes from there")
+
 
 ## v0.3: How to play shows the turn-based pages, and the guided climb
 ## teaches the map, the first pitch's turn (even on a profile that has had
