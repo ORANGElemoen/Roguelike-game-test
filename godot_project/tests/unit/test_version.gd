@@ -10,7 +10,7 @@ func test_label_reads_number_and_name() -> void:
 	if GameVersion.DEV:
 		assert_eq(GameVersion.label(), short + "-dev")
 	else:
-		assert_eq(GameVersion.label(), "%s %s" % [short, GameVersion.NAME])
+		assert_eq(GameVersion.label(), short if GameVersion.NAME == "" else "%s %s" % [short, GameVersion.NAME])
 
 
 func test_project_setting_matches() -> void:

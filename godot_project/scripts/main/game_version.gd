@@ -1,8 +1,9 @@
 class_name GameVersion
 extends RefCounted
-## Which build of Summit Tally this is. main holds the playtest build
-## (v0.1 "Base Camp"); the next update grows on update/v0.3 and shows
-## "-dev" until it is merged into main. Keep project.godot's
+## Which build of Summit Tally this is. main holds the v0.1 playtest build
+## ("Base Camp"); v0.3 is the build shared as a Windows zip from
+## update/v0.3 (28 Dec 2026). An update branch shows "-dev" while its work
+## is unfinished. Keep project.godot's
 ## application/config/version and export_presets.cfg's file and product
 ## versions in step with NUMBER.
 
@@ -11,13 +12,14 @@ const NUMBER := "0.3.0"
 ## The update's name, chosen by Orange before release ("" until then).
 const NAME := ""
 ## True on update branches while the work is unfinished.
-const DEV := true
+const DEV := false
 
 
-## Short form for the screen: "v0.1 Base Camp", or "v0.2-dev" on a dev build.
+## Short form for the screen: "v0.1 Base Camp", "v0.3" while the update has
+## no name, or "v0.2-dev" on a dev build.
 static func label() -> String:
 	var parts := NUMBER.split(".")
 	var short := "v%s.%s" % [parts[0], parts[1]]
 	if DEV:
 		return short + "-dev"
-	return "%s %s" % [short, NAME]
+	return ("%s %s" % [short, NAME]).strip_edges()
