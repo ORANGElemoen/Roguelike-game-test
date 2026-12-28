@@ -94,6 +94,8 @@ The project has a **Windows Desktop** export preset (`godot_project/export_prese
 2. **Project → Export…**, pick **Windows Desktop**, then **Export Project…**, untick **Export With Debug**, and save as `SummitTally.exe` (the default path is `builds/windows/`, beside `godot_project/`, which git ignores).
 3. Zip the `.exe` and send it. It needs nothing else installed.
 
+The export leaves out `tests/`, `scripts/debug/` and `scenes/debug/`. For a release, set `GameVersion.DEV` to false and keep `NUMBER`, `project.godot` and `export_presets.cfg` in step (`tests/unit/test_version.gd` checks them). Strip account names and song ids from any new music file's tags before sharing a build.
+
 Headless: `godot --headless --export-release "Windows Desktop" ../builds/windows/SummitTally.exe` (from `godot_project/`).
 
 The icon is `godot_project/assets/ui/icon/` (`summit_tally.ico` for the .exe, the PNG for the window and the boot screen); its master, a size sheet and the script that draws it are in `concept_art/icon/`.
